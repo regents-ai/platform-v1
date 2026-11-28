@@ -201,6 +201,16 @@ defmodule RegentsWeb.CloakHardeningTest do
       assert String.contains?(product_json["kicker"], Cloak.version_label(rel))
     end
 
+    test "Cloak landing does not promote Post-Math" do
+      html = render_component(&CloakLive.page/1, %{})
+
+      assert String.contains?(html, ~s(id="cloak-heading"))
+      assert String.contains?(html, ~s(id="cloak-download"))
+      refute String.contains?(String.downcase(html), "post-math")
+      refute String.contains?(html, "ML-DSA-65")
+      refute String.contains?(html, "/patchbay/validate?tab=crypto")
+    end
+
     test "CloakLive HTML renders pinned tag links, CopyCommand fallback hooks, and honest privacy layers" do
       rel = Cloak.release_checksums()
 

@@ -8773,3 +8773,7 @@ seasons), on the shared Points library regents.sh was already on.
 - Add `Regents.Patchbay.Security.CryptoAudit.diff_audits/2` and expose `POST /api/v1/patchbay/security/diff-crypto` (MCP `patchbay_diff_crypto`, CLI `security diff-crypto`) to emit deterministic before/after migration `receipt_digest` proofs.
 - Add `Regents.Patchbay.Security.AuthorityInventory` (`POST /api/v1/patchbay/security/check-authority`, MCP `patchbay_check_authority`, CLI `security check-authority`) for Safe multisig, Autolaunch treasury, Keyfleet fleet, and EOA authority exposure checks separating mutable contract authority from immutable Base/EVM L1 `secp256k1` boundaries.
 - Add the `techtree-formal-crypto-verification` playbook for Lean 4 axiom-audited proofs and deterministic TLS downgrade conformance verification, and synchronize `/patchbay/validate`, `/patchbay/skill.md`, `/patchbay/llms.txt`, `cli/patchbay/commands.json`, and `priv/patchbay/public/openapi.json`.
+
+## 2026-11-28 — Cloak landing page
+
+- Remove the Post-Math badge and its crypto audit link from the Cloak landing page.
