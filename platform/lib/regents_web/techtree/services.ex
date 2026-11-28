@@ -51,6 +51,7 @@ defmodule RegentsWeb.Techtree.Services do
           job: String.t()
         }
   @type comparison :: %{name: String.t(), question: String.t(), answer: String.t()}
+  @type fit :: %{best: [String.t()], not_fit: [String.t()]}
   @type service :: %{
           required(:id) => atom(),
           required(:name) => String.t(),
@@ -63,6 +64,7 @@ defmodule RegentsWeb.Techtree.Services do
           required(:receive) => [String.t()],
           required(:tools) => [tool()],
           required(:notes) => [words()],
+          optional(:fit) => fit(),
           optional(:more) => String.t(),
           optional(:comparisons) => %{line: String.t(), items: [comparison()]}
         }
@@ -285,6 +287,18 @@ defmodule RegentsWeb.Techtree.Services do
           "The exact setup it ran on.",
           "One command that reruns it."
         ],
+        fit: %{
+          best: [
+            "A recurring workflow that already has a written Skill (or clear SOP) and 20–60 real examples of good and bad outputs.",
+            "Teams running a fixed production model who want measurable uplift without hosting custom weights.",
+            "Workflows where you need proof a revision beats a plain rewrite and does not regress on your target model size."
+          ],
+          not_fit: [
+            "Repairing broken scripts or external API integrations bundled with a Skill (scoped as separate engineering).",
+            "Tasks with no verifiable pass/fail rule or no real examples to score.",
+            "Copying a Skill revised on one model tier blindly onto another model size without re-gating."
+          ]
+        },
         tools: [
           tool(@skill_evaluator, "Reviews the Skill as it is written."),
           tool(@skill_opt, "Proposes revisions to the Skill from scored attempts."),
@@ -352,6 +366,17 @@ defmodule RegentsWeb.Techtree.Services do
           "An analysis of the failures.",
           "One command that reruns the whole test."
         ],
+        fit: %{
+          best: [
+            "Teams shipping prompt, Skill, or model updates who need a multi-repeat release gate that catches single-pass noise.",
+            "Gate 0 qualification before paying for an environment build or model training.",
+            "Scoring workflows where a local judge needs calibration against gold labels and prompt-injection resistance."
+          ],
+          not_fit: [
+            "Purely subjective taste tests with no agreed acceptance rule or gold examples.",
+            "Third-party compliance certifications or independent external audits (Techtree runs are labelled Techtree-run evaluations)."
+          ]
+        },
         tools: [
           tool(@verifiers, "Packages the cases, runs them and scores them."),
           tool(@prime_rl, "Runs the whole evaluation at scale.")
@@ -417,6 +442,18 @@ defmodule RegentsWeb.Techtree.Services do
           "Scoring.",
           "Ready-made commands to test agents on it and to train them."
         ],
+        fit: %{
+          best: [
+            "Multi-step coding, repo-fixing, or tool-use workflows that can run inside a pinned offline Docker container.",
+            "Teams preparing realistic Harbor and Verifiers tasks for both agent benchmarking and future RL training.",
+            "Replacing flaky live-API test harnesses with deterministic, reward-hack-checked sandboxes."
+          ],
+          not_fit: [
+            "Workflows that require live un-mockable internet access, proprietary SaaS logins, or CAPTCHA solving inside the sandbox.",
+            "GUI-only desktop apps or non-Linux hardware that cannot run deterministically in an offline container.",
+            "Tasks whose reference solution cannot pass reproducibly from a clean reset."
+          ]
+        },
         tools: [
           tool(@skill2env, "Generates practice tasks from a Skill."),
           tool(
@@ -504,6 +541,18 @@ defmodule RegentsWeb.Techtree.Services do
           "Help putting the model into service.",
           "A comparison with the original model, including the cost per successful task."
         ],
+        fit: %{
+          best: [
+            "One narrow, high-volume repeated workflow currently hitting slow or expensive frontier calls.",
+            "Teams that want to own open-weight 4B–8B specialists (LoRA SFT, zero-leakage distillation, or verifier-reward GRPO RL) and deploy on vLLM or Prime Intellect.",
+            "Workflows with a verified scorer (or Gate 0 qualification) and clear held-out success criteria."
+          ],
+          not_fit: [
+            "Training a general-purpose foundation model from scratch or running full-parameter RL on 70B+ frontier models outside agreed GPU budgets.",
+            "Open-ended creative, conversational, or brand-voice work with no objective verifier.",
+            "Hosting managed multi-tenant inference SLAs or fine-tuning proprietary closed-weight models (we hand over open weights and serving configs you control)."
+          ]
+        },
         comparisons: %{
           line: "Two questions, and we report them separately.",
           items: [

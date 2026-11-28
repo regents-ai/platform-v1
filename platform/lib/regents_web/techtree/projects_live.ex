@@ -164,11 +164,17 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
             <.link navigate={Services.path(service.id)}>{service.name}</.link>
           </li>
           <li>
+            <.link navigate={~p"/techtree/account/orders"}>Orders</.link>
+          </li>
+          <li>
             <a href={~p"/account"}>Account overview</a>
           </li>
         </ul>
       </:action>
     </Primitives.empty_state>
+    <p :if={is_list(@projects) and @projects != []} class="project-note">
+      Tracking an active Uplift Factory request? <.link navigate={~p"/techtree/account/orders"}>View your orders</.link>.
+    </p>
     <ol :if={is_list(@projects) and @projects != []} id="projects-list" class="project-list">
       <li :for={project <- @projects} id={"project-#{project.id}"}>
         <.link patch={~p"/techtree/account/projects/#{project.id}"} class="project-list__link">
@@ -203,12 +209,21 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
     manifest = assigns.project.manifest || %{}
     summary = manifest["summary"]
     rerun_test = manifest["rerun_test"]
+    files = manifest["files"] || []
+
+    serve_files =
+      Enum.filter(
+        files,
+        &(is_map(&1) and is_binary(&1["path"]) and String.starts_with?(&1["path"], "serve/"))
+      )
 
     assigns =
       assign(assigns,
         manifest: manifest,
         summary: summary,
         rerun_test: rerun_test,
+        serve_files: serve_files,
+        prompt_mode: prompt_mode(rerun_test),
         original: is_map(summary) && summary["original"],
         selected: is_map(summary) && summary["selected"],
         report: report_html(assigns.project.report_md)
@@ -242,6 +257,20 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
     <.environment_panel
       :if={@project.line == :environments and is_map(@rerun_test)}
       test={@rerun_test}
+    />
+    <.replacement_panel
+      :if={is_map(@rerun_test) and is_map(@rerun_test["replacement"])}
+      replacement={@rerun_test["replacement"]}
+    />
+    <.gate0_panel
+      :if={is_map(@rerun_test) and is_map(@rerun_test["gate0"])}
+      gate0={@rerun_test["gate0"]}
+    />
+    <.serve_panel
+      :if={@project.line == :models and @serve_files != []}
+      files={@serve_files}
+      project_id={@project.id}
+      prompt_mode={@prompt_mode}
     />
 
     <section
@@ -440,7 +469,7 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
 
   defp model_panel(assigns) do
     training = Map.get(assigns.test, "training") || %{}
-    prompt_mode = training["inference_prompt_mode"]
+    prompt_mode = prompt_mode(assigns.test)
     source_weights = Map.get(assigns.test, "source_weights") || %{}
     source_verified = assigns.test["source_verified"] == true
     cases = Map.get(assigns.test, "cases") || []
@@ -655,6 +684,254 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
 
   defp training_mode_label(other), do: to_string(other)
 
+  attr :replacement, :map, required: true
+
+  defp replacement_panel(assigns) do
+    rep = assigns.replacement
+    rec = rep["recommendation"]
+
+    assigns =
+      assign(assigns,
+        rec_label: replacement_label(rec),
+        rec_tone: replacement_tone(rec)
+      )
+
+    ~H"""
+    <section
+      id="project-replacement"
+      class="account-panel account-details"
+      aria-labelledby="project-replacement-title"
+    >
+      <div class="project-verdict__head">
+        <h2 id="project-replacement-title">Replacement economics</h2>
+        <Primitives.status
+          :if={@rec_label}
+          tone={@rec_tone}
+          class="project-verdict__status"
+        >
+          {@rec_label}
+        </Primitives.status>
+      </div>
+      <p class="project-note">
+        Proposed specialist compared against your current model on cost, throughput, and token budget.
+      </p>
+      <dl class="project-facts project-facts--row">
+        <div :if={is_binary(@replacement["current_model"])}>
+          <dt>Current model</dt>
+          <dd><bdi>{@replacement["current_model"]}</bdi></dd>
+        </div>
+        <div :if={is_number(@replacement["current_cost_per_1k_usd"])}>
+          <dt>Current cost / 1k</dt>
+          <dd>{format_usd(@replacement["current_cost_per_1k_usd"])}</dd>
+        </div>
+        <div :if={is_number(@replacement["proposed_cost_per_1k_usd"])}>
+          <dt>Specialist cost / 1k</dt>
+          <dd>{format_usd(@replacement["proposed_cost_per_1k_usd"])}</dd>
+        </div>
+        <div :if={is_number(@replacement["speedup_x"])}>
+          <dt>Speedup</dt>
+          <dd>{format_multiplier(@replacement["speedup_x"])}×</dd>
+        </div>
+        <div :if={is_number(@replacement["token_reduction_x"])}>
+          <dt>Token reduction</dt>
+          <dd>{format_multiplier(@replacement["token_reduction_x"])}× fewer</dd>
+        </div>
+        <div :if={is_number(@replacement["monthly_savings_usd"])}>
+          <dt>Est. monthly savings</dt>
+          <dd>{format_usd_whole(@replacement["monthly_savings_usd"])}/mo</dd>
+        </div>
+      </dl>
+    </section>
+    """
+  end
+
+  attr :gate0, :map, required: true
+
+  defp gate0_panel(assigns) do
+    gate0 = assigns.gate0
+    candidates = Enum.filter(gate0["candidates"] || [], &is_map/1)
+
+    {status_label, status_tone} =
+      cond do
+        gate0["cheaper_option_sufficient"] == true -> {"Cheaper model / Skill sufficient", "info"}
+        gate0["qualified"] == true -> {"Training qualified", "success"}
+        true -> {"Reviewed", "neutral"}
+      end
+
+    assigns =
+      assign(assigns,
+        candidates: candidates,
+        status_label: status_label,
+        status_tone: status_tone
+      )
+
+    ~H"""
+    <section
+      id="project-gate0"
+      class="account-panel"
+      aria-labelledby="project-gate0-title"
+    >
+      <div class="project-verdict__head">
+        <h2 id="project-gate0-title">Gate 0 qualification</h2>
+        <Primitives.status tone={@status_tone} class="project-verdict__status">
+          {@status_label}
+        </Primitives.status>
+      </div>
+      <p class="project-note">
+        Cheaper off-the-shelf models and Skill options checked before committing GPU training budget.
+      </p>
+      <div
+        :if={@candidates != []}
+        class="project-table"
+        role="region"
+        aria-labelledby="project-gate0-title"
+        tabindex="0"
+      >
+        <table id="project-gate0-candidates">
+          <thead>
+            <tr>
+              <th scope="col">Candidate</th>
+              <th scope="col">Mode</th>
+              <th scope="col">Pass rate</th>
+              <th scope="col">Cost / 1k</th>
+              <th scope="col">Latency</th>
+              <th scope="col">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr :for={candidate <- @candidates}>
+              <th scope="row"><bdi>{candidate["name"] || "—"}</bdi></th>
+              <td>
+                <code :if={is_binary(candidate["mode"])}>{candidate["mode"]}</code>
+                <span :if={!is_binary(candidate["mode"])} class="project-note">—</span>
+              </td>
+              <td>{format_rate(candidate["pass_rate"])}</td>
+              <td>{format_usd(candidate["cost_per_1k_usd"])}</td>
+              <td>{format_seconds(candidate["latency_s"])}</td>
+              <td><span class="project-note">{candidate["notes"] || "—"}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    """
+  end
+
+  attr :files, :list, required: true
+  attr :project_id, :string, required: true
+  attr :prompt_mode, :string, default: nil
+
+  defp serve_panel(assigns) do
+    cli_command = "regents techtree account project-package #{assigns.project_id}"
+    assigns = assign(assigns, cli_command: cli_command)
+
+    ~H"""
+    <section
+      id="project-serve"
+      class="account-panel account-details"
+      aria-labelledby="project-serve-title"
+    >
+      <div class="project-verdict__head">
+        <h2 id="project-serve-title">Monday-morning deployment</h2>
+        <Primitives.status tone="success" class="project-verdict__status">
+          {count(length(@files), "serve file", "serve files")}
+        </Primitives.status>
+      </div>
+      <p class="project-note">
+        Ready-to-run serving configs bundled inside <code>serve/</code>.
+        <span :if={@prompt_mode}>
+          Keep inference aligned with <code>{@prompt_mode}</code>.
+        </span>
+      </p>
+      <dl>
+        <div>
+          <dt>Bundled files</dt>
+          <dd>
+            <ul class="project-plain-list">
+              <li :for={file <- @files}>
+                <code>{file["path"]}</code>
+                <span :if={is_integer(file["size_bytes"])} class="project-note">
+                  · {size(file["size_bytes"])}
+                </span>
+                <span :if={serve_file_note(file["path"])} class="project-note">
+                  — {serve_file_note(file["path"])}
+                </span>
+              </li>
+            </ul>
+          </dd>
+        </div>
+        <div>
+          <dt>Verify &amp; download via CLI</dt>
+          <dd class="project-checksum">
+            <code id="project-serve-cli">{@cli_command}</code>
+            <Primitives.copy_icon
+              id="project-serve-cli-copy"
+              text={@cli_command}
+              label="Copy the CLI download command"
+            />
+          </dd>
+        </div>
+      </dl>
+    </section>
+    """
+  end
+
+  defp prompt_mode(%{"inference_prompt_mode" => mode}) when is_binary(mode) and mode != "",
+    do: mode
+
+  defp prompt_mode(%{"training" => %{"inference_prompt_mode" => mode}})
+       when is_binary(mode) and mode != "",
+       do: mode
+
+  defp prompt_mode(_other), do: nil
+
+  defp replacement_label("replace_with_specialist"), do: "Replace with specialist"
+  defp replacement_label("use_cheaper_model"), do: "Use cheaper model"
+  defp replacement_label("keep_current"), do: "Keep current"
+  defp replacement_label(other) when is_binary(other) and other != "", do: words(other)
+  defp replacement_label(_other), do: nil
+
+  defp replacement_tone("replace_with_specialist"), do: "success"
+  defp replacement_tone("use_cheaper_model"), do: "info"
+  defp replacement_tone(_other), do: "neutral"
+
+  defp serve_file_note("serve/vllm.sh"), do: "local OpenAI-compatible vLLM launch script"
+  defp serve_file_note("serve/merge_lora.py"), do: "merge LoRA adapter into standalone weights"
+
+  defp serve_file_note("serve/prime_deploy.toml"),
+    do: "Prime Intellect Model Factory deploy config"
+
+  defp serve_file_note("serve/check_prompt_mode.py"),
+    do: "smoke test verifying Prompt Alignment Law"
+
+  defp serve_file_note(_path), do: nil
+
+  defp format_usd(value) when is_number(value),
+    do: "$" <> :erlang.float_to_binary(value / 1, decimals: 2)
+
+  defp format_usd(_other), do: "—"
+
+  defp format_usd_whole(value) when is_number(value),
+    do: "$" <> RegentFormat.add_delimiters(Integer.to_string(round(value)))
+
+  defp format_usd_whole(_other), do: "—"
+
+  defp format_multiplier(value) when is_number(value),
+    do: :erlang.float_to_binary(value / 1, decimals: 1)
+
+  defp format_rate(value) when is_number(value) and value >= 0 and value <= 1,
+    do: :erlang.float_to_binary(value * 100.0, decimals: 1) <> "%"
+
+  defp format_rate(value) when is_number(value),
+    do: :erlang.float_to_binary(value / 1, decimals: 1) <> "%"
+
+  defp format_rate(_other), do: "—"
+
+  defp format_seconds(value) when is_number(value),
+    do: :erlang.float_to_binary(value / 1, decimals: 2) <> " s"
+
+  defp format_seconds(_other), do: "—"
+
   attr :id, :string, required: true
   attr :label, :string, required: true
   attr :counts, :map, required: true
@@ -771,7 +1048,8 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
   defp package_contents(:environments),
     do: "The report, any sound tasks and how to check them again."
 
-  defp package_contents(:models), do: "The report, trained adapter, recipe and held-out test."
+  defp package_contents(:models),
+    do: "The report, trained adapter, recipe, held-out test, and any bundled serving scripts."
 
   # The share of attempts solved, as a percentage of the bar's length.
   defp share(%{"solved" => solved, "attempts" => attempts}), do: solved * 100 / attempts

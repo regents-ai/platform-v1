@@ -4,7 +4,7 @@ defmodule Regents.Techtree.Projects.Manifest do
   packages use `uplift-package/1` with structured comparison evidence. Evals,
   Environments and Models use `uplift-package/2` with a verdict, report and
   service-specific files (`rerun/test.json`, wheels, Harbor tasks, or PEFT LoRA
-  adapters plus SFT/RL plans).
+  adapters plus SFT/RL plans and optional `serve/` deployment scripts).
 
   It is checked strictly before anything is kept. Every object has exactly its
   keys, each named once; every value has its type; every count is a whole
@@ -26,7 +26,7 @@ defmodule Regents.Techtree.Projects.Manifest do
   @service_folders %{
     "evals" => ["eval/", "rerun/"],
     "environments" => ["tasks/", "rerun/"],
-    "models" => ["adapter/", "plan/", "cases/held-out/", "rerun/"]
+    "models" => ["adapter/", "plan/", "cases/held-out/", "rerun/", "serve/"]
   }
   @service_verdicts %{
     "evals" => ["pass_bar_met", "pass_bar_not_met"],

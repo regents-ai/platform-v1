@@ -936,6 +936,8 @@ defmodule RegentsWeb.Router do
       live "/docs/:slug", DocsLive
       live "/wallet-bench", WalletBenchLive.Index
       live "/wallet-bench/:id", WalletBenchLive.Show
+      live "/account/orders", OrdersLive, :index
+      live "/account/orders/:id", OrdersLive, :show
       live "/account/projects", ProjectsLive, :index
       live "/account/projects/:id", ProjectsLive, :show
       live "/watchdog", WatchdogLive, :index

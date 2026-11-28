@@ -241,6 +241,9 @@ defmodule RegentsWeb.Components.Shell do
         <a class="rg-account-menu__pair" href="/account#account-keyfleet">
           Keyfleet Keys
         </a>
+        <a class="rg-account-menu__pair" href="/techtree/account/orders">
+          Techtree Orders
+        </a>
         <a class="rg-account-menu__pair" href="/techtree/account/projects">
           Techtree Projects
         </a>

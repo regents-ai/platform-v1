@@ -65,6 +65,18 @@ defmodule RegentsWeb.Techtree.AgentAccountController do
   @spec whole(map()) :: map()
   def whole(project) do
     manifest = project.manifest || %{}
+    rerun_test = manifest["rerun_test"]
+
+    serve_files =
+      (manifest["files"] || [])
+      |> Enum.map(& &1["path"])
+      |> Enum.filter(&(is_binary(&1) and String.starts_with?(&1, "serve/")))
+
+    prompt_mode =
+      if is_map(rerun_test) do
+        rerun_test["inference_prompt_mode"] ||
+          get_in(rerun_test, ["training", "inference_prompt_mode"])
+      end
 
     project
     |> listed()
@@ -75,7 +87,9 @@ defmodule RegentsWeb.Techtree.AgentAccountController do
       cases: manifest["cases"],
       selection: manifest["selection"],
       setup: manifest["setup"],
-      rerun_test: manifest["rerun_test"],
+      rerun_test: rerun_test,
+      inference_prompt_mode: prompt_mode,
+      serve_files: serve_files,
       files: manifest["files"],
       report_md: project.report_md,
       package: %{

@@ -161,6 +161,7 @@ defmodule RegentsWeb.Techtree.ServiceLive do
       "Price level: #{service.price} of 4. #{@quoted}",
       "## Process\n\n#{Services.status_line()}\n\n#{steps_markdown(service.steps)}",
       "## You receive\n\n#{list(service.receive)}",
+      fit_markdown(service[:fit]),
       comparisons_markdown(service[:comparisons]),
       "## Tools\n\n#{@tools_line}\n\n#{tools_markdown(service.tools)}",
       "## Terms\n\n#{list(Services.terms())}",
@@ -182,6 +183,23 @@ defmodule RegentsWeb.Techtree.ServiceLive do
 
   defp status_markdown(nil), do: ""
   defp status_markdown(status), do: " (#{Services.status_name(status)})"
+
+  defp fit_markdown(nil), do: nil
+
+  defp fit_markdown(%{best: best, not_fit: not_fit}) do
+    """
+    ## Scope
+
+    ### Best fit
+
+    #{list(best)}
+
+    ### Out of scope
+
+    #{list(not_fit)}
+    """
+    |> String.trim()
+  end
 
   defp comparisons_markdown(nil), do: nil
 
@@ -434,6 +452,32 @@ defmodule RegentsWeb.Techtree.ServiceLive do
         <ul class="mk-status mk-status--prose">
           <li :for={item <- @service.receive}>{item}</li>
         </ul>
+      </section>
+
+      <section
+        :if={@service[:fit]}
+        id="scope"
+        class="mk-section"
+        aria-labelledby="scope-title"
+      >
+        <header class="mk-section__head">
+          <h2 id="scope-title">Scope</h2>
+          <p>Where this service fits cleanly — and what we will tell you not to buy.</p>
+        </header>
+        <div class="mk-offer">
+          <section id="scope-best" aria-labelledby="scope-best-title">
+            <h3 id="scope-best-title">Best fit</h3>
+            <ul>
+              <li :for={item <- @service.fit.best}>{item}</li>
+            </ul>
+          </section>
+          <section id="scope-out" aria-labelledby="scope-out-title">
+            <h3 id="scope-out-title">Out of scope</h3>
+            <ul>
+              <li :for={item <- @service.fit.not_fit}>{item}</li>
+            </ul>
+          </section>
+        </div>
       </section>
 
       <section

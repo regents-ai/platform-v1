@@ -609,6 +609,9 @@ defmodule RegentsWeb.Account.AccountLive do
         >
           Projects
         </a>
+        <a class="rg-button rg-button--quiet" href="/techtree/account/orders">
+          Orders
+        </a>
         <a class="rg-button rg-button--quiet" href="/techtree/watchdog">
           Watchdog
         </a>

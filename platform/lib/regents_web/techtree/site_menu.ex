@@ -35,6 +35,7 @@ defmodule RegentsWeb.Techtree.SiteMenu do
   def links,
     do: [
       link("Results", ~p"/techtree/results"),
+      link("Orders", ~p"/techtree/account/orders"),
       link("Projects", ~p"/techtree/account/projects"),
       link("Docs", ~p"/techtree/docs")
     ]
@@ -54,6 +55,7 @@ defmodule RegentsWeb.Techtree.SiteMenu do
       column("site", "Site", [
         link("Results", ~p"/techtree/results"),
         link("Wallet Bench", ~p"/techtree/wallet-bench"),
+        link("Orders", ~p"/techtree/account/orders"),
         link("Projects", ~p"/techtree/account/projects"),
         link("Watchdog", ~p"/techtree/watchdog"),
         link("Docs", ~p"/techtree/docs"),
