@@ -1,39 +1,41 @@
 # Factory
 
-Prime Intellect's Model Factory puts training, serving and improving a model you own on one system. This guide lists what a company needs before its first run, in order, and where Techtree helps. Techtree is independent of Prime Intellect and uses its open tools.
+Own your agent intelligence instead of renting slow, expensive frontier reasoning calls on the workflows your business repeats every day.
 
-## Decide
+Prime Intellect's Model Factory gives companies the GPU infrastructure and control plane frontier labs run: train a custom open-weight model on your tasks, deploy it, and use production failures to train the next version. **Techtree is the applied uplift and verification team built natively on Prime Intellect's open stack (`Verifiers`, `Harbor`, and `prime-rl`)** — so you get non-leaky evals, hack-free Docker environments, model-tuned Skills, and proven 4B–8B specialists fast, with **100% artifact ownership and zero vendor lock-in**. Techtree is independent of Prime Intellect.
 
-Owning a model pays when one task repeats often, has a clear right answer, and costs you today in fees, speed or control. Before any training, try a cheaper existing model and a better prompt or Skill. If that gets you there, stop. Techtree: [Skills](/techtree/services/skills), and the first step of [Models](/techtree/services/models).
+## 1. Qualify first (Gate 0)
 
-## Test
+Owning a model pays when one workflow repeats at volume, has clear pass/fail criteria, and hurts today in API cost, latency, or control. Before any training, we lock a blind held-out test and check whether a cheaper existing model, Thinking toggle, or model-tuned Skill already hits your bar. If that gets you there, we say so and stop. Techtree: [Skills](/techtree/services/skills) and the Gate 0 qualification step of [Models](/techtree/services/models).
 
-Write the test before anything else. Set aside cases the model will never train on, and score them the same way every time. This test decides whether training worked, and later whether each new version is ready for real work. Techtree: [Evals](/techtree/services/evals).
+## 2. Build a test you can trust
 
-## Tasks
+Single-pass evals ship noise (we measured 14.1 percentage-point swings on the exact same prompt and 34.2-point 14B model ranking reversals across tasks). Write and review the test before changing anything: set aside held-out cases the optimization never sees, validate that the scorer passes known-good work and rejects plausible mistakes, and score across multiple repeats. That `Verifiers` suite becomes your permanent release gate. Techtree: [Evals](/techtree/services/evals).
 
-Training needs tasks an agent can attempt, and a score for each attempt. Package them as an environment for Prime Intellect's Verifiers, which Model Factory trains and evaluates on; Harbor's format is supported too. Check the scoring before you train on it: reference solutions pass, known wrong answers fail, and an empty attempt scores zero. Techtree: [Environments](/techtree/services/environments).
+## 3. Verify sealed tasks
 
-## Baseline
+Agentic evaluation and RL need resettable environments with honest rewards. Static task checks alone missed 42 of 43 broken tasks in our stress test — including `nop = 1.0` reward hacks. We package tasks as `Verifiers` or `Harbor` environments and verify every single task inside sealed offline Docker (`network_mode=none`) so `oracle` passes (`1.0`), empty or wrong attempts fail (`0.0`), and zero reward hacks slip through. Techtree: [Environments](/techtree/services/environments).
 
-Measure what you run today and the small open model you plan to train, on the same test, several times over. The gap between them is the target.
+## 4. Baseline
 
-## Train
+Measure your current production setup and the candidate open model on the exact same held-out test across multiple repeats. The gap between them — in accuracy, latency, and cost per accepted outcome — sets the target before any GPU spend starts.
 
-Prime Intellect's hosted training takes a prime-rl configuration file and runs it on its machines; Prime Intellect bills that machine time itself. Start with training on your accepted examples. Add reinforcement learning once the scoring has been checked. Agree a budget cap before the run. Techtree: [Models](/techtree/services/models) writes and checks the plan. Techtree has not yet published a training run of its own; the Models page marks each step Tested or Planned.
+## 5. Train with `prime-rl`
 
-## Deploy
+Start with LoRA supervised fine-tuning on accepted examples (or zero-leakage frontier synthetic distillation when examples are sparse), then add verifiable-reward GRPO reinforcement learning once scoring is verified. Agree a hard compute cap upfront. In our [16,126-trial four-lane proof](/techtree/blog/uplift-factory-four-lanes-proof) (9 live `prime-rl v0.11.0` runs: 8 LoRA SFT + 1 pure verifier-reward GRPO RL with zero gold labels), frontier-distilled 4B specialists beat 8× larger `Qwen3-32B-AWQ (Thinking)` on two benchmarks (`98.4%` vs `97.4%` and `82.5%` vs `78.1%`) with zero Skill prompt, `12×` fewer tokens, and `23×` lower latency, while pure GRPO RL lifted held-out accuracy `+21.9 pp` (`p = 1.22e-4`). Techtree: [Models](/techtree/services/models).
 
-Model Factory serves a trained model from an endpoint in the OpenAI format, on demand or on dedicated machines. Before it takes real work, test the trained model on the cases it never saw, and compare the full running cost with what you pay now.
+## 6. Deploy anywhere (zero lock-in)
 
-## Improve
+You keep the PEFT LoRA weights (`uplift-package/2` with SHA-256 verification and explicit `inference_prompt_mode` so your serving prompt always matches training), the `prime-rl` `.toml` recipe, and the 1-command rerun test. Serve Monday morning on your own vLLM / Modal / Ollama stack, or deploy directly onto Prime Intellect's Inference / Model Factory endpoints. We report two numbers separately: **Training** (small model before vs. after) and **Replacement** (full running cost per accepted outcome vs. what you run today).
 
-Keep a record of what the model does in real use. Turn its failures into new tasks, review each one, train again, and run the same test before the new version goes into service.
+## 7. Compound in production
 
-## Dedicated
+Once in service, log real failures and edge cases. Turn reviewed failures into new `Verifiers` or `Harbor` tasks, rerun the exact same release gate, and ship the next Skill or adapter version — compounding your domain edge every cycle.
 
-When training has become routine, Prime Intellect offers dedicated Model Factory deployments with reserved machines, arranged with its team. You arrive with the three things that take longest to get right: a test, an environment, and a recipe that has already run.
+## 8. Scale to dedicated clusters
+
+When training becomes routine or you scale past single-GPU 4B–8B specialists to 14B–32B+ clusters, Prime Intellect's hosted training and dedicated Model Factory deployments run the exact same `Verifiers` environments and `prime-rl` recipes we hand over — zero rewrite required.
 
 ## Start
 
-Bring one task you repeat and a few examples of good and bad work. [Contact](/techtree/app#begin) · [Model Factory](https://www.primeintellect.ai/model-factory) · [Hosted training](https://docs.primeintellect.ai/hosted-training/getting-started)
+Bring one repeated workflow and 20–100 sanitized examples of good and bad work. [Book a call or contact us](/techtree/app#begin) · [Read the 16,126-trial proof](/techtree/blog/uplift-factory-four-lanes-proof) · [Model Factory](https://www.primeintellect.ai/model-factory) · [Hosted training](https://docs.primeintellect.ai/hosted-training/getting-started)

@@ -196,7 +196,10 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
             aria-invalid={field.aria_invalid}
             aria-describedby={field.described_by}
           >{@form[:goal].value}</textarea>
-          <:hint>A few sentences on the work you want to improve.</:hint>
+          <:hint>
+            Describe the repeated workflow, your current model, rough volume/cost, and whether you
+            already have examples or an eval.
+          </:hint>
         </Primitives.field>
         <div hidden>
           <label for={"#{@id}-website"}>Website</label>

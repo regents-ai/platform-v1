@@ -229,11 +229,12 @@ defmodule RegentsWeb.Techtree.Services do
         id: :skills,
         name: "Skills",
         icon: "wand-sparkles",
-        line: "Improve how an agent works",
-        promise: "Improve how an existing agent handles a particular workflow.",
+        line: "Model-tuned Skills, gated against regressions",
+        promise:
+          "Measurably lift how your agent handles one workflow on your exact production model — without hosting weights.",
         price: 1,
         call:
-          "Bring the Skill and a few examples of good and bad work. We’ll agree what better means before anything changes.",
+          "Bring your Skill, target model, and 20–60 examples of good and bad work. We’ll lock the pass bar and compute cap before anything runs.",
         steps: [
           step(
             "Intake",
@@ -304,11 +305,12 @@ defmodule RegentsWeb.Techtree.Services do
         id: :evals,
         name: "Evals",
         icon: "clipboard-check",
-        line: "Test whether agents can do the job",
-        promise: "Build a reliable test for whether agents can do this job.",
+        line: "Multi-repeat release gates you can trust",
+        promise:
+          "Turn your real workflow into a multi-repeat test suite that catches regressions, single-pass noise, and model ranking flips.",
         price: 2,
         call:
-          "Bring the workflow and a few examples. We’ll agree what success means before we write a test.",
+          "Bring the workflow, gold examples, and sneaky failures you want caught. Start here as a fast Gate 0 diagnostic before changing prompts or training a model.",
         steps: [
           step(
             "Intake",
@@ -372,11 +374,12 @@ defmodule RegentsWeb.Techtree.Services do
         id: :environments,
         name: "Environments",
         icon: "boxes",
-        line: "Train and test agents on your tasks",
-        promise: "We build environments for training and testing agents on your tasks.",
+        line: "Sealed offline Docker sandboxes for eval & RL",
+        promise:
+          "Build resettable, offline Docker environments verified hack-free (oracle passes, empty attempts score zero) for testing and RL-training agents.",
         price: 3,
         call:
-          "Bring the workflow, the Skill or the repository. We’ll agree which tasks the environment should hold.",
+          "Bring the workflow, Skill, or repository. We’ll agree the task set, offline image dependencies, and soundness bar before building.",
         steps: [
           step(
             "Intake",
@@ -445,13 +448,14 @@ defmodule RegentsWeb.Techtree.Services do
         id: :models,
         name: "Models",
         icon: "brain-circuit",
-        line: "A smaller model for repeated work",
-        promise: "A smaller model for the work you repeat.",
+        line: "Own a fast specialist for repeated work",
+        promise:
+          "Replace slow, expensive frontier calls on your #1 repeated workflow with a fast open-weight specialist you own — proven on unseen cases first.",
         more:
-          "Techtree tests your current AI workflow, builds a specialist, and measures the difference on cases it never saw. You keep the model, the evaluation and the evidence behind the decision. The training plan is a prime-rl configuration, so it runs on Prime Intellect’s hosted training or on a Model Factory of your own.",
+          "We qualify cheaper existing models and Skills first, then train a narrow 4B–8B specialist (LoRA SFT, zero-leakage distillation, or verifier-reward GRPO RL) on prime-rl. You own the PEFT weights, the Verifiers test suite, the Prompt Alignment receipt, and the prime-rl recipe — deploy Monday morning on vLLM or scale directly onto Prime Intellect’s Model Factory with zero lock-in.",
         price: 4,
         call:
-          "Bring the one task you repeat and what it costs you today. We’ll agree the quality bar and the final test before any training.",
+          "Bring one repeated workflow, your current monthly volume/cost, and real examples. We can start with a fast Gate 0 diagnostic before any GPU training.",
         steps: [
           step(
             "Intake",
@@ -562,9 +566,11 @@ defmodule RegentsWeb.Techtree.Services do
   @spec terms() :: [String.t()]
   def terms do
     [
+      "You own 100% of every deliverable — Skills, Verifiers suites, Dockerfiles, PEFT weights, and prime-rl recipes — with zero vendor lock-in. Customer data is never used to train models for anyone else.",
+      "Start small: you can begin with a scoped Gate 0 diagnostic (baseline + scorer check + cheaper-model qualification) before funding an environment build or model training.",
       "Model and compute usage is billed separately, under a cap we agree first.",
       "If you already have an eval or an environment, we reuse it. We quote separately for any evaluation or training environment we need to build.",
-      "You pay for the scoped work and its evidence. If the result shows no improvement, you still receive it, with the reason."
+      "You pay for the scoped work and its verifiable evidence. If the result shows no improvement, you still receive it, with the exact reason."
     ]
   end
 

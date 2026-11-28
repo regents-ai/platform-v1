@@ -559,32 +559,35 @@ defmodule RegentsWeb.HomeLive do
         index: "03",
         anchor: "techtree",
         eyebrow: "Techtree — Uplift",
-        title: "Better agents for your business.",
+        title: "Own your agent uplift.",
         description: summaries["techtree"],
         action: "uplift",
         supporting: nil,
         story: nil,
         proofs: [
           %{
-            title: "Prime Intellect evaluations.",
+            title: "4B specialists beating 32B-Thinking.",
             copy:
-              "Evaluate the same tasks with and without a Skill using Prime Intellect's Verifiers. Share results others can check.",
+              "Across 16,126 scored trials and 9 live prime-rl runs, frontier-distilled 4B specialists beat 8× larger 32B-Thinking twice at 12× fewer tokens and 23× lower latency.",
             status: :live,
-            link: %{label: "Run locally", href: "/techtree/docs/run-locally"}
+            link: %{
+              label: "Read the proof",
+              href: "/techtree/blog/uplift-factory-four-lanes-proof"
+            }
           },
           %{
-            title: "NVIDIA Skill2Env.",
+            title: "Sealed Docker environments & Evals.",
             copy:
-              "Create frozen task environments from Skills using the NVlabs Skill2Env format, then run, verify and export them.",
-            status: :experimental,
+              "Multi-repeat Verifiers suites and offline Harbor Docker sandboxes (oracle=1.0, nop=0.0) verified hack-free and ready for Prime Intellect’s Model Factory.",
+            status: :live,
             link: %{label: "See Environments", href: "/techtree/services/environments"}
           },
           %{
-            title: "NVIDIA NeMo harnesses.",
+            title: "Model-tuned Skills.",
             copy:
-              "Planned NeMo Fabric harness support and optional NeMo Relay evidence extend the stack to more agent runtimes.",
-            status: :planned,
-            link: nil
+              "Selection-gated SkillOpt revisions measured on unseen held-out cases for your exact production model — zero weight hosting required.",
+            status: :live,
+            link: %{label: "See Skills", href: "/techtree/services/skills"}
           }
         ]
       },

@@ -156,11 +156,13 @@ defmodule RegentsWeb.MarketingProductLive do
             <div class="phero__words">
               <p class="phero__kicker label">regents.sh/techtree</p>
               <h1 class="phero__title" id="techtree-title">Techtree</h1>
-              <p class="phero__lead">Better agents for your business.</p>
+              <p class="phero__lead">
+                Own your agent uplift. Model-tuned Skills, multi-repeat Evals, sealed Docker Environments, and fast 4B–8B open-weight specialists proven on unseen cases — with zero lock-in.
+              </p>
               <div class="actions">
                 <Marketing.cta_button label="Book Call" href={@book_call_url} external brand />
-                <a class="btn btn--secondary" href="/techtree/results">
-                  See Results
+                <a class="btn btn--secondary" href="/techtree/blog/uplift-factory-four-lanes-proof">
+                  16,126-Trial Proof
                   <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">
                     <path class="btn__shaft" d="M3 8h10" />
                     <path class="btn__head" d="m7 4 4 4-4 4" />
@@ -174,7 +176,7 @@ defmodule RegentsWeb.MarketingProductLive do
             <div class="shead">
               <h2 class="shead__title" id="services-title">Services</h2>
               <p class="shead__lede">
-                Custom AI projects from Regents Labs, built around the workflows you rely on. Each uses open tools such as Prime Intellect’s Verifiers and NVIDIA’s SkillEvaluator, marked Tested once we have run them ourselves.
+                One compounding uplift ladder from Regents Labs — start with a fast Gate 0 baseline or Skill, reuse the exact same Verifiers suite in sealed offline Docker Environments, and train open-weight specialists only when the numbers prove payback.
               </p>
             </div>
             <ul class="cards cards--services">
@@ -183,7 +185,7 @@ defmodule RegentsWeb.MarketingProductLive do
                   <div class="card__body">
                     <h3 class="card__name">Skills</h3>
                     <span class="card__line">
-                      Improve how an existing agent handles a particular workflow.
+                      Measurably lift how your agent handles one workflow on your exact production model — without hosting weights.
                     </span>
                     <dl class="tools">
                       <dt>Tested</dt>
@@ -205,13 +207,14 @@ defmodule RegentsWeb.MarketingProductLive do
                   <div class="card__body">
                     <h3 class="card__name">Evals</h3>
                     <span class="card__line">
-                      Build a reliable test for whether agents can do this job.
+                      Turn your real workflow into a multi-repeat test suite that catches regressions, single-pass noise, and model ranking flips.
                     </span>
                     <dl class="tools">
                       <dt>Tested</dt>
-                      <dd><span class="tools__tool">Prime Intellect’s Verifiers</span></dd>
-                      <dt>Planned</dt>
-                      <dd><span class="tools__tool">Prime Intellect’s prime-rl</span></dd>
+                      <dd>
+                        <span class="tools__tool">Prime Intellect’s Verifiers</span>
+                        <span class="tools__tool">Prime Intellect’s prime-rl</span>
+                      </dd>
                     </dl>
                   </div>
                   <div class="card__foot">
@@ -229,7 +232,7 @@ defmodule RegentsWeb.MarketingProductLive do
                   <div class="card__body">
                     <h3 class="card__name">Environments</h3>
                     <span class="card__line">
-                      We build environments for training and testing agents on your tasks.
+                      Sealed offline Docker environments verified hack-free (oracle passes, empty attempts score zero) for testing and RL-training agents.
                     </span>
                     <dl class="tools">
                       <dt>Tested</dt>
@@ -255,17 +258,17 @@ defmodule RegentsWeb.MarketingProductLive do
                   <div class="card__body">
                     <h3 class="card__name">Models</h3>
                     <span class="card__line">
-                      Train an open-weight model you own for your workflows, ready for Prime Intellect’s Model Factory.
+                      Replace slow frontier calls on your #1 repeated workflow with a fast 4B–8B open-weight specialist you own — ready for vLLM or Prime Intellect’s Model Factory.
                     </span>
                     <dl class="tools">
                       <dt>Tested</dt>
                       <dd>
                         <span class="tools__tool">NVIDIA’s Nemotron</span>
                         <span class="tools__tool">Prime Intellect’s Verifiers</span>
+                        <span class="tools__tool">Prime Intellect’s prime-rl</span>
                       </dd>
                       <dt>Planned</dt>
                       <dd>
-                        <span class="tools__tool">Prime Intellect’s prime-rl</span>
                         <span class="tools__tool">Prime Intellect’s Model Factory</span>
                         <span class="tools__tool">NVIDIA’s NemoClaw</span>
                       </dd>
@@ -284,7 +287,7 @@ defmodule RegentsWeb.MarketingProductLive do
             <div class="shead">
               <h2 class="shead__title" id="factory-title">Factory</h2>
               <p class="shead__lede">
-                Prime Intellect’s Model Factory gives a company the loop frontier labs run: train a model on your tasks, deploy it, and use what real use shows to train the next one. The first run needs four things. Each Techtree service delivers one, in the format the factory takes.
+                Prime Intellect’s Model Factory gives companies the GPU infrastructure and control plane frontier labs run. Techtree is the applied uplift and verification team built natively on its open stack — delivering the four assets your first run needs with 100% ownership and zero vendor lock-in.
               </p>
             </div>
             <ol class="steps">
@@ -292,7 +295,7 @@ defmodule RegentsWeb.MarketingProductLive do
                 <span class="step__index">01</span>
                 <h3 class="step__title">Test</h3>
                 <p class="step__line">
-                  A test on cases the model never trains on. It tells you whether training worked, and whether the new model beats what you rent today.
+                  A blind, multi-repeat Verifiers suite on unseen cases (with verified, injection-tested scoring). It governs every prompt, Skill, and model release.
                 </p>
                 <a class="go" href="/techtree/services/evals">
                   Evals <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
@@ -302,7 +305,7 @@ defmodule RegentsWeb.MarketingProductLive do
                 <span class="step__index">02</span>
                 <h3 class="step__title">Tasks</h3>
                 <p class="step__line">
-                  Your tasks with their tools and scoring, built with Prime Intellect’s Verifiers or in Harbor’s format, so a model can be trained on them.
+                  Sealed offline Docker tasks (network_mode=none, oracle=1.0, nop=0.0) in Verifiers or Harbor format — verified hack-free before training touches them.
                 </p>
                 <a class="go" href="/techtree/services/environments">
                   Environments <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
@@ -312,7 +315,7 @@ defmodule RegentsWeb.MarketingProductLive do
                 <span class="step__index">03</span>
                 <h3 class="step__title">Baseline</h3>
                 <p class="step__line">
-                  What your current agent scores before any training. Often a better Skill on the model you already use is enough, and we say so.
+                  Multi-repeat scores for what you run today, plus model-tuned Skills gated against cross-size regressions. If a cheaper model or Skill wins, we say so.
                 </p>
                 <a class="go" href="/techtree/services/skills">
                   Skills <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
@@ -320,9 +323,9 @@ defmodule RegentsWeb.MarketingProductLive do
               </li>
               <li class="step">
                 <span class="step__index">04</span>
-                <h3 class="step__title">Recipe</h3>
+                <h3 class="step__title">Recipe &amp; Weights</h3>
                 <p class="step__line">
-                  A training plan written as a prime-rl configuration, the file Prime Intellect’s hosted training runs, with its cost agreed first.
+                  PEFT LoRA specialists (4B–8B SFT, zero-leakage distillation, or verifier-reward GRPO RL) plus native prime-rl recipes ready to serve on vLLM or scale on Prime Intellect.
                 </p>
                 <a class="go" href="/techtree/services/models">
                   Models <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
@@ -331,14 +334,18 @@ defmodule RegentsWeb.MarketingProductLive do
             </ol>
             <div class="after">
               <p class="statement">
-                After the first model is in service, failed runs from real use become new tasks, each one reviewed, and the same test checks every new version.
+                Once live, real production failures convert into reviewed tasks and rerun against the exact same test — compounding your edge every release. In our 16,126-trial stress test, 4B specialists beat 8× larger 32B-Thinking twice at 12× fewer tokens and 23× lower latency.
               </p>
               <p class="muted">
-                Techtree is independent of Prime Intellect and uses its open tools.
+                Techtree is independent of Prime Intellect and builds natively on its open tools.
               </p>
               <div class="shead__links">
+                <a class="go" href="/techtree/blog/uplift-factory-four-lanes-proof">
+                  16,126-trial proof
+                  <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                </a>
                 <a class="go" href="/techtree/docs/factory">
-                  Guide <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                  Factory guide <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
                 </a>
                 <a
                   class="go"
@@ -594,7 +601,7 @@ defmodule RegentsWeb.MarketingProductLive do
                       Prime Intellect’s prime-rl<span class="visually-hidden">, opens in a new tab</span>
                       <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg>
                     </a>
-                    <span class="chip">Planned</span>
+                    <span class="chip chip--on">Tested</span>
                     <p>
                       Trains a smaller model on your accepted examples, then with reinforcement learning, using task scores as feedback.
                     </p>

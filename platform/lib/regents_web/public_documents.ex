@@ -79,7 +79,7 @@ defmodule RegentsWeb.PublicDocuments do
        "All 1,998 Regents Club Digital Passes. Open one to see it animated on OpenSea."},
     "/techtree" =>
       {"Techtree",
-       "Better agents for your business. Skills, evaluations, training environments and open-weight models built around your workflows."},
+       "Own your agent uplift. Model-tuned Skills, multi-repeat Evals, sealed offline Docker Environments, and fast open-weight Models built on Verifiers, Harbor, and prime-rl with zero lock-in."},
     "/keyfleet" =>
       {"Keyfleet",
        "Keyfleet is a fleet of people and their personal agents that runs itself and shares what it earns."},

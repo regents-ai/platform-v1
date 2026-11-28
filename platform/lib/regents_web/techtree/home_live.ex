@@ -31,32 +31,34 @@ defmodule RegentsWeb.Techtree.HomeLive do
   alias RegentsWeb.Techtree.Services
   alias RegentsWeb.Techtree.TrainCopy, as: Copy
 
-  @title "Better agents for your business."
-  @promise "Skills, evaluations, training environments and open-weight models, built around your " <>
-             "workflows on open tools from Prime Intellect, NVIDIA Nemotron, Hugging Face and Harbor. " <>
-             "Your agents, environment, or evals are provably upgraded after Techtree, and what you " <>
-             "keep is ready for Prime Intellect’s Model Factory."
-  @services_line "Custom AI projects from Regents Labs, built around the workflows you rely on. " <>
-                   "Each uses open tools such as Prime Intellect’s Verifiers and NVIDIA’s " <>
-                   "SkillEvaluator, marked Tested once we have run them ourselves."
-  @factory_line "Prime Intellect’s Model Factory gives a company the loop frontier labs run: train a " <>
-                  "model on your tasks, deploy it, and use what real use shows to train the next one. " <>
-                  "The first run needs four things. Each Techtree service delivers one, in the format " <>
-                  "the factory takes."
+  @title "Own your agent uplift."
+  @promise "Stop renting slow, unpredictable frontier calls for the workflows you repeat every day. " <>
+             "Techtree builds model-tuned Skills, multi-repeat Evals, sealed offline Docker Environments, " <>
+             "and fast open-weight specialists on Prime Intellect’s Verifiers, Harbor, and prime-rl — " <>
+             "proven on unseen held-out cases, with 100% artifact ownership and zero vendor lock-in."
+  @services_line "One compounding uplift ladder from Regents Labs — start with a fast Gate 0 baseline " <>
+                   "or Skill, reuse the exact same Verifiers suite in sealed Docker Environments, and " <>
+                   "train open-weight specialists only when the numbers prove payback."
+  @factory_line "Prime Intellect’s Model Factory gives companies the GPU infrastructure and control " <>
+                  "plane frontier labs run. Techtree is the applied uplift and verification team " <>
+                  "built natively on its open stack: we deliver the four assets your first run needs — " <>
+                  "ready for your own vLLM servers or Prime Intellect’s hosted clusters with zero rewrite."
   # What the first factory run needs, in order, and the service that delivers each.
   @factory [
     {"Test", :evals,
-     "A test on cases the model never trains on. It tells you whether training worked, and whether the new model beats what you rent today."},
+     "A blind, multi-repeat Verifiers suite on unseen cases (with verified, injection-tested scoring). It governs every prompt, Skill, and model release."},
     {"Tasks", :environments,
-     "Your tasks with their tools and scoring, built with Prime Intellect’s Verifiers or in Harbor’s format, so a model can be trained on them."},
+     "Sealed offline Docker tasks (network_mode=none, oracle=1.0, nop=0.0) in Verifiers or Harbor format — verified hack-free before training touches them."},
     {"Baseline", :skills,
-     "What your current agent scores before any training. Often a better Skill on the model you already use is enough, and we say so."},
-    {"Recipe", :models,
-     "A training plan written as a prime-rl configuration, the file Prime Intellect’s hosted training runs, with its cost agreed first."}
+     "Multi-repeat scores for what you run today, plus model-tuned Skills gated against cross-size regressions. If a cheaper model or Skill wins, we say so."},
+    {"Recipe & Weights", :models,
+     "PEFT LoRA specialists (4B–8B SFT, zero-leakage distillation, or verifier-reward GRPO RL) plus native prime-rl recipes ready to serve on vLLM or scale on Prime Intellect."}
   ]
-  @factory_after "After the first model is in service, failed runs from real use become new tasks, " <>
-                   "each one reviewed, and the same test checks every new version."
-  @factory_note "Techtree is independent of Prime Intellect and uses its open tools."
+  @factory_after "Once live, real production failures convert into reviewed tasks and rerun against " <>
+                   "the exact same test — compounding your edge every release. In our 16,126-trial " <>
+                   "stress test, 4B specialists beat 8× larger 32B-Thinking twice at 12× fewer tokens " <>
+                   "and 23× lower latency."
+  @factory_note "Techtree is independent of Prime Intellect and builds natively on its open tools."
   @model_factory "https://www.primeintellect.ai/model-factory"
   @demonstrations_line "Runs Techtree did itself on public Skills, not customer work. Each compares " <>
                          "the Skill as published with the version chosen to improve it, on " <>
@@ -78,14 +80,14 @@ defmodule RegentsWeb.Techtree.HomeLive do
      "You keep the result, a report of what changed and what it costs to run, and one command that reruns the test."}
   ]
   @stack_line "Tools we’ve tested and integrations we’re planning."
-  @closing "Tell us about the workflow you want to improve."
+  @closing "Bring one repeated workflow and 20–100 examples. Start with a scoped Gate 0 diagnostic or jump straight into a lane."
   @mailto "mailto:build@regents.sh"
 
   @impl true
   def mount(_params, session, socket) do
     {:ok,
      assign(socket,
-       page_title: "Better agents for your business",
+       page_title: "Own your agent uplift",
        client_key: session["client_tag"],
        title: @title,
        promise: @promise,
@@ -175,7 +177,7 @@ defmodule RegentsWeb.Techtree.HomeLive do
 
     #{@factory_note}
 
-    [Guide](/techtree/docs/factory) · [Model Factory](#{@model_factory})
+    [16,126-trial proof](/techtree/blog/uplift-factory-four-lanes-proof) · [Factory guide](/techtree/docs/factory) · [Model Factory](#{@model_factory})
     #{demonstrations_markdown(Comparisons.list())}
     ## Process
 
@@ -353,8 +355,11 @@ defmodule RegentsWeb.Techtree.HomeLive do
           <p>{@factory_after}</p>
           <p class="mk-factory__note">{@factory_note}</p>
           <p class="mk-links">
+            <.link navigate={~p"/techtree/blog/uplift-factory-four-lanes-proof"} class="text-link">
+              16,126-trial proof <span aria-hidden="true">→</span>
+            </.link>
             <.link navigate={~p"/techtree/docs/factory"} class="text-link">
-              Guide <span aria-hidden="true">→</span>
+              Factory guide <span aria-hidden="true">→</span>
             </.link>
             <a href={@model_factory} class="text-link" rel="noopener">
               Model Factory <span aria-hidden="true">↗</span>
