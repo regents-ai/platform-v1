@@ -1,0 +1,4 @@
+## Keep Erlang schedulers from busy-waiting inside containers.
++sbwt none
++sbwtdcpu none
++sbwtdio none

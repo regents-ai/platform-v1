@@ -35,6 +35,11 @@ kill_timeout = "60s"
   internal_port = 4000
   force_https = true
 
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 200
+    hard_limit = 250
+
 # Keep one web instance until cross-instance long-poll resumption is fixed.
 # Machine count is managed by `fly scale count 1`; deploy with `--ha=false`.
 # Performance 2x / 4 GB gives all five folded products comfortable headroom in one BEAM VM.
