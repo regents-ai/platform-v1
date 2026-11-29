@@ -1621,6 +1621,7 @@ defmodule RegentsWeb.Router do
     post "/security/check-crypto", CommerceAPIController, :check_crypto
     post "/security/diff-crypto", CommerceAPIController, :diff_crypto
     post "/security/check-authority", CommerceAPIController, :check_authority
+    post "/security/verify-proof", CommerceAPIController, :verify_proof
     get "/known-fixes", KnownFixController, :index
     get "/known-fixes/:id", KnownFixController, :show
     get "/sites", Forum.BoardController, :sites_json

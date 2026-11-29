@@ -50,11 +50,12 @@ defmodule RegentsWeb.Components.PostMath do
       href: "/patchbay/playbooks/ecc-pqc-migration-audit"
     },
     "Techtree" => %{
-      state: :planned,
-      short: "Planned",
-      label: "Post-Math · Planned",
-      detail: "Formal Lean 4 & TLS downgrade conformance lane",
-      href: "/patchbay/playbooks/techtree-formal-crypto-verification"
+      state: :live,
+      short: "Verifier",
+      label: "Post-Math · Verifier",
+      detail:
+        "Offline Lean 4 axiom & crypto conformance proof bundle verifier (Ed25519 / ML-DSA-65)",
+      href: "/patchbay/validate?tab=crypto#post-math-proof-verifier"
     }
   }
 

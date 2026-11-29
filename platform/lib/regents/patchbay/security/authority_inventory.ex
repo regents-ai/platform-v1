@@ -3,17 +3,50 @@ defmodule Regents.Patchbay.Security.AuthorityInventory do
   Read-only On-Chain Authority Exposure Inventory ("Embedded Firmware" check)
   for Safe treasuries, Autolaunch tokens, and Keyfleet fleets.
 
+  Supports both offline configuration analysis (`analyze/1`) and live
+  block-pinned EVM RPC inspection (`probe_onchain/2`, or `analyze_or_probe/1`
+  with `live: true`) across allowlisted Base, Ethereum, Optimism, and Arbitrum
+  endpoints.
+
   Separates mutable contract authority (Safe owners, threshold, modules, guards,
   fallback handlers, and off-chain SIWA pairing) from immutable L1 execution
-  boundaries (`secp256k1` transaction verification and `ecrecover` on Base /
-  Ethereum), evaluates exposed-key blast radius against the signing quorum, and
-  emits a deterministic `verification_digest` plus a concrete rotation rehearsal
-  checklist.
+  boundaries (`secp256k1` transaction verification and `ecrecover`), evaluates
+  exposed-key blast radius against the signing quorum, and emits a deterministic
+  `verification_digest` plus a concrete rotation rehearsal checklist.
   """
+
+  alias Regents.Chain.Rpc
 
   @classifications ~w(supported_safe safe_1_of_1 eoa delegated_eoa unknown_contract split unsupported)
   @recovery_modes ~w(human_multisig timelock_guardian none)
   @zero_address "0x0000000000000000000000000000000000000000"
+  @sentinel_address "0x0000000000000000000000000000000000000001"
+
+  # Safe & EIP-1967 ABI selectors and storage slots.
+  @safe_version_selector "0xffa1ad74"
+  @safe_owners_selector "0xa0e67e2b"
+  @safe_threshold_selector "0xe75235b8"
+  @safe_modules_selector "0xcc2f8452"
+  @ownable_owner_selector "0x8da5cb5b"
+  @safe_guard_slot "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c7"
+  @safe_fallback_slot "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d4"
+  @eip1967_admin_slot "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103"
+  @eip1967_impl_slot "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc"
+
+  @max_owners_probed 16
+
+  @chain_names %{
+    1 => "Ethereum",
+    10 => "Optimism",
+    8453 => "Base",
+    42_161 => "Arbitrum One"
+  }
+
+  @public_rpcs %{
+    1 => "https://ethereum-rpc.publicnode.com",
+    10 => "https://optimism-rpc.publicnode.com",
+    42_161 => "https://arbitrum-one-rpc.publicnode.com"
+  }
 
   @presets %{
     "autolaunch_safe" => %{
@@ -86,6 +119,55 @@ defmodule Regents.Patchbay.Security.AuthorityInventory do
   def preset(name) when is_binary(name), do: Map.get(@presets, String.trim(name))
   def preset(_other), do: nil
 
+  @doc "Return the supported EVM chain IDs and names for live RPC inspection."
+  @spec supported_chains() :: %{pos_integer() => String.t()}
+  def supported_chains, do: @chain_names
+
+  @doc """
+  Analyze an offline configuration OR perform a live block-pinned RPC inspection
+  when `live: true` (`"live" => true`) is supplied alongside an `address`.
+  """
+  @spec analyze_or_probe(map()) :: {:ok, map()} | {:error, String.t()}
+  def analyze_or_probe(input) when is_map(input) do
+    if truthy?(fetch_raw(input, :live)) do
+      address = fetch_raw(input, :address)
+      chain_id = normalize_int(fetch_raw(input, :chain_id), 8453)
+      probe_onchain(address, chain_id: chain_id, overrides: input)
+    else
+      analyze(input)
+    end
+  end
+
+  def analyze_or_probe(_other),
+    do: {:error, "Provide an authority configuration map or preset name."}
+
+  @doc """
+  Read-only block-pinned EVM RPC probe of `address` on an allowlisted chain
+  (default Base `8453`).
+
+  Reads `eth_getCode`, Safe owners/threshold/modules/guard/fallback handler (or
+  EIP-1967 proxy admin / `owner()` for non-Safe contracts), and each owner's
+  `eth_getTransactionCount` and bytecode so keys with `nonce > 0` or EIP-7702
+  delegations are flagged automatically as having permanently exposed `secp256k1`
+  public keys on-chain.
+  """
+  @spec probe_onchain(String.t() | nil, keyword()) :: {:ok, map()} | {:error, String.t()}
+  def probe_onchain(address, opts \\ []) do
+    chain_id = Keyword.get(opts, :chain_id, 8453)
+    overrides = Keyword.get(opts, :overrides, %{})
+
+    with {:ok, normalized} <- require_address(address),
+         {:ok, rpc_url} <- rpc_url_for(chain_id, opts),
+         rpc_opts <- [chain_id: chain_id, url: rpc_url, log_scope: "patchbay authority"],
+         {:ok, block} <- fetch_pinned_block(rpc_opts),
+         {:ok, code_hex} <- fetch_code(normalized, block, rpc_opts),
+         {:ok, observed} <- inspect_target(normalized, code_hex, block, chain_id, rpc_opts),
+         {:ok, report} <-
+           observed |> merge_live_overrides(overrides, normalized, chain_id) |> analyze() do
+      {:ok, attach_observation(report, observed, block, chain_id)}
+    end
+  end
+
   @doc """
   Analyze an on-chain treasury or governance authority configuration (or a
   named preset via `%{"preset" => "autolaunch_safe"}`) and return a
@@ -154,6 +236,459 @@ defmodule Regents.Patchbay.Security.AuthorityInventory do
   end
 
   def analyze(_other), do: {:error, "Provide an authority configuration map or preset name."}
+
+  # --- Live RPC inspection ---
+
+  defp require_address(addr) do
+    case normalize_optional_address(addr) do
+      valid when is_binary(valid) ->
+        {:ok, valid}
+
+      _ ->
+        {:error, "Live on-chain probe requires a valid 0x address (40 hex characters)."}
+    end
+  end
+
+  defp rpc_url_for(chain_id, opts) do
+    case Keyword.get(opts, :rpc_url) do
+      url when is_binary(url) and url != "" ->
+        {:ok, url}
+
+      _ ->
+        allowlisted_rpc_url(chain_id)
+    end
+  end
+
+  defp allowlisted_rpc_url(8453) do
+    {:ok, Application.get_env(:regents, :base_read_rpc_url, "https://base-rpc.publicnode.com")}
+  end
+
+  defp allowlisted_rpc_url(chain_id) do
+    case Map.fetch(@public_rpcs, chain_id) do
+      {:ok, url} ->
+        {:ok, url}
+
+      :error ->
+        {:error,
+         "Live RPC inspection supports chain IDs 8453 (Base), 1 (Ethereum), 10 (Optimism), and 42161 (Arbitrum One)."}
+    end
+  end
+
+  defp fetch_pinned_block(rpc_opts) do
+    case Rpc.latest_block(rpc_opts) do
+      {:ok, block} ->
+        {:ok, block}
+
+      {:error, :wrong_chain} ->
+        {:error, "RPC endpoint reported a different chain ID than requested."}
+
+      {:error, _reason} ->
+        {:error, "Could not reach the read-only EVM RPC endpoint for this chain."}
+    end
+  end
+
+  defp fetch_code(address, %{hash: hash}, rpc_opts) do
+    case Rpc.request(
+           "eth_getCode",
+           [address, %{blockHash: hash, requireCanonical: true}],
+           rpc_opts
+         ) do
+      {:ok, "0x" <> _ = hex} -> {:ok, String.downcase(hex)}
+      _ -> {:error, "Could not read runtime bytecode for #{address}."}
+    end
+  end
+
+  defp inspect_target(address, "0x", block, chain_id, rpc_opts) do
+    exposure = probe_owner_exposure(address, block, chain_id, rpc_opts)
+    exposed = if exposure.public_key_exposed_onchain?, do: [address], else: []
+
+    {:ok,
+     %{
+       classification: "eoa",
+       owner_addresses: [address],
+       threshold: 1,
+       exposed_owners: exposed,
+       modules: [],
+       guard: nil,
+       fallback_handler: nil,
+       upgrade_admin: nil,
+       bytecode_bytes: 0,
+       safe_version: nil,
+       safe_singleton: nil,
+       eip7702_delegate: nil,
+       eip1967_implementation: nil,
+       owner_exposure: [exposure],
+       owners_truncated?: false
+     }}
+  end
+
+  defp inspect_target(address, "0xef0100" <> delegate, block, chain_id, rpc_opts)
+       when byte_size(delegate) == 40 do
+    exposure = probe_owner_exposure(address, block, chain_id, rpc_opts)
+
+    {:ok,
+     %{
+       classification: "delegated_eoa",
+       owner_addresses: [address],
+       threshold: 1,
+       exposed_owners: [address],
+       modules: [],
+       guard: nil,
+       fallback_handler: nil,
+       upgrade_admin: nil,
+       bytecode_bytes: 23,
+       safe_version: nil,
+       safe_singleton: nil,
+       eip7702_delegate: "0x" <> delegate,
+       eip1967_implementation: nil,
+       owner_exposure: [exposure],
+       owners_truncated?: false
+     }}
+  end
+
+  defp inspect_target(address, "0x" <> code_body, block, chain_id, rpc_opts) do
+    bytes = div(byte_size(code_body), 2)
+
+    case probe_safe_contract(address, block, chain_id, rpc_opts) do
+      {:ok, safe} ->
+        {:ok, Map.put(safe, :bytecode_bytes, bytes)}
+
+      :not_safe ->
+        {:ok, probe_generic_contract(address, bytes, block, chain_id, rpc_opts)}
+    end
+  end
+
+  defp probe_safe_contract(address, block, chain_id, rpc_opts) do
+    with {:ok, owners_raw} <- Rpc.call_raw(address, @safe_owners_selector, block, rpc_opts),
+         {:ok, owners} <- decode_address_array(owners_raw),
+         true <- owners != [],
+         {:ok, threshold} <- Rpc.call_uint(address, @safe_threshold_selector, block, rpc_opts),
+         true <- threshold > 0 and threshold <= length(owners) do
+      classification =
+        if match?([_], owners) and threshold == 1, do: "safe_1_of_1", else: "supported_safe"
+
+      safe_version =
+        case Rpc.call_string(address, @safe_version_selector, block, rpc_opts) do
+          {:ok, ver} -> ver
+          _ -> nil
+        end
+
+      singleton = read_storage_address(address, "0x0", block, rpc_opts)
+      guard = read_storage_address(address, @safe_guard_slot, block, rpc_opts)
+      fallback = read_storage_address(address, @safe_fallback_slot, block, rpc_opts)
+      modules = read_safe_modules(address, block, rpc_opts)
+
+      {probed_owners, truncated?} =
+        if length(owners) > @max_owners_probed,
+          do: {Enum.take(owners, @max_owners_probed), true},
+          else: {owners, false}
+
+      exposures = probe_owner_exposures(probed_owners, block, chain_id, rpc_opts)
+
+      exposed =
+        exposures
+        |> Enum.filter(& &1.public_key_exposed_onchain?)
+        |> Enum.map(& &1.address)
+
+      {:ok,
+       %{
+         classification: classification,
+         owner_addresses: owners,
+         threshold: threshold,
+         exposed_owners: exposed,
+         modules: modules,
+         guard: guard,
+         fallback_handler: fallback,
+         upgrade_admin: nil,
+         safe_version: safe_version,
+         safe_singleton: singleton,
+         eip7702_delegate: nil,
+         eip1967_implementation: nil,
+         owner_exposure: exposures,
+         owners_truncated?: truncated?
+       }}
+    else
+      _ -> :not_safe
+    end
+  end
+
+  defp probe_generic_contract(address, bytes, block, chain_id, rpc_opts) do
+    admin = read_storage_address(address, @eip1967_admin_slot, block, rpc_opts)
+    impl = read_storage_address(address, @eip1967_impl_slot, block, rpc_opts)
+
+    owner =
+      case Rpc.call_address(address, @ownable_owner_selector, block, rpc_opts) do
+        {:ok, addr} -> addr
+        _ -> nil
+      end
+
+    owners = Enum.reject([owner], &is_nil/1)
+    exposures = probe_owner_exposures(owners, block, chain_id, rpc_opts)
+
+    exposed =
+      exposures
+      |> Enum.filter(& &1.public_key_exposed_onchain?)
+      |> Enum.map(& &1.address)
+
+    %{
+      classification: "unknown_contract",
+      owner_addresses: owners,
+      threshold: if(owners == [], do: 0, else: 1),
+      exposed_owners: exposed,
+      modules: [],
+      guard: nil,
+      fallback_handler: nil,
+      upgrade_admin: admin,
+      bytecode_bytes: bytes,
+      safe_version: nil,
+      safe_singleton: nil,
+      eip7702_delegate: nil,
+      eip1967_implementation: impl,
+      owner_exposure: exposures,
+      owners_truncated?: false
+    }
+  end
+
+  defp probe_owner_exposures([], _block, _chain_id, _rpc_opts), do: []
+
+  defp probe_owner_exposures(owners, block, chain_id, rpc_opts) do
+    owners
+    |> Task.async_stream(
+      &probe_owner_exposure(&1, block, chain_id, rpc_opts),
+      max_concurrency: 4,
+      timeout: 8_000,
+      on_timeout: :kill_task
+    )
+    |> Enum.zip(owners)
+    |> Enum.map(fn
+      {{:ok, exposure}, _addr} ->
+        exposure
+
+      {_failed, addr} ->
+        %{
+          address: addr,
+          signer_kind: "unknown",
+          nonce: nil,
+          public_key_exposed_onchain?: false,
+          note: "RPC timeout while inspecting owner nonce/code; verify manually."
+        }
+    end)
+  end
+
+  defp probe_owner_exposure(address, block, chain_id, rpc_opts) do
+    block_hex = "0x" <> Integer.to_string(block.number, 16)
+    nonce = read_tx_count(address, block_hex, rpc_opts)
+    code = read_optional_code(address, block, rpc_opts)
+    classify_owner_exposure(address, code, nonce, chain_id)
+  end
+
+  defp classify_owner_exposure(address, "0xef0100" <> delegate, nonce, _chain_id)
+       when byte_size(delegate) == 40 do
+    %{
+      address: address,
+      signer_kind: "delegated_eoa",
+      nonce: nonce,
+      public_key_exposed_onchain?: true,
+      note:
+        "EIP-7702 delegated EOA (delegate 0x#{delegate}); root secp256k1 key exposed on-chain."
+    }
+  end
+
+  defp classify_owner_exposure(address, "0x" <> body, nonce, _chain_id)
+       when byte_size(body) > 0 do
+    %{
+      address: address,
+      signer_kind: "contract",
+      nonce: nonce,
+      public_key_exposed_onchain?: false,
+      note:
+        "Smart-contract owner (nested Safe or ERC-1271); inspect separately for signer exposure."
+    }
+  end
+
+  defp classify_owner_exposure(address, _code, nonce, chain_id)
+       when is_integer(nonce) and nonce > 0 do
+    %{
+      address: address,
+      signer_kind: "eoa",
+      nonce: nonce,
+      public_key_exposed_onchain?: true,
+      note:
+        "Nonce #{nonce} on chain #{chain_id}: secp256k1 public key permanently recoverable on-chain via ecrecover."
+    }
+  end
+
+  defp classify_owner_exposure(address, _code, 0, chain_id) do
+    %{
+      address: address,
+      signer_kind: "eoa",
+      nonce: 0,
+      public_key_exposed_onchain?: false,
+      note:
+        "Nonce 0 on chain #{chain_id}: public key hidden behind Keccak-256 on this chain (still verify no tx on other EVM chains or off-chain EIP-712 Safe approvals)."
+    }
+  end
+
+  defp classify_owner_exposure(address, _code, _nonce, _chain_id) do
+    %{
+      address: address,
+      signer_kind: "eoa",
+      nonce: nil,
+      public_key_exposed_onchain?: false,
+      note: "Could not read outbound transaction count from RPC."
+    }
+  end
+
+  defp read_tx_count(address, block_hex, rpc_opts) do
+    case Rpc.request("eth_getTransactionCount", [address, block_hex], rpc_opts) do
+      {:ok, "0x" <> hex} ->
+        case Integer.parse(hex, 16) do
+          {n, ""} -> n
+          _ -> nil
+        end
+
+      _ ->
+        nil
+    end
+  end
+
+  defp read_optional_code(address, %{hash: hash}, rpc_opts) do
+    case Rpc.request(
+           "eth_getCode",
+           [address, %{blockHash: hash, requireCanonical: true}],
+           rpc_opts
+         ) do
+      {:ok, "0x" <> _ = code} -> String.downcase(code)
+      _ -> "0x"
+    end
+  end
+
+  defp read_storage_address(address, slot, %{hash: hash}, rpc_opts) do
+    case Rpc.request(
+           "eth_getStorageAt",
+           [address, slot, %{blockHash: hash, requireCanonical: true}],
+           rpc_opts
+         ) do
+      {:ok, "0x" <> hex} -> decode_slot_address(hex)
+      _ -> nil
+    end
+  end
+
+  defp decode_slot_address(hex) when byte_size(hex) >= 40 do
+    addr = "0x" <> (hex |> String.slice(-40, 40) |> String.downcase())
+    if addr == @zero_address, do: nil, else: addr
+  end
+
+  defp decode_slot_address(_hex), do: nil
+
+  defp read_safe_modules(address, block, rpc_opts) do
+    sentinel_word = String.pad_leading(String.trim_leading(@sentinel_address, "0x"), 64, "0")
+    page_word = String.pad_leading(Integer.to_string(20, 16), 64, "0")
+    calldata = @safe_modules_selector <> sentinel_word <> page_word
+
+    case Rpc.call_raw(address, calldata, block, rpc_opts) do
+      {:ok, bytes} ->
+        case decode_modules_array(bytes) do
+          {:ok, list} -> list
+          :error -> []
+        end
+
+      _ ->
+        []
+    end
+  end
+
+  defp decode_address_array(<<offset::unsigned-big-256, _rest::binary>> = bytes)
+       when offset == 32 and byte_size(bytes) >= 64 do
+    <<_::binary-size(32), count::unsigned-big-256, tail::binary>> = bytes
+    decode_n_addresses(tail, count)
+  end
+
+  defp decode_address_array(_bytes), do: :error
+
+  defp decode_modules_array(
+         <<offset::unsigned-big-256, _next::binary-size(32), _::binary>> = bytes
+       )
+       when offset == 64 and byte_size(bytes) >= 96 do
+    <<_::binary-size(64), count::unsigned-big-256, tail::binary>> = bytes
+    decode_n_addresses(tail, count)
+  end
+
+  defp decode_modules_array(_bytes), do: :error
+
+  defp decode_n_addresses(tail, count)
+       when count >= 0 and count <= 128 and byte_size(tail) >= count * 32 do
+    addresses =
+      for i <- 0..(count - 1), count > 0 do
+        raw = :binary.part(tail, i * 32 + 12, 20)
+        "0x" <> Base.encode16(raw, case: :lower)
+      end
+      |> Enum.reject(&(&1 == @zero_address))
+      |> Enum.uniq()
+
+    {:ok, addresses}
+  end
+
+  defp decode_n_addresses(_tail, _count), do: :error
+
+  defp merge_live_overrides(observed, overrides, address, chain_id) do
+    chain_name = Map.get(@chain_names, chain_id, "Chain #{chain_id}")
+    manual_exposed = normalize_address_list(fetch_raw(overrides, :exposed_owners))
+    merged_exposed = Enum.uniq(observed.exposed_owners ++ manual_exposed)
+
+    default_label =
+      case observed.safe_version do
+        nil -> "Live #{chain_name} #{observed.classification} (#{short_addr(address)})"
+        ver -> "Live #{chain_name} Safe v#{ver} (#{short_addr(address)})"
+      end
+
+    %{
+      label: fetch_str(overrides, :label, default_label),
+      address: address,
+      chain_id: chain_id,
+      classification: observed.classification,
+      owner_addresses: observed.owner_addresses,
+      threshold: observed.threshold,
+      modules: observed.modules,
+      guard: observed.guard,
+      fallback_handler: observed.fallback_handler,
+      exposed_owners: merged_exposed,
+      upgrade_admin:
+        observed.upgrade_admin || normalize_optional_address(fetch_raw(overrides, :upgrade_admin)),
+      recovery_mode: fetch_str(overrides, :recovery_mode, "none"),
+      app_auth_coupled?: truthy?(fetch_raw(overrides, :app_auth_coupled))
+    }
+  end
+
+  defp attach_observation(report, observed, block, chain_id) do
+    caveats = [
+      "Nonce == 0 proves no outbound L1/L2 transaction on chain #{chain_id}; off-chain EIP-712 Safe approvals or transactions on other EVM chains can still expose the secp256k1 public key.",
+      "Safe module and fallback-handler inner signers require inspecting each module contract address separately."
+    ]
+
+    caveats =
+      if observed.owners_truncated?,
+        do:
+          caveats ++
+            ["Only the first #{@max_owners_probed} owners were probed for transaction nonces."],
+        else: caveats
+
+    Map.put(report, :onchain_observation, %{
+      live: true,
+      chain_id: chain_id,
+      chain_name: Map.get(@chain_names, chain_id, "Chain #{chain_id}"),
+      block_number: block.number,
+      block_hash: block.hash,
+      block_timestamp: block.timestamp,
+      bytecode_bytes: observed.bytecode_bytes,
+      safe_version: observed.safe_version,
+      safe_singleton: observed.safe_singleton,
+      eip7702_delegate: observed.eip7702_delegate,
+      eip1967_implementation: observed.eip1967_implementation,
+      owner_exposure: observed.owner_exposure,
+      caveats: caveats
+    })
+  end
 
   # --- Normalization ---
 
@@ -236,7 +771,8 @@ defmodule Regents.Patchbay.Security.AuthorityInventory do
     "upgrade_admin" => :upgrade_admin,
     "recovery_mode" => :recovery_mode,
     "app_auth_coupled" => :app_auth_coupled?,
-    "app_auth_coupled?" => :app_auth_coupled?
+    "app_auth_coupled?" => :app_auth_coupled?,
+    "live" => :live
   }
 
   defp to_atom_or_key(key) when is_atom(key), do: key
@@ -322,6 +858,15 @@ defmodule Regents.Patchbay.Security.AuthorityInventory do
       code: "unexposed_rotation_quorum_ready",
       message:
         "#{unexp} unexposed owner key(s) remain available—enough to reach quorum and rotate compromised signers cleanly."
+    }
+  end
+
+  defp exposed_quorum_check(%{owner_count: 0, threshold: 0}) do
+    %{
+      level: :warn,
+      code: "no_enumerated_owners",
+      message:
+        "No Safe or Ownable signer list could be enumerated automatically; inspect custom contract admin roles manually."
     }
   end
 

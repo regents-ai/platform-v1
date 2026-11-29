@@ -111,7 +111,20 @@ defmodule RegentsWeb.Patchbay.AgentTools do
     tool :patchbay_check_authority, RegentsWeb.Patchbay.AgentTools.Forum, :check_authority do
       title("Inventory on-chain Safe & treasury authority exposure")
 
-      description "Evaluates a Safe multisig, Autolaunch treasury, Keyfleet governance contract, or EOA admin configuration (or named preset: autolaunch_safe, keyfleet_treasury, single_eoa_admin) to separate mutable contract authority from immutable L1 secp256k1 boundaries and compute exposed-key quorum blast radius."
+      description "Evaluates a Safe multisig, Autolaunch treasury, Keyfleet governance contract, or EOA admin configuration (or named preset: autolaunch_safe, keyfleet_treasury, single_eoa_admin), or probes a live Base/Ethereum/Optimism/Arbitrum address via block-pinned RPC when live: true, to separate mutable contract authority from immutable L1 secp256k1 boundaries and compute exposed-key quorum blast radius."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: true
+      )
+    end
+
+    tool :patchbay_verify_proof, RegentsWeb.Patchbay.AgentTools.Forum, :verify_proof do
+      title("Verify Techtree Post-Math proof bundle")
+
+      description "Verifies an offline-checkable Techtree Post-Math proof bundle (techtree.post-math.proof.v1alpha1) containing a FormalProofReport (Lean 4 sorry_count=0 and #print axioms audit separating unconditional vs. conditional claims) or CryptoConformanceReport, verifying RFC 8785 digests and Ed25519, ML-DSA-65, or hybrid signatures."
 
       annotations(
         read_only_hint: true,

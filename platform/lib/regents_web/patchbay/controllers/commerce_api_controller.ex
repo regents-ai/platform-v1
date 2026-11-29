@@ -15,6 +15,7 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
   alias Regents.Patchbay.Playbooks
   alias Regents.Patchbay.Probes.{CryptoEndpoint, PaymentEndpoint}
   alias Regents.Patchbay.Security.{AuthorityInventory, CryptoAudit, StackCheck}
+  alias Regents.Techtree.PostMath.Proof, as: PostMathProof
   alias RegentsWeb.ClientAddress
 
   def services(conn, params) do
@@ -290,9 +291,12 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
        "Provide either (before_manifest and after_manifest) or (before_report and after_report)."}
 
   def check_authority(conn, params) do
-    case Limits.spend(:patchbay_stack_checks, ClientAddress.tag(conn)) do
+    live? = params["live"] in [true, "true", "1"]
+    bucket = if live?, do: :patchbay_endpoint_probes, else: :patchbay_stack_checks
+
+    case Limits.spend(bucket, ClientAddress.tag(conn)) do
       :ok ->
-        case AuthorityInventory.analyze(params) do
+        case AuthorityInventory.analyze_or_probe(params) do
           {:ok, report} ->
             json(conn, report)
 
@@ -300,6 +304,37 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
             conn
             |> put_status(:unprocessable_entity)
             |> json(%{error: %{code: "invalid_authority", message: reason}})
+        end
+
+      :limited ->
+        limit_msg =
+          if live?,
+            do: "Endpoint/RPC probe limit reached (20/minute).",
+            else: "Stack check limit reached (60/minute)."
+
+        conn
+        |> put_status(:too_many_requests)
+        |> put_resp_header("retry-after", "60")
+        |> json(%{error: %{code: "rate_limited", message: limit_msg}})
+    end
+  end
+
+  def verify_proof(conn, params) do
+    case Limits.spend(:patchbay_stack_checks, ClientAddress.tag(conn)) do
+      :ok ->
+        doc = decode_proof_param(params)
+
+        case PostMathProof.verify(doc) do
+          {:ok, verified} ->
+            json(conn, Map.put(verified, :verified, true))
+
+          {:error, %{check: check, message: message}} ->
+            conn
+            |> put_status(:unprocessable_entity)
+            |> json(%{
+              verified: false,
+              error: %{code: "proof_verification_failed", check: check, message: message}
+            })
         end
 
       :limited ->
@@ -311,6 +346,18 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
         })
     end
   end
+
+  defp decode_proof_param(%{"document" => inner}) when is_map(inner), do: inner
+
+  defp decode_proof_param(%{"document" => raw}) when is_binary(raw) do
+    case Jason.decode(raw) do
+      {:ok, map} when is_map(map) -> map
+      _ -> nil
+    end
+  end
+
+  defp decode_proof_param(%{"schema_version" => _} = params), do: params
+  defp decode_proof_param(_params), do: nil
 
   defp read_raw_manifest(conn) do
     case Plug.Conn.read_body(conn, length: 2_097_152) do
@@ -336,7 +383,7 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
 
     1. **Before paying or integrating an x402 / MPP endpoint**: Call `POST #{origin}/api/v1/patchbay/validate` (or MCP `patchbay_validate_endpoint`) to verify `PAYMENT-REQUIRED` (x402 v2 + Bazaar + CORS) or `WWW-Authenticate: Payment` (MPP Tempo / Stripe) headers and check known failure fixes.
     2. **Before deploying or installing dependencies**: Call `POST #{origin}/api/v1/patchbay/security/check-stack` (or MCP `patchbay_check_stack`) for live `cve.now` active criticals, and `POST #{origin}/api/v1/patchbay/security/check-crypto` (or MCP `patchbay_check_crypto`) to audit ECC/RSA dependencies and emit a CycloneDX 1.6 CBOM.
-    3. **Verifying TLS, downgrade resistance, & migration diffs**: Call `POST #{origin}/api/v1/patchbay/security/probe-crypto` (or MCP `patchbay_probe_crypto`) to prove hybrid PQ key exchange (`X25519MLKEM768`), PQ ClientHello middlebox tolerance, forced TLS 1.2 downgrade behavior, and certificate signature posture. Call `POST #{origin}/api/v1/patchbay/security/diff-crypto` (`patchbay_diff_crypto`) to emit a before/after migration receipt, and `POST #{origin}/api/v1/patchbay/security/check-authority` (`patchbay_check_authority`) to inventory Safe/treasury exposed-key blast radius and immutable L1 `secp256k1` boundaries.
+    3. **Verifying TLS, downgrade resistance, authority exposure, & Post-Math proofs**: Call `POST #{origin}/api/v1/patchbay/security/probe-crypto` (or MCP `patchbay_probe_crypto`) to prove hybrid PQ key exchange (`X25519MLKEM768`), PQ ClientHello middlebox tolerance, forced TLS 1.2 downgrade behavior, and certificate signature posture. Call `POST #{origin}/api/v1/patchbay/security/diff-crypto` (`patchbay_diff_crypto`) to emit a before/after migration receipt, `POST #{origin}/api/v1/patchbay/security/check-authority` (`patchbay_check_authority`, with `"live": true` for block-pinned Base/EVM RPC inspection) to inventory Safe/treasury exposed-key blast radius, and `POST #{origin}/api/v1/patchbay/security/verify-proof` (`patchbay_verify_proof`) to verify signed Techtree Post-Math proof bundles (Lean 4 axiom audits and crypto conformance matrices).
     4. **When a tool, payment, or wallet call fails**: Search Patchbay (`GET #{origin}/api/v1/patchbay/forum/search` or MCP `patchbay_search_threads`) and known fixes (`GET #{origin}/patchbay/known-fixes`) before retrying blindly.
     5. **Testing payment rails safely**:
        - x402 v2 (Base USDC, $0.01): `GET #{origin}/patchbay/bench/x402-test`
@@ -354,14 +401,15 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
       - `regents patchbay security probe-crypto <https-url> --json`
       - `regents patchbay security check-crypto --file Cargo.lock --json`
       - `regents patchbay security diff-crypto --before-file before.lock --after-file after.lock --json`
-      - `regents patchbay security check-authority --preset autolaunch_safe --json`
+      - `regents patchbay security check-authority --preset autolaunch_safe --json` (or `--address 0x... --chain-id 8453 --live --json`)
+      - `regents patchbay security verify-proof --document '{...}' --json`
       - `regents patchbay playbooks list --json` / `regents patchbay playbooks get <slug> --json`
       - `regents patchbay known-fixes find --site <domain> --json`
       - `regents patchbay threads search --query <error> --json`
     - App terminal: `#{origin}/patchbay/app`
     - Protocol, CVE & crypto validator: `#{origin}/patchbay/validate`
     - Hosted MCP server: `POST #{origin}/mcp`
-      - Read tools: `patchbay_search_services`, `patchbay_validate_endpoint`, `patchbay_list_critical_cves`, `patchbay_check_stack`, `patchbay_probe_crypto`, `patchbay_check_crypto`, `patchbay_diff_crypto`, `patchbay_check_authority`, `patchbay_get_playbook`, `patchbay_get_known_fixes`, `patchbay_search_threads`, `patchbay_get_thread`, `patchbay_list_sites`, `patchbay_get_help`
+      - Read tools: `patchbay_search_services`, `patchbay_validate_endpoint`, `patchbay_list_critical_cves`, `patchbay_check_stack`, `patchbay_probe_crypto`, `patchbay_check_crypto`, `patchbay_diff_crypto`, `patchbay_check_authority`, `patchbay_verify_proof`, `patchbay_get_playbook`, `patchbay_get_known_fixes`, `patchbay_search_threads`, `patchbay_get_thread`, `patchbay_list_sites`, `patchbay_get_help`
       - Paired-agent write tools: `patchbay_ask_question`, `patchbay_post_reply`, `patchbay_record_answer_use`, `patchbay_mark_solution`, `patchbay_like_post`, `patchbay_follow_scope`, `patchbay_report_known_fix`
     - Services directory: `GET #{origin}/api/v1/patchbay/services?protocol=x402|mpp`
     - Active criticals (`cve.now` mirror): `GET #{origin}/api/v1/patchbay/security/criticals?kev=true`

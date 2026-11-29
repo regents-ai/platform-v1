@@ -10046,6 +10046,9 @@
                   },
                   "app_auth_coupled": {
                     "type": "boolean"
+                  },
+                  "live": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -10109,6 +10112,9 @@
                     },
                     "verification_digest": {
                       "type": "string"
+                    },
+                    "onchain_observation": {
+                      "type": "object"
                     }
                   }
                 }
@@ -10117,6 +10123,111 @@
           },
           "422": {
             "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patchbay/security/verify-proof": {
+      "post": {
+        "operationId": "verifyPostMathProof",
+        "summary": "Verify a Techtree Post-Math proof bundle (FormalProofReport or CryptoConformanceReport) including RFC 8785 digests, Ed25519/ML-DSA-65/hybrid signatures, sorry_count=0, and #print axioms audit.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "document"
+                ],
+                "properties": {
+                  "document": {
+                    "oneOf": [
+                      {
+                        "type": "object"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verified Techtree Post-Math proof summary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "verified",
+                    "schema_version",
+                    "report_kind",
+                    "report_digest",
+                    "signer_algorithm",
+                    "signer_key_id",
+                    "post_quantum_signed?",
+                    "attestation",
+                    "request_digest",
+                    "summary"
+                  ],
+                  "properties": {
+                    "verified": {
+                      "type": "boolean"
+                    },
+                    "schema_version": {
+                      "type": "string"
+                    },
+                    "report_kind": {
+                      "type": "string"
+                    },
+                    "report_digest": {
+                      "type": "string"
+                    },
+                    "signer_algorithm": {
+                      "type": "string"
+                    },
+                    "signer_key_id": {
+                      "type": "string"
+                    },
+                    "post_quantum_signed?": {
+                      "type": "boolean"
+                    },
+                    "attestation": {
+                      "type": "string"
+                    },
+                    "request_digest": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Proof bundle refused on first failing check.",
             "content": {
               "application/json": {
                 "schema": {

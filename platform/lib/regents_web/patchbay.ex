@@ -4,7 +4,7 @@ defmodule RegentsWeb.Patchbay do
   `/api/agent/v1/patchbay/...`.
   """
   use Boundary,
-    deps: [RegentsWeb, RegentsWeb.Chain, Regents.Chain, Regents.Patchbay],
+    deps: [RegentsWeb, RegentsWeb.Chain, Regents.Chain, Regents.Patchbay, Regents.Techtree],
     exports: [
       AdminMessagesLive,
       AgentAPI.ProfileController,

@@ -196,7 +196,8 @@ defmodule RegentsWeb.Patchbay.PublicDocuments do
     - Live TLS & PQC Readiness Probe (incl. TLS 1.2 downgrade check): `POST #{origin}/api/v1/patchbay/security/probe-crypto` with `{"url": "https://..."}`
     - Crypto Dependency & CycloneDX 1.6 CBOM Audit: `POST #{origin}/api/v1/patchbay/security/check-crypto` with `{"manifest": "..."}`
     - Before/After Crypto Migration Diff Receipt: `POST #{origin}/api/v1/patchbay/security/diff-crypto` with `{"before_manifest": "...", "after_manifest": "..."}` or `{"before_report": {...}, "after_report": {...}}`
-    - On-Chain Authority Exposure Inventory ("Embedded Firmware" check): `POST #{origin}/api/v1/patchbay/security/check-authority` with `{"preset": "autolaunch_safe"}` or custom Safe/EOA fields
+    - On-Chain Authority Exposure Inventory ("Embedded Firmware" check, supports live Base/EVM RPC via `"live": true`): `POST #{origin}/api/v1/patchbay/security/check-authority` with `{"preset": "autolaunch_safe"}` or `{"address": "0x...", "chain_id": 8453, "live": true}`
+    - Techtree Post-Math Proof Bundle Verifier (Lean 4 axiom audit & crypto conformance, Ed25519 / ML-DSA-65 / hybrid): `POST #{origin}/api/v1/patchbay/security/verify-proof` with `{"document": {...}}`
     """)
   end
 

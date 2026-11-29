@@ -19,6 +19,7 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
   alias Regents.Patchbay.Assist.KnownFixes
   alias Regents.Patchbay.Probes.{CryptoEndpoint, PaymentEndpoint}
   alias Regents.Patchbay.Security.{AuthorityInventory, CryptoAudit, StackCheck}
+  alias Regents.Techtree.PostMath.Proof, as: PostMathProof
   alias RegentsWeb.Components.PostMath
   alias RegentsWeb.Patchbay.IncidentHTML
 
@@ -96,8 +97,14 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
        authority_upgrade_admin: "",
        authority_recovery_mode: "human_multisig",
        authority_app_auth_coupled?: false,
+       authority_live_address: "",
+       authority_live_chain_id: "8453",
+       authority_probe_running?: false,
        authority_error: nil,
-       authority_result: nil
+       authority_result: nil,
+       proof_input: "",
+       proof_error: nil,
+       proof_result: nil
      )}
   end
 
@@ -348,7 +355,97 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
     end
   end
 
+  def handle_event("run_authority_probe", %{"address" => addr, "chain_id" => chain_id}, socket) do
+    address = String.trim(addr || "")
+    chain = parse_chain_id(chain_id)
+
+    case Limits.spend(:patchbay_endpoint_probes, socket.assigns.visitor) do
+      :ok ->
+        {:noreply,
+         socket
+         |> assign(
+           authority_live_address: address,
+           authority_live_chain_id: to_string(chain),
+           authority_probe_running?: true,
+           authority_error: nil
+         )
+         |> start_async(:authority_probe, fn ->
+           AuthorityInventory.probe_onchain(address, chain_id: chain)
+         end)}
+
+      :limited ->
+        {:noreply,
+         assign(socket,
+           authority_probe_running?: false,
+           authority_error: "RPC probe limit reached (20/minute). Wait a moment and try again."
+         )}
+    end
+  end
+
+  def handle_event("load_sample_proof", %{"sample" => key}, socket) do
+    case PostMathProof.sample_bundle(key) do
+      {:ok, doc} ->
+        {:noreply,
+         assign(socket,
+           proof_input: Jason.encode!(doc, pretty: true),
+           proof_error: nil,
+           proof_result: nil
+         )}
+
+      {:error, reason} ->
+        {:noreply, assign(socket, proof_error: reason)}
+    end
+  end
+
+  def handle_event("run_proof_verify", %{"proof" => raw}, socket) do
+    raw = raw || ""
+
+    case Limits.spend(:patchbay_stack_checks, socket.assigns.visitor) do
+      :ok ->
+        case verify_proof_json(raw) do
+          {:ok, verified} ->
+            {:noreply, assign(socket, proof_input: raw, proof_error: nil, proof_result: verified)}
+
+          {:error, reason} ->
+            {:noreply, assign(socket, proof_input: raw, proof_error: reason, proof_result: nil)}
+        end
+
+      :limited ->
+        {:noreply,
+         assign(socket,
+           proof_input: raw,
+           proof_error: "Stack check limit reached (60/minute). Wait a moment and try again."
+         )}
+    end
+  end
+
   def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp parse_chain_id(val) when is_binary(val) do
+    case Integer.parse(String.trim(val)) do
+      {n, ""} -> n
+      _ -> 8453
+    end
+  end
+
+  defp parse_chain_id(_), do: 8453
+
+  defp verify_proof_json(raw) do
+    with {:ok, decoded} <- decode_proof_json(raw),
+         {:ok, verified} <- PostMathProof.verify(decoded) do
+      {:ok, verified}
+    else
+      {:error, %{check: check, message: msg}} -> {:error, "[#{check}] #{msg}"}
+      {:error, msg} when is_binary(msg) -> {:error, msg}
+    end
+  end
+
+  defp decode_proof_json(raw) do
+    case Jason.decode(raw) do
+      {:ok, map} when is_map(map) -> {:ok, map}
+      _ -> {:error, "Paste a valid JSON proof bundle object."}
+    end
+  end
 
   defp authority_payload(params) do
     %{
@@ -426,6 +523,45 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
        crypto_probe_running?: false,
        crypto_probe_result: nil,
        crypto_probe_error: "Crypto probe timed out or exited unexpectedly."
+     )}
+  end
+
+  def handle_async(:authority_probe, {:ok, {:ok, result}}, socket) do
+    obs = Map.get(result, :onchain_observation, %{})
+    exposures = Map.get(obs, :owner_exposure, [])
+    owners = Enum.map(exposures, & &1.address)
+    exposed = exposures |> Enum.filter(& &1.public_key_exposed_onchain?) |> Enum.map(& &1.address)
+
+    {:noreply,
+     assign(socket,
+       authority_probe_running?: false,
+       authority_label: result.label,
+       authority_address: result.address || "",
+       authority_chain_id: to_string(result.chain_id),
+       authority_classification: result.classification,
+       authority_threshold: to_string(result.quorum_posture.threshold),
+       authority_owners: Enum.join(owners, "\n"),
+       authority_exposed_owners: Enum.join(exposed, "\n"),
+       authority_error: nil,
+       authority_result: result
+     )}
+  end
+
+  def handle_async(:authority_probe, {:ok, {:error, reason}}, socket) do
+    {:noreply,
+     assign(socket,
+       authority_probe_running?: false,
+       authority_result: nil,
+       authority_error: reason
+     )}
+  end
+
+  def handle_async(:authority_probe, {:exit, _reason}, socket) do
+    {:noreply,
+     assign(socket,
+       authority_probe_running?: false,
+       authority_result: nil,
+       authority_error: "Live EVM RPC probe timed out or exited unexpectedly."
      )}
   end
 
@@ -1320,6 +1456,39 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
           </div>
         </div>
 
+        <form phx-submit="run_authority_probe" class="pbt-probe-form">
+          <span class="rg-select pbt-select">
+            <select name="chain_id" aria-label="EVM chain for live RPC probe">
+              <option value="8453" selected={@authority_live_chain_id == "8453"}>
+                Base (8453)
+              </option>
+              <option value="1" selected={@authority_live_chain_id == "1"}>
+                Ethereum (1)
+              </option>
+              <option value="10" selected={@authority_live_chain_id == "10"}>
+                Optimism (10)
+              </option>
+              <option value="42161" selected={@authority_live_chain_id == "42161"}>
+                Arbitrum (42161)
+              </option>
+            </select>
+          </span>
+          <input
+            type="text"
+            name="address"
+            value={@authority_live_address}
+            placeholder="Inspect live Safe or EOA address via block-pinned RPC (0x…)"
+            required
+          />
+          <button
+            type="submit"
+            class="pbt-btn pbt-btn--contrast"
+            disabled={@authority_probe_running?}
+          >
+            {if @authority_probe_running?, do: "Probing RPC…", else: "Inspect Live Address"}
+          </button>
+        </form>
+
         <form phx-submit="run_authority_check" class="pbt-stack-form">
           <div class="pbt-diff-grid">
             <label>
@@ -1516,8 +1685,196 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
             </ul>
           </div>
 
+          <div
+            :if={Map.has_key?(@authority_result, :onchain_observation)}
+            class="pbt-related-fixes"
+          >
+            <h3>
+              Live Block-Pinned Observation ({@authority_result.onchain_observation.chain_name} · Block #{@authority_result.onchain_observation.block_number})
+            </h3>
+            <p class="pbt-muted pbt-mono">
+              Block hash: {@authority_result.onchain_observation.block_hash} · Runtime bytecode: {@authority_result.onchain_observation.bytecode_bytes} bytes
+              <span :if={@authority_result.onchain_observation.safe_version}>
+                · Safe v{@authority_result.onchain_observation.safe_version}
+              </span>
+              <span :if={@authority_result.onchain_observation.eip7702_delegate}>
+                · EIP-7702 delegate {@authority_result.onchain_observation.eip7702_delegate}
+              </span>
+            </p>
+            <div
+              :if={@authority_result.onchain_observation.owner_exposure != []}
+              class="pbt-table-wrap"
+            >
+              <table class="pbt-table">
+                <thead>
+                  <tr>
+                    <th>Signer Address</th>
+                    <th>Kind</th>
+                    <th>Nonce</th>
+                    <th>On-Chain Key Exposure</th>
+                    <th>Detail</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr :for={ow <- @authority_result.onchain_observation.owner_exposure}>
+                    <td class="pbt-mono">{ow.address}</td>
+                    <td class="pbt-mono">{ow.signer_kind}</td>
+                    <td class="pbt-mono">{if is_nil(ow.nonce), do: "—", else: ow.nonce}</td>
+                    <td>
+                      <span class={[
+                        "pbt-badge",
+                        if(ow.public_key_exposed_onchain?,
+                          do: "pbt-badge--critical",
+                          else: "pbt-badge--good"
+                        )
+                      ]}>
+                        {if ow.public_key_exposed_onchain?, do: "EXPOSED", else: "UNEXPOSED ON CHAIN"}
+                      </span>
+                    </td>
+                    <td>{ow.note}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p
+              :for={caveat <- @authority_result.onchain_observation.caveats}
+              class="pbt-muted"
+            >
+              {caveat}
+            </p>
+          </div>
+
           <p class="pbt-muted pbt-mono">
             Verification digest: {@authority_result.verification_digest}
+          </p>
+        </div>
+      </section>
+
+      <section
+        :if={@tab == "crypto"}
+        id="post-math-proof-verifier"
+        class="pbt-panel pbt-diag-body pbt-post-math-panel"
+      >
+        <div class="pbt-stack-head">
+          <div>
+            <div class="pbt-post-math-title-row">
+              <h2><PostMath.mark size={14} /> Verify Techtree Post-Math Proof Bundle</h2>
+              <PostMath.badge state={:live} label="Offline Verifier · ML-DSA-65 + Ed25519" />
+            </div>
+            <p class="pbt-muted">
+              Verify a signed <code>techtree.post-math.proof.v1alpha1</code>
+              bundle offline: recomputes RFC 8785 digests, checks Ed25519, FIPS 204 ML-DSA-65, or hybrid signatures, enforces <code>sorry_count == 0</code>, and refuses
+              <code>unconditional</code>
+              claims that hide custom axioms.
+            </p>
+          </div>
+          <div class="pbt-preset-row">
+            <span class="pbt-muted">Signed samples:</span>
+            <button
+              type="button"
+              class="pbt-mini-pill pbt-mini-pill--btn"
+              phx-click="load_sample_proof"
+              phx-value-sample="lean_unconditional"
+            >
+              Unconditional Lean 4 (ML-DSA-65)
+            </button>
+            <button
+              type="button"
+              class="pbt-mini-pill pbt-mini-pill--btn"
+              phx-click="load_sample_proof"
+              phx-value-sample="lean_conditional_eth"
+            >
+              Conditional ETH Axiom (Hybrid)
+            </button>
+            <button
+              type="button"
+              class="pbt-mini-pill pbt-mini-pill--btn"
+              phx-click="load_sample_proof"
+              phx-value-sample="tls_downgrade_conformance"
+            >
+              TLS Downgrade Conformance (ML-DSA-65)
+            </button>
+          </div>
+        </div>
+
+        <form phx-submit="run_proof_verify" class="pbt-stack-form">
+          <textarea
+            name="proof"
+            rows="10"
+            placeholder="Paste a techtree.post-math.proof.v1alpha1 JSON document or load a freshly signed sample above…"
+            required
+          >{@proof_input}</textarea>
+          <div class="pbt-stack-form__foot">
+            <span class="pbt-muted pbt-mono">
+              API: POST /api/v1/patchbay/security/verify-proof · MCP: patchbay_verify_proof
+            </span>
+            <button type="submit" class="pbt-btn pbt-btn--contrast">
+              Verify Proof Bundle
+            </button>
+          </div>
+        </form>
+
+        <p :if={@proof_error} class="pbt-alert pbt-alert--critical" role="alert">
+          {@proof_error}
+        </p>
+
+        <div :if={@proof_result} class="pbt-stack-result">
+          <div class="pbt-probe-summary">
+            <span class="pbt-badge pbt-badge--good">VERIFIED</span>
+            <span class={[
+              "pbt-badge",
+              if(@proof_result.post_quantum_signed?,
+                do: "pbt-badge--post-math",
+                else: "pbt-badge--amber"
+              )
+            ]}>
+              {String.upcase(@proof_result.signer_algorithm)}
+            </span>
+            <span class="pbt-mono">
+              {@proof_result.report_kind} · attestation: {@proof_result.attestation}
+            </span>
+          </div>
+
+          <div
+            :if={@proof_result.report_kind == "FormalProofReport"}
+            class="pbt-related-fixes"
+          >
+            <p class="pbt-mono">
+              Theorem: <strong>{@proof_result.summary.theorem_name}</strong>
+              ({@proof_result.summary.prover}) · sorry_count: {@proof_result.summary.sorry_count} · classification:
+              <span class={[
+                "pbt-badge",
+                if(@proof_result.summary.unconditional?,
+                  do: "pbt-badge--good",
+                  else: "pbt-badge--amber"
+                )
+              ]}>
+                {String.upcase(@proof_result.summary.claim_classification)}
+              </span>
+            </p>
+            <p :if={@proof_result.summary.custom_axioms != []} class="pbt-alert pbt-alert--amber">
+              Conditional custom axioms detected: {Enum.join(
+                @proof_result.summary.custom_axioms,
+                ", "
+              )}
+            </p>
+            <p class="pbt-muted pbt-mono">
+              All axioms: {Enum.join(@proof_result.summary.axioms_used, ", ")}
+            </p>
+          </div>
+
+          <div
+            :if={@proof_result.report_kind == "CryptoConformanceReport"}
+            class="pbt-related-fixes"
+          >
+            <p class="pbt-mono">
+              Target: <strong>{@proof_result.summary.target}</strong>
+              · Verdict: {String.upcase(@proof_result.summary.verdict)} · {@proof_result.summary.passed_checks}/{@proof_result.summary.total_checks} checks verified
+            </p>
+          </div>
+
+          <p class="pbt-muted pbt-mono">
+            Report digest: {@proof_result.report_digest} · Signer key_id: {@proof_result.signer_key_id}
           </p>
         </div>
       </section>

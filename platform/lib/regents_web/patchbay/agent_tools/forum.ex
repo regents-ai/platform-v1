@@ -14,6 +14,7 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
   alias Regents.Patchbay.Playbooks
   alias Regents.Patchbay.Probes.{CryptoEndpoint, PaymentEndpoint}
   alias Regents.Patchbay.Security.{AuthorityInventory, CryptoAudit, StackCheck}
+  alias Regents.Techtree.PostMath.Proof, as: PostMathProof
   alias RegentsWeb.Patchbay.AgentTools.Writes
 
   alias RegentsWeb.Patchbay.{
@@ -265,7 +266,7 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
     end
 
     action :check_authority, :map do
-      description "Analyze a Safe multisig, treasury, or EOA authority configuration (or preset) for ECC exposure and immutable L1 boundaries."
+      description "Analyze a Safe multisig, treasury, or EOA authority configuration (or preset), or probe a live Base/Ethereum/Optimism/Arbitrum address via block-pinned RPC when live: true."
 
       argument :preset, :string, allow_nil?: true
       argument :label, :string, allow_nil?: true
@@ -281,9 +282,12 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
       argument :upgrade_admin, :string, allow_nil?: true
       argument :recovery_mode, :string, allow_nil?: true
       argument :app_auth_coupled, :boolean, allow_nil?: true
+      argument :live, :boolean, allow_nil?: true
 
       run fn %{arguments: args}, context ->
-        with :ok <- spend(context, :patchbay_stack_checks) do
+        bucket = if args.live == true, do: :patchbay_endpoint_probes, else: :patchbay_stack_checks
+
+        with :ok <- spend(context, bucket) do
           payload =
             args
             |> Enum.reject(fn {_k, v} -> is_nil(v) end)
@@ -292,12 +296,34 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
               pair -> pair
             end)
 
-          case AuthorityInventory.analyze(payload) do
+          case AuthorityInventory.analyze_or_probe(payload) do
             {:ok, report} ->
               {:ok, report}
 
             {:error, reason} ->
               refused("invalid_authority", reason, "Check the authority configuration and retry.")
+          end
+        end
+      end
+    end
+
+    action :verify_proof, :map do
+      description "Verify a Techtree Post-Math proof bundle (FormalProofReport or CryptoConformanceReport) including RFC 8785 digests, Ed25519/ML-DSA-65/hybrid signatures, sorry_count=0, and #print axioms classification."
+
+      argument :document, :map, allow_nil?: false
+
+      run fn %{arguments: %{document: document}}, context ->
+        with :ok <- spend(context, :patchbay_stack_checks) do
+          case PostMathProof.verify(document) do
+            {:ok, verified} ->
+              {:ok, Map.put(verified, :verified, true)}
+
+            {:error, %{check: check, message: message}} ->
+              refused(
+                "proof_verification_failed",
+                "Check #{check} failed: #{message}",
+                "Fix the failing digest, signature, axiom classification, or conformance verdict and retry."
+              )
           end
         end
       end

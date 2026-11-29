@@ -1845,7 +1845,45 @@
           "in": "body",
           "field": "app_auth_coupled",
           "description": "Whether off-chain agent auth (SIWA/API) shares the on-chain treasury key."
+        },
+        {
+          "name": "live",
+          "type": "boolean",
+          "in": "body",
+          "field": "live",
+          "description": "Inspect the address live via read-only block-pinned EVM RPC (Base 8453, Ethereum 1, Optimism 10, Arbitrum 42161)."
         }
+      ]
+    },
+    {
+      "command": "security verify-proof",
+      "description": "Verify an offline-checkable Techtree Post-Math proof bundle (FormalProofReport or CryptoConformanceReport) including RFC 8785 digests, Ed25519/ML-DSA-65/hybrid signatures, sorry_count=0, and #print axioms audit.",
+      "operation_id": "verifyPostMathProof",
+      "webmcp": "patchbay_verify_proof",
+      "method": "POST",
+      "path": "/api/v1/patchbay/security/verify-proof",
+      "authority": "public",
+      "effect": "read",
+      "flags": [
+        {
+          "name": "file",
+          "type": "text_file",
+          "in": "body",
+          "field": "document",
+          "maximum": 1048576,
+          "description": "Path to a techtree.post-math.proof.v1alpha1 JSON file (or - for stdin, max 1 MB)."
+        },
+        {
+          "name": "document",
+          "type": "string",
+          "in": "body",
+          "field": "document",
+          "description": "Inline JSON string of a techtree.post-math.proof.v1alpha1 proof bundle."
+        }
+      ],
+      "required_one_of": [
+        "file",
+        "document"
       ]
     },
     {

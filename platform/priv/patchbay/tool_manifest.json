@@ -4271,6 +4271,10 @@
           "app_auth_coupled": {
             "type": "boolean",
             "description": "Whether app auth shares the same signer."
+          },
+          "live": {
+            "type": "boolean",
+            "description": "When true, inspect address live via block-pinned EVM RPC (Base 8453, Ethereum 1, Optimism 10, Arbitrum 42161) and detect on-chain exposed nonces."
           }
         },
         "required": [],
@@ -4307,6 +4311,55 @@
         }
       },
       "operation_id": "checkAuthorityInventory"
+    },
+    {
+      "name": "patchbay_verify_proof",
+      "title": "Verify Techtree Post-Math proof bundle",
+      "description": "Verify an offline-checkable Techtree Post-Math proof bundle (FormalProofReport or CryptoConformanceReport), checking RFC 8785 digests, Ed25519/ML-DSA-65/hybrid signatures, sorry_count=0, and #print axioms classification.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "object",
+            "description": "Decoded techtree.post-math.proof.v1alpha1 proof bundle JSON object."
+          }
+        },
+        "required": [
+          "document"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": false,
+        "consequentialHint": false
+      },
+      "requires": "none",
+      "state_changing": false,
+      "payment": "none",
+      "route": "POST /api/v1/patchbay/security/verify-proof",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/patchbay/security/verify-proof",
+        "accept": "application/json"
+      },
+      "scope": "site",
+      "authentication": "public",
+      "pairing_required": false,
+      "availability": "available",
+      "effect": "read",
+      "hosted": true,
+      "hosted_name": "patchbay_verify_proof",
+      "interfaces": {
+        "webmcp": "patchbay_verify_proof",
+        "mcp": "patchbay_verify_proof",
+        "http": "POST /api/v1/patchbay/security/verify-proof",
+        "cli": {
+          "release_status": "source_only",
+          "descriptor": "cli/patchbay/commands.json"
+        }
+      },
+      "operation_id": "verifyPostMathProof"
     },
     {
       "name": "patchbay_list_playbooks",
