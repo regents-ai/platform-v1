@@ -1,12 +1,12 @@
 import {animate, createScope, utils} from "animejs"
 
-import {createCanvasIsland, type CanvasIslandController, type LoadRenderer} from "../canvas_island"
+import {createCanvasIsland, type CanvasIslandController, type LoadRenderer} from "../../canvas_island"
 import type {Place} from "../swarm_city/city"
 import type {Theme} from "../swarm_city/looks"
 import type {CityView, SwarmCityRenderer} from "../swarm_city/renderer"
 import type {Agent} from "../swarm_city/swarm"
 import {showingTheme, watchTheme} from "../../theme"
-import {SLOW} from "./motion/shared"
+import {SLOW} from "../../hooks/motion/shared"
 
 /** The browser is saving data, by its own setting or the system's. */
 const savingData = () =>
@@ -272,7 +272,7 @@ const createHarbourSeaController = (
       onStrain(held => {
         strained = held
         if (!held) return onCalmChange()
-        void canvas.animate({opacity: [1, 0]}, {duration: SLOW, easing: "ease-in"}).finished.then(() => {
+        void canvas.animate({opacity: [1, 0]}, {duration: SLOW, easing: "ease-out"}).finished.then(() => {
           onCalmChange()
           canvas.animate({opacity: [0, 1]}, {duration: SLOW, easing: "ease-out"})
         })

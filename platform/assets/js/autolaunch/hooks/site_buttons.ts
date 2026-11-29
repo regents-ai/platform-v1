@@ -9,7 +9,7 @@
  * answer at once. No press waits for, or is stopped by, the motion.
  */
 import {animate, createScope, utils, type JSAnimation, type Scope} from "animejs"
-import {createCanvasIsland, type CanvasIslandController} from "../canvas_island"
+import {createCanvasIsland, type CanvasIslandController} from "../../canvas_island"
 import {EASE_IN_OUT, EASE_OUT, FAST, SLOW, play, still} from "../../hooks/motion/shared"
 import type {LightAim, LightRenderer, Rgb} from "../site_buttons_light"
 

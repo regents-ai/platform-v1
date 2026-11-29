@@ -596,9 +596,14 @@ li:is([data-trail="workspace"], [data-trail="code"], [data-trail="notebooks"]) .
   text-decoration: none;
 }
 
-.worldline-event:hover .worldline-event__title,
 .worldline-event:focus-visible .worldline-event__title {
   text-decoration: underline;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .worldline-event:hover .worldline-event__title {
+    text-decoration: underline;
+  }
 }
 
 .worldline-event:focus-visible {

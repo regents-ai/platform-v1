@@ -961,14 +961,16 @@
   cursor: pointer;
 }
 
-.stake-page .stake-info:hover,
 .stake-page .stake-info:focus-visible {
   color: var(--color-fg);
-}
-
-.stake-page .stake-info:focus-visible {
   outline: 2px solid var(--ash-ink);
   outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stake-page .stake-info:hover {
+    color: var(--color-fg);
+  }
 }
 
 @media (max-width: 40rem) {

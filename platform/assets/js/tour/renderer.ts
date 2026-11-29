@@ -6,10 +6,11 @@
  * itself.
  */
 import {prepareShader} from "@vgpu/wgsl/prepare"
-import {effect, frame, init, surface} from "vgpu"
+import {effect, frame, surface} from "vgpu"
 
 import type {IslandRenderer} from "../canvas_island"
 import {asLight, type Rgb} from "../theme_switch/light"
+import {pageDevice} from "../value_cards/page_device"
 import type {Box} from "./place"
 import {tourWgsl} from "./shader"
 
@@ -36,13 +37,12 @@ export async function createTourRenderer(
   size: readonly [number, number],
   onDeviceLost: () => void,
 ): Promise<TourRenderer> {
-  const gpu = await init()
   let disposed = false
-  // Disposing the device resolves the same promise, so only a tour still on
-  // screen reports a loss.
-  void gpu.lost.then(() => {
+  const onLost = () => {
     if (!disposed) onDeviceLost()
-  })
+  }
+  const shared = await pageDevice.join(onLost)
+  const gpu = shared.gpu
 
   try {
     const stage = surface(gpu, canvas, {autoResize: false, alphaMode: "premultiplied", label: "tour"})
@@ -89,12 +89,14 @@ export async function createTourRenderer(
       dispose() {
         if (disposed) return
         disposed = true
+        shader.dispose()
         stage.dispose()
-        gpu.dispose()
+        pageDevice.leave(shared, onLost)
       },
     }
   } catch (error) {
-    gpu.dispose()
+    disposed = true
+    pageDevice.leave(shared, onLost)
     throw error
   }
 }

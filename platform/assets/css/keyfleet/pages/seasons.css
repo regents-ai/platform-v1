@@ -33,8 +33,10 @@
   text-decoration: none;
 }
 
-.seasons-kicker a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .seasons-kicker a:hover {
+    text-decoration: underline;
+  }
 }
 
 .seasons-panel h2 {

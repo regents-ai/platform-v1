@@ -12,12 +12,16 @@
  * Nothing here waits for, stops or repeats a press: a wallet button reaches
  * the wallet the moment it is pressed, and the motion plays alongside.
  */
-import {CTA, mountButtons} from "./hooks/motion/buttons"
+import {mountGestures} from "./hooks/motion/gestures"
 import {splitText} from "animejs"
 import {deny, nope, squish} from "./hooks/motion/press"
 import {CASCADE, GRIDS, HEADLINES, onFirstSight} from "./hooks/motion/reveals"
 import {CLIPPED_WORD, byPointer, lastInputByPointer, still, watchInput} from "./hooks/motion/shared"
 import {backdrop, drawer, list, menu, settle, sheet, unlist} from "./hooks/motion/slides"
+
+// Shared `.rg-button` CTAs handle hover/active press in pure compositor-only CSS
+// (`regent_ui/primitives.css`), so JS press squish skips them.
+const CTA = ".rg-button"
 
 // A menu's summary is its button; other summaries open disclosures in the
 // page's own flow and stay still. The theme switch turns its own cube, and the
@@ -31,7 +35,7 @@ const live = (el: Element) => el.closest("[data-phx-session]") !== null
 
 export function mountMotion(doc: Document) {
   watchInput(doc)
-  mountButtons(doc)
+  mountGestures(doc)
   doc.addEventListener("click", press)
   doc.addEventListener("toggle", toggle, true)
   for (const details of doc.querySelectorAll<HTMLDetailsElement>("details")) {
@@ -41,7 +45,9 @@ export function mountMotion(doc: Document) {
   const main = doc.querySelector("main")
   if (main === null || live(main) || still(main)) return
 
-  const headline = main.querySelector<HTMLElement>("h1")
+  // Routine product/docs headings appear immediately; only explicit marketing
+  // heroes carrying `data-hero-reveal` animate word-by-word.
+  const headline = main.querySelector<HTMLElement>("h1[data-hero-reveal]")
   if (headline !== null && headline.closest("[data-entrance]") === null) rise(headline)
 
   for (const list of main.querySelectorAll<HTMLElement>("[data-cascade]"))

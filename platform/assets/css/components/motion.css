@@ -1,6 +1,15 @@
 /* The box each rising word or digit sits in (CLIPPED_WORD and CLIPPED_CHAR in the
-   motion kit), hiding it until it reaches its place. */
-.split-clip { display: inline-block; overflow: clip; }
+   motion kit), hiding it until it reaches its place. Uses clip-path instead of
+   overflow so Safari keeps the baseline aligned and preserves accents/descenders. */
+.split-clip { display: inline-block; clip-path: inset(-.1em -1em); }
+.split-clip > * { padding-bottom: .2em; margin-bottom: -.2em; }
+
+/* Prevent accidental text selection while dragging a sheet, drawer, or toast. */
+:root[data-dragging],
+:root[data-dragging] * {
+  user-select: none;
+  -webkit-user-select: none;
+}
 
 /* What a wallet button squishes when pressed, so the button itself keeps its size
    and a quick second press near its edge still lands on it. A transform needs a box. */
@@ -11,6 +20,26 @@
    it. Opened again, it takes presses at once. */
 details:not([open]):has(> [data-panel="list"][data-leaving])::details-content { content-visibility: visible; }
 details:not([open]) > [data-panel="list"][data-leaving] { pointer-events: none; }
+
+/* Copy button word/icon state swap across all surfaces. */
+@media (prefers-reduced-motion: no-preference) {
+  .rg-copy :is(.rg-copy__idle, .rg-copy__copied, .rg-copy__selected, .rg-copy__failed) {
+    transition: opacity 140ms var(--ease-out), transform 160ms var(--ease-out), visibility 140ms;
+  }
+  .rg-copy:not([data-copy-state]) :is(.rg-copy__copied, .rg-copy__selected, .rg-copy__failed),
+  .rg-copy[data-copy-state="copied"] :is(.rg-copy__idle, .rg-copy__selected, .rg-copy__failed),
+  .rg-copy[data-copy-state="selected"] :is(.rg-copy__idle, .rg-copy__copied, .rg-copy__failed),
+  .rg-copy[data-copy-state="failed"] :is(.rg-copy__idle, .rg-copy__copied, .rg-copy__selected) {
+    opacity: 0;
+    transform: translateY(.35em);
+  }
+  .rg-copy--icon:not([data-copy-state]) :is(.rg-copy__copied, .rg-copy__selected, .rg-copy__failed),
+  .rg-copy--icon[data-copy-state="copied"] :is(.rg-copy__idle, .rg-copy__selected, .rg-copy__failed),
+  .rg-copy--icon[data-copy-state="selected"] :is(.rg-copy__idle, .rg-copy__copied, .rg-copy__failed),
+  .rg-copy--icon[data-copy-state="failed"] :is(.rg-copy__idle, .rg-copy__copied, .rg-copy__selected) {
+    transform: scale(.5);
+  }
+}
 
 /* A tick the motion kit can draw in (`MotionTick`, `drawTick`): its path is one
    unit long (`pathLength="1"`) and one dash as long covers it, so it shows whole

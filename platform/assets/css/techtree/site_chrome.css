@@ -14,7 +14,7 @@
   scroll-margin-top: calc(var(--tt-bar) + var(--tt-row) + var(--space-2));
 }
 
-.techtree-frame { min-height: calc(100vh - var(--tt-bar) - var(--tt-row)); display: flex; flex-direction: column; }
+.techtree-frame { min-height: calc(100dvh - var(--tt-bar) - var(--tt-row)); display: flex; flex-direction: column; }
 
 /* The row: sticky under the bar, opaque and square, the same at every width. Its sides
    are the bar's, so the first word starts where the crown does and Book Call ends where

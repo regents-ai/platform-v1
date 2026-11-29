@@ -222,7 +222,9 @@
     display: none; place-items: center; min-inline-size: 1.5rem; min-block-size: 1.5rem; padding: 0 .5rem;
     border: 1px solid var(--rl-line); background: transparent; color: var(--rl-muted); cursor: pointer;
   }
-  .rl-recent__toggle:hover { border-color: currentColor; color: var(--rl-ink); }
+  @media (hover: hover) and (pointer: fine) {
+    .rl-recent__toggle:hover { border-color: currentColor; color: var(--rl-ink); }
+  }
   .rl-recent__part:not([data-paused]) .rl-recent__play, .rl-recent__part[data-paused] .rl-recent__pause { display: none; }
   @media (pointer: coarse) {
     .rl-recent__toggle { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
@@ -247,7 +249,9 @@
   }
   .rl-ticker__kind, .rl-ticker__key { flex: none; color: var(--rl-muted); font-size: .8125rem; }
   .rl-ticker__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: .9375rem; }
-  .rl-ticker__item:hover .rl-ticker__title { text-decoration: underline; }
+  @media (hover: hover) and (pointer: fine) {
+    .rl-ticker__item:hover .rl-ticker__title { text-decoration: underline; }
+  }
 
   /* Notebook: the project's title, its Key and the page, which opens apart. */
   .rl-notebook { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem var(--space-2); min-width: 0; }
@@ -281,7 +285,10 @@
     .rl-ticker[data-slides] .rl-ticker__track { inline-size: max-content; animation: rl-ticker calc(var(--rl-ticker-items) * 10s) linear infinite; }
     .rl-ticker[data-slides] .rl-ticker__list { display: flex; flex: none; justify-content: space-around; gap: 0; inline-size: auto; min-inline-size: 100cqi; }
     .rl-ticker[data-slides] .rl-ticker__list > li { display: flex; flex: none; max-inline-size: none; padding-inline: calc(var(--space-5) / 2); }
-    .rl-ticker[data-slides]:hover .rl-ticker__track, .rl-recent__part[data-paused] .rl-ticker__track { animation-play-state: paused; }
+    .rl-recent__part[data-paused] .rl-ticker__track { animation-play-state: paused; }
+    @media (hover: hover) and (pointer: fine) {
+      .rl-ticker[data-slides]:hover .rl-ticker__track { animation-play-state: paused; }
+    }
     .rl-ticker[data-slides]:has(:focus-visible) { overflow: hidden; scroll-snap-type: x mandatory; mask-image: none; }
     .rl-ticker[data-slides]:has(:focus-visible) .rl-ticker__list > li { max-inline-size: 100cqi; }
     .rl-ticker[data-slides]:has(:focus-visible) .rl-ticker__track { animation: none; }

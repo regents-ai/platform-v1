@@ -374,14 +374,18 @@
   transition: color 120ms ease, border-color 120ms ease;
 }
 
-.rooms-actions .rooms-action:is(:hover, :focus-visible) {
+.rooms-actions .rooms-action:focus-visible {
   border-color: var(--color-border);
   color: var(--color-fg);
-}
-
-.rooms-actions .rooms-action:focus-visible {
   outline: 2px solid var(--color-fg);
   outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rooms-actions .rooms-action:hover {
+    border-color: var(--color-border);
+    color: var(--color-fg);
+  }
 }
 
 .rooms-actions .rooms-action svg {

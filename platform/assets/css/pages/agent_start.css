@@ -17,8 +17,10 @@
   transition: transform 160ms ease-out;
 }
 
-.agent-start__tabs a:hover {
-  color: var(--color-fg);
+@media (hover: hover) and (pointer: fine) {
+  .agent-start__tabs a:hover {
+    color: var(--color-fg);
+  }
 }
 
 .agent-start__tabs a:active {

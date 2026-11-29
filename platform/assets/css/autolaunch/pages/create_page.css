@@ -33,7 +33,7 @@
 .create-fold + .create-fold { margin-top: -1px; }
 .create-fold__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 3.5rem; padding: var(--space-2) var(--space-3); cursor: pointer; list-style: none; }
 .create-fold__head::-webkit-details-marker { display: none; }
-.create-fold__head:hover .create-fold__title { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+@media (hover: hover) and (pointer: fine) { .create-fold__head:hover .create-fold__title { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } }
 .create-fold__head:focus-visible { outline: 2px solid var(--color-fg); outline-offset: -2px; }
 .create-fold__icon { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--hairline-strong); font-size: 1rem; }
 .create-fold__chevron { color: var(--color-fg-muted); transition: transform var(--duration-fast) var(--ease-out); }
@@ -43,11 +43,11 @@
 /* Menus: a button like a text box that opens a short list under it. */
 .create-menu { position: relative; display: grid; gap: var(--space-1); min-width: 0; }
 .create-menu__button { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-width: 0; min-height: 2.75rem; padding: 0 var(--space-3); border: 1px solid var(--hairline-strong); background: var(--color-surface); color: var(--color-fg); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--duration-fast) ease; }
-.create-menu__button:hover { border-color: color-mix(in srgb, var(--color-fg) 45%, transparent); }
+@media (hover: hover) and (pointer: fine) { .create-menu__button:hover { border-color: color-mix(in srgb, var(--color-fg) 45%, transparent); } }
 .create-menu__button[aria-expanded="true"] { border-color: var(--color-fg); box-shadow: inset 0 0 0 1px var(--color-fg); }
 .create-menu__button:focus-visible { outline: 2px solid var(--color-fg); outline-offset: -2px; }
 .create-menu__button--fixed { cursor: default; background: color-mix(in srgb, var(--color-fg) 4%, var(--color-surface)); }
-.create-menu__button--fixed:hover { border-color: var(--hairline-strong); }
+@media (hover: hover) and (pointer: fine) { .create-menu__button--fixed:hover { border-color: var(--hairline-strong); } }
 .create-menu__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .create-menu__value small { margin-left: var(--space-2); color: var(--color-fg-muted); font-size: .8125rem; }
 .create-menu__chevron { flex: none; color: var(--color-fg-muted); transition: transform var(--duration-fast) var(--ease-out); }
@@ -55,7 +55,8 @@
 .create-menu__list { position: absolute; z-index: var(--rg-layer-tip); inset-inline: 0; top: calc(100% + 4px); display: grid; min-width: min(14rem, 100%); max-width: calc(100vw - 2rem); padding: 4px; border: 1px solid var(--color-fg); background: var(--color-surface-elevated); box-shadow: var(--rg-layer-tip-shadow); transform-origin: top center; }
 .create-menu__list[hidden] { display: none; }
 .create-menu__option { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-2); min-height: 2.75rem; padding: 6px var(--space-2); border: 0; background: none; color: var(--color-fg); font: inherit; text-align: left; cursor: pointer; }
-.create-menu__option:hover, .create-menu__option:focus-visible, .create-menu__option:has(input:focus-visible) { background: color-mix(in srgb, var(--color-fg) 6%, transparent); outline: none; }
+.create-menu__option:focus-visible, .create-menu__option:has(input:focus-visible) { background: color-mix(in srgb, var(--color-fg) 6%, transparent); outline: none; }
+@media (hover: hover) and (pointer: fine) { .create-menu__option:hover { background: color-mix(in srgb, var(--color-fg) 6%, transparent); } }
 .create-menu__option > :first-child:not(input), .create-menu__option > input + * { grid-row: 1 / span 2; }
 .create-menu__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .create-menu__sub { grid-column: 2; color: var(--color-fg-muted); font-size: .75rem; }

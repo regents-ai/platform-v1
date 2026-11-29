@@ -3,8 +3,9 @@
  * Built the way the lab's other islands (code_cube/renderer.ts) are.
  */
 import {prepareShader} from "@vgpu/wgsl/prepare"
-import {effect, frame, init, surface} from "vgpu"
-import type {IslandRenderer} from "./canvas_island"
+import {effect, frame, surface} from "vgpu"
+import type {IslandRenderer} from "../canvas_island"
+import {pageDevice} from "../value_cards/page_device"
 
 export type Rgb = readonly [number, number, number]
 
@@ -46,10 +47,10 @@ export async function createLightRenderer(
   size: readonly [number, number],
   lost: () => void,
 ): Promise<LightRenderer> {
-  const gpu = await init()
   let disposed = false
-  // Disposing the device resolves the same promise, so only a light still on screen reports a loss.
-  void gpu.lost.then(() => { if (!disposed) lost() })
+  const onLost = () => { if (!disposed) lost() }
+  const shared = await pageDevice.join(onLost)
+  const gpu = shared.gpu
   try {
     // The island measures the canvas and caps its pixels, so the surface takes that size as given.
     const output = surface(gpu, canvas, {autoResize: false, alphaMode: "opaque", label: "site-button-light"})
@@ -64,7 +65,7 @@ export async function createLightRenderer(
       label: "site-button-light.pass",
       set: {params: {ground: [...ground, 1], light: [...light, 1], ...uniforms()}},
     })
-    await shader.compile({colors: [output.format]})
+    await shader.compile(output)
 
     return {
       colors(nextGround, nextLight) {
@@ -90,17 +91,18 @@ export async function createLightRenderer(
         shader.set({params: uniforms()})
         frame(gpu, current => current.pass(output, shader))
       },
-      async settled() { await gpu.gpu.queue.onSubmittedWorkDone(); await gpu.settled() },
+      settled: () => gpu.settled(),
       dispose() {
         if (disposed) return
         disposed = true
+        shader.dispose()
         output.dispose()
-        gpu.dispose()
+        pageDevice.leave(shared, onLost)
       },
     }
   } catch (error) {
     disposed = true
-    gpu.dispose()
+    pageDevice.leave(shared, onLost)
     throw error
   }
 }

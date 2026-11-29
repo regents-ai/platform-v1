@@ -25,7 +25,9 @@
 .pb-incident-row:last-child { border-bottom: 0; }
 .pb-incident-row .pb-incident-meta { margin: 0; }
 .pb-incident-row-title { color: var(--pb-text); font-size: 1.0625rem; line-height: 1.4; overflow-wrap: anywhere; text-decoration: none; }
-.pb-incident-row-title:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) {
+  .pb-incident-row-title:hover { text-decoration: underline; }
+}
 
 /* The page's two sections: the critical CVEs copied from cve.now, with newer
    and older pages under the last row, then Patchbay's own briefings. */

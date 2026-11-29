@@ -6,8 +6,9 @@
  * stops drawing whenever the card is off screen or the tab is hidden.
  */
 import {prepareShader} from "@vgpu/wgsl/prepare"
-import {effect, frame, init, surface} from "vgpu"
-import type {IslandRenderer} from "./canvas_island"
+import {effect, frame, surface} from "vgpu"
+import type {IslandRenderer} from "../canvas_island"
+import {pageDevice} from "../value_cards/page_device"
 import {ground, panels, rgba, shapeFor, type CellPattern} from "./home_cells/panels"
 
 export type {CellPattern}
@@ -26,9 +27,10 @@ export async function createCellRenderer(
   pattern: CellPattern,
   stillAtStart: boolean,
 ): Promise<CellRenderer> {
-  const gpu = await init()
   let disposed = false
-  void gpu.lost.then(() => { if (!disposed) lost() })
+  const onLost = () => { if (!disposed) lost() }
+  const shared = await pageDevice.join(onLost)
+  const gpu = shared.gpu
   try {
     const output = surface(gpu, canvas, {autoResize: false, alphaMode: "opaque", label: `home-cells-${pattern}`})
     output.resize([size[0], size[1]])
@@ -101,13 +103,14 @@ export async function createCellRenderer(
       dispose() {
         if (disposed) return
         disposed = true
+        shader.dispose()
         output.dispose()
-        gpu.dispose()
+        pageDevice.leave(shared, onLost)
       },
     }
   } catch (error) {
     disposed = true
-    gpu.dispose()
+    pageDevice.leave(shared, onLost)
     throw error
   }
 }

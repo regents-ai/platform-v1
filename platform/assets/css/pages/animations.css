@@ -257,10 +257,15 @@
   border-bottom: 0;
 }
 
-.motion-lab__menu button:hover,
 .motion-lab__menu button:focus-visible {
   background: var(--ash-raised);
   outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .motion-lab__menu button:hover {
+    background: var(--ash-raised);
+  }
 }
 
 .motion-lab__shade {

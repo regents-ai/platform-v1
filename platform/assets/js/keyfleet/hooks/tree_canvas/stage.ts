@@ -24,10 +24,10 @@
 import {animate, type JSAnimation} from "animejs"
 
 import {createCamera} from "../../camera"
-import {createCanvasIsland} from "../../canvas_island"
+import {createCanvasIsland} from "../../../canvas_island"
 import {watchTheme} from "../../../theme"
 import {tone} from "../../theme_tone"
-import {EASE_IN_OUT, lastInputByPointer, still} from "../motion/shared"
+import {EASE_IN_OUT, lastInputByPointer, still} from "../../../hooks/motion/shared"
 import {CARD, curve, HEADING, layout, localClock, type Arrange, type Every, type Layout, type TreeLink} from "./layout"
 import type {GraphRenderer, Link} from "./renderer"
 

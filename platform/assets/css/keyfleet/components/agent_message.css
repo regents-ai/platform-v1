@@ -57,8 +57,14 @@
   cursor: pointer;
 }
 
-.agent-message__close:is(:hover, :focus-visible) {
+.agent-message__close:focus-visible {
   color: var(--color-fg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .agent-message__close:hover {
+    color: var(--color-fg);
+  }
 }
 
 .agent-message__close svg {

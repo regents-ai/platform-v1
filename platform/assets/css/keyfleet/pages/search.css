@@ -71,9 +71,14 @@
   text-decoration: none;
 }
 
-.search-match:hover .search-match__place,
 .search-match:focus-visible .search-match__place {
   text-decoration: underline;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .search-match:hover .search-match__place {
+    text-decoration: underline;
+  }
 }
 
 .search-match:focus-visible {

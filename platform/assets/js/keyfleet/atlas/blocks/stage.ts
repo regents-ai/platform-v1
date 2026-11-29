@@ -38,8 +38,8 @@
 import {animate, type JSAnimation} from "animejs"
 
 import {createCamera} from "../../camera"
-import {createCanvasIsland} from "../../canvas_island"
-import {EASE_OUT, SLOW, byPointer, lastInputByPointer, still} from "../../hooks/motion/shared"
+import {createCanvasIsland} from "../../../canvas_island"
+import {EASE_OUT, SLOW, byPointer, lastInputByPointer, still} from "../../../hooks/motion/shared"
 import {watchTheme} from "../../../theme"
 import {tone} from "../../theme_tone"
 import {HEAD, SHOW_FROM, between, fills, inner, ordered, recency, shown, squarify, type Cut, type Rect} from "./layout"

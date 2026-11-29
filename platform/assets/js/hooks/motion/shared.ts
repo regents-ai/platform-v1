@@ -27,27 +27,36 @@ export const still = (el: Element) =>
 export const fadeIn = (targets: Element | Element[]) =>
   play(targets, {opacity: {from: 0}, duration: BASE, ease: EASE_OUT})
 
+// The reader saw it change: the page was already live when it did. LiveView
+// marks its view `phx-connected` only once it has drawn what it joined with,
+// so a page that has just opened, or that is drawn again as its connection
+// comes back, shows its state as it is.
+export const watched = (el: Element) =>
+  el.closest("[data-phx-session]")?.classList.contains("phx-connected") ?? false
+
 // A click from Enter or Space reports no pointer presses. Keyboard-driven UI
 // answers at once rather than animating.
 export const byPointer = (event: MouseEvent) => event.detail > 0
 
 // Menus and dialogs can open without a click of their own, from a hover or
 // from the server. They move only when the reader was last using a mouse or a
-// finger. Going back or forward starts afresh, as a key press does, so what
-// that reopens is simply there; so does a page the browser kept and shows
-// again on Back.
-let pointer = false
+// finger. Going back or forward starts afresh, with no input yet, so what that
+// reopens is simply there; so does a page the browser kept and shows again on
+// Back. Focus put somewhere by script shows its ring only after a key press.
+let last: "pointer" | "key" | undefined
 
-export const lastInputByPointer = () => pointer
+export const lastInputByPointer = () => last === "pointer"
+export const lastInputByKey = () => last === "key"
 
 export function watchInput(doc: Document) {
-  const byHand = () => { pointer = true }
-  const byKey = () => { pointer = false }
+  const byHand = () => { last = "pointer" }
+  const byKey = () => { last = "key" }
+  const afresh = () => { last = undefined }
   doc.addEventListener("pointerdown", byHand, true)
   doc.addEventListener("pointermove", byHand, true)
   doc.addEventListener("keydown", byKey, true)
-  doc.defaultView?.addEventListener("popstate", byKey)
-  doc.defaultView?.addEventListener("pageshow", event => { if (event.persisted) byKey() })
+  doc.defaultView?.addEventListener("popstate", afresh)
+  doc.defaultView?.addEventListener("pageshow", event => { if (event.persisted) afresh() })
 }
 
 // Anime.js hands an element back to its stylesheet by restoring the inline

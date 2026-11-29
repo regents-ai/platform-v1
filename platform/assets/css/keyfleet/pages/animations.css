@@ -259,10 +259,15 @@
   border-bottom: 0;
 }
 
-.motion-lab__menu button:hover,
 .motion-lab__menu button:focus-visible {
   background: var(--ash-panel-strong);
   outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .motion-lab__menu button:hover {
+    background: var(--ash-panel-strong);
+  }
 }
 
 /* The lab shows each panel on its own, over a site's header and under only its

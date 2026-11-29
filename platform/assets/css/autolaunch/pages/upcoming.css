@@ -19,7 +19,7 @@
 .upcoming__pairing-soon { color: var(--color-fg-muted); cursor: help; }
 .upcoming__pairing :is(a, [tabindex]):focus-visible { outline: 2px solid var(--color-fg); outline-offset: 3px; }
 .upcoming-stock { width: 100%; height: 100%; text-align: left; color: var(--color-fg); font: inherit; text-decoration: none; }
-.upcoming-stock:hover { border-color: var(--chain-color); }
+@media (hover: hover) and (pointer: fine) { .upcoming-stock:hover { border-color: var(--chain-color); } }
 .upcoming-stock:focus-visible { outline: 2px solid var(--chain-color); outline-offset: 2px; }
 .upcoming-stock .stock-select__name { white-space: normal; line-height: 1.3; }
 

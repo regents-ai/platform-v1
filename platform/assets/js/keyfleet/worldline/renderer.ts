@@ -18,14 +18,16 @@ import {
   effect,
   frame as render,
   geometry,
-  init,
+  initFromDevice,
   sampler,
   surface,
   target,
   uniforms,
   type Frame as Encoding,
   type FramePass,
+  type Gpu,
 } from "vgpu"
+import {pageDevice} from "../../value_cards/page_device"
 
 import {
   HEADS,
@@ -120,13 +122,19 @@ export async function createWorldlineRenderer(
   let stars = 0
   let bloom = 0
 
-  const gpu = await init()
   let disposed = false
-  // Disposing the device resolves the same promise, so only a picture still
-  // on screen reports a loss.
-  void gpu.lost.then(() => {
+  const onLost = () => {
     if (!disposed) onDeviceLost()
-  })
+  }
+  const shared = await pageDevice.join(onLost)
+  let gpu: Gpu
+  try {
+    gpu = await initFromDevice(shared.gpu.gpu)
+  } catch (error) {
+    disposed = true
+    pageDevice.leave(shared, onLost)
+    throw error
+  }
 
   try {
     const stage = surface(gpu, canvas, {
@@ -355,19 +363,18 @@ export async function createWorldlineRenderer(
         if (disposed) return
         disposed = true
         unsubscribe()
-        strips.destroy()
-        quads.destroy()
-        tops.destroy()
-        // The offscreen targets go with the device.
-        stage.dispose()
+        for (const each of [picture, glow, across]) {
+          for (const color of each.colors) color.destroy()
+          each.depth?.destroy()
+        }
         gpu.dispose()
+        pageDevice.leave(shared, onLost)
       },
     }
   } catch (error) {
-    // Set first, so the loss that disposing the device reports is not taken
-    // for one to recover from.
     disposed = true
     gpu.dispose()
+    pageDevice.leave(shared, onLost)
     throw error
   }
 }

@@ -251,6 +251,12 @@
   font-size: 0.8125rem;
 }
 
-.agent-tools__copies .rg-button:is(:hover, :focus-visible) {
+.agent-tools__copies .rg-button:focus-visible {
   --rg-local-ink: var(--agent-tools-cool);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .agent-tools__copies .rg-button:hover {
+    --rg-local-ink: var(--agent-tools-cool);
+  }
 }

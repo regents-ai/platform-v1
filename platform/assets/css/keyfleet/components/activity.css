@@ -86,8 +86,10 @@
   text-decoration: none;
 }
 
-.activity-line__text [data-key]:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .activity-line__text [data-key]:hover {
+    text-decoration: underline;
+  }
 }
 
 /* A proposal's name, "Proposal 12", never breaks across two lines. */

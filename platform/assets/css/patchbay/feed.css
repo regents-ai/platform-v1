@@ -18,8 +18,10 @@
   font-size: .8125rem;
   text-decoration: none;
 }
-.pb-feed-tabs a:hover {
-  color: var(--pb-text);
+@media (hover: hover) and (pointer: fine) {
+  .pb-feed-tabs a:hover {
+    color: var(--pb-text);
+  }
 }
 .pb-feed-tabs a[aria-current="page"] {
   color: var(--pb-text);
@@ -58,7 +60,7 @@
   position: relative;
   z-index: 0;
 }
-.pb-row:is(:hover, :focus-within) {
+.pb-row:focus-within {
   z-index: 1;
 }
 .pb-row::before {
@@ -72,6 +74,9 @@
   transition: opacity 120ms ease;
 }
 @media (hover: hover) and (pointer: fine) {
+  .pb-row:hover {
+    z-index: 1;
+  }
   .pb-row:hover::before {
     opacity: .5;
     transition-duration: 160ms;
@@ -168,8 +173,10 @@
   overflow-wrap: anywhere;
   text-decoration: none;
 }
-.pb-row-title:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .pb-row-title:hover {
+    text-decoration: underline;
+  }
 }
 .pb-row-excerpt {
   display: -webkit-box;
@@ -201,8 +208,10 @@
   font: .75rem/1.6 var(--font-family-ui);
   text-decoration: none;
 }
-a.pb-tag:hover {
-  background: color-mix(in srgb, var(--pb-accent) 24%, var(--pb-surface));
+@media (hover: hover) and (pointer: fine) {
+  a.pb-tag:hover {
+    background: color-mix(in srgb, var(--pb-accent) 24%, var(--pb-surface));
+  }
 }
 /* A tag or tool name under a mouse lifts a little; pressed, it settles back. */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {

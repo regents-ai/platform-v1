@@ -8,9 +8,10 @@
  * the camera and how lit each link is are set apart from them.
  */
 import {prepareShader} from "@vgpu/wgsl/prepare"
-import {draw, frame, geometry, init, surface} from "vgpu"
+import {draw, frame, geometry, surface} from "vgpu"
 
-import type {IslandRenderer} from "../../canvas_island"
+import type {IslandRenderer} from "../../../canvas_island"
+import {pageDevice} from "../../../value_cards/page_device"
 import {graphWgsl} from "./shader"
 
 type Rgb = readonly [number, number, number]
@@ -71,13 +72,12 @@ export async function createGraphRenderer(
   const lights = Array.from({length: MAX_LINKS}, () => ({value: 0, target: 0}))
   const recede = {value: 0, target: 0}
 
-  const gpu = await init()
   let disposed = false
-  // Disposing the device resolves the same promise, so only a picture still
-  // on screen reports a loss.
-  void gpu.lost.then(() => {
+  const onLost = () => {
     if (!disposed) onDeviceLost()
-  })
+  }
+  const shared = await pageDevice.join(onLost)
+  const gpu = shared.gpu
 
   try {
     const stage = surface(gpu, canvas, {
@@ -175,16 +175,15 @@ export async function createGraphRenderer(
         if (disposed) return
         disposed = true
         unsubscribe()
+        ribbons.dispose()
         strips.destroy()
         stage.dispose()
-        gpu.dispose()
+        pageDevice.leave(shared, onLost)
       },
     }
   } catch (error) {
-    // Set first, so the loss that disposing the device reports is not taken
-    // for one to recover from.
     disposed = true
-    gpu.dispose()
+    pageDevice.leave(shared, onLost)
     throw error
   }
 }

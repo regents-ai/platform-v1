@@ -37,7 +37,7 @@
 .auction-details-window { width: min(40rem, calc(100vw - 32px)); max-height: min(85vh, 48rem); margin: auto; padding: 20px; overflow: auto; border: 1px solid var(--hairline-strong); border-radius: var(--radius); background: var(--color-surface); color: var(--color-fg); }
 .auction-details-window::backdrop { background: rgb(0 0 0 / .55); }
 .auction-details-window__close { width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-fg); font-size: 1.5rem; line-height: 1; cursor: pointer; }
-.auction-details-window__close:hover { background: var(--hairline); }
+@media (hover: hover) and (pointer: fine) { .auction-details-window__close:hover { background: var(--hairline); } }
 .auction-details-window__details { display: grid; gap: 16px; }
 .auction-details-window .autolaunch-live-market { grid-template-columns: minmax(0, 1fr); }
 .auction-details-window .autolaunch-live-market > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding-inline: 0; }

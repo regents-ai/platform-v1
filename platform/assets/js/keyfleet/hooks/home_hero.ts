@@ -6,9 +6,9 @@
  * whether the button can be pressed.
  */
 import {animate, createAnimatable, createScope, type AnimatableObject, type JSAnimation, type Scope} from "animejs"
-import {createCanvasIsland, type CanvasIslandController} from "../canvas_island"
+import {createCanvasIsland, type CanvasIslandController} from "../../canvas_island"
 import type {FieldRenderer, Tile} from "../home_hero/renderer"
-import {EASE_IN_OUT, EASE_OUT, FAST, still} from "./motion/shared"
+import {EASE_IN_OUT, EASE_OUT, FAST, still} from "../../hooks/motion/shared"
 import {watchTheme} from "../../theme"
 import {tone} from "../theme_tone"
 

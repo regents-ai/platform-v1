@@ -1,4 +1,4 @@
-import {BASE, EASE_OUT, play, still, watched} from "./motion/shared"
+import {BASE, EASE_OUT, play, still, watched} from "../../hooks/motion/shared"
 import type {Hook} from "../../hook_composition"
 
 type RoomPostsHook = {el: HTMLElement; before?: Set<string>}

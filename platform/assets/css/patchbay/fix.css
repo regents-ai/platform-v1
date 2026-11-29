@@ -43,7 +43,9 @@
 .pb-fix-tools-list input { grid-row: span 2; margin: .15rem 0 0; accent-color: var(--pb-accent-deep); }
 .pb-fix-tools-list code { overflow-wrap: anywhere; }
 .pb-fix-tools-list span { color: var(--pb-text-muted); font-size: .75rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.pb-fix-tools-list li:hover { background: var(--pb-accent-wash); }
+@media (hover: hover) and (pointer: fine) {
+  .pb-fix-tools-list li:hover { background: var(--pb-accent-wash); }
+}
 .pb-fix-tools-list li[data-pb-picked] { background: var(--pb-accent); }
 .pb-fix-tools-list li[data-pb-picked] label, .pb-fix-tools-list li[data-pb-picked] span { color: var(--pb-accent-ink); }
 .pb-fix-tools-list input:disabled + code, .pb-fix-tools-list input:disabled ~ span { opacity: .55; }
@@ -75,7 +77,9 @@
   border: 1px solid var(--pb-text); background: var(--pb-surface);
   transition: transform 160ms var(--ease-out);
 }
-.pb-picture-remove:hover .rg-icon { background: var(--pb-accent-wash); }
+@media (hover: hover) and (pointer: fine) {
+  .pb-picture-remove:hover .rg-icon { background: var(--pb-accent-wash); }
+}
 .pb-picture-remove:active .rg-icon { transform: scale(.94); }
 .pb-picture-remove:focus-visible { outline: none; }
 .pb-picture-remove:focus-visible .rg-icon { outline: 2px solid var(--pb-accent-deep); outline-offset: 2px; }
@@ -90,7 +94,9 @@
   font: inherit; font-size: .875rem; cursor: pointer;
   transition: transform 160ms var(--ease-out);
 }
-.pb-pictures-add:hover { background: var(--pb-accent-wash); }
+@media (hover: hover) and (pointer: fine) {
+  .pb-pictures-add:hover { background: var(--pb-accent-wash); }
+}
 .pb-pictures-add:active { transform: scale(.97); }
 .pb-pictures-add:focus-visible { outline: 2px solid var(--pb-accent-deep); outline-offset: 2px; }
 /* Full: the button stays, to say why when pressed, but reads as spent. */
@@ -110,7 +116,9 @@
   border: 1px solid var(--pb-text); background: var(--pb-surface); list-style: none;
 }
 .pb-hero-details > summary::-webkit-details-marker { display: none; }
-.pb-hero-details > summary:hover { background: var(--pb-accent-wash); }
+@media (hover: hover) and (pointer: fine) {
+  .pb-hero-details > summary:hover { background: var(--pb-accent-wash); }
+}
 .pb-hero-details > summary:focus-visible { outline: 2px solid var(--pb-accent-deep); outline-offset: 2px; }
 .pb-ask-more-chevron { transition: transform 180ms ease; }
 .pb-hero-details[open] > summary .pb-ask-more-chevron { transform: rotate(180deg); }
@@ -128,7 +136,9 @@
 }
 /* The hidden choice covers its whole button, border included. */
 .pb-hero-kind input { position: absolute; inset: -1px; margin: 0; opacity: 0; cursor: pointer; }
-.pb-fix-more .pb-hero-kind label:hover { background: var(--pb-accent-wash); }
+@media (hover: hover) and (pointer: fine) {
+  .pb-fix-more .pb-hero-kind label:hover { background: var(--pb-accent-wash); }
+}
 .pb-fix-more .pb-hero-kind label:has(input:checked) { background: var(--pb-accent); color: var(--pb-accent-ink); }
 .pb-hero-kind label:has(input:focus-visible) { outline: 2px solid var(--pb-accent-deep); outline-offset: 2px; }
 @media (forced-colors: active) {

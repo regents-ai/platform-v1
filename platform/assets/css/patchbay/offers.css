@@ -212,7 +212,10 @@ a.pb-slot-title:focus-visible { outline: 2px solid var(--pb-accent-deep); outlin
 .pb-ticker-title { flex: none; margin: 0; color: var(--pb-text-muted); font-size: var(--pb-fs-micro); font-weight: 400; letter-spacing: .06em; text-transform: uppercase; }
 .pb-ticker-window { position: relative; flex: 1; min-width: 0; overflow: hidden; container-type: inline-size; mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent); }
 .pb-ticker-track { display: flex; width: max-content; animation: pb-ticker var(--pb-ticker-time) linear infinite; }
-.pb-ticker-window:is(:hover, :focus-within) .pb-ticker-track { animation-play-state: paused; }
+.pb-ticker-window:focus-within .pb-ticker-track { animation-play-state: paused; }
+@media (hover: hover) and (pointer: fine) {
+  .pb-ticker-window:hover .pb-ticker-track { animation-play-state: paused; }
+}
 @keyframes pb-ticker { to { transform: translateX(-50%); } }
 .pb-ticker-list { display: flex; flex: none; min-width: 100cqi; margin: 0; padding: 0; list-style: none; }
 .pb-ticker-item { flex: none; }

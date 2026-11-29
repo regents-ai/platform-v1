@@ -36,8 +36,10 @@
   text-decoration: none;
 }
 
-.project-kicker a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .project-kicker a:hover {
+    text-decoration: underline;
+  }
 }
 
 /* Who holds the project and its fleet, in grey under the title and close to
@@ -182,8 +184,10 @@
   text-underline-offset: 0.2em;
 }
 
-a.project-title:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  a.project-title:hover {
+    text-decoration: underline;
+  }
 }
 
 .project-by {

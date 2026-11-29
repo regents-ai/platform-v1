@@ -14,7 +14,7 @@ import {
   type Scope,
   type TextSplitter,
 } from "animejs"
-import {EASE_IN_OUT, EASE_OUT, SLOW, byPointer, play, still} from "./shared"
+import {BASE, EASE_IN_OUT, EASE_OUT, FAST, SLOW, byPointer, play, still} from "./shared"
 import type {Hook} from "../../hook_composition"
 
 type Spot = {x: number; scaleX: number}
@@ -29,60 +29,24 @@ export type TabMove = {
 
 export const TABS: Record<string, TabMove> = {
   glide: {
-    ink: (_from, to) => ({...to, duration: SLOW, ease: EASE_IN_OUT}),
-    panel: step => ({x: {from: step * 24}, opacity: {from: 0}, duration: SLOW, ease: EASE_OUT}),
+    ink: (_from, to) => ({...to, duration: BASE, ease: EASE_IN_OUT}),
+    panel: () => ({opacity: {from: 0.85}, duration: FAST, ease: EASE_OUT}),
   },
 }
 
-type ViewsHook = {el: HTMLElement; scope?: Scope; destination?: string; pointer: boolean}
+type ViewsHook = {el: HTMLElement; destination?: string}
 
 /**
- * The app's pages, switched by the server as the reader moves through the
- * navigation. The shell names where it is in `data-destination` and the
- * version in `data-variant`; a page chosen with a mouse or finger glides in,
- * one reached from the keyboard or the browser's back button is simply there.
+ * High-frequency sidebar/shell route navigation snaps immediately with zero
+ * panel glide so recurring views feel instantaneous across pointer and keyboard.
  */
 export const ShellViews: Hook = {
   mounted(this: ViewsHook) {
-    const scope = createScope({root: this.el})
     this.destination = this.el.dataset.destination
-    this.pointer = false
-
-    this.scope = scope.add(() => {
-      const place = (path?: string) =>
-        [...this.el.querySelectorAll("#shell-sidebar a[href]")].findIndex(
-          link => link.getAttribute("href") === path,
-        )
-
-      scope.add("glide", (from: string, to: string) => {
-        const view = this.el.querySelector("#route-content")
-        const step = place(to) < place(from) ? -1 : 1
-        if (view) play(view, TABS[this.el.dataset.variant ?? ""].panel(step))
-      })
-
-      const onClick = (event: MouseEvent) => {
-        if (event.target instanceof Element && event.target.closest("a[href]")) {
-          this.pointer = byPointer(event)
-        }
-      }
-
-      this.el.addEventListener("click", onClick, true)
-      return () => this.el.removeEventListener("click", onClick, true)
-    })
   },
 
   updated(this: ViewsHook) {
-    const from = this.destination
-    const to = this.el.dataset.destination
-    this.destination = to
-    if (from === to || from === undefined || to === undefined) return
-
-    if (this.pointer && !still(this.el)) this.scope?.methods.glide(from, to)
-    this.pointer = false
-  },
-
-  destroyed(this: ViewsHook) {
-    this.scope?.revert()
+    this.destination = this.el.dataset.destination
   },
 }
 

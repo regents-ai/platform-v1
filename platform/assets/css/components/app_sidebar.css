@@ -61,9 +61,16 @@ body:has(.workspace-bar[data-collapsed="true"]) {
   text-decoration: none;
 }
 
-.workspace-sidebar :is(a, summary):is(:hover, :focus-visible),
-.workspace-bar__account:is(:hover, :focus-visible) {
+.workspace-sidebar :is(a, summary):focus-visible,
+.workspace-bar__account:focus-visible {
   background: color-mix(in oklch, var(--color-fg) 7%, var(--color-bg));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .workspace-sidebar :is(a, summary):hover,
+  .workspace-bar__account:hover {
+    background: color-mix(in oklch, var(--color-fg) 7%, var(--color-bg));
+  }
 }
 
 .workspace-sidebar :is([aria-current], [data-active] > summary),
@@ -245,19 +252,36 @@ body:has(.workspace-bar[data-collapsed="true"]) {
   transition: opacity 110ms ease-out, translate 140ms ease-out;
 }
 
-.workspace-toggle:is(:hover, :focus-visible) .workspace-toggle__line {
+.workspace-toggle:focus-visible .workspace-toggle__line {
   translate: var(--workspace-toggle-travel) 0;
   opacity: 0;
 }
 
-.workspace-toggle:is(:hover, :focus-visible) .workspace-toggle__collapse,
-.workspace-bar[data-collapsed="true"] .workspace-toggle:is(:hover, :focus-visible) .workspace-toggle__expand {
+.workspace-toggle:focus-visible .workspace-toggle__collapse,
+.workspace-bar[data-collapsed="true"] .workspace-toggle:focus-visible .workspace-toggle__expand {
   translate: var(--workspace-toggle-travel) 0;
   opacity: 1;
 }
 
-.workspace-toggle:is(:hover, :focus-visible) .workspace-toggle__tip {
+.workspace-toggle:focus-visible .workspace-toggle__tip {
   display: block;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .workspace-toggle:hover .workspace-toggle__line {
+    translate: var(--workspace-toggle-travel) 0;
+    opacity: 0;
+  }
+
+  .workspace-toggle:hover .workspace-toggle__collapse,
+  .workspace-bar[data-collapsed="true"] .workspace-toggle:hover .workspace-toggle__expand {
+    translate: var(--workspace-toggle-travel) 0;
+    opacity: 1;
+  }
+
+  .workspace-toggle:hover .workspace-toggle__tip {
+    display: block;
+  }
 }
 
 .workspace-bar:not([data-collapsed="true"]) .workspace-toggle__expand,
@@ -330,8 +354,14 @@ body:has(.workspace-bar[data-collapsed="true"]) {
   }
 
   .workspace-toggle :is(.workspace-toggle__line, .workspace-toggle__expand, .workspace-toggle__collapse),
-  .workspace-toggle:is(:hover, :focus-visible) .workspace-toggle__tip {
+  .workspace-toggle:focus-visible .workspace-toggle__tip {
     display: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .workspace-toggle:hover .workspace-toggle__tip {
+      display: none;
+    }
   }
 
   .workspace-sidebar {

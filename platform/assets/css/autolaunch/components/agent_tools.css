@@ -40,8 +40,14 @@
   font-size: 0.8125rem;
 }
 
-.code-card__copy .rg-button:is(:hover, :focus-visible) {
+.code-card__copy .rg-button:focus-visible {
   --rg-local-ink: var(--code-card-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .code-card__copy .rg-button:hover {
+    --rg-local-ink: var(--code-card-accent);
+  }
 }
 
 /* Autolaunch's addition, for the template to take back: the dialog's `intro`,

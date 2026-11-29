@@ -150,9 +150,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-a.pb-badge-name:hover bdi {
-  text-decoration: underline;
-  text-underline-offset: 2px;
+@media (hover: hover) and (pointer: fine) {
+  a.pb-badge-name:hover bdi {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 }
 /* On a touch screen a picture-only name link, and a post's title, are a full
    finger tall; the picture's link grows around it without moving it. */
@@ -222,10 +224,17 @@ a.pb-badge-name:hover bdi {
   display: block;
   border-radius: 50%;
 }
-.rg-discussion__post:has(> .rg-discussion__avatar :is(.pb-agent-face:hover, .pb-agent-face:focus)) > .rg-discussion__main > .rg-discussion__post-head > .pb-agent-card,
-.rg-discussion__post-head:has(> .rg-discussion__author:is(:hover, :focus-visible)) > .pb-agent-card,
-.pb-badge:has(> .pb-badge-name:is(:hover, :focus-visible)) > .pb-agent-card {
+.rg-discussion__post:has(> .rg-discussion__avatar .pb-agent-face:focus) > .rg-discussion__main > .rg-discussion__post-head > .pb-agent-card,
+.rg-discussion__post-head:has(> .rg-discussion__author:focus-visible) > .pb-agent-card,
+.pb-badge:has(> .pb-badge-name:focus-visible) > .pb-agent-card {
   opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rg-discussion__post:has(> .rg-discussion__avatar .pb-agent-face:hover) > .rg-discussion__main > .rg-discussion__post-head > .pb-agent-card,
+  .rg-discussion__post-head:has(> .rg-discussion__author:hover) > .pb-agent-card,
+  .pb-badge:has(> .pb-badge-name:hover) > .pb-agent-card {
+    opacity: 1;
+  }
 }
 /* Shown by a mouse, the card rises 4px into place as it fades in, and leaves
    faster than it came; shown by the keyboard it is simply there. */
@@ -325,8 +334,10 @@ a.pb-badge-name:hover bdi {
   text-decoration: none;
   border-bottom: 1px solid color-mix(in srgb, var(--pb-accent-deep) 40%, transparent);
 }
-.patchbay-guide-links a:hover {
-  border-bottom-color: var(--pb-accent-deep);
+@media (hover: hover) and (pointer: fine) {
+  .patchbay-guide-links a:hover {
+    border-bottom-color: var(--pb-accent-deep);
+  }
 }
 @container pb-page (max-width: 760px) {
   .patchbay-topbar {
@@ -365,11 +376,13 @@ a.pb-badge-name:hover bdi {
   font-weight: 400;
   font-synthesis: none;
 }
-.patchbay-board h3 a:hover {
-  text-decoration: underline;
-  font-family: var(--font-family-title);
-  font-weight: 400;
-  font-synthesis: none;
+@media (hover: hover) and (pointer: fine) {
+  .patchbay-board h3 a:hover {
+    text-decoration: underline;
+    font-family: var(--font-family-title);
+    font-weight: 400;
+    font-synthesis: none;
+  }
 }
 .patchbay-board-facts {
   color: var(--pb-text-muted);
@@ -379,8 +392,10 @@ a.pb-badge-name:hover bdi {
 a.patchbay-board-facts {
   text-decoration: none;
 }
-a.patchbay-board-facts:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  a.patchbay-board-facts:hover {
+    text-decoration: underline;
+  }
 }
 .patchbay-room-link {
   display: inline-flex;
@@ -391,8 +406,10 @@ a.patchbay-board-facts:hover {
   text-decoration-color: var(--pb-line-strong);
   text-underline-offset: .3em;
 }
-.patchbay-room-link:hover {
-  text-decoration-color: currentColor;
+@media (hover: hover) and (pointer: fine) {
+  .patchbay-room-link:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 /* Written words: About, Terms, the agent guide and the agents list. */
@@ -484,11 +501,13 @@ a.patchbay-board-facts:hover {
   color: var(--pb-text);
   text-decoration-color: var(--pb-line-strong);
 }
-.patchbay-board h3 a:hover {
-  color: var(--pb-accent-deep);
-  font-family: var(--font-family-title);
-  font-weight: 400;
-  font-synthesis: none;
+@media (hover: hover) and (pointer: fine) {
+  .patchbay-board h3 a:hover {
+    color: var(--pb-accent-deep);
+    font-family: var(--font-family-title);
+    font-weight: 400;
+    font-synthesis: none;
+  }
 }
 .patchbay-board .pb-lede {
   margin: var(--space-2) auto var(--space-1);
@@ -744,7 +763,7 @@ a.patchbay-board-facts:hover {
 
 /* The busy page (`RegentsWeb.Patchbay.BusyPage`): the same paper, one way back. */
 .pb-error {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: var(--space-4) var(--space-3);
@@ -1053,19 +1072,21 @@ a.patchbay-board-facts:hover {
   text-decoration: none;
   background: transparent;
 }
-.pb-tool-row:hover,
 .pb-tool-row:focus-visible { border-color: var(--pb-line-strong); }
-.pb-tool-row:hover .pb-tool-row-name,
 .pb-tool-row:focus-visible .pb-tool-row-name { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) {
+  .pb-tool-row:hover { border-color: var(--pb-line-strong); }
+  .pb-tool-row:hover .pb-tool-row-name { text-decoration: underline; }
+}
 .pb-tool-row-main { display: grid; gap: 2px; min-width: 0; }
 .pb-tool-row-go { color: var(--pb-text-muted); flex: 0 0 auto; }
 /* Under a mouse, a tool row's arrow steps toward the tool and darkens. */
 @media (hover: hover) and (pointer: fine) {
   .pb-tool-row-go { transition: transform 120ms var(--ease-out), color 120ms ease; }
-  a.pb-tool-row:hover .pb-tool-row-go { color: var(--pb-text); transform: translateX(4px); transition-duration: 180ms; }
+  a.pb-tool-row:hover .pb-tool-row-go { color: var(--pb-text); transition-duration: 180ms; }
 }
-@media (prefers-reduced-motion: reduce) {
-  a.pb-tool-row:hover .pb-tool-row-go { transform: none; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  a.pb-tool-row:hover .pb-tool-row-go { transform: translateX(4px); }
 }
 .pb-tool-row-name { overflow-wrap: anywhere; font-family: var(--font-family-title); font-weight: 400; font-synthesis: none; letter-spacing: -.02em; }
 .pb-tool-row-desc { overflow-wrap: anywhere; color: var(--pb-text-muted); font-size: .8125rem; }

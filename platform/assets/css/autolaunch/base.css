@@ -11,7 +11,9 @@ h3 { font-size: 1.25rem; line-height: 1.3; }
 /* A link takes the link colour at the weight of the site's own `a { color: currentColor }`
    (app.css), so it wins here as it does on autolaunch.sh. */
 a { color: var(--rg-local-ink, var(--color-link)); text-decoration-thickness: 1px; text-underline-offset: .2em; }
-a:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) {
+  a:hover { text-decoration: underline; }
+}
 /* The site's own ring (app.css) is set on links, buttons, fields and every other
    focusable element at each one's weight; autolaunch.sh's ring is set at the same
    weights, so it wins here and every Autolaunch rule heavier than those still wins. */

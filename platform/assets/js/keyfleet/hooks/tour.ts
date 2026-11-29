@@ -44,7 +44,7 @@ import {
   play,
   rest,
   still,
-} from "./motion/shared"
+} from "../../hooks/motion/shared"
 import {backdrop} from "../../hooks/motion/slides"
 import {colourReader} from "../../hooks/theme_switch"
 

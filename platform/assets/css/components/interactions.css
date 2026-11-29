@@ -18,87 +18,14 @@
 
 /* ==========================================================================
    1. Shared Regent UI Primitives & Site Bar (primitives.css, site.css)
+   Shared `.rg-button`, `.rg-copy`, `.rg-copy-fallback`, `.rg-select`,
+   `.rg-pill-select`, and `.rg-bar` rules live upstream in `regent_ui`.
    ========================================================================== */
 
-.rg-button--secondary::before {
-  transition:
-    background-color var(--rg-interact-hover) ease,
-    border-color var(--rg-interact-hover) ease,
-    transform var(--rg-interact-fast) var(--rg-interact-ease);
-}
-
-.rg-button--quiet,
-.rg-copy {
-  transition:
-    color var(--rg-interact-hover) ease,
-    background-color var(--rg-interact-hover) ease,
-    border-color var(--rg-interact-hover) ease,
-    transform var(--rg-interact-fast) var(--rg-interact-ease);
-}
-
-.rg-copy--icon[data-copy-state="selected"] {
-  color: var(--color-success, currentColor);
-}
-
-.rg-copy-fallback {
-  display: grid;
-  gap: 6px;
-  margin-top: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border, rgb(255 255 255 / 0.16));
-  border-radius: 10px;
-  background: var(--color-surface, #141417);
-  color: var(--color-fg, #f4f4f5);
-  text-align: left;
-}
-
-.rg-copy-fallback__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.78rem;
-  color: var(--color-fg-muted, #a1a1aa);
-}
-
-.rg-copy-fallback__close {
-  padding: 2px 8px;
-  border: 1px solid currentColor;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-
-.rg-copy-fallback__field {
-  width: 100%;
-  min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--color-border, rgb(255 255 255 / 0.2));
-  border-radius: 8px;
-  background: var(--color-bg, #09090b);
-  color: var(--color-fg, #fafafa);
-  font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
-  font-size: 0.8rem;
-  line-height: 1.45;
-  resize: vertical;
-}
-
 .rg-bar__crown,
-.rg-bar__product,
-.rg-bar__item,
-.rg-bar__links a,
 .rg-disclosure > summary,
-.rg-pill-select > :is(select, summary),
-.rg-select > select,
-.rg-field select,
 .rg-segmented__cell,
-.rg-tabs .rg-tabs__tab,
 .rg-crumbs__beside,
-.rg-crumbs__menu a,
-.rg-tip-button,
 .rg-address__label,
 .rg-account-menu__pair,
 .rg-account__choice,
@@ -108,89 +35,18 @@
 .rg-blog__contents a,
 a.rg-discussion__author {
   transition:
-    color var(--rg-interact-hover) ease,
-    background-color var(--rg-interact-hover) ease,
-    border-color var(--rg-interact-hover) ease,
-    opacity var(--rg-interact-hover) ease,
+    color var(--rg-interact-hover) var(--rg-interact-ease),
+    background-color var(--rg-interact-hover) var(--rg-interact-ease),
+    border-color var(--rg-interact-hover) var(--rg-interact-ease),
+    opacity var(--rg-interact-hover) var(--rg-interact-ease),
     transform var(--rg-interact-fast) var(--rg-interact-ease);
-}
-
-/* Shared rectangular select wrapper (`.rg-select`): pairs with `.rg-pill-select`
-   so every app across regents/ renders the exact same inset SVG chevron, hover dip,
-   and open rotation while matching adjacent text inputs and buttons. */
-:where(.rg-select) {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  max-inline-size: 100%;
-  min-inline-size: 0;
-  color: var(--rg-p-text, var(--color-fg, currentColor));
-}
-
-:where(.rg-select > select) {
-  inline-size: 100%;
-  block-size: 100%;
-  min-inline-size: 0;
-  min-height: 2.75rem;
-  padding: 0.45rem 2.5rem 0.45rem 0.75rem;
-  border: 1px solid var(--rg-p-control-border, var(--color-border, currentColor));
-  border-radius: var(--radius, 0px);
-  background: var(--rg-p-surface, var(--color-surface, transparent));
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.rg-select::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  inset-inline-end: 0.75rem;
-  width: 16px;
-  height: 16px;
-  margin-top: -8px;
-  background: currentColor;
-  pointer-events: none;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-
-.rg-field select {
-  cursor: pointer;
-}
-
-.rg-bar__chevron,
-.rg-chevron,
-.rg-pill-select > summary::after,
-.rg-pill-select:not(details)::after,
-.rg-select::after {
-  transition: transform 180ms var(--rg-interact-ease);
-}
-
-.rg-bar:has(.rg-bar__menu:popover-open) .rg-bar__chevron,
-.rg-bar__product[aria-expanded="true"] .rg-bar__chevron,
-.rg-pill-select[open] > summary::after,
-.rg-pill-select:has(select:open)::after,
-.rg-select:has(select:open)::after {
-  transform: rotate(180deg);
-}
-
-@media (forced-colors: active) {
-  .rg-select > select {
-    appearance: auto;
-    padding-inline-end: 0.75rem;
-  }
-
-  .rg-select::after {
-    display: none;
-  }
 }
 
 .rg-discussion__heart {
   transition:
     transform var(--rg-interact-fast) var(--rg-interact-ease),
-    background-color var(--rg-interact-hover) ease,
-    color var(--rg-interact-hover) ease;
+    background-color var(--rg-interact-hover) var(--rg-interact-ease),
+    color var(--rg-interact-hover) var(--rg-interact-ease);
 }
 
 /* ==========================================================================
@@ -737,7 +593,7 @@ a.wallet-bench__score {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fleet-entry__card:hover,
+  .fleet-entry__card,
   .agent-start__tabs a:active,
   .rg-bar__chevron,
   .rg-chevron,

@@ -1,6 +1,6 @@
 import type {Scope} from "animejs"
 import {composeHooks, type Hook} from "../../hook_composition"
-import {MotionTabs} from "./motion/reveals"
+import {MotionTabs} from "../../hooks/motion/reveals"
 import {ScrollRow} from "./scroll_row"
 
 type FleetTabsHook = {el: HTMLElement; scope?: Scope}

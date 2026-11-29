@@ -61,7 +61,7 @@
   filter: drop-shadow(1px 0 0 var(--edge)) drop-shadow(-1px 0 0 var(--edge)) drop-shadow(0 1px 0 var(--edge)) drop-shadow(0 -1px 0 var(--edge));
   transition: transform var(--duration-slow) var(--ease-out);
 }
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .pb-agent-figure:hover { transform: rotate(-10deg) scale(1.03); }
 }
 .pb-agent-hero h1 {
@@ -136,7 +136,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pb-agent-figure { transition: none; }
-  .pb-agent-figure:hover { transform: none; }
 }
 
 /* On a phone the figures make a band above the words. */

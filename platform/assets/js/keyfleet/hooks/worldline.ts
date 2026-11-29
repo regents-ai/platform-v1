@@ -57,7 +57,7 @@
  */
 import {animate, createScope, createTimeline, type AnimationParams, type JSAnimation} from "animejs"
 
-import {createCanvasIsland, type CanvasIslandController, type IslandRenderer} from "../canvas_island"
+import {createCanvasIsland, type CanvasIslandController, type IslandRenderer} from "../../canvas_island"
 import type {Hook} from "../../hook_composition"
 import {showingTheme, watchTheme} from "../../theme"
 import {tone} from "../theme_tone"
@@ -97,7 +97,7 @@ import {
   type WorldEvent,
 } from "../worldline/scene"
 import {localTime} from "./local_time"
-import {BASE, EASE_IN_OUT, EASE_OUT, FAST, SLOW, byPointer, play, still} from "./motion/shared"
+import {BASE, EASE_IN_OUT, EASE_OUT, FAST, SLOW, byPointer, play, still} from "../../hooks/motion/shared"
 
 type WorldlineHook = {
   el: HTMLElement

@@ -95,10 +95,15 @@
   opacity: 0;
   transition: opacity .12s ease, visibility .12s;
 }
-.token-swap__leg:hover .token-swap__portions,
 .token-swap__leg:focus-within .token-swap__portions {
   visibility: visible;
   opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .token-swap__leg:hover .token-swap__portions {
+    visibility: visible;
+    opacity: 1;
+  }
 }
 .token-swap__portions button {
   min-height: 1.75rem;
@@ -110,7 +115,10 @@
   font-size: .75rem;
   cursor: pointer;
 }
-.token-swap__portions button:hover, .token-swap__portions button:focus-visible { color: var(--color-fg); border-color: var(--color-fg); }
+.token-swap__portions button:focus-visible { color: var(--color-fg); border-color: var(--color-fg); }
+@media (hover: hover) and (pointer: fine) {
+  .token-swap__portions button:hover { color: var(--color-fg); border-color: var(--color-fg); }
+}
 /* On a touch screen each shortcut is a full 44px press, by the design system's
    touch rule, reaching over the head's edges so the head keeps its height. */
 @media (hover: none), (pointer: coarse) {

@@ -157,8 +157,10 @@
   text-decoration: none;
 }
 
-.key-profile-posts-as:hover {
-  border-color: var(--color-fg);
+@media (hover: hover) and (pointer: fine) {
+  .key-profile-posts-as:hover {
+    border-color: var(--color-fg);
+  }
 }
 
 /* "Posts as" in grey over the Key's number. */

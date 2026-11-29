@@ -287,9 +287,14 @@
   object-fit: cover;
 }
 
-.fleet-entry__card:hover,
 .fleet-entry__card[aria-current="true"] {
   border-color: var(--color-fg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fleet-entry__card:hover {
+    border-color: var(--color-fg);
+  }
 }
 
 /* Under a pointer, a card's picture rises a little, like a card picked up. */
@@ -337,16 +342,15 @@
   opacity: 1;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .fleet-entry__card:hover > .fleet-entry__name {
     opacity: 1;
-    transition: opacity var(--duration-fast) var(--ease-out);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .fleet-entry__card:hover > .fleet-entry__name {
-    transition: none;
+    transition: opacity var(--duration-fast) var(--ease-out);
   }
 }
 
@@ -439,8 +443,10 @@
   transition: background-color 150ms ease;
 }
 
-.hall-proposal:hover {
-  background: var(--ash-panel-strong);
+@media (hover: hover) and (pointer: fine) {
+  .hall-proposal:hover {
+    background: var(--ash-panel-strong);
+  }
 }
 
 .hall-proposal__number {
@@ -507,8 +513,10 @@
   transition: background-color 150ms ease;
 }
 
-.fleet-channel:hover {
-  background: var(--ash-panel-strong);
+@media (hover: hover) and (pointer: fine) {
+  .fleet-channel:hover {
+    background: var(--ash-panel-strong);
+  }
 }
 
 .fleet-channel[aria-pressed="true"],
@@ -1420,13 +1428,19 @@
   font: inherit;
 }
 
-#fleet-channels button.fleet-channel:hover,
 #fleet-channels button.fleet-channel[aria-pressed="true"] {
   background: var(--ash-panel-strong);
 }
 
-#fleet-hall[data-room] #fleet-channels button.fleet-channel[aria-pressed="true"]:not(:hover) {
+#fleet-hall[data-room] #fleet-channels button.fleet-channel[aria-pressed="true"] {
   background: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #fleet-channels button.fleet-channel:hover,
+  #fleet-hall[data-room] #fleet-channels button.fleet-channel[aria-pressed="true"]:hover {
+    background: var(--ash-panel-strong);
+  }
 }
 
 /* The Keys tab's Grid and List, as one pill with the one on show filled. */

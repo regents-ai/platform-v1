@@ -180,7 +180,7 @@ export const DatascapeHero: Hook = {
           grow: {
             to: 1,
             duration: (large ? OPENING : OPENING / 2) + ENTRANCE_EXTRA,
-            ease: large ? "outBack(1.6)" : "outExpo",
+            ease: large ? "outCubic" : "outExpo",
           },
           flash: {from: large ? FLASH : 0, to: 0, duration: OPENING + ENTRANCE_EXTRA, ease: "outQuad"},
           assemble: {to: 1, duration: ASSEMBLY + ENTRANCE_EXTRA, ease: "outCubic"},
@@ -231,7 +231,7 @@ export const DatascapeHero: Hook = {
     const animatePanelIn = (panel: Panel, onDone?: () => void) => {
       runScoped(() => {
         animate(panel, {
-          grow: {from: 0, to: 1, duration: MORPH_IN, ease: "outBack(1.6)"},
+          grow: {from: 0, to: 1, duration: MORPH_IN, ease: "outCubic"},
           flash: {from: 0.68, to: 0, duration: MORPH_IN, ease: "outQuad"},
           assemble: {from: 0, to: 1, duration: ASSEMBLY * 0.6, ease: "outCubic"},
           onBegin: () => {
@@ -301,7 +301,7 @@ export const DatascapeHero: Hook = {
             square.hover = 0
             runScoped(() => {
               animate(square, {
-                grow: {from: 0, to: 1, duration: MORPH_IN, ease: "outBack(1.6)"},
+                grow: {from: 0, to: 1, duration: MORPH_IN, ease: "outCubic"},
                 flash: {from: 0.65, to: 0, duration: MORPH_IN, ease: "outQuad"},
                 assemble: {from: 0, to: 1, duration: ASSEMBLY * 0.6, ease: "outCubic"},
                 onComplete: () => {

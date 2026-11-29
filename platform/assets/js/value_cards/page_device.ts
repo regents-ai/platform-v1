@@ -1,9 +1,4 @@
 /**
- * The page's one GPU device for its small pictures: every value card's panel,
- * and the Overview hero's blocks, draw on it together.
+ * The page's one shared WebGPU device (`regent_ui/vgpu_device.mjs`).
  */
-import {init} from "vgpu"
-
-import {shareDevice} from "./shared_device"
-
-export const pageDevice = shareDevice(() => init())
+export {pageDevice} from "./shared_device"

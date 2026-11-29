@@ -26,7 +26,8 @@ import {animate, type JSAnimation} from "animejs"
 
 import {EASE_OUT, still} from "../../../hooks/motion/shared"
 
-import {draw, frame, init, storage, surface} from "vgpu"
+import {draw, frame, initFromDevice, storage, surface, type Gpu} from "vgpu"
+import {pageDevice} from "../../../value_cards/page_device"
 
 // The server thins a long history to this many points.
 const maxPoints = 400
@@ -158,25 +159,40 @@ function place(marks: Level[], top: (up: number) => number, height: number) {
 
 export async function paint(root: HTMLElement): Promise<Painter> {
   const canvas = root.querySelector<HTMLCanvasElement>("canvas")!
-  const gpu = await init()
-  const canvasSurface = surface(gpu, canvas, {
-    dpr: [1, 2],
-    alphaMode: "premultiplied",
-    label: "price-chart",
-  })
-  const points = storage(gpu, maxPoints * 8, "read")
-  const fill = draw(gpu, {
-    shader,
-    vertices: 6,
-    blend: "premultiplied",
-    entry: {vertex: "vs_fill", fragment: "fs_fill"},
-  })
-  const line = draw(gpu, {
-    shader,
-    vertices: 6,
-    blend: "premultiplied",
-    entry: {vertex: "vs_line", fragment: "fs_line"},
-  })
+  let disposed = false
+  const onLost = () => {}
+  const shared = await pageDevice.join(onLost)
+  let gpu: Gpu | undefined
+  let canvasSurface: ReturnType<typeof surface>
+  let points: ReturnType<typeof storage>
+  let fill: ReturnType<typeof draw>
+  let line: ReturnType<typeof draw>
+  try {
+    gpu = await initFromDevice(shared.gpu.gpu)
+    canvasSurface = surface(gpu, canvas, {
+      dpr: [1, 2],
+      alphaMode: "premultiplied",
+      label: "price-chart",
+    })
+    points = storage(gpu, maxPoints * 8, "read")
+    fill = draw(gpu, {
+      shader,
+      vertices: 6,
+      blend: "premultiplied",
+      entry: {vertex: "vs_fill", fragment: "fs_fill"},
+    })
+    line = draw(gpu, {
+      shader,
+      vertices: 6,
+      blend: "premultiplied",
+      entry: {vertex: "vs_line", fragment: "fs_line"},
+    })
+  } catch (error) {
+    disposed = true
+    gpu?.dispose()
+    pageDevice.leave(shared, onLost)
+    throw error
+  }
 
   let count = 0
   let marks: Level[] = []
@@ -201,6 +217,7 @@ export async function paint(root: HTMLElement): Promise<Painter> {
   let pending = 0
   const render = () => {
     pending = 0
+    if (disposed || shared.gone) return
     const [width] = canvasSurface.size
     const dpr = width / canvas.clientWidth
     const params = {
@@ -259,13 +276,15 @@ export async function paint(root: HTMLElement): Promise<Painter> {
       schedule()
     },
     dispose() {
+      if (disposed) return
+      disposed = true
       growth?.cancel()
       cancelAnimationFrame(pending)
       themeObserver.disconnect()
       deviceTheme.removeEventListener("change", schedule)
       stopResize()
-      canvasSurface.dispose()
       gpu.dispose()
+      pageDevice.leave(shared, onLost)
     },
   }
 }

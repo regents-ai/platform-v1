@@ -387,8 +387,10 @@
   text-decoration: none;
 }
 
-.account-overview__strip dd a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .account-overview__strip dd a:hover {
+    text-decoration: underline;
+  }
 }
 
 .account-overview__grid {
@@ -492,8 +494,10 @@
   overflow-wrap: anywhere;
 }
 
-.account-product-card__list a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .account-product-card__list a:hover {
+    text-decoration: underline;
+  }
 }
 
 .account-product-card__summary {

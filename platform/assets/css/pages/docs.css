@@ -225,9 +225,11 @@
   text-decoration: none;
 }
 
-.docs-crumbs a:hover {
-  color: var(--color-fg);
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .docs-crumbs a:hover {
+    color: var(--color-fg);
+    text-decoration: underline;
+  }
 }
 
 .docs-title {
@@ -360,13 +362,15 @@
   padding-inline-start: var(--space-3);
 }
 
-.docs-toc__list a:hover,
 .docs-toc__list a[aria-current="true"] {
+  border-inline-start-color: var(--color-fg);
   color: var(--color-fg);
 }
 
-.docs-toc__list a[aria-current="true"] {
-  border-inline-start-color: var(--color-fg);
+@media (hover: hover) and (pointer: fine) {
+  .docs-toc__list a:hover {
+    color: var(--color-fg);
+  }
 }
 
 /* Prose */

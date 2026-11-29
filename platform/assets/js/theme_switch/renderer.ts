@@ -3,9 +3,10 @@
  * hands over a picture whenever it changes.
  */
 import {prepareShader} from "@vgpu/wgsl/prepare"
-import {effect, frame, init, surface} from "vgpu"
+import {effect, frame, surface} from "vgpu"
 
 import type {IslandRenderer} from "../canvas_island"
+import {pageDevice} from "../value_cards/page_device"
 import {lightAngle} from "./knob"
 import {asLight, distance, LIGHT_DISTANCE, type Rgb} from "./light"
 import {PIXEL_STRIDE} from "./morph"
@@ -61,13 +62,12 @@ export async function createThemeSwitchRenderer(
   size: readonly [number, number],
   onDeviceLost: () => void,
 ): Promise<ThemeSwitchRenderer> {
-  const gpu = await init()
   let disposed = false
-  // Disposing the device resolves the same promise, so only a switch still on
-  // screen reports a loss.
-  void gpu.lost.then(() => {
+  const onLost = () => {
     if (!disposed) onDeviceLost()
-  })
+  }
+  const shared = await pageDevice.join(onLost)
+  const gpu = shared.gpu
 
   try {
     const stage = surface(gpu, canvas, {autoResize: false, alphaMode: "premultiplied", label: "theme-switch"})
@@ -140,12 +140,14 @@ export async function createThemeSwitchRenderer(
       dispose() {
         if (disposed) return
         disposed = true
+        shader.dispose()
         stage.dispose()
-        gpu.dispose()
+        pageDevice.leave(shared, onLost)
       },
     }
   } catch (error) {
-    gpu.dispose()
+    disposed = true
+    pageDevice.leave(shared, onLost)
     throw error
   }
 }

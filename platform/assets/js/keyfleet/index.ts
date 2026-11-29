@@ -14,8 +14,8 @@ import {KeyCards} from "./hooks/key_cards"
 import {KeyMap} from "./hooks/key_map"
 import {LocalTime} from "./hooks/local_time"
 import {ModalDialog, watchPresses} from "./hooks/modal_dialog"
-import {MotionList, MotionStamp, MotionTick} from "./hooks/motion/moments"
-import {watchInput} from "./hooks/motion/shared"
+import {KeyfleetMotionTick, MotionList, MotionStamp} from "../hooks/motion/moments"
+import {watchInput} from "../hooks/motion/shared"
 import {PlacesChart} from "./hooks/places_chart"
 import {RoomPosts} from "./hooks/room_posts"
 import {RoomThread} from "./hooks/room_thread"
@@ -35,7 +35,7 @@ export const keyfleetHooks = {
   KeyCards,
   KeyCardTurn,
   KeyfleetMotionList: MotionList,
-  KeyfleetMotionTick: MotionTick,
+  KeyfleetMotionTick,
   KeyfleetTour: Tour,
   KeyMap,
   LocalTime,

@@ -137,14 +137,20 @@
   display: none;
 }
 
-#account-menu .rg-account-menu__pair,
-#account-menu .rg-account-menu__pair:hover {
+#account-menu .rg-account-menu__pair {
   color: var(--color-fg);
   text-decoration: none;
 }
 
-#account-menu a.rg-button:hover {
-  text-decoration: none;
+@media (hover: hover) and (pointer: fine) {
+  #account-menu .rg-account-menu__pair:hover {
+    color: var(--color-fg);
+    text-decoration: none;
+  }
+
+  #account-menu a.rg-button:hover {
+    text-decoration: none;
+  }
 }
 
 /* The account name opens the account menu, which hangs from it on every product bar. */

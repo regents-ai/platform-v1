@@ -382,10 +382,18 @@
     text-decoration: none;
   }
 
-  .early__footer a:is(:hover, :focus-visible) {
+  .early__footer a:focus-visible {
     color: var(--color-fg);
     text-decoration: underline;
     text-underline-offset: .3em;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .early__footer a:hover {
+      color: var(--color-fg);
+      text-decoration: underline;
+      text-underline-offset: .3em;
+    }
   }
 }
 }

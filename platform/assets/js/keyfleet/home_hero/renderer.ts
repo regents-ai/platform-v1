@@ -12,9 +12,10 @@
  * resized, the colours when the theme changes, the pointer on each frame.
  */
 import {prepareShader} from "@vgpu/wgsl/prepare"
-import {effect, frame, init, surface} from "vgpu"
+import {effect, frame, surface} from "vgpu"
 
-import {EASING_FRAME_LIMIT, type IslandRenderer} from "../canvas_island"
+import {EASING_FRAME_LIMIT, type IslandRenderer} from "../../canvas_island"
+import {pageDevice} from "../../value_cards/page_device"
 import {fieldWgsl, MARKS, TILES} from "./shader"
 
 export type Rgb = readonly [number, number, number]
@@ -108,13 +109,12 @@ export async function createFieldRenderer(
       return tile ? [tile.x * ratio, tile.y * ratio, tile.h, 0] : unraised
     })
 
-  const gpu = await init()
   let disposed = false
-  // Disposing the device resolves the same promise, so only a field still on
-  // screen reports a loss.
-  void gpu.lost.then(() => {
+  const onLost = () => {
     if (!disposed) onDeviceLost()
-  })
+  }
+  const shared = await pageDevice.join(onLost)
+  const gpu = shared.gpu
 
   try {
     const stage = surface(gpu, canvas, {autoResize: false, alphaMode: "premultiplied", label: "home-field"})
@@ -138,7 +138,7 @@ export async function createFieldRenderer(
         },
       },
     })
-    await shader.compile({colors: [stage.format]})
+    await shader.compile(stage)
     const unsubscribe = stage.onResize(({width, height}) => {
       ratio = width / Math.max(1, canvas.clientWidth)
       shader.set({params: {size: [width, height, cell * ratio, 0], key: placed(), lift: lifting(), tiles: standing()}})
@@ -220,23 +220,21 @@ export async function createFieldRenderer(
         })
         frame(gpu, current => current.pass(stage, shader))
       },
-      async settled() {
-        await gpu.gpu.queue.onSubmittedWorkDone()
-        await gpu.settled()
+      settled() {
+        return gpu.settled()
       },
       dispose() {
         if (disposed) return
         disposed = true
         unsubscribe()
+        shader.dispose()
         stage.dispose()
-        gpu.dispose()
+        pageDevice.leave(shared, onLost)
       },
     }
   } catch (error) {
-    // Set first, so the loss that disposing the device reports is not taken
-    // for one to recover from.
     disposed = true
-    gpu.dispose()
+    pageDevice.leave(shared, onLost)
     throw error
   }
 }

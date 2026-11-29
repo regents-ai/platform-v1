@@ -5,7 +5,7 @@
  * less motion asked for, the panel shows one still moment and does not follow
  * the pointer, and goes back to moving when that changes.
  */
-import {createCanvasIsland, type CanvasIslandController} from "../canvas_island"
+import {createCanvasIsland, type CanvasIslandController} from "../../canvas_island"
 import type {CellPattern, CellRenderer} from "../home_cells"
 
 type CellsHook = {el: HTMLElement; controller?: CanvasIslandController}

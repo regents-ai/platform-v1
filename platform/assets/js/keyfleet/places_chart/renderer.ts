@@ -9,9 +9,10 @@
  * layout moves them, and the ridges on each frame.
  */
 import {prepareShader} from "@vgpu/wgsl/prepare"
-import {effect, frame, init, surface} from "vgpu"
+import {effect, frame, surface} from "vgpu"
 
-import type {IslandRenderer} from "../canvas_island"
+import type {IslandRenderer} from "../../canvas_island"
+import {pageDevice} from "../../value_cards/page_device"
 import {chartWgsl} from "./shader"
 
 type Rgb = readonly [number, number, number]
@@ -42,13 +43,12 @@ export async function createChartRenderer(
   let pixels: readonly [number, number] = [size[0], size[1]]
   const rises = [0, 0, 0, 0].map(() => ({value: 0, target: 0}))
 
-  const gpu = await init()
   let disposed = false
-  // Disposing the device resolves the same promise, so only a chart still on
-  // screen reports a loss.
-  void gpu.lost.then(() => {
+  const onLost = () => {
     if (!disposed) onDeviceLost()
-  })
+  }
+  const shared = await pageDevice.join(onLost)
+  const gpu = shared.gpu
 
   try {
     const stage = surface(gpu, canvas, {autoResize: false, alphaMode: "premultiplied", label: "places-chart"})
@@ -118,15 +118,14 @@ export async function createChartRenderer(
         if (disposed) return
         disposed = true
         unsubscribe()
+        shader.dispose()
         stage.dispose()
-        gpu.dispose()
+        pageDevice.leave(shared, onLost)
       },
     }
   } catch (error) {
-    // Set first, so the loss that disposing the device reports is not taken
-    // for one to recover from.
     disposed = true
-    gpu.dispose()
+    pageDevice.leave(shared, onLost)
     throw error
   }
 }

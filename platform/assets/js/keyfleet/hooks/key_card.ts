@@ -5,7 +5,7 @@
  * turn of its own. A finger, a keyboard or less motion gets the card as it is.
  */
 import {createAnimatable, createScope, type AnimatableObject, type Scope} from "animejs"
-import {EASE_OUT, still} from "./motion/shared"
+import {EASE_OUT, still} from "../../hooks/motion/shared"
 
 type KeyCardHook = {el: HTMLElement; scope?: Scope; release?: () => void}
 

@@ -19,14 +19,18 @@
   text-decoration: none;
 }
 
-.workspace-views a:is(:hover, :focus-visible) {
+.workspace-views a:focus-visible {
   --rg-panel-edge: color-mix(in srgb, var(--color-fg) 45%, transparent);
   color: var(--color-fg);
-}
-
-.workspace-views a:focus-visible {
   outline: 2px solid var(--color-fg);
   outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .workspace-views a:hover {
+    --rg-panel-edge: color-mix(in srgb, var(--color-fg) 45%, transparent);
+    color: var(--color-fg);
+  }
 }
 
 .workspace-views a[aria-current="page"] {
@@ -256,7 +260,9 @@
   text-decoration: none;
 }
 
-.workspace-step-move:hover { border-color: var(--ash-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .workspace-step-move:hover { border-color: var(--ash-accent); }
+}
 
 /* The ticker: the newest change, one line along the foot of the stage. */
 /* It keeps one line's height whatever it holds: the line leaving and the
@@ -498,7 +504,9 @@
   clip-path: polygon(7.6px 0, 100% 0, 100% calc(100% - 7.6px), calc(100% - 7.6px) 100%, 0 100%, 0 7.6px);
 }
 
-.workspace-map-card:hover::after { background: var(--ash-panel-strong); }
+@media (hover: hover) and (pointer: fine) {
+  .workspace-map-card:hover::after { background: var(--ash-panel-strong); }
+}
 
 .workspace-map-top {
   display: flex;

@@ -163,9 +163,11 @@
     border-color var(--duration-fast) ease;
 }
 
-.cloak-bar-gh:hover {
-  border-color: color-mix(in srgb, var(--ink, var(--color-fg)) 36%, transparent);
-  background: color-mix(in srgb, var(--ink, var(--color-fg)) 10%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .cloak-bar-gh:hover {
+    border-color: color-mix(in srgb, var(--ink, var(--color-fg)) 36%, transparent);
+    background: color-mix(in srgb, var(--ink, var(--color-fg)) 10%, transparent);
+  }
 }
 
 .cloak-bar-gh:focus-visible {
@@ -297,8 +299,10 @@
   transition: text-decoration-color var(--duration-fast) ease;
 }
 
-.cloak-hero__subtitle a:hover {
-  text-decoration-color: var(--color-fg);
+@media (hover: hover) and (pointer: fine) {
+  .cloak-hero__subtitle a:hover {
+    text-decoration-color: var(--color-fg);
+  }
 }
 
 .cloak-hero__actions {
@@ -396,10 +400,12 @@
   transition: color var(--duration-fast) ease;
 }
 
-.cloak-hero__links a:hover {
-  color: var(--color-fg);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .cloak-hero__links a:hover {
+    color: var(--color-fg);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 /* ==========================================================================
@@ -465,9 +471,11 @@
     background-color var(--duration-fast) ease;
 }
 
-.cloak-integrations__card:has(a:hover) {
-  border-color: var(--hairline-strong);
-  background: color-mix(in srgb, var(--color-fg) 5%, var(--color-bg));
+@media (hover: hover) and (pointer: fine) {
+  .cloak-integrations__card:has(a:hover) {
+    border-color: var(--hairline-strong);
+    background: color-mix(in srgb, var(--color-fg) 5%, var(--color-bg));
+  }
 }
 
 .cloak-integrations__mode {
@@ -1212,8 +1220,10 @@
   transition: opacity var(--duration-fast) ease;
 }
 
-.cloak-partner-chip__link:hover {
-  opacity: 0.72;
+@media (hover: hover) and (pointer: fine) {
+  .cloak-partner-chip__link:hover {
+    opacity: 0.72;
+  }
 }
 
 .cloak-partner-chip__plus {
@@ -1609,8 +1619,10 @@
   transition: text-decoration-color var(--duration-fast) ease;
 }
 
-.cloak-text-link:hover {
-  text-decoration-color: var(--color-fg);
+@media (hover: hover) and (pointer: fine) {
+  .cloak-text-link:hover {
+    text-decoration-color: var(--color-fg);
+  }
 }
 
 /* ---- Section 6: Build on Cloak + comparison figure ---- */
@@ -1709,9 +1721,11 @@
   transition: background-color var(--duration-fast) ease;
 }
 
-.cloak-copy-btn:hover,
-.cloak-copy-icon:hover {
-  background: rgb(255 255 255 / 0.14);
+@media (hover: hover) and (pointer: fine) {
+  .cloak-copy-btn:hover,
+  .cloak-copy-icon:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
 }
 
 .cloak-terminal__code {
@@ -1912,8 +1926,10 @@
     transform var(--duration-fast) var(--ease-out);
 }
 
-.cloak-cta:hover {
-  opacity: 0.88;
+@media (hover: hover) and (pointer: fine) {
+  .cloak-cta:hover {
+    opacity: 0.88;
+  }
 }
 
 .cloak-cta:active {
@@ -2972,8 +2988,10 @@
   text-decoration-color: color-mix(in srgb, var(--color-fg) 45%, transparent);
 }
 
-.cloak-dl__direct:hover {
-  text-decoration-color: var(--color-fg);
+@media (hover: hover) and (pointer: fine) {
+  .cloak-dl__direct:hover {
+    text-decoration-color: var(--color-fg);
+  }
 }
 
 .cloak-dl__stack {
@@ -3273,8 +3291,10 @@
   transition: opacity var(--duration-fast) ease;
 }
 
-.cloak-dl__submit:hover {
-  opacity: 0.88;
+@media (hover: hover) and (pointer: fine) {
+  .cloak-dl__submit:hover {
+    opacity: 0.88;
+  }
 }
 
 .cloak-dl__subscribed {
@@ -3384,8 +3404,10 @@
   text-decoration-color: color-mix(in srgb, var(--color-fg) 40%, transparent);
 }
 
-.cloak-dl__install-link:hover {
-  text-decoration-color: var(--color-fg);
+@media (hover: hover) and (pointer: fine) {
+  .cloak-dl__install-link:hover {
+    text-decoration-color: var(--color-fg);
+  }
 }
 
 @media (max-width: 760px) {

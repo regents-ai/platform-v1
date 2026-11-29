@@ -50,8 +50,10 @@
     transition: border-color 160ms cubic-bezier(.23, 1, .32, 1), background-color 160ms cubic-bezier(.23, 1, .32, 1);
   }
 
-  a.rg-post-math-badge:hover {
-    border-color: var(--rg-post-math);
+  @media (hover: hover) and (pointer: fine) {
+    a.rg-post-math-badge:hover {
+      border-color: var(--rg-post-math);
+    }
   }
 
   .rg-post-math-badge--muted {

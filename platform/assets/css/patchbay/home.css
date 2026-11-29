@@ -118,9 +118,11 @@
   min-height: 44px;
   text-decoration: none;
 }
-.pb-home-incidents a:hover .pb-incident-status {
-  text-decoration: underline;
-  text-underline-offset: 2px;
+@media (hover: hover) and (pointer: fine) {
+  .pb-home-incidents a:hover .pb-incident-status {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 }
 /* The side sheets: the shared sheet, flat, with rules between their parts. */
 .pb-home-sheet {
@@ -189,8 +191,10 @@
   background: #fff;
   cursor: pointer;
 }
-.pb-connect-choice:hover {
-  border-color: var(--pb-text-muted);
+@media (hover: hover) and (pointer: fine) {
+  .pb-connect-choice:hover {
+    border-color: var(--pb-text-muted);
+  }
 }
 .pb-connect-pick:checked + .pb-connect-choice {
   border-color: var(--pb-text);

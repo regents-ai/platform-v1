@@ -21,12 +21,13 @@
   .pb-showcase-count { opacity: 0; transform: translateY(5px); transition: opacity 150ms ease-out, transform 150ms cubic-bezier(.23, 1, .32, 1); }
   .pb-showcase-tile:hover .pb-showcase-count { opacity: 1; transform: translateY(0); }
   .pb-showcase-shot { transition: transform 180ms cubic-bezier(.23, 1, .32, 1); }
-  .pb-showcase-tile:hover .pb-showcase-shot { transform: scale(1.025); }
   .pb-showcase-tile:focus-visible .pb-showcase-count { opacity: 1; transform: none; transition: none; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .pb-showcase-tile:hover .pb-showcase-shot { transform: scale(1.025); }
 }
 @media (prefers-reduced-motion: reduce) {
   .pb-showcase-count, .pb-showcase-shot { transition: none; }
-  .pb-showcase-tile:hover .pb-showcase-shot { transform: none; }
 }
 @media (forced-colors: active) {
   .pb-showcase-count { background: Canvas; color: CanvasText; }

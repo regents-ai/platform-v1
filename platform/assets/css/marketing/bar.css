@@ -378,8 +378,13 @@
     text-decoration: none;
     white-space: nowrap;
   }
-  .products-heading__home:is(:hover, :focus-visible) {
+  .products-heading__home:focus-visible {
     background: var(--panel-tint, var(--color-surface));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .products-heading__home:hover {
+      background: var(--panel-tint, var(--color-surface));
+    }
   }
   .sheet .products-heading__home {
     min-block-size: 2.75rem;

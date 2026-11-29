@@ -170,13 +170,7 @@
     z-index: -1;
     pointer-events: none;
   }
-  .btn:hover {
-    text-decoration: none;
-  }
   .btn--primary {
-    color: var(--btn-on);
-  }
-  .btn--primary:hover {
     color: var(--btn-on);
   }
   .btn--primary::before {
@@ -193,12 +187,20 @@
   .btn--secondary {
     color: var(--color-fg);
   }
-  .btn--secondary:hover {
-    color: var(--color-fg);
-  }
   .btn--secondary::before {
     background: var(--color-surface);
     border: 1px solid var(--rule-strong);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover {
+      text-decoration: none;
+    }
+    .btn--primary:hover {
+      color: var(--btn-on);
+    }
+    .btn--secondary:hover {
+      color: var(--color-fg);
+    }
   }
   .btn--small {
     --press: 2rem;

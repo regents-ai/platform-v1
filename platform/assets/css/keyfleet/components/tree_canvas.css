@@ -215,7 +215,9 @@
   line-clamp: 2;
 }
 
-.tree-card-title:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) {
+  .tree-card-title:hover { text-decoration: underline; }
+}
 .tree-card-title:focus-visible { outline: none; }
 
 .tree-card-meta {
@@ -298,7 +300,9 @@
 }
 
 .tree-canvas-zoom button:first-child { border-left: 0; }
-.tree-canvas-zoom button:hover { background: var(--ash-panel-strong); }
+@media (hover: hover) and (pointer: fine) {
+  .tree-canvas-zoom button:hover { background: var(--ash-panel-strong); }
+}
 
 .tree-canvas-zoom button:focus-visible {
   outline: 2px solid var(--color-focus);
@@ -354,7 +358,9 @@
 }
 
 .tree-canvas-segments > button:first-child { border-left: 0; }
-.tree-canvas-segments button:hover { background: var(--ash-panel-strong); }
+@media (hover: hover) and (pointer: fine) {
+  .tree-canvas-segments button:hover { background: var(--ash-panel-strong); }
+}
 
 .tree-canvas-segments button[aria-pressed="true"] {
   background: var(--color-chosen);

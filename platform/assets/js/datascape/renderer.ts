@@ -14,9 +14,10 @@
  * are drawn with the panels, over the nearest layer.
  */
 import {prepareShader} from "@vgpu/wgsl/prepare"
-import {draw, effect, frame, geometry, init, sampler, surface, target, texture, uniforms, type Gpu} from "vgpu"
+import {draw, effect, frame, geometry, initFromDevice, sampler, surface, target, texture, uniforms, type Gpu} from "vgpu"
 
 import type {IslandRenderer} from "../canvas_island"
+import {pageDevice} from "../value_cards/page_device"
 import {drawAtlas} from "./atlas"
 import {createCrown, type Crown} from "./crown"
 import {createField, type Field, type Watcher} from "./field"
@@ -71,17 +72,31 @@ export async function createDatascapeRenderer(
   watcher: Watcher,
   quiet: Quiet,
 ): Promise<DatascapeRenderer> {
-  const gpu = await init()
   let disposed = false
-  // Disposing the device resolves the same promise, so only a picture still on screen reports a loss.
-  void gpu.lost.then(() => {
+  const onLost = () => {
     if (!disposed) onDeviceLost()
-  })
+  }
+  const shared = await pageDevice.join(onLost)
+  let gpu: Gpu | undefined
   try {
-    return await build(gpu, canvas, size, watcher, quiet, () => disposed, () => void (disposed = true))
+    gpu = await initFromDevice(shared.gpu.gpu)
+    return await build(
+      gpu,
+      canvas,
+      size,
+      watcher,
+      quiet,
+      () => disposed,
+      () => {
+        disposed = true
+        gpu?.dispose()
+        pageDevice.leave(shared, onLost)
+      },
+    )
   } catch (error) {
     disposed = true
-    gpu.dispose()
+    gpu?.dispose()
+    pageDevice.leave(shared, onLost)
     throw error
   }
 }
@@ -362,9 +377,12 @@ async function build(
     },
     dispose() {
       if (isDisposed()) return
+      for (const each of [scene, glow[0]!, glow[1]!]) {
+        for (const color of each.colors) color.destroy()
+        each.depth?.destroy()
+      }
+      atlas.dispose()
       markDisposed()
-      stage.dispose()
-      gpu.dispose()
     },
   }
 }

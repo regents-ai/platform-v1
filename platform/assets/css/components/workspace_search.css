@@ -16,9 +16,11 @@
   cursor: pointer;
 }
 
-.workspace-search-trigger:hover {
-  color: var(--color-fg);
-  border-color: currentColor;
+@media (hover: hover) and (pointer: fine) {
+  .workspace-search-trigger:hover {
+    color: var(--color-fg);
+    border-color: currentColor;
+  }
 }
 
 .workspace-search-trigger .rg-icon,
@@ -132,9 +134,11 @@
   cursor: pointer;
 }
 
-.shell-search__close:hover {
-  background: color-mix(in srgb, var(--palette-platinum) 12%, transparent);
-  color: var(--palette-platinum);
+@media (hover: hover) and (pointer: fine) {
+  .shell-search__close:hover {
+    background: color-mix(in srgb, var(--palette-platinum) 12%, transparent);
+    color: var(--palette-platinum);
+  }
 }
 
 .shell-search__close:focus-visible {
@@ -158,9 +162,16 @@
   text-decoration: none;
 }
 
-#shell-search-results a:is([aria-selected="true"], :hover) {
+#shell-search-results a[aria-selected="true"] {
   border-inline-start-color: var(--search-accent);
   background: color-mix(in oklab, var(--search-accent) 9%, var(--rg-dialog-fill));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #shell-search-results a:hover {
+    border-inline-start-color: var(--search-accent);
+    background: color-mix(in oklab, var(--search-accent) 9%, var(--rg-dialog-fill));
+  }
 }
 
 .shell-search__text {

@@ -1,9 +1,10 @@
 /**
  * A decorative canvas the browser owns, and every reason not to draw on it.
  *
- * Each picture a page draws on the GPU is one of these. What lives here is
- * everything the picture does not draw itself: the canvas box, when a frame is
- * worth drawing, and the still face the visitor sees until one really lands.
+ * Every GPU island across the site shares this lifecycle: bounded drawing buffer
+ * size (DPR, pixel budget, and WebGPU 8192px texture-side cap), intersection &
+ * visibility pause, reduced-motion retreat, Low Power / slow-frame strain
+ * detection (`onStrain`), and device-loss recovery.
  */
 
 type RequestFrame = (callback: FrameRequestCallback) => number
@@ -57,6 +58,11 @@ type IslandInteraction<Renderer extends IslandRenderer> = {
   nudge(): void
   /** Registers work to run each time a renderer lands, before its first frame. */
   onReady(compose: () => void): void
+  /**
+   * Registers work to run once a continuous picture receives too few frames
+   * (`true`), and when it is given another chance after the tab returns (`false`).
+   */
+  onStrain(hold: (strained: boolean) => void): void
 }
 
 type IslandKind<Renderer extends IslandRenderer> = {
@@ -77,6 +83,11 @@ type IslandKind<Renderer extends IslandRenderer> = {
    * picture may go past the usual ceiling; the pixel budget still holds.
    */
   readonly maxDevicePixelRatio?: number
+  /**
+   * The most device pixels the picture is drawn with. A large picture of hairlines
+   * (the icon sheet) may ask for more than the usual budget, or it draws soft.
+   */
+  readonly maxDrawingBufferPixels?: number
   /** Listeners the island keeps for as long as it is watching. */
   interact?(island: IslandInteraction<Renderer>): () => void
 }
@@ -84,35 +95,44 @@ type IslandKind<Renderer extends IslandRenderer> = {
 /** Resolution ceilings. The picture is decorative; a 4K backing store is not. */
 export const MAX_DEVICE_PIXEL_RATIO = 1.5
 export const MAX_DRAWING_BUFFER_PIXELS = 1_500_000
+/** The longest side every WebGPU device draws to (its default `maxTextureDimension2D`). */
+export const MAX_DRAWING_BUFFER_SIDE = 8192
 
 /** Frames the easing may spend settling after the pointer stops moving. */
 export const EASING_FRAME_LIMIT = 24
 
 /**
+ * When three in four of a 90-frame stretch arrive slower than 40fps (e.g., Low
+ * Power Mode or heavy load), continuous islands are asked to hold still.
+ */
+export const STRAIN_WINDOW_FRAMES = 90
+const SLOW_FRAME_MS = 1000 / 40
+const STRAINED_SHARE = 0.75
+
+/**
  * Devices the island will ask for again after one it was drawing on is lost.
- *
- * A browser takes the GPU device back for its own reasons — a backgrounded tab,
- * a GPU process restart, a driver reset, a machine saving power — and hands out
- * a new one the moment it is asked. So a loss is answered by asking again. The
- * budget is what separates that from a device that fails as fast as it is
- * granted, and a frame that lands spends none of it.
  */
 export const DEVICE_RECOVERY_LIMIT = 3
 
 /**
- * Backing-store size for a CSS box, capped on both device pixel ratio and total
- * pixels. Both axes take the same scale, so the picture never stretches.
+ * Backing-store size for a CSS box, capped on device pixel ratio, total pixels and
+ * the longest side a device draws to. Both axes take the same scale, so the picture
+ * never stretches.
  */
 export function drawingBufferSize(
   width: number,
   height: number,
   devicePixelRatio: number,
   maxDevicePixelRatio: number = MAX_DEVICE_PIXEL_RATIO,
+  maxPixels: number = MAX_DRAWING_BUFFER_PIXELS,
 ): readonly [number, number] {
   const ratio = Math.min(maxDevicePixelRatio, Math.max(1, devicePixelRatio))
   const requested = width * height * ratio * ratio
-  const fit =
-    requested > MAX_DRAWING_BUFFER_PIXELS ? Math.sqrt(MAX_DRAWING_BUFFER_PIXELS / requested) : 1
+  const maxSide = Math.max(width, height) * ratio
+  const fit = Math.min(
+    requested > maxPixels ? Math.sqrt(maxPixels / requested) : 1,
+    maxSide > MAX_DRAWING_BUFFER_SIDE ? MAX_DRAWING_BUFFER_SIDE / maxSide : 1,
+  )
   return [
     Math.max(1, Math.floor(width * ratio * fit)),
     Math.max(1, Math.floor(height * ratio * fit)),
@@ -124,9 +144,6 @@ const browserCancelFrame: CancelFrame = handle => window.cancelAnimationFrame(ha
 
 /**
  * Watches one canvas and draws on it only when that is worth doing.
- *
- * What a frame contains is the renderer's business, and the chunk holding it is
- * only ever imported once the picture is actually wanted.
  */
 export const createCanvasIsland = <Renderer extends IslandRenderer>(
   root: HTMLElement,
@@ -157,10 +174,12 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
   let easingFrames = 0
   let recoveries = 0
   let compose: (() => void) | undefined
+  let strain: ((strained: boolean) => void) | undefined
+  let strained = false
+  let lastFrameAt: number | undefined
+  let pacedFrames = 0
+  let slowFrames = 0
 
-  // Every reason the island may work is tracked apart from every other one, because
-  // they come back independently: an island scrolling into view while the tab is hidden
-  // is worth exactly as much as a tab returning while the island is still offscreen.
   let mounted = false
   let retired = false
   let awake = true
@@ -179,12 +198,19 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
    */
   const measure = (): readonly [number, number] => {
     const view = canvas()
-    return drawingBufferSize(view.clientWidth, view.clientHeight, devicePixelRatio(), kind.maxDevicePixelRatio)
+    return drawingBufferSize(
+      view.clientWidth,
+      view.clientHeight,
+      devicePixelRatio(),
+      kind.maxDevicePixelRatio,
+      kind.maxDrawingBufferPixels,
+    )
   }
 
   const stopFrame = () => {
     if (renderFrame !== undefined) cancelFrame(renderFrame)
     renderFrame = undefined
+    lastFrameAt = undefined
   }
 
   const stopStart = () => {
@@ -202,13 +228,6 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
     schedule()
   }
 
-  /**
-   * Two frames of headroom before the renderer chunk is even asked for. The first
-   * callback still runs before what the server rendered paints; the second runs after it.
-   *
-   * A start still waiting on the chunk has no renderer to point at yet, so the generation
-   * it belongs to is what says one is already coming. Only a newer one may ask again.
-   */
   const scheduleStart = () => {
     if (startFrame !== undefined || startingGeneration === generation || renderer) return
     const started = generation
@@ -221,17 +240,10 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
     })
   }
 
-  /**
-   * The one place the island decides whether it should be doing anything at all. Every
-   * condition is read fresh, so a return on one axis while another still says no
-   * queues no work of any kind.
-   */
   const sync = () => {
     if (!active()) {
       stopStart()
       stopFrame()
-      // A start that was in flight belongs to a generation that no longer wants it;
-      // whatever it produces is disposed when it lands.
       if (!renderer) generation += 1
       return
     }
@@ -239,11 +251,6 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
     else scheduleStart()
   }
 
-  /**
-   * Back to what the server rendered: the renderer is dropped and the reveal undone.
-   * Bumping the generation is what makes an import or a frame confirmation still in
-   * flight land on the floor instead of on a disposed renderer.
-   */
   const retreat = () => {
     generation += 1
     confirming = false
@@ -256,11 +263,6 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
     renderer = undefined
   }
 
-  /**
-   * A retreat the island does not come back from: the GPU is not going to draw this,
-   * so everything the island watches with, and whatever steers the picture, lets go
-   * now, and the flag says so, so the page can show what the server rendered.
-   */
   const retire = () => {
     retired = true
     release?.()
@@ -269,15 +271,6 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
     root.dataset[kind.readyFlag] = "false"
   }
 
-  /**
-   * The device the island was drawing on is gone. Every one of these is answered
-   * the same way, whether it arrived as a lost device or as GPU work that never
-   * finished, because they are the same event reaching the island by two routes.
-   *
-   * The renderer is dropped and another device asked for, which is what the
-   * visitor means by the picture coming back. A device that keeps going before it
-   * has drawn anything is not going to start now, and the island stops asking.
-   */
   const deviceLost = () => {
     if (recoveries >= DEVICE_RECOVERY_LIMIT) {
       retire()
@@ -288,7 +281,6 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
     sync()
   }
 
-  /** The fallback stays until real GPU work for the first frame has finished. */
   const confirmFirstFrame = () => {
     confirming = true
     const drawn = generation
@@ -296,8 +288,6 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
       () => {
         if (drawn !== generation) return
         root.dataset[kind.readyFlag] = "true"
-        // This device drew. Whatever it cost to reach is spent, and a loss an hour
-        // from now is answered with a full budget of its own.
         recoveries = 0
       },
       () => {
@@ -306,17 +296,41 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
     )
   }
 
-  function tick(): void {
+  const pace = (time: number) => {
+    const since = lastFrameAt === undefined ? undefined : time - lastFrameAt
+    lastFrameAt = time
+    if (strained || since === undefined) return
+    pacedFrames += 1
+    if (since > SLOW_FRAME_MS) slowFrames += 1
+    if (pacedFrames < STRAIN_WINDOW_FRAMES) return
+    strained = slowFrames >= pacedFrames * STRAINED_SHARE
+    pacedFrames = 0
+    slowFrames = 0
+    if (strained) strain?.(true)
+  }
+
+  const relieve = () => {
+    strained = false
+    pacedFrames = 0
+    slowFrames = 0
+    strain?.(false)
+  }
+
+  function tick(time: number): void {
     renderFrame = undefined
+    draw(time)
+    if (renderFrame === undefined) lastFrameAt = undefined
+  }
+
+  function draw(time: number): void {
     if (!renderer) return
+    if (kind.continuous) pace(time)
     if (pendingSize) {
       renderer.resize(pendingSize[0], pendingSize[1])
       pendingSize = undefined
       pendingPresent = true
     }
     easingFrames += 1
-    // The last frame the easing is allowed snaps home, so there is never a frame after
-    // it with nothing left to do.
     const last = !kind.continuous && easingFrames >= EASING_FRAME_LIMIT
     const moved = renderer.step(last)
     if (!moved && !pendingPresent) return
@@ -331,13 +345,13 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
       pendingSize = measure()
       invalidate()
     })
-    // One element is observed, so the last entry is the island's current standing.
     const intersectionObserver = new IntersectionObserver(entries => {
       onscreen = entries.at(-1)?.isIntersecting ?? onscreen
       sync()
     })
     const onVisibilityChange = () => {
       visible = !document.hidden
+      if (visible && strained) relieve()
       sync()
     }
 
@@ -353,6 +367,7 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
         invalidate()
       },
       onReady: work => void (compose = work),
+      onStrain: hold => void (strain = hold),
     })
 
     return () => {
@@ -361,6 +376,7 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
       document.removeEventListener("visibilitychange", onVisibilityChange)
       releaseInteraction?.()
       compose = undefined
+      strain = undefined
     }
   }
 
@@ -373,7 +389,6 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
       return
     }
     if (!loaded) {
-      // The chunk or the device is not coming. What the server rendered is the picture.
       retire()
       return
     }
@@ -398,14 +413,15 @@ export const createCanvasIsland = <Renderer extends IslandRenderer>(
       mounted = true
       retired = false
       recoveries = 0
+      strained = false
+      lastFrameAt = undefined
+      pacedFrames = 0
+      slowFrames = 0
       awake = true
-      // The fresh observer, not the last lifetime, says where the island stands now.
       onscreen = false
       visible = !document.hidden
       motionAllowed = motionPermits()
       if (kind.motionSensitive) motion.addEventListener("change", onMotionChange)
-      // Watching comes before loading: an island the visitor cannot see never asks
-      // for the chunk it could not show them.
       release = attach()
       sync()
     },

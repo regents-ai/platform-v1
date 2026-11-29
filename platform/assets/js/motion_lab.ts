@@ -171,7 +171,7 @@ const PANELS: Record<string, {shade: boolean; versions: Record<string, Panel>}> 
       spring: {away: {x: "-100%"}, open: drawer},
       lean: {
         away: {x: "-100%", rotate: -7},
-        open: el => play(el, {x: ["-100%", "0%"], rotate: [-7, 0], duration: 460, ease: "outBack(1.4)"}),
+        open: el => play(el, {x: ["-100%", "0%"], rotate: [-7, 0], duration: SLOW, ease: EASE_OUT}),
       },
     },
   },
@@ -204,8 +204,8 @@ const PANELS: Record<string, {shade: boolean; versions: Record<string, Panel>}> 
             rotate: {from: -16},
             scale: {from: 0.6},
             opacity: {from: 0},
-            duration: 420,
-            ease: "outBack(2)",
+            duration: SLOW,
+            ease: EASE_OUT,
           }),
       },
       toss: {
@@ -289,11 +289,11 @@ const LabSlides: Hook = {
             shade().hidden = true
             settle(shade())
           }
-          if (animated) move(shade(), animate(shade(), {opacity: 0, duration: FAST, ease: "in(2)", onComplete: hide}))
+          if (animated) move(shade(), animate(shade(), {opacity: 0, duration: FAST, ease: EASE_OUT, onComplete: hide}))
           else hide()
         }
 
-        if (animated) move(el, animate(el, {...version(name).away, duration: BASE, ease: "in(3)", onComplete: put}))
+        if (animated) move(el, animate(el, {...version(name).away, duration: BASE, ease: EASE_OUT, onComplete: put}))
         else put()
 
         const opener = this.openers.get(name)
@@ -471,7 +471,7 @@ const LAB_HEADLINES: Record<string, (split: TextSplitter) => JSAnimation> = {
       opacity: {from: 0},
       delay: stagger(16),
       duration: SLOW,
-      ease: "outBack(1.8)",
+      ease: EASE_OUT,
     }),
   type: split => play(split.chars, {opacity: {from: 0}, delay: stagger(24), duration: 60, ease: "linear"}),
 }
@@ -480,19 +480,19 @@ const LAB_GRIDS: Record<string, (cards: Element[]) => JSAnimation> = {
   ...GRIDS,
   bloom: cards =>
     play(cards, {
-      scale: {from: 0.8},
+      scale: {from: 0.94},
       opacity: {from: 0},
-      delay: stagger(60, {grid: [3, Math.ceil(cards.length / 3)], from: "center"}),
-      ease: spring({bounce: 0.4, duration: 360}),
+      delay: stagger(45, {grid: [3, Math.ceil(cards.length / 3)], from: "center"}),
+      ease: spring({bounce: 0.12, duration: 280}),
     }),
   drop: cards =>
     play(cards, {
-      y: {from: -40},
-      rotate: {from: (_el: unknown, i = 0) => (i % 2 ? 6 : -6)},
+      y: {from: -24},
+      rotate: {from: (_el: unknown, i = 0) => (i % 2 ? 4 : -4)},
       opacity: {from: 0},
-      delay: stagger(40, {from: "random"}),
-      duration: 420,
-      ease: "outBack(1.6)",
+      delay: stagger(35, {from: "random"}),
+      duration: SLOW,
+      ease: EASE_OUT,
     }),
 }
 

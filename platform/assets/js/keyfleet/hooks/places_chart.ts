@@ -4,7 +4,7 @@
  * decorates; the tabs under it say everything, and the page is whole before
  * it loads.
  */
-import {createCanvasIsland, type CanvasIslandController} from "../canvas_island"
+import {createCanvasIsland, type CanvasIslandController} from "../../canvas_island"
 import type {ChartRenderer} from "../places_chart/renderer"
 import {watchTheme} from "../../theme"
 import {tone} from "../theme_tone"

@@ -269,9 +269,11 @@
   flex: none;
 }
 
-.code-chip:hover,
-.code-history-hash:hover {
-  border-color: var(--ash-line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .code-chip:hover,
+  .code-history-hash:hover {
+    border-color: var(--ash-line-strong);
+  }
 }
 
 .code-action {

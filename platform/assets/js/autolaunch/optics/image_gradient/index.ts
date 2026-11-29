@@ -8,7 +8,8 @@
 
 import {prepareShader} from "@vgpu/wgsl/prepare"
 
-import {effect, frame, init, surface} from "vgpu"
+import {effect, frame, surface} from "vgpu"
+import {pageDevice} from "../../../value_cards/page_device"
 
 const shader = prepareShader(/* wgsl */ `
 struct Params { image: vec4f, theme: vec4f }
@@ -49,15 +50,27 @@ function colours(root: HTMLElement) {
 
 export async function paint(root: HTMLElement): Promise<Painter> {
   const canvas = root.querySelector<HTMLCanvasElement>("canvas")!
-  const gpu = await init()
-  const canvasSurface = surface(gpu, canvas, {dpr: [1, 1.5], label: "coin-gradient"})
-  const gradient = effect(gpu, shader, {set: {params: colours(root)}})
+  let disposed = false
+  const onLost = () => {}
+  const shared = await pageDevice.join(onLost)
+  const gpu = shared.gpu
+  let canvasSurface: ReturnType<typeof surface>
+  let gradient: ReturnType<typeof effect>
+  try {
+    canvasSurface = surface(gpu, canvas, {dpr: [1, 1.5], label: "coin-gradient"})
+    gradient = effect(gpu, shader, {set: {params: colours(root)}})
+  } catch (error) {
+    disposed = true
+    pageDevice.leave(shared, onLost)
+    throw error
+  }
 
   // A frame cannot open inside a resize report, so each draw waits for the
   // next animation frame, and several requests before it share one draw.
   let pending = 0
   const draw = () => {
     pending = 0
+    if (disposed || shared.gone) return
     frame(gpu, f => f.pass(canvasSurface, gradient))
     root.dataset.gradientReady = "true"
   }
@@ -79,12 +92,15 @@ export async function paint(root: HTMLElement): Promise<Painter> {
 
   return {
     dispose() {
+      if (disposed) return
+      disposed = true
       cancelAnimationFrame(pending)
       themeObserver.disconnect()
       deviceTheme.removeEventListener("change", retheme)
       stopResize()
+      gradient.dispose()
       canvasSurface.dispose()
-      gpu.dispose()
+      pageDevice.leave(shared, onLost)
     },
   }
 }

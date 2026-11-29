@@ -110,7 +110,8 @@
 #home-explore .home-coin__links .launchpad-card__socials { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1.5em; gap: 2px 12px; padding: 0; border: 0; font-size: inherit; }
 #home-explore .home-coin__links a { justify-self: start; display: inline-flex; align-items: center; gap: .4em; max-width: 100%; color: var(--color-fg-muted); text-decoration: none; }
 #home-explore .home-coin__links a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#home-explore .home-coin__links a:is(:hover, :focus-visible) { color: var(--color-fg); }
+#home-explore .home-coin__links a:focus-visible { color: var(--color-fg); }
+@media (hover: hover) and (pointer: fine) { #home-explore .home-coin__links a:hover { color: var(--color-fg); } }
 /* An auction's figures: a Revstake auction's bid volume on a full-width line that wraps on a narrow card, shown while the pointer is over the card or the keyboard is inside it; the FDV under it at the right, always. */
 #home-explore .home-coin__figures { display: grid; gap: 2px; margin-top: 8px; font-size: .6875rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
 #home-explore .home-coin__raise { min-width: 0; opacity: 0; }
@@ -141,7 +142,10 @@
 }
 #home-explore .home-coin__actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; }
 #home-explore .home-coin__action { min-height: 44px; padding: 4px; font-size: .8125rem; white-space: nowrap; overflow-wrap: normal; }
-#home-explore .home-coin__action.rg-button--secondary:is(:hover, :focus-visible)::before { border-color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 6%, var(--color-surface)); }
+#home-explore .home-coin__action.rg-button--secondary:focus-visible::before { border-color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 6%, var(--color-surface)); }
+@media (hover: hover) and (pointer: fine) {
+  #home-explore .home-coin__action.rg-button--secondary:hover::before { border-color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 6%, var(--color-surface)); }
+}
 /* The buttons lift toward the pointer; keyboard focus never moves them, and they stay still when motion is reduced.
    The lift moves `translate`, so the press's squish, which moves `transform`, plays on top of it. */
 @media (prefers-reduced-motion: no-preference) {
@@ -202,7 +206,7 @@
 #home-explore .home-values .value-card__face { color: inherit; text-decoration: none; }
 #home-explore .home-next__row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 #home-explore .home-next__card { display: grid; gap: 4px; min-width: 0; height: 100%; padding: var(--space-2); border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--color-surface); color: inherit; text-decoration: none; }
-#home-explore .home-next__card:hover { border-color: var(--hairline-strong); }
+@media (hover: hover) and (pointer: fine) { #home-explore .home-next__card:hover { border-color: var(--hairline-strong); } }
 #home-explore .home-next__card:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 #home-explore .home-next__card strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #home-explore .home-next__card small { color: var(--color-fg-muted); font-size: .8125rem; }

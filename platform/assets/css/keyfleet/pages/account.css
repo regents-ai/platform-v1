@@ -167,9 +167,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-.key-gallery__card:hover .key-gallery__name {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+@media (hover: hover) and (pointer: fine) {
+  .key-gallery__card:hover .key-gallery__name {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
 }
 
 /* Under a pointer, a card's picture rises a little, like a card picked up. */
@@ -222,10 +224,16 @@
   cursor: pointer;
 }
 
-.key-gallery__remove:hover,
 .key-gallery__remove:focus-visible {
   border-color: var(--color-border);
   color: var(--color-fg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .key-gallery__remove:hover {
+    border-color: var(--color-border);
+    color: var(--color-fg);
+  }
 }
 
 .key-gallery__remove svg {
@@ -267,14 +275,24 @@
   pointer-events: none;
 }
 
-.key-gallery__add select:hover,
 .key-gallery__add select:focus-visible {
   border-color: var(--ash-line-strong);
   color: var(--color-fg);
 }
 
-.key-gallery__add select:is(:hover, :focus-visible) + .rg-icon {
+.key-gallery__add select:focus-visible + .rg-icon {
   color: var(--color-fg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .key-gallery__add select:hover {
+    border-color: var(--ash-line-strong);
+    color: var(--color-fg);
+  }
+
+  .key-gallery__add select:hover + .rg-icon {
+    color: var(--color-fg);
+  }
 }
 
 .key-gallery__notice {

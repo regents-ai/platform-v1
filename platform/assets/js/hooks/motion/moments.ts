@@ -1,11 +1,12 @@
 /**
  * Motion for things the server decides: a list that changes, such as a stack
- * of notes, a figure that moves, a refusal and a tick for something just done.
+ * of notes, a figure that moves, a refusal, and a tick/stamp for work just done.
  * The page renders every result first; these islands only animate from the old
  * picture to the new one.
  */
 import {
   animate,
+  createDrawable,
   createLayout,
   createScope,
   spring,
@@ -16,7 +17,7 @@ import {
   type Scope,
   type TextSplitter,
 } from "animejs"
-import {BASE, CLIPPED_CHAR, EASE_OUT, FAST, SLOW, play, still} from "./shared"
+import {BASE, CLIPPED_CHAR, EASE_OUT, FAST, SLOW, play, still, watched} from "./shared"
 import {deny} from "./press"
 import {composeHooks, type Hook} from "../../hook_composition"
 
@@ -27,25 +28,36 @@ import {composeHooks, type Hook} from "../../hook_composition"
 // stagger remembers the items it measured.
 export const LAYOUTS: Record<string, () => LayoutAnimationParams> = {
   bounce: () => ({
-    ease: spring({bounce: 0.35, duration: 420}),
+    ease: spring({bounce: 0.12, duration: 280}),
     enterFrom: {opacity: 0},
-    leaveTo: {opacity: 0, transform: "scale(.9)", ease: "in(3)", duration: BASE},
+    leaveTo: {opacity: 0, transform: "scale(.96)", ease: "cubicBezier(0.23, 1, 0.32, 1)", duration: FAST},
   }),
   pop: () => ({
-    ease: spring({bounce: 0.45, duration: 360}),
+    ease: spring({bounce: 0.15, duration: 260}),
     enterFrom: {opacity: 0},
-    leaveTo: {opacity: 0, transform: "scale(.8)", ease: "in(3)", duration: BASE},
+    leaveTo: {opacity: 0, transform: "scale(.96)", ease: "cubicBezier(0.23, 1, 0.32, 1)", duration: FAST},
   }),
 }
 
-type ListHook = {el: HTMLElement; scope?: Scope}
+type Drawn = {order: string; ids: [HTMLElement, string][]}
+
+type ListHook = {el: HTMLElement; scope?: Scope; mine?: Set<string>; drawn?: Drawn}
+
+const own = (list: HTMLElement) => new Set([...list.querySelectorAll<HTMLElement>("[data-own]")].map(item => item.id))
+
+const order = (list: HTMLElement) => [...list.querySelectorAll(list.dataset.children!)].map(item => item.id).join(" ")
+
+const drawn = (list: HTMLElement): Drawn => ({
+  order: order(list),
+  ids: [...list.querySelectorAll<HTMLElement>("[data-layout-id]")].map(el => [el, el.dataset.layoutId!]),
+})
 
 /**
  * A list the server owns, built from a table of versions. It renders
  * `data-layout-id` on the list and on every item, names the items in
- * `data-children` and the version in `data-variant`. An item that is leaving
- * is hidden for a moment before the server drops it, so it can fade out while
- * its neighbours close the gap.
+ * `data-children` and the version in `data-variant`. Supports `data-own`
+ * (reader's own item arrives immediately) and `data-redrawn` (skip move when
+ * order is unchanged) and lands mid-flight animations on window resize.
  */
 export const listHook = (layouts: Record<string, () => LayoutAnimationParams>): Hook => ({
   mounted(this: ListHook) {
@@ -55,15 +67,26 @@ export const listHook = (layouts: Record<string, () => LayoutAnimationParams>): 
       const layout = createLayout(this.el, {children: this.el.dataset.children})
       scope.add("record", () => layout.record())
       scope.add("move", () => layout.animate(layouts[this.el.dataset.variant ?? ""]()))
+
+      const land = () => {
+        if (layout.timeline?.completed === false) layout.timeline.complete()
+      }
+      window.addEventListener("resize", land)
+      return () => window.removeEventListener("resize", land)
     })
   },
 
   beforeUpdate(this: ListHook) {
     this.scope?.methods.record()
+    this.mine = own(this.el)
+    this.drawn = this.el.dataset.redrawn === undefined ? undefined : drawn(this.el)
   },
 
   updated(this: ListHook) {
-    if (!still(this.el)) this.scope?.methods.move()
+    const {mine, drawn} = this
+    if (drawn) for (const [el, id] of drawn.ids) el.dataset.layoutId ??= id
+    if (still(this.el) || [...own(this.el)].some(id => !mine?.has(id)) || drawn?.order === order(this.el)) return
+    this.scope?.methods.move()
   },
 
   destroyed(this: ListHook) {
@@ -78,9 +101,9 @@ export const MotionList = listHook(LAYOUTS)
 export type Roll = {clip: boolean; move: (up: boolean) => AnimationParams}
 
 export const ROLLS: Record<string, Roll> = {
-  roll: {clip: true, move: up => ({y: [up ? "100%" : "-100%", "0%"], duration: SLOW, ease: "outBack(1.4)"})},
+  roll: {clip: true, move: up => ({y: [up ? "100%" : "-100%", "0%"], duration: SLOW, ease: EASE_OUT})},
   // A balance that changed while the reader watches: the new digits flash in.
-  flash: {clip: false, move: () => ({opacity: [0, 1, 0.35, 1], scale: [1.35, 1], duration: SLOW * 3, ease: "outQuad"})},
+  flash: {clip: false, move: () => ({opacity: [0, 1, 0.35, 1], scale: [1.15, 1], duration: SLOW * 2, ease: EASE_OUT})},
 }
 
 // What a figure is worth, decimals included, so 1.75 to 2 rolls up.
@@ -210,8 +233,6 @@ export function leave(note: HTMLElement, notes: HTMLElement | null | undefined) 
 
 type NoteHook = {el: HTMLElement; notes?: HTMLElement | null; rejoining?: boolean}
 
-// The server draws its notes afresh when the page rejoins it, so a note that
-// goes then simply goes.
 const goes: Hook = {
   mounted(this: NoteHook) {
     this.notes = this.el.parentElement
@@ -233,11 +254,7 @@ const goes: Hook = {
 /** A press's wallet note: it shakes as a refusal does and fades when it goes. */
 export const MotionNote = composeHooks(MotionRefusal, goes)
 
-// A tick's stroke drawn in once, from its start to its end. Its path is one
-// unit long (`pathLength="1"`) and a dash as long covers it (`.motion-tick` in
-// components/motion.css), so the page renders it whole; the draw slides that
-// dash in from just before the path's start, then hands the path back to the
-// stylesheet.
+// A tick's stroke drawn in once, from its start to its end.
 export const drawTick = (path: Element, delay = 0) =>
   play(path, {strokeDashoffset: [1, 0], delay, duration: SLOW, ease: EASE_OUT})
 
@@ -247,17 +264,11 @@ type TickHook = {
   handleEvent: (event: string, callback: (payload: {id: string}) => void) => void
 }
 
-// The ticks on screen when the connection dropped. The server that answers the
-// reconnect has not seen them, so it may call one just done once its first
-// reading lands; that tick was already there and is not drawn again.
 const heldOver = new Set<string>()
 
 /**
  * A tick that marks something done, an inline `svg.motion-tick` with an id.
- * The page renders it whole, so one already done when the page opens,
- * reconnects or draws again is simply there. Only when the server says the
- * thing was just done, naming the tick's id in `motion:tick`, does it draw
- * itself in.
+ * Draws itself in when the server pushes `motion:tick` for its id.
  */
 export const MotionTick: Hook = {
   mounted(this: TickHook) {
@@ -284,6 +295,61 @@ export const MotionTick: Hook = {
   },
 
   destroyed(this: TickHook) {
+    this.scope?.revert()
+  },
+}
+
+const drawStepTick = (path: SVGGeometryElement) =>
+  play(createDrawable(path), {draw: "0 1", duration: SLOW, ease: EASE_OUT})
+
+export const stamp = (el: Element) =>
+  play(el, {scale: {from: 1.2}, opacity: {from: 0}, duration: BASE, ease: EASE_OUT})
+
+type DoneTickHook = {el: HTMLElement; scope?: Scope; done?: boolean}
+
+const done = (el: HTMLElement) => el.dataset.done !== undefined
+
+/**
+ * A step's mark, which draws its tick when `data-done` flips on while the
+ * reader watches (used by Keyfleet's step checklist).
+ */
+export const KeyfleetMotionTick: Hook = {
+  mounted(this: DoneTickHook) {
+    const scope = createScope({root: this.el})
+    this.done = done(this.el)
+
+    this.scope = scope.add(() => {
+      scope.add("draw", () => drawStepTick(this.el.querySelector<SVGGeometryElement>("svg path")!))
+    })
+  },
+
+  updated(this: DoneTickHook) {
+    const now = done(this.el)
+    if (now && !this.done && watched(this.el) && !still(this.el)) this.scope?.methods.draw()
+    this.done = now
+  },
+
+  destroyed(this: DoneTickHook) {
+    this.scope?.revert()
+  },
+}
+
+type StampHook = {el: HTMLElement; scope?: Scope}
+
+/**
+ * Words that land once work finishes while the reader watches, such as
+ * "You're in" once a Key bought here lands.
+ */
+export const MotionStamp: Hook = {
+  mounted(this: StampHook) {
+    const scope = createScope({root: this.el})
+
+    this.scope = scope.add(() => {
+      if (watched(this.el) && !still(this.el)) stamp(this.el)
+    })
+  },
+
+  destroyed(this: StampHook) {
     this.scope?.revert()
   },
 }

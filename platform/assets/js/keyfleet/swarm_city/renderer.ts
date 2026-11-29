@@ -11,10 +11,11 @@
  * the agents over the top.
  */
 import {prepareShader} from "@vgpu/wgsl/prepare"
-import {draw, frame, geometry, init, surface, uniforms, type Draw, type Gpu} from "vgpu"
+import {draw, frame, geometry, initFromDevice, surface, uniforms, type Draw, type Gpu} from "vgpu"
 import {orbitRig, perspective, rigPose, viewMatrices, type CameraMatrices, type Pose} from "vgpu/scene"
 
-import type {IslandRenderer} from "../canvas_island"
+import type {IslandRenderer} from "../../canvas_island"
+import {pageDevice} from "../../value_cards/page_device"
 import {CROWNS, DISTRICTS, PLACE_ORDER, TOWERS, type Place} from "./city"
 import {BEACON_FLOATS, BEACONS, SKY_FLOATS, SKY_LINES, STREET_FLOATS, STREET_LINES, TOWER_FLOATS, TOWER_RECORDS} from "./meshes"
 import {CITY_LOOK, type Theme} from "./looks"
@@ -101,18 +102,31 @@ export async function createSwarmCityRenderer(
   view: CityView,
   theme: Theme,
 ): Promise<SwarmCityRenderer> {
-  const gpu = await init()
   let disposed = false
-  // Disposing the device resolves the same promise, so only a city still on
-  // screen reports a loss.
-  void gpu.lost.then(() => {
+  const onLost = () => {
     if (!disposed) onDeviceLost()
-  })
+  }
+  const shared = await pageDevice.join(onLost)
+  let gpu: Gpu | undefined
   try {
-    return await build(gpu, canvas, size, view, theme, () => disposed, () => void (disposed = true))
+    gpu = await initFromDevice(shared.gpu.gpu)
+    return await build(
+      gpu,
+      canvas,
+      size,
+      view,
+      theme,
+      () => disposed,
+      () => {
+        disposed = true
+        gpu?.dispose()
+        pageDevice.leave(shared, onLost)
+      },
+    )
   } catch (error) {
     disposed = true
-    gpu.dispose()
+    gpu?.dispose()
+    pageDevice.leave(shared, onLost)
     throw error
   }
 }
@@ -487,8 +501,6 @@ async function build(
     dispose() {
       if (isDisposed()) return
       markDisposed()
-      stage.dispose()
-      gpu.dispose()
     },
   }
 
