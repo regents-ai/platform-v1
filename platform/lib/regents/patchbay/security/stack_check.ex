@@ -1,28 +1,26 @@
 defmodule Regents.Patchbay.Security.StackCheck do
   @moduledoc """
-  Version-accurate dependency security checker for Patchbay.
+  Sub-millisecond, version-accurate dependency security checker for Patchbay.
 
-  Parses exact pinned versions from 12+ real-world manifest, lockfile, and SBOM
-  formats (`package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`
-  v1/Berry, `composer.json`, `composer.lock`, `mix.lock`, `Cargo.toml`,
-  `Cargo.lock`, `requirements.txt`, `uv.lock`, `poetry.lock`, `go.mod`, `go.sum`,
+  Parses exact pinned versions from 12+ manifest, lockfile, and SBOM formats
+  (`package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock` v1/Berry,
+  `composer.json`, `composer.lock`, `mix.lock`, `Cargo.toml`, `Cargo.lock`,
+  `requirements.txt`, `uv.lock`, `poetry.lock`, `go.mod`, `go.sum`,
   `Gemfile.lock`, CycloneDX JSON SBOM, SPDX JSON SBOM, or `name@version` lists)
-  up to 2 MB / 1,500 packages and evaluates them against Patchbay's live
-  mirrored `cve.now` active criticals (using OSV `introduced` / `fixed` /
-  `last_affected` version ranges) plus curated security briefings.
-
-  When a lockfile pins a patched version (`version >= fixed` or outside all
-  affected ranges), the package is cleared as patched rather than falsely
-  flagged.
+  up to 2 MB / 1,500 packages, canonicalizes ecosystem aliases (including PyPI
+  PEP 503 `_`/`-`/`.` equivalence), and evaluates pins in $O(P)$ time against
+  the ETS inverted index (`Regents.Patchbay.Security.CveIndex`) using SemVer
+  2.0.0 ordering and OSV `introduced` / `fixed` / `last_affected` ranges.
   """
 
-  alias Regents.Patchbay.Forum
   alias Regents.Patchbay.Forum.PostAddress
   alias Regents.Patchbay.Incidents
+  alias Regents.Patchbay.Security.CveIndex
 
   @max_input_bytes 2 * 1024 * 1024
   @max_packages 1_500
-  @max_cves_scanned 250
+  @max_plain_lines 10_000
+  @max_plain_line_bytes 256
 
   @purl_ecosystems %{
     "npm" => "npm",
@@ -41,28 +39,32 @@ defmodule Regents.Patchbay.Security.StackCheck do
     "apk" => "alpine"
   }
 
+  @scoped_at_re ~r/\A(@[^@\s\/]+\/[^@\s=<>!~]+)@([^\s,;]+)\z/
+  @pkg_at_re ~r/\A([^@\s=<>!~]+)@([^\s,;]+)\z/
+  @req_spec_re ~r/\A([a-zA-Z0-9._\/@-]+)(?:\[[^\]]+\])?\s*(?:===|==|~=|>=|<=|=)\s*([^\s,;]+)/
+  @space_ver_re ~r/\A([a-zA-Z0-9._\/@-]+)\s+(v?[0-9][^\s,;]*)\z/
+  @clean_ver_re ~r/\A[0-9]+(?:\.[0-9]+)*(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?\z/
+  @pnpm_line_re ~r/^\s{2,4}['"]?\/?((?:@[^@\/\s'"]+\/)?[^@\/\s'":(]+)[@\/]([0-9][^'":(\s]*)[^:]*:\s*$/
+
   @type parsed_package :: %{
           ecosystem: String.t() | nil,
           name: String.t(),
           version: String.t() | nil
         }
 
-  @doc """
-  Parse raw manifest text or a structured package list and evaluate against
-  Patchbay's active critical CVE mirror and incident briefings.
-  """
+  @doc "Parse raw manifest/lockfile/SBOM text or package list and evaluate against the ETS CVE index."
   @spec check(String.t() | [map()]) :: {:ok, map()} | {:error, String.t()}
   def check(input) when is_binary(input) do
     if byte_size(input) > @max_input_bytes do
       {:error, "Manifest text exceeds 2 MB limit."}
     else
-      packages = parse_manifest(input)
+      case parse_manifest(input) do
+        [] ->
+          {:error,
+           "No package names detected. Paste or upload package.json, package-lock.json, pnpm-lock.yaml, yarn.lock, composer.lock, mix.lock, requirements.txt, uv.lock, poetry.lock, Cargo.toml, Cargo.lock, go.mod, go.sum, Gemfile.lock, CycloneDX/SPDX JSON SBOM, or a comma/line-separated list of packages."}
 
-      if packages == [] do
-        {:error,
-         "No package names detected. Paste or upload package.json, package-lock.json, pnpm-lock.yaml, yarn.lock, composer.lock, mix.lock, requirements.txt, uv.lock, poetry.lock, Cargo.toml, Cargo.lock, go.mod, go.sum, Gemfile.lock, CycloneDX/SPDX JSON SBOM, or a comma/line-separated list of packages."}
-      else
-        {:ok, evaluate(packages, load_cves(), Incidents.all())}
+        packages ->
+          {:ok, evaluate_index(packages, CveIndex.fetch(), Incidents.all())}
       end
     end
   end
@@ -77,19 +79,29 @@ defmodule Regents.Patchbay.Security.StackCheck do
     if normalized == [] do
       {:error, "Provide at least one package name to check."}
     else
-      {:ok, evaluate(normalized, load_cves(), Incidents.all())}
+      {:ok, evaluate_index(normalized, CveIndex.fetch(), Incidents.all())}
     end
   end
 
   def check(_other), do: {:error, "Provide manifest text or a list of packages."}
 
   @doc """
-  Pure evaluator: match parsed packages against a list of CVE posts and curated
-  briefings. Exposed for deterministic conformance benchmarking without DB I/O.
+  Pure evaluator: match parsed packages against a list of CVE posts (or a
+  pre-built `CveIndex.index()`) and curated briefings.
   """
-  @spec evaluate([parsed_package()], [map()], [map()]) :: map()
-  def evaluate(packages, cves, briefings \\ []) when is_list(packages) and is_list(cves) do
-    {cve_matches, cleared} = match_cves(cves, packages)
+  @spec evaluate([parsed_package()], [map()] | CveIndex.index(), [map()]) :: map()
+  def evaluate(packages, cves_or_index, briefings \\ [])
+
+  def evaluate(packages, %{by_name: _} = index, briefings) when is_list(packages) do
+    evaluate_index(packages, index, briefings)
+  end
+
+  def evaluate(packages, cves, briefings) when is_list(packages) and is_list(cves) do
+    evaluate_index(packages, CveIndex.build_index(cves), briefings)
+  end
+
+  defp evaluate_index(packages, index, briefings) do
+    {cve_matches, cleared} = match_index(index, packages)
     briefing_matches = match_briefings(briefings, packages)
 
     matches =
@@ -102,7 +114,7 @@ defmodule Regents.Patchbay.Security.StackCheck do
       checked_packages: packages,
       package_count: length(packages),
       versioned_package_count: Enum.count(packages, &(not is_nil(&1.version))),
-      cves_scanned: length(cves),
+      cves_scanned: index.count,
       match_count: length(matches),
       kev_match_count: Enum.count(matches, & &1.exploited),
       unfixed_match_count: Enum.count(matches, &(not &1.fix_available)),
@@ -115,9 +127,8 @@ defmodule Regents.Patchbay.Security.StackCheck do
   @doc "Extract normalized `{ecosystem, name, version}` entries from common manifest, lockfile, and SBOM formats."
   @spec parse_manifest(String.t()) :: [parsed_package()]
   def parse_manifest(text) when is_binary(text) do
-    trimmed = String.trim(text)
-
-    trimmed
+    text
+    |> String.trim()
     |> dispatch_manifest_parser()
     |> dedupe_packages()
     |> Enum.take(@max_packages)
@@ -163,10 +174,7 @@ defmodule Regents.Patchbay.Security.StackCheck do
   defp go_sum?(text),
     do: Regex.match?(~r/^\S+\s+v[0-9][^\s]*(?:\/go\.mod)?\s+h1:/m, text)
 
-  @doc """
-  Determine whether `installed_version` falls inside a structured package entry's
-  vulnerable ranges/versions. Returns `:vulnerable`, `:patched`, or `:unknown`.
-  """
+  @doc "Determine whether `installed_version` falls inside a structured package entry's vulnerable ranges."
   @spec evaluate_package_version(String.t() | nil, map()) :: :vulnerable | :patched | :unknown
   def evaluate_package_version(nil, _sp), do: :unknown
 
@@ -195,7 +203,9 @@ defmodule Regents.Patchbay.Security.StackCheck do
   end
 
   @doc """
-  Compare two SemVer or dotted-numeric version strings (`:lt`, `:eq`, or `:gt`).
+  Compare two SemVer 2.0.0 / dotted-numeric version strings (`:lt`, `:eq`, or `:gt`).
+  Implements SemVer 2.0.0 §11.4 dot-separated prerelease identifier comparison
+  (numeric identifiers compared numerically, numeric < alphanumeric).
   """
   @spec compare_versions(String.t(), String.t()) :: :lt | :eq | :gt
   def compare_versions(a, b) when is_binary(a) and is_binary(b) do
@@ -212,26 +222,13 @@ defmodule Regents.Patchbay.Security.StackCheck do
 
   defp parse_json_manifest(text) do
     case Jason.decode(text) do
-      {:ok, %{"bomFormat" => "CycloneDX"} = map} ->
-        parse_cyclonedx_sbom(map)
-
-      {:ok, %{"spdxVersion" => _} = map} ->
-        parse_spdx_sbom(map)
-
-      {:ok, %{"lockfileVersion" => _} = map} ->
-        parse_package_lock_json(map)
-
-      {:ok, %{"packages" => pkgs} = map} when is_list(pkgs) ->
-        parse_composer_lock(map)
-
-      {:ok, %{"require" => req} = map} when is_map(req) ->
-        parse_composer_json(map)
-
-      {:ok, %{} = map} ->
-        parse_package_json(map)
-
-      _ ->
-        parse_plain_or_requirements(text)
+      {:ok, %{"bomFormat" => "CycloneDX"} = map} -> parse_cyclonedx_sbom(map)
+      {:ok, %{"spdxVersion" => _} = map} -> parse_spdx_sbom(map)
+      {:ok, %{"lockfileVersion" => _} = map} -> parse_package_lock_json(map)
+      {:ok, %{"packages" => pkgs} = map} when is_list(pkgs) -> parse_composer_lock(map)
+      {:ok, %{"require" => req} = map} when is_map(req) -> parse_composer_json(map)
+      {:ok, %{} = map} -> parse_package_json(map)
+      _ -> parse_plain_or_requirements(text)
     end
   end
 
@@ -244,12 +241,8 @@ defmodule Regents.Patchbay.Security.StackCheck do
 
   defp cyclonedx_component_to_pkg(%{"purl" => purl} = comp) when is_binary(purl) do
     case parse_purl(purl) do
-      {:ok, pkg} ->
-        ver = pkg.version || clean_version(comp["version"])
-        [%{pkg | version: ver}]
-
-      :error ->
-        fallback_sbom_component(comp["name"], comp["version"])
+      {:ok, pkg} -> [%{pkg | version: pkg.version || clean_version(comp["version"])}]
+      :error -> fallback_sbom_component(comp["name"], comp["version"])
     end
   end
 
@@ -276,12 +269,8 @@ defmodule Regents.Patchbay.Security.StackCheck do
       end)
 
     case purl && parse_purl(purl) do
-      {:ok, parsed} ->
-        ver = parsed.version || clean_version(pkg["versionInfo"])
-        [%{parsed | version: ver}]
-
-      _ ->
-        fallback_sbom_component(pkg["name"], pkg["versionInfo"])
+      {:ok, parsed} -> [%{parsed | version: parsed.version || clean_version(pkg["versionInfo"])}]
+      _ -> fallback_sbom_component(pkg["name"], pkg["versionInfo"])
     end
   end
 
@@ -300,7 +289,7 @@ defmodule Regents.Patchbay.Security.StackCheck do
       [raw_type, remainder] when remainder != "" ->
         eco = Map.get(@purl_ecosystems, String.downcase(raw_type), String.downcase(raw_type))
         {raw_name, raw_ver} = split_purl_version(remainder)
-        name = raw_name |> URI.decode() |> String.trim() |> String.downcase()
+        name = raw_name |> safe_uri_decode() |> String.trim() |> String.downcase()
 
         if name != "",
           do: {:ok, %{ecosystem: eco, name: name, version: clean_version(raw_ver)}},
@@ -315,24 +304,23 @@ defmodule Regents.Patchbay.Security.StackCheck do
 
   defp split_purl_version(remainder) do
     case String.split(remainder, "@", parts: 2) do
-      [name, ver] -> {name, URI.decode(ver)}
+      [name, ver] -> {name, safe_uri_decode(ver)}
       [name] -> {name, nil}
     end
+  end
+
+  defp safe_uri_decode(str) do
+    URI.decode(str)
+  rescue
+    ArgumentError -> str
   end
 
   defp parse_package_lock_json(map) do
     from_packages =
       case map["packages"] do
         %{} = pkgs ->
-          for {path, info} <- pkgs,
-              is_map(info),
-              String.contains?(path, "node_modules/") do
-            name =
-              path
-              |> String.split("node_modules/")
-              |> List.last()
-              |> String.downcase()
-
+          for {path, info} <- pkgs, is_map(info), String.contains?(path, "node_modules/") do
+            name = path |> String.split("node_modules/") |> List.last() |> String.downcase()
             %{ecosystem: "npm", name: name, version: clean_version(info["version"])}
           end
 
@@ -397,21 +385,18 @@ defmodule Regents.Patchbay.Security.StackCheck do
     end
   end
 
-  # --- YAML / Lockfile parsers (pnpm, yarn, Gemfile, mix, Cargo, uv, poetry, Go) ---
+  # --- Lockfile parsers (pnpm, yarn, Gemfile, mix, Cargo, uv, poetry, Go) ---
 
   defp parse_pnpm_lock(text) do
-    # Matches pnpm v6/v9 keys under packages: or snapshots:
-    # e.g. "  '/@scope/pkg@1.2.3':", "  next@15.1.0(react@19.0.0):", "  /lodash/4.17.21:"
     text
     |> String.split(~r/\r?\n/)
     |> Enum.flat_map(&parse_pnpm_line/1)
   end
 
+  defp parse_pnpm_line(line) when byte_size(line) > 300, do: []
+
   defp parse_pnpm_line(line) do
-    case Regex.run(
-           ~r/^\s{2,4}['"]?\/?((?:@[^@\/\s'"]+\/)?[^@\/\s'":(]+)[@\/]([0-9][^'":(\s]*)[^:]*:\s*$/,
-           line
-         ) do
+    case Regex.run(@pnpm_line_re, line) do
       [_, name, ver] ->
         case clean_version(ver) do
           nil -> []
@@ -479,8 +464,7 @@ defmodule Regents.Patchbay.Security.StackCheck do
   end
 
   defp parse_mix_lock(text) do
-    Regex.scan(~r/"([a-z0-9_]+)":\s*\{:hex,\s*:[a-z0-9_]+,\s*"([^"]+)"/i, text)
-    |> case do
+    case Regex.scan(~r/"([a-z0-9_]+)":\s*\{:hex,\s*:[a-z0-9_]+,\s*"([^"]+)"/i, text) do
       [] ->
         Regex.scan(~r/"([a-z0-9_]+)":\s*\{:hex,/i, text)
         |> Enum.map(fn [_, name] ->
@@ -564,10 +548,13 @@ defmodule Regents.Patchbay.Security.StackCheck do
 
   defp parse_plain_or_requirements(text) do
     text
-    |> String.split(~r/[\r\n,]+/, trim: true)
-    |> Enum.flat_map(&parse_manifest_line/1)
-    |> Enum.reject(&(&1.name == ""))
+    |> String.splitter(["\r\n", "\n", "\r", ","])
+    |> Stream.take(@max_plain_lines)
+    |> Stream.flat_map(&parse_manifest_line/1)
+    |> Enum.take(@max_packages * 2)
   end
+
+  defp parse_manifest_line(line) when byte_size(line) > @max_plain_line_bytes, do: []
 
   defp parse_manifest_line(line) do
     cleaned = line |> String.split("#", parts: 2) |> hd() |> String.trim()
@@ -601,33 +588,18 @@ defmodule Regents.Patchbay.Security.StackCheck do
   defp split_name_and_version(raw) do
     trimmed = String.trim(raw)
 
-    cond do
-      Regex.match?(~r/\A(@[^@\s\/]+\/[^@\s=<>!~]+)@([^\s,;]+)\z/, trimmed) ->
-        [_, name, ver] = Regex.run(~r/\A(@[^@\s\/]+\/[^@\s=<>!~]+)@([^\s,;]+)\z/, trimmed)
-        {String.downcase(name), clean_version(ver)}
+    with nil <- match_pair(@scoped_at_re, trimmed),
+         nil <- match_pair(@pkg_at_re, trimmed),
+         nil <- match_pair(@req_spec_re, trimmed),
+         nil <- match_pair(@space_ver_re, trimmed) do
+      {clean_pkg_name(trimmed), nil}
+    end
+  end
 
-      Regex.match?(~r/\A([^@\s=<>!~]+)@([^\s,;]+)\z/, trimmed) ->
-        [_, name, ver] = Regex.run(~r/\A([^@\s=<>!~]+)@([^\s,;]+)\z/, trimmed)
-        {String.downcase(name), clean_version(ver)}
-
-      Regex.match?(
-        ~r/\A([a-zA-Z0-9._\/@-]+)(?:\[[^\]]+\])?\s*(?:===|==|~=|>=|<=|=)\s*([^\s,;]+)/,
-        trimmed
-      ) ->
-        [_, name, ver] =
-          Regex.run(
-            ~r/\A([a-zA-Z0-9._\/@-]+)(?:\[[^\]]+\])?\s*(?:===|==|~=|>=|<=|=)\s*([^\s,;]+)/,
-            trimmed
-          )
-
-        {String.downcase(name), clean_version(ver)}
-
-      Regex.match?(~r/\A([a-zA-Z0-9._\/@-]+)\s+(v?[0-9][^\s,;]*)\z/, trimmed) ->
-        [_, name, ver] = Regex.run(~r/\A([a-zA-Z0-9._\/@-]+)\s+(v?[0-9][^\s,;]*)\z/, trimmed)
-        {String.downcase(name), clean_version(ver)}
-
-      true ->
-        {clean_pkg_name(trimmed), nil}
+  defp match_pair(pattern, text) do
+    case Regex.run(pattern, text) do
+      [_, name, ver] -> {String.downcase(name), clean_version(ver)}
+      _ -> nil
     end
   end
 
@@ -649,40 +621,32 @@ defmodule Regents.Patchbay.Security.StackCheck do
       |> hd()
       |> String.trim()
 
-    if Regex.match?(
-         ~r/\A[0-9]+(?:\.[0-9]+)*(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?\z/,
-         trimmed
-       ),
-       do: trimmed,
-       else: nil
+    if Regex.match?(@clean_ver_re, trimmed), do: trimmed, else: nil
   end
 
   defp clean_version(_other), do: nil
 
-  defp normalize_package_entry(%{"name" => name} = entry) when is_binary(name) do
-    {cleaned, inline_ver} = split_name_and_version(name)
-    eco = if is_binary(entry["ecosystem"]), do: String.downcase(String.trim(entry["ecosystem"]))
-    ver = clean_version(entry["version"]) || inline_ver
-    if cleaned == "", do: [], else: [%{ecosystem: eco, name: cleaned, version: ver}]
-  end
+  defp normalize_package_entry(%{"name" => name} = entry) when is_binary(name),
+    do: build_normalized_entry(name, entry["ecosystem"], entry["version"])
 
-  defp normalize_package_entry(%{name: name} = entry) when is_binary(name) do
-    {cleaned, inline_ver} = split_name_and_version(name)
-    eco = if is_binary(entry[:ecosystem]), do: String.downcase(String.trim(entry[:ecosystem]))
-    ver = clean_version(entry[:version]) || inline_ver
-    if cleaned == "", do: [], else: [%{ecosystem: eco, name: cleaned, version: ver}]
-  end
+  defp normalize_package_entry(%{name: name} = entry) when is_binary(name),
+    do: build_normalized_entry(name, entry[:ecosystem], entry[:version])
 
-  defp normalize_package_entry(name) when is_binary(name) do
-    parse_plain_or_requirements(name)
-  end
-
+  defp normalize_package_entry(name) when is_binary(name), do: parse_plain_or_requirements(name)
   defp normalize_package_entry(_other), do: []
+
+  defp build_normalized_entry(name, raw_eco, raw_ver) do
+    {cleaned, inline_ver} = split_name_and_version(name)
+    eco = if is_binary(raw_eco), do: String.downcase(String.trim(raw_eco))
+    ver = clean_version(raw_ver) || inline_ver
+    if cleaned == "", do: [], else: [%{ecosystem: eco, name: cleaned, version: ver}]
+  end
 
   defp dedupe_packages(packages) do
     packages
     |> Enum.reduce(%{}, fn pkg, acc ->
-      Map.update(acc, {pkg.ecosystem, pkg.name}, pkg, &prefer_versioned(&1, pkg))
+      key = {pkg.ecosystem, CveIndex.canonical_name(pkg.ecosystem, pkg.name)}
+      Map.update(acc, key, pkg, &prefer_versioned(&1, pkg))
     end)
     |> Map.values()
   end
@@ -690,57 +654,71 @@ defmodule Regents.Patchbay.Security.StackCheck do
   defp prefer_versioned(%{version: nil}, %{version: ver} = pkg) when not is_nil(ver), do: pkg
   defp prefer_versioned(existing, _pkg), do: existing
 
-  # --- Matching & Version Range Evaluation ---
+  # --- O(P) Inverted-Index Matching & SemVer 2.0.0 Range Evaluation ---
 
-  defp match_cves(cves, packages) do
-    Enum.reduce(cves, {[], []}, fn post, {matches_acc, cleared_acc} ->
-      {matched_details, cleared_entries} = evaluate_post(post, packages)
+  defp match_index(%{by_name: by_name, unstructured_by_token: unstructured}, packages) do
+    {matched_by_post, cleared} =
+      Enum.reduce(packages, {%{}, []}, fn pkg, acc ->
+        acc
+        |> match_structured_pkg(by_name, pkg)
+        |> match_unstructured_pkg(unstructured, pkg)
+      end)
 
-      next_matches =
-        if matched_details == [],
-          do: matches_acc,
-          else: [build_cve_match(post, matched_details) | matches_acc]
+    matches =
+      Enum.map(matched_by_post, fn {_cve_id, {post, details}} ->
+        build_cve_match(
+          post,
+          Enum.uniq_by(details, &{&1.name, &1.installed_version, &1.match_basis})
+        )
+      end)
 
-      {next_matches, cleared_entries ++ cleared_acc}
+    {matches, cleared}
+  end
+
+  defp match_structured_pkg(acc, by_name, pkg) do
+    CveIndex.lookup_keys(pkg.ecosystem, pkg.name)
+    |> Enum.flat_map(&Map.get(by_name, &1, []))
+    |> Enum.reduce(acc, fn {post, sps}, state ->
+      matching_sps = filter_compatible_ecosystem(sps, pkg.ecosystem)
+      if matching_sps == [], do: state, else: classify_pkg(post, pkg, matching_sps, state)
     end)
   end
 
-  defp evaluate_post(post, packages) do
-    facts = post.cve_facts
-    structured = (facts && facts.packages) || []
+  defp match_unstructured_pkg(acc, _unstructured, %{name: name}) when byte_size(name) < 3, do: acc
 
-    if structured != [] do
-      evaluate_structured_post(post, structured, packages)
-    else
-      evaluate_unstructured_post(post, packages)
-    end
+  defp match_unstructured_pkg({matched_map, cleared}, unstructured, pkg) do
+    posts = Map.get(unstructured, String.downcase(pkg.name), [])
+
+    next_map =
+      Enum.reduce(posts, matched_map, fn post, acc ->
+        detail = build_match_detail(pkg, pkg.ecosystem, [], :text_fallback)
+        put_post_detail(acc, post, detail)
+      end)
+
+    {next_map, cleared}
   end
 
-  defp evaluate_structured_post(post, structured, packages) do
-    Enum.reduce(packages, {[], []}, fn pkg, acc ->
-      evaluate_structured_pkg(post, structured, pkg, acc)
+  defp filter_compatible_ecosystem(sps, eco) when eco in [nil, ""], do: sps
+
+  defp filter_compatible_ecosystem(sps, eco) do
+    Enum.filter(sps, fn sp ->
+      pkg_eco = String.downcase(sp["ecosystem"] || "")
+      pkg_eco in ["", "product", eco]
     end)
   end
 
-  defp evaluate_structured_pkg(post, structured, pkg, {matched_acc, cleared_acc}) do
-    case find_matching_structured(structured, pkg) do
-      [] ->
-        {matched_acc, cleared_acc}
-
-      matching_sps ->
-        classify_structured_pkg(post, pkg, matching_sps, {matched_acc, cleared_acc})
-    end
-  end
-
-  defp classify_structured_pkg(post, pkg, matching_sps, {matched_acc, cleared_acc}) do
+  defp classify_pkg(post, pkg, matching_sps, {matched_map, cleared_acc}) do
     fixed_all = matching_sps |> Enum.flat_map(&List.wrap(&1["fixed"])) |> Enum.uniq()
     eco = pkg.ecosystem || List.first(matching_sps)["ecosystem"]
     outcomes = Enum.map(matching_sps, &evaluate_package_version(pkg.version, &1))
 
     cond do
       :vulnerable in outcomes ->
-        detail = build_match_detail(pkg, eco, fixed_all, :version_range)
-        {[detail | matched_acc], cleared_acc}
+        {put_post_detail(
+           matched_map,
+           post,
+           build_match_detail(pkg, eco, fixed_all, :version_range)
+         ), cleared_acc}
 
       Enum.all?(outcomes, &(&1 == :patched)) ->
         cleared = %{
@@ -752,13 +730,20 @@ defmodule Regents.Patchbay.Security.StackCheck do
           reason: "patched_version"
         }
 
-        {matched_acc, [cleared | cleared_acc]}
+        {matched_map, [cleared | cleared_acc]}
 
       true ->
         basis = if pkg.version, do: :name_no_ranges, else: :unversioned_name
-        detail = build_match_detail(pkg, eco, fixed_all, basis)
-        {[detail | matched_acc], cleared_acc}
+
+        {put_post_detail(matched_map, post, build_match_detail(pkg, eco, fixed_all, basis)),
+         cleared_acc}
     end
+  end
+
+  defp put_post_detail(matched_map, post, detail) do
+    Map.update(matched_map, post.cve_now_id, {post, [detail]}, fn {p, list} ->
+      {p, [detail | list]}
+    end)
   end
 
   defp build_match_detail(pkg, eco, fixed_all, basis) do
@@ -769,41 +754,6 @@ defmodule Regents.Patchbay.Security.StackCheck do
       fixed_versions: fixed_all,
       match_basis: basis
     }
-  end
-
-  defp evaluate_unstructured_post(post, packages) do
-    facts = post.cve_facts
-
-    haystack =
-      [post.title, facts && facts.product, post.body_markdown]
-      |> Enum.reject(&is_nil/1)
-      |> Enum.join(" ")
-      |> String.downcase()
-
-    matched =
-      for pkg <- packages,
-          byte_size(pkg.name) >= 3,
-          token_match?(haystack, pkg.name) do
-        %{
-          name: pkg.name,
-          ecosystem: pkg.ecosystem,
-          installed_version: pkg.version,
-          fixed_versions: [],
-          match_basis: :text_fallback
-        }
-      end
-
-    {matched, []}
-  end
-
-  defp find_matching_structured(structured, %{ecosystem: eco, name: name}) do
-    Enum.filter(structured, fn sp ->
-      pkg_name = String.downcase(sp["name"] || "")
-      pkg_eco = String.downcase(sp["ecosystem"] || "")
-
-      pkg_name == name and
-        (is_nil(eco) or eco == "" or pkg_eco in ["", "product"] or pkg_eco == eco)
-    end)
   end
 
   defp version_in_range?(ver, range) do
@@ -833,11 +783,9 @@ defmodule Regents.Patchbay.Security.StackCheck do
 
     candidates = if same_major != [], do: same_major, else: fixed_versions
 
-    if Enum.any?(candidates, &(compare_versions(installed, &1) in [:eq, :gt])) do
-      :patched
-    else
-      :vulnerable
-    end
+    if Enum.any?(candidates, &(compare_versions(installed, &1) in [:eq, :gt])),
+      do: :patched,
+      else: :vulnerable
   end
 
   defp parse_version_tuple(raw) do
@@ -846,8 +794,8 @@ defmodule Regents.Patchbay.Security.StackCheck do
 
     {core, pre} =
       case String.split(without_build, "-", parts: 2) do
-        [c, p] -> {c, p}
-        [c] -> {c, nil}
+        [c, p] when p != "" -> {c, p}
+        [c | _] -> {c, nil}
       end
 
     nums =
@@ -875,12 +823,34 @@ defmodule Regents.Patchbay.Security.StackCheck do
   defp compare_prerelease(_pre, nil), do: :lt
 
   defp compare_prerelease(a, b) do
-    cond do
-      a < b -> :lt
-      a > b -> :gt
-      true -> :eq
+    compare_pre_parts(String.split(a, "."), String.split(b, "."))
+  end
+
+  defp compare_pre_parts([], []), do: :eq
+  defp compare_pre_parts([], [_ | _]), do: :lt
+  defp compare_pre_parts([_ | _], []), do: :gt
+
+  defp compare_pre_parts([ha | ta], [hb | tb]) do
+    case compare_pre_ident(parse_pre_ident(ha), parse_pre_ident(hb)) do
+      :eq -> compare_pre_parts(ta, tb)
+      other -> other
     end
   end
+
+  defp parse_pre_ident(part) do
+    case Integer.parse(part) do
+      {n, ""} when n >= 0 -> {:num, n}
+      _ -> {:str, part}
+    end
+  end
+
+  defp compare_pre_ident({:num, a}, {:num, b}) when a < b, do: :lt
+  defp compare_pre_ident({:num, a}, {:num, b}) when a > b, do: :gt
+  defp compare_pre_ident({:num, _}, {:str, _}), do: :lt
+  defp compare_pre_ident({:str, _}, {:num, _}), do: :gt
+  defp compare_pre_ident({:str, a}, {:str, b}) when a < b, do: :lt
+  defp compare_pre_ident({:str, a}, {:str, b}) when a > b, do: :gt
+  defp compare_pre_ident(_a, _b), do: :eq
 
   defp build_cve_match(post, matched_details) do
     facts = post.cve_facts || %{}
@@ -910,19 +880,18 @@ defmodule Regents.Patchbay.Security.StackCheck do
   end
 
   defp match_briefings(briefings, packages) do
+    pkg_names = MapSet.new(packages, & &1.name)
+
     Enum.flat_map(briefings, fn incident ->
       haystack = String.downcase("#{incident.title} #{incident.summary} #{incident.tag}")
 
-      matched =
-        for pkg <- packages,
-            byte_size(pkg.name) >= 3,
-            token_match?(haystack, pkg.name),
-            do: pkg.name
+      tokens =
+        ~r/[a-z0-9][a-z0-9._\/-]{2,}/
+        |> Regex.scan(haystack)
+        |> MapSet.new(&hd/1)
 
-      case Enum.uniq(matched) do
-        [] -> []
-        list -> [build_briefing_match(incident, list)]
-      end
+      matched = MapSet.intersection(pkg_names, tokens) |> MapSet.to_list() |> Enum.sort()
+      if matched == [], do: [], else: [build_briefing_match(incident, matched)]
     end)
   end
 
@@ -958,17 +927,5 @@ defmodule Regents.Patchbay.Security.StackCheck do
       cve_now_url: nil,
       modified_at: nil
     }
-  end
-
-  defp load_cves do
-    case Forum.list_cve_now_posts(page: [limit: @max_cves_scanned], load: [:reply_count]) do
-      {:ok, %{results: posts}} -> posts
-      _ -> []
-    end
-  end
-
-  defp token_match?(haystack, token) do
-    escaped = Regex.escape(token)
-    Regex.match?(~r/(?:^|[^a-z0-9_-])#{escaped}(?:$|[^a-z0-9_-])/i, haystack)
   end
 end

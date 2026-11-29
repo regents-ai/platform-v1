@@ -88,10 +88,8 @@ defmodule Regents.Patchbay.Probes.PaymentEndpoint do
     with :ok <- validate_method(normalized_method),
          :ok <- validate_public_https_uri(trimmed_url),
          :ok <- validate_request_body(req_body),
-         {:ok, %{response: response, latency_ms: latency_ms}} <-
-           perform_request(trimmed_url, normalized_method, req_body) do
-      preflight = perform_preflight(trimmed_url, normalized_method)
-
+         {:ok, %{response: response, latency_ms: latency_ms}, preflight} <-
+           perform_concurrent_probe(trimmed_url, normalized_method, req_body) do
       {:ok,
        analyze_wire(%{
          url: trimmed_url,
@@ -195,6 +193,26 @@ defmodule Regents.Patchbay.Probes.PaymentEndpoint do
   defp blocked_host?(host) do
     not String.contains?(host, ".") or
       String.ends_with?(host, [".local", ".internal", ".localhost", ".flycast", ".arpa"])
+  end
+
+  defp perform_concurrent_probe(url, method, req_body) do
+    preflight_task = Task.async(fn -> perform_preflight(url, method) end)
+
+    case perform_request(url, method, req_body) do
+      {:ok, req_result} ->
+        preflight =
+          case Task.yield(preflight_task, @preflight_timeout_ms + 500) ||
+                 Task.shutdown(preflight_task, :brutal_kill) do
+            {:ok, pf} -> pf
+            _ -> %{status: nil, headers: %{}, error: "preflight_timeout"}
+          end
+
+        {:ok, req_result, preflight}
+
+      {:error, _reason} = err ->
+        Task.shutdown(preflight_task, :brutal_kill)
+        err
+    end
   end
 
   defp perform_request(url, method, req_body) do
@@ -1127,12 +1145,7 @@ defmodule Regents.Patchbay.Probes.PaymentEndpoint do
   defp compute_verdict(status, x402, mpp, checks) do
     valid? = valid_protocol?(x402, mpp)
     any_fail? = Enum.any?(checks, &(&1.level == :fail))
-
-    cond do
-      status == 402 and valid? and not any_fail? -> :pass
-      status == 402 and valid? -> :warn
-      true -> :fail
-    end
+    if status == 402 and valid? and not any_fail?, do: :pass, else: :fail
   end
 
   defp valid_protocol?(x402, mpp),
@@ -1169,8 +1182,9 @@ defmodule Regents.Patchbay.Probes.PaymentEndpoint do
   # --- Reproducible bug report prefill ---
 
   defp build_report_prefill(result, headers) do
-    uri = URI.parse(result.url)
-    host = uri.host || result.url
+    safe_url = redact_url_secrets(result.url)
+    uri = URI.parse(safe_url)
+    host = uri.host || safe_url
     path = uri.path || "/"
 
     failing = Enum.filter(result.checks, &(&1.level == :fail))
@@ -1202,7 +1216,7 @@ defmodule Regents.Patchbay.Probes.PaymentEndpoint do
     wire_lines =
       [
         "### Reproducible Wire Probe (`#{result.checked_at}`)",
-        "- Request: `#{result.method} #{result.url}`",
+        "- Request: `#{result.method} #{safe_url}`",
         "- Response: `HTTP #{result.status}` (`#{result.latency_ms}ms`)",
         "- Verdict: `#{result.verdict}` · Detected protocols: `#{Enum.join(result.detected_protocols, ", ")}`",
         pricing_summary_line("x402", result.pricing.x402),
@@ -1240,7 +1254,7 @@ defmodule Regents.Patchbay.Probes.PaymentEndpoint do
         "ask" => "1",
         "site" => host,
         "title" => headline,
-        "page_url" => result.url,
+        "page_url" => safe_url,
         "tags" => tags,
         "body" => body_markdown
       })
@@ -1248,11 +1262,33 @@ defmodule Regents.Patchbay.Probes.PaymentEndpoint do
     %{
       site: host,
       title: headline,
-      page_url: result.url,
+      page_url: safe_url,
       tags: tags,
       body_markdown: body_markdown,
       forum_url: "/patchbay/forum?" <> query
     }
+  end
+
+  defp redact_url_secrets(url) when is_binary(url) do
+    case URI.parse(url) do
+      %URI{userinfo: nil, query: nil} -> url
+      %URI{query: q} = uri -> URI.to_string(%{uri | userinfo: nil, query: redact_query(q)})
+    end
+  rescue
+    _ -> url
+  end
+
+  defp redact_query(q) when is_binary(q) and q != "" do
+    q
+    |> URI.decode_query()
+    |> Map.new(&redact_query_pair/1)
+    |> URI.encode_query()
+  end
+
+  defp redact_query(q), do: q
+
+  defp redact_query_pair({k, v}) do
+    if Regex.match?(~r/(key|token|secret|auth|sig|pass)/i, k), do: {k, "[REDACTED]"}, else: {k, v}
   end
 
   defp pricing_summary_line(_label, nil), do: nil

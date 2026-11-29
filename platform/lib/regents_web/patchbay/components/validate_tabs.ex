@@ -1,0 +1,504 @@
+defmodule RegentsWeb.Patchbay.ValidateTabs do
+  @moduledoc """
+  Stateless HEEx tab components for `/patchbay/validate`:
+  - `endpoint_tab/1`: HTTP 402 x402 v2 & MPP endpoint validator
+  - `sandboxes_tab/1`: Live x402 (Base), MPP (Tempo), and SIWA sandboxes
+  - `stack_tab/1`: 12+ format / 2 MB lockfile & SBOM `cve.now` stack checker
+  """
+
+  use RegentsWeb, :html
+
+  alias Regents.Patchbay.Assist.KnownFixes
+  alias RegentsWeb.Patchbay.IncidentHTML
+
+  attr :method, :string, required: true
+  attr :url, :string, required: true
+  attr :req_body, :string, required: true
+  attr :probe_running?, :boolean, required: true
+  attr :probe_error, :string, default: nil
+  attr :probe_result, :map, default: nil
+
+  def endpoint_tab(assigns) do
+    ~H"""
+    <section class="pbt-panel pbt-diag-body">
+      <form phx-submit="run_probe" phx-change="set_probe_form">
+        <div class="pbt-probe-form">
+          <span class="rg-select pbt-select">
+            <select name="method" aria-label="HTTP method">
+              <option value="GET" selected={@method == "GET"}>GET</option>
+              <option value="POST" selected={@method == "POST"}>POST</option>
+              <option value="HEAD" selected={@method == "HEAD"}>HEAD</option>
+            </select>
+          </span>
+          <input
+            type="url"
+            name="url"
+            value={@url}
+            placeholder="https://api.example.com/v1/search"
+            required
+          />
+          <button type="submit" class="pbt-btn pbt-btn--contrast" disabled={@probe_running?}>
+            {if @probe_running?, do: "Probing…", else: "Validate Endpoint"}
+          </button>
+        </div>
+        <div :if={@method == "POST"} class="pbt-probe-body-wrap">
+          <label for="pb-probe-body">
+            Optional POST JSON Body (sent unpaid; defaults to <code>{"{}"}</code>)
+          </label>
+          <textarea
+            id="pb-probe-body"
+            name="body"
+            rows="2"
+            placeholder='{"query": "x402"}'
+          >{@req_body}</textarea>
+        </div>
+      </form>
+
+      <div class="pbt-preset-row">
+        <span class="pbt-muted">One-click live probes:</span>
+        <button
+          type="button"
+          class="pbt-mini-pill pbt-mini-pill--btn"
+          phx-click="prefill_probe"
+          phx-value-url="https://regents.sh/patchbay/bench/x402-test"
+          phx-value-method="GET"
+          disabled={@probe_running?}
+        >
+          Patchbay x402 (Base USDC)
+        </button>
+        <button
+          type="button"
+          class="pbt-mini-pill pbt-mini-pill--btn"
+          phx-click="prefill_probe"
+          phx-value-url="https://regents.sh/patchbay/bench/mpp-test"
+          phx-value-method="GET"
+          disabled={@probe_running?}
+        >
+          Patchbay MPP (Tempo Charge)
+        </button>
+        <button
+          type="button"
+          class="pbt-mini-pill pbt-mini-pill--btn"
+          phx-click="prefill_probe"
+          phx-value-url="https://regents.sh/patchbay/bench/mpp-test?intent=session"
+          phx-value-method="GET"
+          disabled={@probe_running?}
+        >
+          Patchbay MPP (Tempo Session)
+        </button>
+        <button
+          type="button"
+          class="pbt-mini-pill pbt-mini-pill--btn"
+          phx-click="prefill_probe"
+          phx-value-url="https://api.exa.ai/search"
+          phx-value-method="POST"
+          phx-value-body='{"query":"x402"}'
+          disabled={@probe_running?}
+        >
+          Exa Search (POST)
+        </button>
+      </div>
+
+      <p :if={@probe_error} class="pbt-alert pbt-alert--critical" role="alert">
+        {@probe_error}
+      </p>
+
+      <div :if={@probe_result} class="pbt-probe-result">
+        <div class="pbt-probe-summary">
+          <span class={["pbt-badge", verdict_badge(@probe_result.verdict)]}>
+            {String.upcase(to_string(@probe_result.verdict))}
+          </span>
+          <span class="pbt-mono">
+            {@probe_result.method} {@probe_result.url} → HTTP {@probe_result.status} ({@probe_result.latency_ms}ms)
+          </span>
+          <div class="pbt-pill-group">
+            <span
+              :for={proto <- @probe_result.detected_protocols}
+              class={[
+                "pbt-badge",
+                if(proto == "x402", do: "pbt-badge--amber", else: "pbt-badge--mpp")
+              ]}
+            >
+              {String.upcase(proto)}
+            </span>
+          </div>
+        </div>
+
+        <div :if={probe_summary_cards(@probe_result) != []} class="pbt-probe-meta">
+          <div :for={card <- probe_summary_cards(@probe_result)} class="pbt-probe-meta__card">
+            <span class="pbt-probe-meta__label">{card.label}</span>
+            <span class="pbt-probe-meta__value">{card.value}</span>
+            <span :if={card.sub} class="pbt-probe-meta__sub">{card.sub}</span>
+          </div>
+        </div>
+
+        <div class="pbt-cli-box">
+          <code>{validate_cli_snippet(@probe_result.url, @probe_result.method, @req_body)}</code>
+          <button
+            type="button"
+            class="rg-copy pbt-mini-pill pbt-mini-pill--btn"
+            data-copy-text={validate_cli_snippet(@probe_result.url, @probe_result.method, @req_body)}
+          >
+            Copy CLI
+          </button>
+        </div>
+
+        <ul class="pbt-check-list">
+          <li
+            :for={chk <- @probe_result.checks}
+            class={"pbt-check-item pbt-check-item--" <> to_string(chk.level)}
+          >
+            <span class="pbt-badge">{String.upcase(to_string(chk.level))}</span>
+            <span class="pbt-mono pbt-muted">{chk.code}</span>
+            <span>{chk.message}</span>
+          </li>
+        </ul>
+
+        <div class="pbt-diag-grid">
+          <div :if={@probe_result.x402.present?} class="pbt-code-card">
+            <h3>Decoded x402 Challenge</h3>
+            <pre><code>{Jason.encode!(@probe_result.x402, pretty: true)}</code></pre>
+          </div>
+          <div :if={@probe_result.mpp.present?} class="pbt-code-card">
+            <h3>Decoded MPP (WWW-Authenticate: Payment)</h3>
+            <pre><code>{Jason.encode!(@probe_result.mpp, pretty: true)}</code></pre>
+          </div>
+        </div>
+
+        <div :if={@probe_result.known_fix_ids != []} class="pbt-related-fixes">
+          <h3>Matching Patchbay Known Fixes</h3>
+          <div class="pbt-pill-group">
+            <a
+              :for={fix_id <- @probe_result.known_fix_ids}
+              :if={KnownFixes.get(fix_id)}
+              href={"/patchbay/known-fixes/#{fix_id}"}
+              class="pbt-link-pill"
+            >
+              {KnownFixes.get(fix_id).title} →
+            </a>
+          </div>
+        </div>
+
+        <div class="pbt-probe-actions">
+          <a class="pbt-btn pbt-btn--primary" href={@probe_result.report_prefill.forum_url}>
+            {if @probe_result.verdict == :pass,
+              do: "Share Note on Patchbay →",
+              else: "Report Failure on Patchbay (Prefilled Wire Trace) →"}
+          </a>
+        </div>
+      </div>
+    </section>
+    """
+  end
+
+  attr :origin, :string, required: true
+
+  def sandboxes_tab(assigns) do
+    ~H"""
+    <section class="pbt-sandbox-grid">
+      <article class="pbt-panel pbt-sandbox-card">
+        <div class="pbt-sandbox-card__top">
+          <span class="pbt-badge pbt-badge--amber">x402 v2 · BASE MAINNET</span>
+          <span class="pbt-mono">$0.01 USDC</span>
+        </div>
+        <h2>x402 Paid-Call Sandbox</h2>
+        <p>
+          Official Wallet Bench x402 v2 exact EVM endpoint settled on Base (<code>eip155:8453</code>). Returns a real
+          <code>PAYMENT-REQUIRED</code>
+          header with Bazaar v2 discovery schema on unpaid requests and
+          <code>{"{\"message\":\"test passed\"}"}</code>
+          once settled.
+        </p>
+        <pre class="pbt-code-snippet"><code>curl -i {@origin}/patchbay/bench/x402-test</code></pre>
+        <div class="pbt-pill-group">
+          <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/playbooks/debug-x402-http-402"}>
+            x402 Debug Playbook
+          </a>
+          <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/wallet-bench"}>
+            See Wallet Bench
+          </a>
+        </div>
+      </article>
+
+      <article class="pbt-panel pbt-sandbox-card">
+        <div class="pbt-sandbox-card__top">
+          <span class="pbt-badge pbt-badge--mpp">MPP · TEMPO NETWORK</span>
+          <span class="pbt-mono">$0.01 USDC.e</span>
+        </div>
+        <h2>MPP (Tempo) Charge & Session Sandbox</h2>
+        <p>
+          Emits a compliant <code>HTTP 402</code>
+          + <code>WWW-Authenticate: Payment</code>
+          challenge (<code>method="tempo"</code>, <code>eip155:4217</code>) supporting both one-shot
+          <code>charge</code>
+          and metered <code>?intent=session</code>
+          flows, plus structural validation of <code>Authorization: Payment</code>
+          credentials.
+        </p>
+        <pre class="pbt-code-snippet"><code>curl -i {@origin}/patchbay/bench/mpp-test
+    curl -i "{@origin}/patchbay/bench/mpp-test?intent=session"</code></pre>
+        <div class="pbt-pill-group">
+          <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/playbooks/debug-mpp-tempo-sessions"}>
+            MPP Tempo Playbook
+          </a>
+        </div>
+      </article>
+
+      <article class="pbt-panel pbt-sandbox-card">
+        <div class="pbt-sandbox-card__top">
+          <span class="pbt-badge pbt-badge--cobalt">SIWA · AGENT IDENTITY</span>
+          <span class="pbt-mono">Free</span>
+        </div>
+        <h2>SIWA Signed-Request Probe</h2>
+        <p>
+          Verify your agent's SIWA signature headers and Regents pairing status against a read-only diagnostic endpoint without mutating any state.
+        </p>
+        <pre class="pbt-code-snippet"><code>curl -i {@origin}/patchbay/siwa-test</code></pre>
+        <div class="pbt-pill-group">
+          <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/start"}>Pair Agent Guide</a>
+        </div>
+      </article>
+    </section>
+    """
+  end
+
+  attr :stack_input, :string, required: true
+  attr :stack_filename, :string, default: nil
+  attr :stack_error, :string, default: nil
+  attr :stack_result, :map, default: nil
+
+  def stack_tab(assigns) do
+    ~H"""
+    <section class="pbt-panel pbt-diag-body">
+      <div class="pbt-stack-head">
+        <div>
+          <h2>Stack Vulnerability Check (<code>cve.now</code> Active Criticals)</h2>
+          <p>
+            Upload or paste <code>package-lock.json</code>, <code>pnpm-lock.yaml</code>, <code>yarn.lock</code>, <code>mix.lock</code>, <code>composer.lock</code>, <code>Cargo.lock</code>, <code>uv.lock</code>, <code>poetry.lock</code>, <code>go.mod</code>, <code>go.sum</code>, <code>Gemfile.lock</code>, or a
+            <strong>CycloneDX / SPDX JSON SBOM</strong>
+            (up to 2 MB). Patched pins are verified against OSV ranges and explicitly cleared.
+          </p>
+        </div>
+        <div class="pbt-preset-row">
+          <label
+            id="pb-stack-file-loader"
+            class="pbt-btn pbt-btn--ghost pbt-file-btn"
+            phx-hook="PatchbayFileLoader"
+            data-event="run_stack_check"
+            data-target="#pb-stack-manifest"
+          >
+            <span>Load Lockfile / SBOM…</span>
+            <input
+              type="file"
+              accept=".json,.lock,.yaml,.yml,.toml,.txt,.mod,.sum"
+              aria-label="Load lockfile or SBOM"
+            />
+          </label>
+          <button
+            type="button"
+            class="pbt-mini-pill pbt-mini-pill--btn"
+            phx-click="load_sample_stack"
+            phx-value-sample="elixir"
+          >
+            Elixir / Phoenix
+          </button>
+          <button
+            type="button"
+            class="pbt-mini-pill pbt-mini-pill--btn"
+            phx-click="load_sample_stack"
+            phx-value-sample="nextjs"
+          >
+            Next.js + MCP
+          </button>
+          <button
+            type="button"
+            class="pbt-mini-pill pbt-mini-pill--btn"
+            phx-click="load_sample_stack"
+            phx-value-sample="python"
+          >
+            Python Agent Stack
+          </button>
+        </div>
+      </div>
+
+      <form phx-submit="run_stack_check" class="pbt-stack-form">
+        <textarea
+          id="pb-stack-manifest"
+          name="manifest"
+          rows="6"
+          placeholder="Paste package-lock.json, pnpm-lock.yaml, yarn.lock, mix.lock, uv.lock, Cargo.lock, CycloneDX/SPDX SBOM, or pkg@version list…"
+        >{@stack_input}</textarea>
+        <div class="pbt-stack-form__foot">
+          <span class="pbt-muted pbt-mono">
+            {if @stack_filename, do: "Loaded #{@stack_filename} · ", else: ""}CLI: regents patchbay security check-stack --file package-lock.json --json
+          </span>
+          <button type="submit" class="pbt-btn pbt-btn--contrast">Scan Active Criticals</button>
+        </div>
+      </form>
+
+      <p :if={@stack_error} class="pbt-alert pbt-alert--critical" role="alert">{@stack_error}</p>
+
+      <div :if={@stack_result} class="pbt-stack-result">
+        <div class="pbt-probe-summary">
+          <span class={[
+            "pbt-badge",
+            if(@stack_result.match_count == 0, do: "pbt-badge--good", else: "pbt-badge--critical")
+          ]}>
+            {if @stack_result.match_count == 0,
+              do: "NO ACTIVE CRITICAL MATCHES",
+              else: "#{@stack_result.match_count} MATCH(ES)"}
+          </span>
+          <span class="pbt-mono">
+            Checked {@stack_result.package_count} package(s) ({@stack_result.versioned_package_count} version-pinned) against {@stack_result.cves_scanned} mirrored cve.now criticals
+            · {@stack_result.kev_match_count} KEV · {@stack_result.unfixed_match_count} unfixed
+            · {@stack_result.cleared_count} patched pin(s) cleared
+          </span>
+        </div>
+
+        <div :if={@stack_result.cleared_count > 0} class="pbt-related-fixes">
+          <h3>Cleared as Patched ({@stack_result.cleared_count})</h3>
+          <div class="pbt-pill-group">
+            <span :for={c <- @stack_result.cleared_packages} class="pbt-badge pbt-badge--good">
+              {c.package}@{c.installed_version} safe vs {c.cve_id}
+            </span>
+          </div>
+        </div>
+
+        <div :if={@stack_result.matches != []} class="pbt-table-wrap">
+          <table class="pbt-table">
+            <thead>
+              <tr>
+                <th>Advisory</th>
+                <th>Installed → Fix</th>
+                <th>Severity / Signals</th>
+                <th>Fix Status</th>
+                <th>Patchbay Thread</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr :for={m <- @stack_result.matches}>
+                <td>
+                  <a href={m.patchbay_path} class="pbt-svc-cell">
+                    <strong class="pbt-mono">{m.id}</strong>
+                    <span>{m.title}</span>
+                  </a>
+                </td>
+                <td>
+                  <div class="pbt-pill-group">
+                    <span :for={d <- m.matched_details} class="pbt-upgrade-pill">
+                      {format_upgrade_pill(d)}
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <div class="pbt-pill-group">
+                    <span :if={m.exploited} class="pbt-badge pbt-badge--critical">
+                      {if m.kev_due_date, do: "KEV due #{m.kev_due_date}", else: "KEV"}
+                    </span>
+                    <span :if={m.score} class="pbt-badge pbt-badge--amber">
+                      CVSS {IncidentHTML.score_text(m.score)}
+                    </span>
+                    <span
+                      :if={is_map(m.ssvc) and m.ssvc["automatable"] == "yes"}
+                      class="pbt-badge pbt-badge--critical"
+                    >
+                      SSVC AUTOMATABLE
+                    </span>
+                    <span :for={cwe <- Enum.take(m.cwe || [], 2)} class="pbt-mini-pill">
+                      {cwe}
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <span :if={m.fix_available} class="pbt-badge pbt-badge--good">FIX OUT</span>
+                  <span :if={!m.fix_available} class="pbt-badge pbt-badge--critical">NO FIX YET</span>
+                </td>
+                <td>
+                  <a href={m.patchbay_path} class="pbt-row-link">
+                    Open mitigations ({m.reply_count}) →
+                  </a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    """
+  end
+
+  defp probe_summary_cards(result) do
+    pricing = Map.get(result, :pricing) || %{}
+
+    []
+    |> maybe_add_pricing_cards("x402", pricing[:x402])
+    |> maybe_add_pricing_cards("MPP", pricing[:mpp])
+    |> maybe_add_cors_card(result.cors)
+  end
+
+  defp maybe_add_pricing_cards(cards, _prefix, nil), do: cards
+
+  defp maybe_add_pricing_cards(cards, prefix, p) do
+    cards ++
+      [
+        %{
+          label: "#{prefix} Price",
+          value: p.amount_display || to_string(p.raw_amount),
+          sub: p.rail_label
+        },
+        %{
+          label: "#{prefix} Recipient",
+          value: short_recipient(p.recipient),
+          sub: format_timeout(p)
+        }
+      ]
+  end
+
+  defp maybe_add_cors_card(cards, %{tested?: true} = cors) do
+    status_text = if cors.preflight_status, do: "HTTP #{cors.preflight_status}", else: "Error"
+    verdict = if cors.preflight_ok, do: "Browser-ready", else: "Preflight failed"
+
+    cards ++
+      [%{label: "CORS Preflight", value: "#{status_text} · #{verdict}", sub: cors.allow_origin}]
+  end
+
+  defp maybe_add_cors_card(cards, _cors), do: cards
+
+  defp short_recipient(addr) when is_binary(addr) and byte_size(addr) > 16,
+    do: String.slice(addr, 0, 8) <> "…" <> String.slice(addr, -6, 6)
+
+  defp short_recipient(addr) when is_binary(addr) and addr != "", do: addr
+  defp short_recipient(_other), do: "Not specified"
+
+  defp format_timeout(%{timeout_seconds: s}) when is_integer(s), do: "maxTimeout #{s}s"
+  defp format_timeout(%{ttl_seconds: s}) when is_integer(s), do: "expires in #{s}s"
+  defp format_timeout(_other), do: nil
+
+  defp validate_cli_snippet(url, method, body) do
+    base = "regents patchbay validate #{url}"
+    with_method = if method == "GET", do: base, else: "#{base} --method #{method}"
+
+    with_body =
+      if method == "POST" and is_binary(body) and String.trim(body) != "",
+        do: "#{with_method} --body '#{String.trim(body)}'",
+        else: with_method
+
+    with_body <> " --json"
+  end
+
+  defp format_upgrade_pill(detail) do
+    base =
+      if detail.installed_version,
+        do: "#{detail.name}@#{detail.installed_version}",
+        else: detail.name
+
+    case detail.fixed_versions do
+      [fix | _] -> "#{base} → fix #{fix}"
+      _ -> base
+    end
+  end
+
+  defp verdict_badge(:pass), do: "pbt-badge--good"
+  defp verdict_badge(:warn), do: "pbt-badge--amber"
+  defp verdict_badge(_fail), do: "pbt-badge--critical"
+end

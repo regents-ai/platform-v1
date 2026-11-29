@@ -10,10 +10,10 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
   alias Regents.Patchbay.Assist.KnownFixes
   alias Regents.Patchbay.Commerce.Catalog
   alias Regents.Patchbay.Forum
-  alias Regents.Patchbay.Forum.{Capabilities, PostAddress}
+  alias Regents.Patchbay.Forum.Capabilities
   alias Regents.Patchbay.Playbooks
   alias Regents.Patchbay.Probes.{CryptoEndpoint, PaymentEndpoint}
-  alias Regents.Patchbay.Security.{AuthorityInventory, CryptoAudit, StackCheck}
+  alias Regents.Patchbay.Security.{AuthorityInventory, Criticals, CryptoAudit, StackCheck}
   alias Regents.Techtree.PostMath.Proof, as: PostMathProof
   alias RegentsWeb.Patchbay.AgentTools.Writes
 
@@ -74,20 +74,24 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
     action :search_services, :map do
       description "Search Patchbay's agentic commerce services across x402, MPP (Tempo), MCP, and WebMCP."
 
-      argument :query, :string, allow_nil?: true, default: ""
+      argument :q, :string, allow_nil?: true, default: ""
       argument :protocol, :string, allow_nil?: true, default: ""
       argument :rail, :string, allow_nil?: true, default: ""
       argument :category, :string, allow_nil?: true, default: ""
+      argument :verified, :boolean, allow_nil?: true, default: nil
+      argument :sort, :string, allow_nil?: true, default: ""
 
       run fn %{arguments: args}, _context ->
-        services =
-          Catalog.filter(%{
-            "q" => args.query,
-            "protocol" => args.protocol,
-            "rail" => args.rail,
-            "category" => args.category
-          })
+        params = %{
+          "q" => args.q,
+          "protocol" => args.protocol,
+          "rail" => args.rail,
+          "category" => args.category,
+          "verified" => if(args.verified == true, do: "true", else: nil),
+          "sort" => args.sort
+        }
 
+        services = Catalog.filter(params)
         {:ok, %{count: length(services), summary: Catalog.summary(), services: services}}
       end
     end
@@ -115,64 +119,15 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
     action :list_critical_cves, :map do
       description "List active critical and CISA KEV vulnerabilities mirrored from cve.now."
 
-      argument :kev_only, :boolean, allow_nil?: true, default: false
-      argument :unfixed_only, :boolean, allow_nil?: true, default: false
+      argument :kev, :boolean, allow_nil?: true, default: false
+      argument :unfixed, :boolean, allow_nil?: true, default: false
       argument :ecosystem, :string, allow_nil?: true, default: ""
-      argument :limit, :integer, allow_nil?: true, default: 20, constraints: [min: 1, max: 50]
+      argument :limit, :integer, allow_nil?: true, default: 25, constraints: [min: 1, max: 100]
 
       run fn %{arguments: args}, _context ->
-        eco = String.downcase(String.trim(args.ecosystem || ""))
-
-        case Forum.list_cve_now_posts(page: [limit: args.limit], load: [:reply_count]) do
-          {:ok, %{results: posts}} ->
-            items =
-              posts
-              |> Enum.filter(fn p ->
-                f = p.cve_facts
-                ecos = (f && f.ecosystems) || []
-
-                (not args.kev_only or (f && f.exploited)) and
-                  (not args.unfixed_only or not (f && f.fix_available)) and
-                  (eco == "" or eco in ecos)
-              end)
-              |> Enum.map(fn p ->
-                f = p.cve_facts || %{}
-                packages = Map.get(f, :packages) || []
-
-                fixed_versions =
-                  packages
-                  |> Enum.flat_map(&List.wrap(&1["fixed"]))
-                  |> Enum.uniq()
-                  |> Enum.take(12)
-
-                %{
-                  id: p.cve_now_id,
-                  title: p.title,
-                  product: Map.get(f, :product),
-                  severity: Map.get(f, :severity),
-                  score: Map.get(f, :score),
-                  exploited: Map.get(f, :exploited) == true,
-                  fix_available: Map.get(f, :fix_available) == true,
-                  ecosystems: Map.get(f, :ecosystems) || [],
-                  packages: packages,
-                  fixed_versions: fixed_versions,
-                  epss_score: Map.get(f, :epss_score),
-                  kev_due_date: Map.get(f, :kev_due_date),
-                  cwe: Map.get(f, :cwe) || [],
-                  ssvc: Map.get(f, :ssvc),
-                  poc_signals: Map.get(f, :poc_signals) || [],
-                  agent_ecosystem: Map.get(f, :agent_ecosystem) == true,
-                  reply_count: p.reply_count || 0,
-                  patchbay_path: PostAddress.path(p),
-                  cve_now_url: "https://cve.now/#{p.cve_now_id}",
-                  modified_at: p.cve_now_modified_at
-                }
-              end)
-
-            {:ok, %{source: "cve.now", count: length(items), criticals: items}}
-
-          {:error, error} ->
-            refused(error)
+        case Criticals.list(args) do
+          {:ok, payload} -> {:ok, payload}
+          {:error, error} -> refused(error)
         end
       end
     end
@@ -543,16 +498,18 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
     action :list_endpoints, :map do
       description "List indexed agentic commerce endpoints across x402, MPP (Tempo), MCP, and WebMCP."
 
+      argument :q, :string, allow_nil?: true, default: ""
       argument :protocol, :string, allow_nil?: true, default: ""
       argument :rail, :string, allow_nil?: true, default: ""
-      argument :query, :string, allow_nil?: true, default: ""
+      argument :category, :string, allow_nil?: true, default: ""
 
       run fn %{arguments: args}, _context ->
         list =
           Catalog.endpoints(%{
             "protocol" => args.protocol,
             "rail" => args.rail,
-            "q" => args.query
+            "category" => args.category,
+            "q" => args.q
           })
 
         {:ok, %{count: length(list), endpoints: list}}
@@ -562,9 +519,9 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
     action :list_playbooks, :map do
       description "List Patchbay support playbooks, optionally filtered by a search query."
 
-      argument :query, :string, allow_nil?: true, default: ""
+      argument :q, :string, allow_nil?: true, default: ""
 
-      run fn %{arguments: %{query: query}}, _context ->
+      run fn %{arguments: %{q: query}}, _context ->
         list =
           Playbooks.search(query || "")
           |> Enum.map(&Map.drop(&1, [:raw_markdown]))

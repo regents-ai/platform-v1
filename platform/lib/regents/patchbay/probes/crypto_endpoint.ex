@@ -670,17 +670,24 @@ defmodule Regents.Patchbay.Probes.CryptoEndpoint do
     end
   end
 
+  defp validate_public_uri(url) when byte_size(url) > @max_url_bytes,
+    do: {:error, "URL exceeds 512 character limit."}
+
   defp validate_public_uri(url) do
-    cond do
-      byte_size(url) > @max_url_bytes ->
-        {:error, "URL exceeds 512 character limit."}
+    case Public.uri(url) do
+      {:ok, %URI{host: host, port: 443} = uri} ->
+        if blocked_host?(String.downcase(host)),
+          do: {:error, "Private, local, or internal hostnames cannot be probed."},
+          else: {:ok, uri}
 
-      match?({:ok, _}, Public.uri(url)) ->
-        Public.uri(url)
-
-      true ->
-        {:error, "Provide a valid public https:// URL (localhost and private IPs are blocked)."}
+      _other ->
+        {:error, "Only public https:// endpoints on port 443 can be probed."}
     end
+  end
+
+  defp blocked_host?(host) do
+    not String.contains?(host, ".") or
+      String.ends_with?(host, [".local", ".internal", ".localhost", ".flycast", ".arpa"])
   end
 
   defp resolve_public_ip(host) do

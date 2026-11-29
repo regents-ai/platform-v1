@@ -3748,6 +3748,19 @@
           "category": {
             "type": "string",
             "description": "Optional service category filter."
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Return only verified services."
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "featured",
+              "az",
+              "za"
+            ],
+            "description": "Sort order (featured, az, za)."
           }
         },
         "required": [],
@@ -3809,6 +3822,10 @@
           "rail": {
             "type": "string",
             "description": "Optional payment rail filter."
+          },
+          "category": {
+            "type": "string",
+            "description": "Optional service category filter."
           }
         },
         "required": [],
@@ -3919,19 +3936,11 @@
         "type": "object",
         "properties": {
           "kev": {
-            "type": "string",
-            "enum": [
-              "true",
-              "false"
-            ],
+            "type": "boolean",
             "description": "Set to true to show only actively exploited CISA KEV entries."
           },
           "unfixed": {
-            "type": "string",
-            "enum": [
-              "true",
-              "false"
-            ],
+            "type": "boolean",
             "description": "Set to true to show only unfixed entries."
           },
           "ecosystem": {

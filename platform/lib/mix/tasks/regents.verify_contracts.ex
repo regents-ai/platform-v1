@@ -131,7 +131,90 @@ defmodule Mix.Tasks.Regents.VerifyContracts do
         check_domain_tools(product, domain, tools) ++ check_manifest_parity(product, exposed)
       end)
 
-    duplicate_errors ++ domain_errors ++ check_keyfleet_cli_sync()
+    duplicate_errors ++
+      domain_errors ++ check_keyfleet_cli_sync() ++ check_patchbay_commerce_schema_parity()
+  end
+
+  @patchbay_strict_schema_tools ~w(
+    patchbay_search_services
+    patchbay_list_endpoints
+    patchbay_validate_endpoint
+    patchbay_list_critical_cves
+    patchbay_check_stack
+    patchbay_probe_crypto
+    patchbay_check_crypto
+    patchbay_list_playbooks
+    patchbay_get_playbook
+  )
+
+  defp check_patchbay_commerce_schema_parity do
+    cli_path = Path.expand("../cli/patchbay/commands.json", File.cwd!())
+    {:ok, manifest} = Regents.SiteTools.manifest("patchbay")
+
+    ash_tools =
+      AshAi.Info.tools(RegentsWeb.Patchbay.AgentTools) |> Map.new(&{Atom.to_string(&1.name), &1})
+
+    cli_by_webmcp =
+      if File.exists?(cli_path) do
+        cli_path
+        |> File.read!()
+        |> Jason.decode!()
+        |> Map.fetch!("commands")
+        |> Enum.filter(&is_binary(&1["webmcp"]))
+        |> Map.new(&{&1["webmcp"], &1})
+      else
+        %{}
+      end
+
+    manifest_by_name = manifest |> Map.fetch!("tools") |> Map.new(&{&1["name"], &1})
+
+    Enum.flat_map(@patchbay_strict_schema_tools, fn name ->
+      compare_patchbay_tool_args(
+        name,
+        cli_by_webmcp[name],
+        manifest_by_name[name],
+        ash_tools[name]
+      )
+    end)
+  end
+
+  defp compare_patchbay_tool_args(name, nil, _wm, _ash),
+    do: ["Patchbay CLI commands.json missing webmcp=#{name}"]
+
+  defp compare_patchbay_tool_args(name, _cli, nil, _ash),
+    do: ["Patchbay tool_manifest.json missing tool #{name}"]
+
+  defp compare_patchbay_tool_args(name, _cli, _wm, nil),
+    do: ["Patchbay AgentTools missing hosted MCP tool #{name}"]
+
+  defp compare_patchbay_tool_args(name, cli, wm, ash_tool) do
+    cli_fields =
+      ((cli["arguments"] || []) ++ (cli["flags"] || []) ++ (cli["stdin_fields"] || []))
+      |> MapSet.new(&(&1["field"] || &1["name"]))
+
+    wm_fields =
+      wm |> get_in(["input_schema", "properties"]) |> Kernel.||(%{}) |> Map.keys() |> MapSet.new()
+
+    action = Ash.Resource.Info.action(ash_tool.resource, ash_tool.action)
+    mcp_fields = action.arguments |> MapSet.new(&Atom.to_string(&1.name))
+
+    []
+    |> maybe_add_schema_drift(name, "CLI vs WebMCP", cli_fields, wm_fields)
+    |> maybe_add_schema_drift(name, "WebMCP vs Hosted /mcp", wm_fields, mcp_fields)
+  end
+
+  defp maybe_add_schema_drift(acc, name, label, left, right) do
+    if MapSet.equal?(left, right) do
+      acc
+    else
+      only_l = MapSet.difference(left, right) |> MapSet.to_list() |> Enum.sort()
+      only_r = MapSet.difference(right, left) |> MapSet.to_list() |> Enum.sort()
+
+      [
+        "#{name} argument drift (#{label}): left-only=#{inspect(only_l)} right-only=#{inspect(only_r)}"
+        | acc
+      ]
+    end
   end
 
   defp check_domain_tools(product, domain, tools) do

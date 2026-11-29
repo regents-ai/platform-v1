@@ -366,7 +366,7 @@ defmodule Regents.Patchbay.Probes.PaymentEndpointConformanceTest do
           now: @now
         })
 
-      assert result.verdict == :warn
+      assert result.verdict == :fail
       assert Enum.any?(result.checks, &(&1.code == "invalid_pay_to" and &1.level == :fail))
       assert Enum.any?(result.checks, &(&1.code == "price_unusually_high" and &1.level == :warn))
       assert Enum.any?(result.checks, &(&1.code == "timeout_too_short" and &1.level == :warn))

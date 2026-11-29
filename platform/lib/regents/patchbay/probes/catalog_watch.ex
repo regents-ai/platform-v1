@@ -95,12 +95,7 @@ defmodule Regents.Patchbay.Probes.CatalogWatch do
           |> Enum.filter(&(&1.level == :warn))
           |> Enum.map(& &1.code)
 
-        status =
-          case result.verdict do
-            :pass -> "healthy"
-            :warn -> "degraded"
-            _fail -> "failing"
-          end
+        status = if result.verdict == :pass, do: "healthy", else: "failing"
 
         %{
           mode: "payment_402",

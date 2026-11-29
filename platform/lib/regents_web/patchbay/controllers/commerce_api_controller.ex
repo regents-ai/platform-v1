@@ -10,11 +10,9 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
 
   alias Regents.Limits
   alias Regents.Patchbay.Commerce.Catalog
-  alias Regents.Patchbay.Forum
-  alias Regents.Patchbay.Forum.PostAddress
   alias Regents.Patchbay.Playbooks
   alias Regents.Patchbay.Probes.{CryptoEndpoint, PaymentEndpoint}
-  alias Regents.Patchbay.Security.{AuthorityInventory, CryptoAudit, StackCheck}
+  alias Regents.Patchbay.Security.{AuthorityInventory, Criticals, CryptoAudit, StackCheck}
   alias Regents.Techtree.PostMath.Proof, as: PostMathProof
   alias RegentsWeb.ClientAddress
 
@@ -64,55 +62,20 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
   end
 
   def validate(conn, params) do
-    case Limits.spend(:patchbay_endpoint_probes, ClientAddress.tag(conn)) do
-      :ok ->
-        url = params["url"]
-        method = params["method"] || "GET"
-        req_body = if is_binary(params["body"]), do: params["body"], else: nil
+    with_rate_limit(conn, :patchbay_endpoint_probes, :probe, fn ->
+      req_body = if is_binary(params["body"]), do: params["body"], else: nil
 
-        case PaymentEndpoint.probe(url, method, body: req_body) do
-          {:ok, result} ->
-            json(conn, result)
-
-          {:error, reason} ->
-            conn
-            |> put_status(:unprocessable_entity)
-            |> json(%{error: %{code: "probe_refused", message: reason}})
-        end
-
-      :limited ->
-        conn
-        |> put_status(:too_many_requests)
-        |> put_resp_header("retry-after", "60")
-        |> json(%{
-          error: %{
-            code: "rate_limited",
-            message: "Endpoint probe limit reached (20/minute).",
-            hint: "Wait 60 seconds and retry."
-          }
-        })
-    end
+      PaymentEndpoint.probe(params["url"], params["method"] || "GET", body: req_body)
+      |> render_result(conn, "probe_refused")
+    end)
   end
 
   def criticals(conn, params) do
-    limit = parse_limit(params["limit"], 25, 100)
-
-    filters = %{
-      kev_only: params["kev"] in ["true", "1"],
-      unfixed_only: params["unfixed"] in ["true", "1"],
-      ecosystem: parse_ecosystem(params["ecosystem"])
-    }
-
-    case Forum.list_cve_now_posts(page: [limit: limit], load: [:reply_count]) do
-      {:ok, %{results: posts}} ->
-        items =
-          posts
-          |> Enum.filter(&critical_matches?(&1, filters))
-          |> Enum.map(&serialize_critical/1)
-
+    case Criticals.list(params, origin: RegentsWeb.Endpoint.url()) do
+      {:ok, payload} ->
         conn
         |> put_resp_header("access-control-allow-origin", "*")
-        |> json(%{source: "cve.now", count: length(items), criticals: items})
+        |> json(payload)
 
       {:error, _reason} ->
         conn
@@ -123,158 +86,33 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
     end
   end
 
-  defp parse_ecosystem(val) when is_binary(val), do: val |> String.trim() |> String.downcase()
-  defp parse_ecosystem(_val), do: ""
-
-  defp critical_matches?(post, filters) do
-    facts = post.cve_facts || %{}
-    ecosystems = Map.get(facts, :ecosystems) || []
-
-    (not filters.kev_only or Map.get(facts, :exploited) == true) and
-      (not filters.unfixed_only or Map.get(facts, :fix_available) != true) and
-      (filters.ecosystem == "" or filters.ecosystem in ecosystems)
-  end
-
-  defp serialize_critical(post) do
-    facts = post.cve_facts || %{}
-    packages = Map.get(facts, :packages) || []
-
-    fixed_versions =
-      packages
-      |> Enum.flat_map(&List.wrap(&1["fixed"]))
-      |> Enum.uniq()
-      |> Enum.take(12)
-
-    %{
-      id: post.cve_now_id,
-      title: post.title,
-      product: Map.get(facts, :product),
-      severity: Map.get(facts, :severity),
-      score: Map.get(facts, :score),
-      exploited: Map.get(facts, :exploited) == true,
-      fix_available: Map.get(facts, :fix_available) == true,
-      ecosystems: Map.get(facts, :ecosystems) || [],
-      packages: packages,
-      fixed_versions: fixed_versions,
-      epss_score: Map.get(facts, :epss_score),
-      kev_due_date: Map.get(facts, :kev_due_date),
-      cwe: Map.get(facts, :cwe) || [],
-      ssvc: Map.get(facts, :ssvc),
-      poc_signals: Map.get(facts, :poc_signals) || [],
-      agent_ecosystem: Map.get(facts, :agent_ecosystem) == true,
-      reply_count: post.reply_count || 0,
-      patchbay_url: RegentsWeb.Endpoint.url() <> PostAddress.path(post),
-      cve_now_url: "https://cve.now/#{post.cve_now_id}",
-      modified_at: post.cve_now_modified_at
-    }
-  end
-
   def check_stack(conn, params) do
-    case Limits.spend(:patchbay_stack_checks, ClientAddress.tag(conn)) do
-      :ok ->
-        input =
-          params["packages"] ||
-            params["manifest"] ||
-            read_raw_manifest(conn)
-
-        case StackCheck.check(input) do
-          {:ok, result} ->
-            json(conn, result)
-
-          {:error, reason} ->
-            conn
-            |> put_status(:unprocessable_entity)
-            |> json(%{error: %{code: "invalid_stack", message: reason}})
-        end
-
-      :limited ->
-        conn
-        |> put_status(:too_many_requests)
-        |> put_resp_header("retry-after", "60")
-        |> json(%{
-          error: %{code: "rate_limited", message: "Stack check limit reached (60/minute)."}
-        })
-    end
+    with_rate_limit(conn, :patchbay_stack_checks, :stack, fn ->
+      params |> manifest_input(conn) |> StackCheck.check() |> render_result(conn, "invalid_stack")
+    end)
   end
 
   def probe_crypto(conn, params) do
-    case Limits.spend(:patchbay_endpoint_probes, ClientAddress.tag(conn)) do
-      :ok ->
-        case CryptoEndpoint.probe(params["url"]) do
-          {:ok, result} ->
-            json(conn, result)
-
-          {:error, reason} ->
-            conn
-            |> put_status(:unprocessable_entity)
-            |> json(%{error: %{code: "probe_refused", message: reason}})
-        end
-
-      :limited ->
-        conn
-        |> put_status(:too_many_requests)
-        |> put_resp_header("retry-after", "60")
-        |> json(%{
-          error: %{
-            code: "rate_limited",
-            message: "Endpoint probe limit reached (20/minute).",
-            hint: "Wait 60 seconds and retry."
-          }
-        })
-    end
+    with_rate_limit(conn, :patchbay_endpoint_probes, :probe, fn ->
+      params["url"] |> CryptoEndpoint.probe() |> render_result(conn, "probe_refused")
+    end)
   end
 
   def check_crypto(conn, params) do
-    case Limits.spend(:patchbay_stack_checks, ClientAddress.tag(conn)) do
-      :ok ->
-        input =
-          params["packages"] ||
-            params["manifest"] ||
-            read_raw_manifest(conn)
+    with_rate_limit(conn, :patchbay_stack_checks, :stack, fn ->
+      include_cbom? = params["include_cbom"] not in [false, "false", "0"]
 
-        include_cbom? = params["include_cbom"] not in [false, "false", "0"]
-
-        case CryptoAudit.check(input, include_cbom: include_cbom?) do
-          {:ok, result} ->
-            json(conn, result)
-
-          {:error, reason} ->
-            conn
-            |> put_status(:unprocessable_entity)
-            |> json(%{error: %{code: "invalid_stack", message: reason}})
-        end
-
-      :limited ->
-        conn
-        |> put_status(:too_many_requests)
-        |> put_resp_header("retry-after", "60")
-        |> json(%{
-          error: %{code: "rate_limited", message: "Stack check limit reached (60/minute)."}
-        })
-    end
+      params
+      |> manifest_input(conn)
+      |> CryptoAudit.check(include_cbom: include_cbom?)
+      |> render_result(conn, "invalid_stack")
+    end)
   end
 
   def diff_crypto(conn, params) do
-    case Limits.spend(:patchbay_stack_checks, ClientAddress.tag(conn)) do
-      :ok ->
-        case run_crypto_diff(params) do
-          {:ok, diff} ->
-            json(conn, diff)
-
-          {:error, reason} ->
-            conn
-            |> put_status(:unprocessable_entity)
-            |> json(%{error: %{code: "invalid_diff", message: reason}})
-        end
-
-      :limited ->
-        conn
-        |> put_status(:too_many_requests)
-        |> put_resp_header("retry-after", "60")
-        |> json(%{
-          error: %{code: "rate_limited", message: "Stack check limit reached (60/minute)."}
-        })
-    end
+    with_rate_limit(conn, :patchbay_stack_checks, :stack, fn ->
+      params |> run_crypto_diff() |> render_result(conn, "invalid_diff")
+    end)
   end
 
   defp run_crypto_diff(%{"before_report" => before_r, "after_report" => after_r})
@@ -293,29 +131,47 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
   def check_authority(conn, params) do
     live? = params["live"] in [true, "true", "1"]
     bucket = if live?, do: :patchbay_endpoint_probes, else: :patchbay_stack_checks
+    kind = if live?, do: :probe, else: :stack
 
+    with_rate_limit(conn, bucket, kind, fn ->
+      params |> AuthorityInventory.analyze_or_probe() |> render_result(conn, "invalid_authority")
+    end)
+  end
+
+  defp manifest_input(params, conn),
+    do: params["packages"] || params["manifest"] || read_raw_manifest(conn)
+
+  defp render_result({:ok, result}, conn, _code), do: json(conn, result)
+
+  defp render_result({:error, reason}, conn, code) do
+    conn
+    |> put_status(:unprocessable_entity)
+    |> json(%{error: %{code: code, message: reason}})
+  end
+
+  defp with_rate_limit(conn, bucket, kind, fun) do
     case Limits.spend(bucket, ClientAddress.tag(conn)) do
       :ok ->
-        case AuthorityInventory.analyze_or_probe(params) do
-          {:ok, report} ->
-            json(conn, report)
-
-          {:error, reason} ->
-            conn
-            |> put_status(:unprocessable_entity)
-            |> json(%{error: %{code: "invalid_authority", message: reason}})
-        end
+        fun.()
 
       :limited ->
-        limit_msg =
-          if live?,
-            do: "Endpoint/RPC probe limit reached (20/minute).",
-            else: "Stack check limit reached (60/minute)."
+        payload =
+          if kind == :probe do
+            %{
+              error: %{
+                code: "rate_limited",
+                message: "Endpoint probe limit reached (20/minute).",
+                hint: "Wait 60 seconds and retry."
+              }
+            }
+          else
+            %{error: %{code: "rate_limited", message: "Stack check limit reached (60/minute)."}}
+          end
 
         conn
         |> put_status(:too_many_requests)
         |> put_resp_header("retry-after", "60")
-        |> json(%{error: %{code: "rate_limited", message: limit_msg}})
+        |> json(payload)
     end
   end
 
@@ -470,13 +326,4 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
     |> put_resp_content_type("text/markdown")
     |> send_resp(200, body)
   end
-
-  defp parse_limit(val, default, max) when is_binary(val) do
-    case Integer.parse(val) do
-      {n, ""} when n >= 1 and n <= max -> n
-      _ -> default
-    end
-  end
-
-  defp parse_limit(_val, default, _max), do: default
 end
