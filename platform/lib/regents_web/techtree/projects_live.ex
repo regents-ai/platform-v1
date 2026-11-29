@@ -689,11 +689,13 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
   defp replacement_panel(assigns) do
     rep = assigns.replacement
     rec = rep["recommendation"]
+    {rec_label, rec_tone, rec_note} = replacement_summary(rec)
 
     assigns =
       assign(assigns,
-        rec_label: replacement_label(rec),
-        rec_tone: replacement_tone(rec)
+        rec_label: rec_label,
+        rec_tone: rec_tone,
+        rec_note: rec_note
       )
 
     ~H"""
@@ -713,7 +715,7 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
         </Primitives.status>
       </div>
       <p class="project-note">
-        Proposed specialist compared against your current model on cost, throughput, and token budget.
+        {@rec_note}
       </p>
       <dl class="project-facts project-facts--row">
         <div :if={is_binary(@replacement["current_model"])}>
@@ -885,15 +887,50 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
 
   defp prompt_mode(_other), do: nil
 
-  defp replacement_label("replace_with_specialist"), do: "Replace with specialist"
-  defp replacement_label("use_cheaper_model"), do: "Use cheaper model"
-  defp replacement_label("keep_current"), do: "Keep current"
-  defp replacement_label(other) when is_binary(other) and other != "", do: words(other)
-  defp replacement_label(_other), do: nil
+  @default_replacement_note "Proposed specialist compared against your current model on cost, throughput, and token budget."
 
-  defp replacement_tone("replace_with_specialist"), do: "success"
-  defp replacement_tone("use_cheaper_model"), do: "info"
-  defp replacement_tone(_other), do: "neutral"
+  defp replacement_summary("replace_with_specialist"),
+    do: {"Replace with specialist", "success", @default_replacement_note}
+
+  defp replacement_summary("use_cheaper_model"),
+    do: {"Use cheaper model", "info", @default_replacement_note}
+
+  defp replacement_summary("keep_current"),
+    do: {"Keep current", "neutral", @default_replacement_note}
+
+  defp replacement_summary(other) when is_binary(other) do
+    trimmed = String.trim(other)
+
+    cond do
+      trimmed == "" ->
+        {nil, "neutral", @default_replacement_note}
+
+      String.length(trimmed) <= 32 and not String.contains?(trimmed, " ") ->
+        {words(trimmed), "neutral", @default_replacement_note}
+
+      true ->
+        {label, tone} = classify_replacement_prose(String.downcase(trimmed))
+        {label, tone, trimmed}
+    end
+  end
+
+  defp replacement_summary(_other), do: {nil, "neutral", @default_replacement_note}
+
+  defp classify_replacement_prose(lower) do
+    cond do
+      String.contains?(lower, "do not deploy") or String.contains?(lower, "keep current") ->
+        {"Keep current", "neutral"}
+
+      String.contains?(lower, "cheaper") and String.contains?(lower, "sufficient") ->
+        {"Use cheaper model", "info"}
+
+      String.contains?(lower, "deploy") or String.contains?(lower, "replace") ->
+        {"Replace with specialist", "success"}
+
+      true ->
+        {"Reviewed", "neutral"}
+    end
+  end
 
   defp serve_file_note("serve/vllm.sh"), do: "local OpenAI-compatible vLLM launch script"
   defp serve_file_note("serve/merge_lora.py"), do: "merge LoRA adapter into standalone weights"
@@ -905,6 +942,9 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
     do: "smoke test verifying Prompt Alignment Law"
 
   defp serve_file_note(_path), do: nil
+
+  defp format_usd(value) when is_number(value) and value > 0 and value < 1,
+    do: "$" <> :erlang.float_to_binary(value / 1, decimals: 3)
 
   defp format_usd(value) when is_number(value),
     do: "$" <> :erlang.float_to_binary(value / 1, decimals: 2)
