@@ -5,4 +5,6 @@ COPY ${CADDYFILE} /etc/caddy/Caddyfile
 
 RUN caddy validate --config /etc/caddy/Caddyfile
 
+USER nobody
+
 EXPOSE 8080
