@@ -157,7 +157,7 @@ defmodule RegentsWeb.MarketingProductLive do
               <p class="phero__kicker label">regents.sh/techtree</p>
               <h1 class="phero__title" id="techtree-title">Techtree</h1>
               <p class="phero__lead">
-                Own your agent uplift. Model-tuned Skills, multi-repeat Evals, sealed Docker Environments, and fast 4B–8B open-weight specialists proven on unseen cases — with zero lock-in.
+                Own your agent uplift. Model-tuned Skills, multi-repeat Evals, sealed Docker Environments, and fast 3B–14B open-weight specialists proven on unseen cases — with zero lock-in.
               </p>
               <div class="actions">
                 <Marketing.cta_button label="Book Call" href={@book_call_url} external brand />
@@ -258,7 +258,7 @@ defmodule RegentsWeb.MarketingProductLive do
                   <div class="card__body">
                     <h3 class="card__name">Models</h3>
                     <span class="card__line">
-                      Replace slow frontier calls on your #1 repeated workflow with a fast 4B–8B open-weight specialist you own — ready for vLLM or Prime Intellect’s Model Factory.
+                      Replace slow frontier calls on your #1 repeated workflow with a fast 3B–14B open-weight specialist you own — ready for vLLM or Prime Intellect’s Model Factory.
                     </span>
                     <dl class="tools">
                       <dt>Tested</dt>
@@ -325,7 +325,7 @@ defmodule RegentsWeb.MarketingProductLive do
                 <span class="step__index">04</span>
                 <h3 class="step__title">Recipe &amp; Weights</h3>
                 <p class="step__line">
-                  PEFT LoRA specialists (4B–8B SFT, zero-leakage distillation, or verifier-reward GRPO RL) plus native prime-rl recipes ready to serve on vLLM or scale on Prime Intellect.
+                  PEFT LoRA specialists (3B–14B SFT, zero-leakage distillation, or single- and multi-turn verifier-reward RL) plus bundled serve/ configs and native prime-rl recipes ready for vLLM or Prime Intellect.
                 </p>
                 <a class="go" href="/techtree/services/models">
                   Models <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
@@ -334,7 +334,7 @@ defmodule RegentsWeb.MarketingProductLive do
             </ol>
             <div class="after">
               <p class="statement">
-                Once live, real production failures convert into reviewed tasks and rerun against the exact same test — compounding your edge every release. In our 16,126-trial stress test, 4B specialists beat 8× larger 32B-Thinking twice at 12× fewer tokens and 23× lower latency.
+                Once live, real production failures convert into reviewed tasks and rerun against the exact same test — compounding your edge every release. Across our stress tests and Campaign 4 GPU runs, 4B and single-L4 14B specialists beat 32B-Thinking up to 91.23%–98.4% (11–23× faster, 12–29× fewer tokens), and multi-turn prime-rl lifted 4B tool-using coding/ops 7.5× on unseen episodes (p = 2.97e-04).
               </p>
               <p class="muted">
                 Techtree is independent of Prime Intellect and builds natively on its open tools.

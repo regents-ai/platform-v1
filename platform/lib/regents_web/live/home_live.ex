@@ -566,9 +566,9 @@ defmodule RegentsWeb.HomeLive do
         story: nil,
         proofs: [
           %{
-            title: "4B specialists beating 32B-Thinking.",
+            title: "3B–14B specialists & multi-turn RL.",
             copy:
-              "Across 16,126 scored trials and 9 live prime-rl runs, frontier-distilled 4B specialists beat 8× larger 32B-Thinking twice at 12× fewer tokens and 23× lower latency.",
+              "Across 16,126+ trials and Campaign 4 single-GPU runs, 4B and 14B specialists beat 32B-Thinking (91.23%–98.4%, 11–23× faster, 12–29× fewer tokens), and multi-turn prime-rl lifted 4B coding/ops 7.5× on unseen episodes.",
             status: :live,
             link: %{
               label: "Read the proof",

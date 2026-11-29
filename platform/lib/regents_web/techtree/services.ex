@@ -489,7 +489,7 @@ defmodule RegentsWeb.Techtree.Services do
         promise:
           "Replace slow, expensive frontier calls on your #1 repeated workflow with a fast open-weight specialist you own — proven on unseen cases first.",
         more:
-          "We qualify cheaper existing models and Skills first, then train a narrow 4B–8B specialist (LoRA SFT, zero-leakage distillation, or verifier-reward GRPO RL) on prime-rl. You own the PEFT weights, the Verifiers test suite, the Prompt Alignment receipt, and the prime-rl recipe — deploy Monday morning on vLLM or scale directly onto Prime Intellect’s Model Factory with zero lock-in.",
+          "We qualify cheaper existing models and Skills first, then train a narrow 3B–14B specialist (LoRA SFT, zero-leakage distillation, or single- and multi-turn verifier-reward RL) on prime-rl. You own the PEFT weights, the Verifiers test suite, the Prompt Alignment receipt, the bundled serve/ deploy pack, and the prime-rl recipe — deploy Monday morning on vLLM or scale directly onto Prime Intellect’s Model Factory with zero lock-in.",
         price: 4,
         call:
           "Bring one repeated workflow, your current monthly volume/cost, and real examples. We can start with a fast Gate 0 diagnostic before any GPU training.",
@@ -535,16 +535,16 @@ defmodule RegentsWeb.Techtree.Services do
           ])
         ],
         receive: [
-          "The trained model files.",
-          "The training recipe.",
-          "A test package you can rerun.",
+          "The trained PEFT LoRA weights and training recipe (prime-rl .toml).",
+          "Bundled Monday-morning serving configs (serve/vllm.sh, merge_lora.py, prime_deploy.toml, and Prompt Alignment check).",
+          "A test package you can rerun on the unseen held-out cases.",
           "Help putting the model into service.",
           "A comparison with the original model, including the cost per successful task."
         ],
         fit: %{
           best: [
             "One narrow, high-volume repeated workflow currently hitting slow or expensive frontier calls.",
-            "Teams that want to own open-weight 4B–8B specialists (LoRA SFT, zero-leakage distillation, or verifier-reward GRPO RL) and deploy on vLLM or Prime Intellect.",
+            "Teams that want to own open-weight 3B–14B specialists (LoRA SFT, zero-leakage distillation, or single- and multi-turn verifier-reward RL) and deploy on vLLM or Prime Intellect.",
             "Workflows with a verified scorer (or Gate 0 qualification) and clear held-out success criteria."
           ],
           not_fit: [
@@ -602,9 +602,9 @@ defmodule RegentsWeb.Techtree.Services do
             "Results from our own runs are labelled a Techtree-run evaluation, not an independent audit."
           ],
           [
-            "In 9 live prime-rl v0.11.0 runs (8 LoRA SFT plus 1 pure verifier-reward GRPO RL with zero gold labels), 4B specialists beat 8× larger Qwen3-32B-AWQ (Thinking) on both payment-terms (98.4% vs 97.4%) and dependabot (82.5% vs 78.1%) with zero Skill prompt, and pure GRPO RL lifted payment-terms +21.9 pp (+14/−0, p = 1.22e-4): ",
+            "In our published prime-rl v0.11.0 runs, 4B specialists beat 8× larger Qwen3-32B-AWQ (Thinking) on payment-terms (98.4% vs 97.4%) and dependabot (82.5% vs 78.1%) with zero Skill prompt, and pure single-turn GRPO RL lifted payment-terms +21.9 pp (+14/−0, p = 1.22e-4): ",
             {"read the 16,126-trial report", ~p"/techtree/blog/uplift-factory-four-lanes-proof"},
-            "."
+            ". Follow-up Campaign 4 GPU runs scaled single-L4 Qwen3-14B SFT (no_skill) to 91.23% on dependabot (+13.1 pp above 32B-Thinking, 11.1× faster, 28.7× fewer prompt tokens; 94.74% greedy) and 76.58% on react-best-practices (81.08% greedy, +10.8 pp over 4B SFT), while native prime-rl multi-turn tool-using RL lifted Qwen3-4B 7.5× on 72 unseen 10-turn coding/ops episodes (2.78% → 20.83%, p = 2.97e-04; rate_limiter 0% → 100%)."
           ]
         ]
       }

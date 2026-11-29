@@ -52,12 +52,13 @@ defmodule RegentsWeb.Techtree.HomeLive do
     {"Baseline", :skills,
      "Multi-repeat scores for what you run today, plus model-tuned Skills gated against cross-size regressions. If a cheaper model or Skill wins, we say so."},
     {"Recipe & Weights", :models,
-     "PEFT LoRA specialists (4B–8B SFT, zero-leakage distillation, or verifier-reward GRPO RL) plus native prime-rl recipes ready to serve on vLLM or scale on Prime Intellect."}
+     "PEFT LoRA specialists (3B–14B SFT, zero-leakage distillation, or single- and multi-turn verifier-reward RL) plus bundled serve/ configs and native prime-rl recipes ready for vLLM or Prime Intellect."}
   ]
   @factory_after "Once live, real production failures convert into reviewed tasks and rerun against " <>
-                   "the exact same test — compounding your edge every release. In our 16,126-trial " <>
-                   "stress test, 4B specialists beat 8× larger 32B-Thinking twice at 12× fewer tokens " <>
-                   "and 23× lower latency."
+                   "the exact same test — compounding your edge every release. Across our stress tests " <>
+                   "and Campaign 4 GPU runs, 4B and single-L4 14B specialists beat 32B-Thinking up to " <>
+                   "91.23%–98.4% (11–23× faster, 12–29× fewer tokens), and multi-turn prime-rl lifted " <>
+                   "4B tool-using coding/ops 7.5× on unseen episodes (p = 2.97e-04)."
   @factory_note "Techtree is independent of Prime Intellect and builds natively on its open tools."
   @model_factory "https://www.primeintellect.ai/model-factory"
   @demonstrations_line "Runs Techtree did itself on public Skills, not customer work. Each compares " <>
