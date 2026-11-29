@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Techtree API on Regents",
-    "version": "1.11.0",
+    "version": "1.12.0",
     "description": "Canonical OpenAPI contract for Techtree endpoints served on https://regents.sh under /api/v1/techtree/* and /techtree/*."
   },
   "servers": [
@@ -103,6 +103,25 @@
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "schema_version",
+                    "climbs",
+                    "objects"
+                  ],
+                  "properties": {
+                    "schema_version": {
+                      "type": "string"
+                    },
+                    "climbs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "objects": {
+                      "type": "object"
+                    }
+                  },
                   "additionalProperties": true
                 }
               }
@@ -122,6 +141,42 @@
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "schema_version",
+                    "channel",
+                    "cli",
+                    "climbs",
+                    "minimums"
+                  ],
+                  "properties": {
+                    "schema_version": {
+                      "type": "string"
+                    },
+                    "channel": {
+                      "type": "string"
+                    },
+                    "cli": {
+                      "type": "object"
+                    },
+                    "climbs": {
+                      "type": "object"
+                    },
+                    "hermes_plugin": {
+                      "type": "object"
+                    },
+                    "introductory_climb": {
+                      "type": "object"
+                    },
+                    "minimums": {
+                      "type": "object"
+                    },
+                    "placeholder_release": {
+                      "type": "boolean"
+                    },
+                    "published_at": {
+                      "type": "string"
+                    }
+                  },
                   "additionalProperties": true
                 }
               }
@@ -456,7 +511,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "schema_version",
+                    "bundle_digest",
+                    "run_id",
+                    "files"
+                  ],
+                  "properties": {
+                    "schema_version": {
+                      "type": "string"
+                    },
+                    "bundle_digest": {
+                      "type": "string"
+                    },
+                    "run_id": {
+                      "type": "string"
+                    },
+                    "files": {
+                      "type": "object"
+                    }
+                  },
+                  "additionalProperties": true
                 }
               }
             }
@@ -484,7 +560,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "root_digest",
+                    "files"
+                  ],
+                  "properties": {
+                    "root_digest": {
+                      "type": "string"
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "additionalProperties": true
                 }
               }
             }
@@ -838,6 +936,29 @@
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "page",
+                    "score",
+                    "read_at",
+                    "tests"
+                  ],
+                  "properties": {
+                    "page": {
+                      "type": "string"
+                    },
+                    "score": {
+                      "type": "string"
+                    },
+                    "read_at": {
+                      "type": "string"
+                    },
+                    "tests": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  },
                   "additionalProperties": true
                 }
               }
@@ -867,7 +988,16 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": true
                 }
               }
             }
@@ -958,7 +1088,92 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "schema_version",
+                    "kind",
+                    "date",
+                    "skill",
+                    "task",
+                    "agent",
+                    "selected",
+                    "repeats",
+                    "cases",
+                    "start",
+                    "choosing",
+                    "final",
+                    "p_value",
+                    "chance_level"
+                  ],
+                  "properties": {
+                    "schema_version": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "date": {
+                      "type": "string"
+                    },
+                    "skill": {
+                      "type": "object"
+                    },
+                    "task": {
+                      "type": "string"
+                    },
+                    "agent": {
+                      "type": "object"
+                    },
+                    "scorer": {
+                      "type": "object"
+                    },
+                    "checker": {
+                      "type": "object"
+                    },
+                    "rewriter": {
+                      "type": "object"
+                    },
+                    "reviser": {
+                      "type": "object"
+                    },
+                    "proposer": {
+                      "type": "object"
+                    },
+                    "selected": {
+                      "type": "string"
+                    },
+                    "repeats": {
+                      "type": "integer"
+                    },
+                    "cases": {
+                      "type": "object"
+                    },
+                    "start": {
+                      "type": "object"
+                    },
+                    "choosing": {
+                      "type": "object"
+                    },
+                    "final": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "p_value": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "chance_level": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true
                 }
               }
             }

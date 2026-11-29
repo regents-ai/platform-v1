@@ -89,6 +89,8 @@ defmodule RegentsWeb.PublicPagesController do
 
   def llms(conn, _params), do: send_cached(conn, "text/plain", PublicDocuments.llms())
 
+  def llms_full(conn, _params), do: send_cached(conn, "text/plain", PublicDocuments.llms_full())
+
   def capabilities(conn, _params), do: json(conn, PublicDocuments.capabilities())
 
   def agents(conn, _params), do: send_cached(conn, "text/markdown", PublicDocuments.agents())

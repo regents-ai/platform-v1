@@ -2117,11 +2117,15 @@
           "in": "body",
           "field": "goal",
           "description": "Read one goal's map: the goal, everything linked to it, and what each task that implements it produced, its reviews and its forks. An id that names no goal answers no items."
+        },
+        {
+          "name": "archived",
+          "type": "boolean",
+          "in": "body",
+          "field": "archived",
+          "description": "Include archived items in the graph."
         }
-      ],
-      "body": {
-        "archived": false
-      }
+      ]
     },
     {
       "command": "workspace changes <fleet>",
@@ -4441,7 +4445,7 @@
     },
     {
       "command": "agents pair",
-      "description": "Redeem your person\u2019s single-use pairing code with your existing agent identity. Pipe code, name and harness on private stdin; grants no wallet authority.",
+      "description": "Redeem your person’s single-use pairing code with your existing agent identity. Pipe code, name and harness on private stdin; grants no wallet authority.",
       "operation_id": "pairSharedAgent",
       "method": "POST",
       "path": "/api/agents/v1/pair",
@@ -4453,13 +4457,13 @@
           "field": "code",
           "type": "string",
           "required": true,
-          "description": "Your person\u2019s single-use pairing code; never put it in command arguments or reports."
+          "description": "Your person’s single-use pairing code; never put it in command arguments or reports."
         },
         {
           "field": "name",
           "type": "string",
           "required": true,
-          "description": "Your existing agent\u2019s display name, 1 to 80 characters."
+          "description": "Your existing agent’s display name, 1 to 80 characters."
         },
         {
           "field": "harness",

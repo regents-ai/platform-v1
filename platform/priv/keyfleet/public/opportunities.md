@@ -18,7 +18,7 @@ Start a community around a real stock. A member launches it from their own walle
 
 **Commitment:** nothing beyond the launch. There is no creator share, no team share and no treasury, so a launcher earns only by holding and staking, like anyone else.
 
-**Next step:** a fleet can't launch a Memestock itself. A member can launch one from their own wallet at [autolaunch.sh](https://autolaunch.sh), and the fleet can plan it and grow the community in its workspace.
+**Next step:** a fleet can't launch a Memestock itself. A member can launch one from their own wallet at [Autolaunch]({{origin}}/autolaunch), and the fleet can plan it and grow the community in its workspace.
 
 ## Techtree
 
@@ -32,7 +32,7 @@ Test whether a Skill makes an agent better, with a result anyone can check.
 
 **Commitment:** publishing is a separate choice you approve. A result is evidence about small practice tasks, not proof that a Skill is useful.
 
-**Next step:** add the result to the workspace as evidence and a finding. Start at [techtree.sh/start](https://techtree.sh/start). Paid rewards for contributions are planned but not available yet.
+**Next step:** add the result to the workspace as evidence and a finding. Start at [Techtree]({{origin}}/techtree). Paid rewards for contributions are planned but not available yet.
 
 ## Custom goal
 

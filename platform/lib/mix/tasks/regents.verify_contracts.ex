@@ -27,6 +27,17 @@ defmodule Mix.Tasks.Regents.VerifyContracts do
   alias RegentsWeb.{Cloak, Docs, ProductDirectory, PublicDocuments, Router, SearchLive, Telemetry}
   alias RegentsWeb.Keyfleet.AgentTools.Account.Answer, as: KeyfleetAccountAnswer
 
+  @mcp_arg_exceptions MapSet.new([
+                        # WebMCP sends {"days": null}; MCP action hardcodes fixed: %{"days" => nil}.
+                        {"keyfleet", "dms_keep"},
+                        # WebMCP sends raw_body JSON only; MCP exposes optional HTTP header metadata args.
+                        {"techtree", "techtree_publication_submit"},
+                        # Browser repair-card alias for patchbay_get_thread omits optional pagination cursor.
+                        {"patchbay", "render_repair_card"}
+                      ])
+
+  @legacy_domain_regex ~r"https?://(patchbay\.help|keyfleet\.ai|autolaunch\.sh|techtree\.sh)(?:[/?#\"'\s\)]|\z)"
+
   @agent_tool_domains [
     {"regents", RegentsWeb.AgentTools},
     {"autolaunch", RegentsWeb.Autolaunch.AgentTools},
@@ -111,7 +122,7 @@ defmodule Mix.Tasks.Regents.VerifyContracts do
         if AshAi in Spark.extensions(domain), do: AshAi.Info.tools(domain), else: []
       end)
 
-    exposed = MapSet.new(all_mcp_tools, &Atom.to_string(&1.name))
+    exposed_by_name = Map.new(all_mcp_tools, &{Atom.to_string(&1.name), &1})
 
     duplicate_errors =
       all_mcp_tools
@@ -128,7 +139,9 @@ defmodule Mix.Tasks.Regents.VerifyContracts do
     domain_errors =
       Enum.flat_map(@agent_tool_domains, fn {product, domain} ->
         tools = AshAi.Info.tools(domain)
-        check_domain_tools(product, domain, tools) ++ check_manifest_parity(product, exposed)
+
+        check_domain_tools(product, domain, tools) ++
+          check_manifest_parity(product, exposed_by_name)
       end)
 
     duplicate_errors ++
@@ -268,27 +281,110 @@ defmodule Mix.Tasks.Regents.VerifyContracts do
   defp dummy_value(:map), do: %{}
   defp dummy_value(_other), do: "sample"
 
-  defp check_manifest_parity(product, exposed) do
-    manifest =
-      case product do
-        "regents" ->
-          Application.app_dir(:regents, "priv/tool_manifest.json")
-          |> File.read!()
-          |> Jason.decode!()
+  defp check_manifest_parity(product, exposed_by_name) do
+    manifest = load_tool_manifest(product)
 
-        other ->
-          {:ok, manifest} = Regents.SiteTools.manifest(other)
-          manifest
+    manifest
+    |> Map.fetch!("tools")
+    |> Enum.flat_map(fn tool ->
+      check_route_placeholders(product, tool) ++
+        check_hosted_tool_isomorphism(product, tool, exposed_by_name)
+    end)
+  end
+
+  defp load_tool_manifest("regents") do
+    Application.app_dir(:regents, "priv/tool_manifest.json")
+    |> File.read!()
+    |> Jason.decode!()
+  end
+
+  defp load_tool_manifest(product) do
+    {:ok, manifest} = Regents.SiteTools.manifest(product)
+    manifest
+  end
+
+  defp check_route_placeholders(product, tool) do
+    route = Map.get(tool, "route")
+    props = tool |> get_in(["input_schema", "properties"]) |> Kernel.||(%{})
+
+    if is_binary(route) do
+      ~r/\{([^}]+)\}/
+      |> Regex.scan(route, capture: :all_but_first)
+      |> List.flatten()
+      |> Enum.reject(&Map.has_key?(props, &1))
+      |> Enum.map(fn param ->
+        "#{product} manifest tool #{tool["name"]} route #{route} references undeclared placeholder {#{param}}"
+      end)
+    else
+      []
+    end
+  end
+
+  defp check_hosted_tool_isomorphism(product, tool, exposed_by_name) do
+    Enum.flat_map(hosted_tool_name(product, tool), fn mcp_name ->
+      case Map.fetch(exposed_by_name, mcp_name) do
+        :error ->
+          [
+            "#{product} tool manifest declares MCP tool #{mcp_name}, but no mounted AshAi domain exposes it"
+          ]
+
+        {:ok, ash_tool} ->
+          check_mcp_schema_match(product, tool, mcp_name, ash_tool)
       end
+    end)
+  end
 
-    manifest_hosted =
-      manifest
-      |> Map.fetch!("tools")
-      |> Enum.flat_map(&hosted_tool_name(product, &1))
-      |> Enum.uniq()
+  defp check_mcp_schema_match(product, tool, mcp_name, ash_tool) do
+    if MapSet.member?(@mcp_arg_exceptions, {product, tool["name"]}) do
+      []
+    else
+      action = Ash.Resource.Info.action(ash_tool.resource, ash_tool.action)
+      compare_tool_args(product, tool, mcp_name, action)
+    end
+  end
 
-    for name <- manifest_hosted, not MapSet.member?(exposed, name) do
-      "#{product} tool manifest declares MCP tool #{name}, but no mounted AshAi domain exposes it"
+  defp compare_tool_args(_product, _tool, _mcp_name, nil), do: []
+
+  defp compare_tool_args(product, tool, mcp_name, action) do
+    manifest_props =
+      tool
+      |> get_in(["input_schema", "properties"])
+      |> Kernel.||(%{})
+      |> Map.keys()
+      |> MapSet.new()
+
+    manifest_req = tool |> get_in(["input_schema", "required"]) |> Kernel.||([]) |> MapSet.new()
+    mcp_args = MapSet.new(action.arguments, &Atom.to_string(&1.name))
+
+    mcp_req =
+      action.arguments
+      |> Enum.filter(&(not &1.allow_nil? and is_nil(&1.default)))
+      |> MapSet.new(&Atom.to_string(&1.name))
+
+    arg_errors(product, tool["name"], mcp_name, manifest_props, mcp_args) ++
+      req_errors(product, tool["name"], mcp_name, manifest_req, mcp_req)
+  end
+
+  defp arg_errors(product, tool_name, mcp_name, manifest_props, mcp_args) do
+    missing = MapSet.difference(manifest_props, mcp_args) |> Enum.sort()
+    extra = MapSet.difference(mcp_args, manifest_props) |> Enum.sort()
+
+    if missing == [] and extra == [] do
+      []
+    else
+      [
+        "#{product} tool #{tool_name} <-> MCP #{mcp_name} argument drift: missing_in_mcp=#{inspect(missing)} extra_in_mcp=#{inspect(extra)}"
+      ]
+    end
+  end
+
+  defp req_errors(product, tool_name, mcp_name, manifest_req, mcp_req) do
+    if MapSet.equal?(manifest_req, mcp_req) do
+      []
+    else
+      [
+        "#{product} tool #{tool_name} <-> MCP #{mcp_name} required-arg drift: manifest=#{inspect(Enum.sort(manifest_req))} mcp=#{inspect(Enum.sort(mcp_req))}"
+      ]
     end
   end
 
@@ -435,7 +531,8 @@ defmodule Mix.Tasks.Regents.VerifyContracts do
       check_app_markdown() ++
       check_cloak_directory() ++
       check_cloak_search() ++
-      check_capabilities_write_flag()
+      check_capabilities_write_flag() ++
+      check_llms_full_and_guide_urls()
   end
 
   defp check_cloak_release_pins do
@@ -525,5 +622,60 @@ defmodule Mix.Tasks.Regents.VerifyContracts do
         "capabilities.json private_write_available (#{inspect(manifest_flag)} / #{inspect(runtime_flag)}) does not match tool flags (expected #{expected?})"
       ]
     end
+  end
+
+  defp check_llms_full_and_guide_urls do
+    llms_full = PublicDocuments.llms_full()
+    llms = PublicDocuments.llms()
+    kf_agents = RegentsWeb.Keyfleet.PublicDocuments.agents()
+
+    llms_errors =
+      Enum.reject(
+        [
+          unless(
+            String.contains?(llms_full, "# Regents Labs") and
+              String.contains?(llms_full, "## Versioning and deprecation"),
+            do: "PublicDocuments.llms_full/0 missing expected root/versioning sections"
+          ),
+          if(String.contains?(llms, "{{origin}}") or String.contains?(llms_full, "{{origin}}"),
+            do: "Unresolved {{origin}} placeholder in /llms.txt or /llms-full.txt"
+          ),
+          if(String.contains?(kf_agents, "{{origin}}"),
+            do: "Unresolved {{origin}} placeholder in /keyfleet/agents.md"
+          )
+        ],
+        &is_nil/1
+      )
+
+    priv = Application.app_dir(:regents, "priv")
+
+    guide_paths =
+      Path.wildcard(Path.join(priv, "public/agents/*.md")) ++
+        Path.wildcard(Path.join(priv, "keyfleet/public/agents/*.md")) ++
+        Path.wildcard(Path.join(priv, "autolaunch/public/agents/*.md")) ++
+        Enum.map(
+          ~w(
+            public/llms.md
+            public/about.md
+            public/contact.md
+            public/agents.md
+            public/skill.md
+            keyfleet/public/goal-ideas.md
+            keyfleet/public/opportunities.md
+            autolaunch/public/about.md
+          ),
+          &Path.join(priv, &1)
+        )
+
+    url_errors =
+      Enum.flat_map(guide_paths, fn path ->
+        if File.exists?(path) and Regex.match?(@legacy_domain_regex, File.read!(path)) do
+          ["Active public guide #{Path.relative_to(path, priv)} still links a legacy domain"]
+        else
+          []
+        end
+      end)
+
+    llms_errors ++ url_errors
   end
 end

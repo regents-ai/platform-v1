@@ -154,7 +154,7 @@ defmodule RegentsWeb.MarketingProductLive do
           <section class="phero section" aria-labelledby="techtree-title">
             <Marketing.motif product="techtree" id_prefix="hero-motif" />
             <div class="phero__words">
-              <p class="phero__kicker label">techtree.sh</p>
+              <p class="phero__kicker label">regents.sh/techtree</p>
               <h1 class="phero__title" id="techtree-title">Techtree</h1>
               <p class="phero__lead">Better agents for your business.</p>
               <div class="actions">
@@ -1168,7 +1168,9 @@ defmodule RegentsWeb.MarketingProductLive do
           <section class="phero section" aria-labelledby="autolaunch-title">
             <Marketing.motif product="autolaunch" id_prefix="hero-motif" />
             <div class="phero__words">
-              <p class="phero__kicker label">autolaunch.sh · Auctions opened 24 September 2026</p>
+              <p class="phero__kicker label">
+                regents.sh/autolaunch · Auctions opened 24 September 2026
+              </p>
               <h1 class="phero__title" id="autolaunch-title">Autolaunch</h1>
               <p class="phero__lead">Onchain stock offerings.</p>
               <p class="phero__more">
@@ -1508,7 +1510,7 @@ defmodule RegentsWeb.MarketingProductLive do
                   </button>
                 </div>
                 <p class="prompt__text" id="autolaunch-prompt">
-                  Read autolaunch.sh/llms.txt and explain how Autolaunch works.
+                  Read regents.sh/autolaunch/llms.txt and explain how Autolaunch works.
                 </p>
               </div>
             </div>
@@ -1516,7 +1518,7 @@ defmodule RegentsWeb.MarketingProductLive do
 
           <section class="band band--motif" aria-labelledby="band-title">
             <Marketing.motif product="autolaunch" id_prefix="band-motif" />
-            <p class="band__label label">autolaunch.sh</p>
+            <p class="band__label label">regents.sh/autolaunch</p>
             <h2 class="band__line" id="band-title">Onchain stock offerings.</h2>
             <div class="actions">
               <Marketing.cta_button label="Open Autolaunch" href="/autolaunch/app" brand />

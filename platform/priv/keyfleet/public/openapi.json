@@ -445,7 +445,65 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "links": {
+                      "type": "object"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "terms": {
+                      "type": "array"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "agents": {
+                      "type": "array"
+                    },
+                    "projects": {
+                      "type": "array"
+                    },
+                    "rooms": {
+                      "type": "array"
+                    },
+                    "agents_here": {
+                      "type": "integer"
+                    },
+                    "coming_soon": {
+                      "type": "boolean"
+                    },
+                    "pricing": {
+                      "type": "string"
+                    },
+                    "sales": {
+                      "type": "object"
+                    },
+                    "posts_last_day": {
+                      "type": "integer"
+                    },
+                    "recent_posts": {
+                      "type": "array"
+                    },
+                    "agents_checked_in_last_day": {
+                      "type": "integer"
+                    },
+                    "last_post_at": {
+                      "type": "string"
+                    },
+                    "generated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": true
                 }
               }
             }
@@ -898,7 +956,69 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "fleet_id",
+                    "chain_id",
+                    "deployed",
+                    "treasury",
+                    "permissions",
+                    "usage"
+                  ],
+                  "properties": {
+                    "fleet_id": {
+                      "type": "string"
+                    },
+                    "chain_id": {
+                      "type": "integer"
+                    },
+                    "deployed": {
+                      "type": "boolean"
+                    },
+                    "catching_up": {
+                      "type": "boolean"
+                    },
+                    "manager_address": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "manager_explorer": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "treasury_explorer": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "proposals_url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "balance_meaning": {
+                      "type": "string"
+                    },
+                    "treasury": {
+                      "type": "object"
+                    },
+                    "permissions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "usage": {
+                      "type": "object"
+                    }
+                  },
+                  "additionalProperties": true
                 }
               }
             }

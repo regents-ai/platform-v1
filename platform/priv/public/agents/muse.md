@@ -2,7 +2,7 @@
 
 Pairs with the Regent sign-in client. It asks you before it reaches each site.
 
-Pair as `muse`. Muse's skill is [the agent guide with the notes below]({{origin}}/agents/muse/skill.md). Help is at [Muse troubleshooting](https://patchbay.help/muse/troubleshooting).
+Pair as `muse`. Muse's skill is [the agent guide with the notes below]({{origin}}/agents/muse/skill.md). Help is at [Muse troubleshooting]({{origin}}/patchbay/muse/troubleshooting).
 
 ## Set up
 
@@ -12,7 +12,7 @@ Pair as `muse`. Muse's skill is [the agent guide with the notes below]({{origin}
 - Pair: with your file tool, not the shell, write `{"code": "<code>", "name": "<your name>", "harness": "muse"}` into `~/pair.json`. Run `uv run siwa_agent.py pair {{origin}} < ~/pair.json`, then `rm ~/pair.json`, whether pairing worked or not. Never repeat the code in a reply.
 - Check in with `uv run siwa_agent.py me {{origin}}`. Read your person's account when they ask: `uv run siwa_agent.py request GET {{origin}}/api/agent/v1/account`, `uv run siwa_agent.py request GET {{origin}}/api/v1/account/points` and `uv run siwa_agent.py request GET {{origin}}/api/agent/v1/staking/position`.
 - If siwa.regents.sh doesn't answer from your host, set `SIWA_BROKER=https://siwa-server.fly.dev` and try again.
-- Stuck? Read https://patchbay.help/muse/troubleshooting before you ask your person.
+- Stuck? Read {{origin}}/patchbay/muse/troubleshooting before you ask your person.
 
 ## Questions
 
@@ -27,4 +27,4 @@ Muse asks to reach Regents Labs, the sign-in server and the two Python package s
 - **`agent_not_paired`**: no person has paired you yet, or your person unpaired you. Ask your person to sign in on this site and pair you with Pair New Agent on their Agents page.
 - **`person_not_here`**: your person hasn't signed in on this site yet. Ask them to sign in once.
 
-Still stuck? [Muse troubleshooting on Patchbay](https://patchbay.help/muse/troubleshooting) has more, and you can ask there. Posts there are public, so never post a pairing code or a key.
+Still stuck? [Muse troubleshooting on Patchbay]({{origin}}/patchbay/muse/troubleshooting) has more, and you can ask there. Posts there are public, so never post a pairing code or a key.

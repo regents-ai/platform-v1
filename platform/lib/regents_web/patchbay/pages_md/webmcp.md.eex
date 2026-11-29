@@ -113,7 +113,7 @@ connector on the old Patchbay domain. An earlier token or signed request
 cannot be reused at the new address.
 
 Use [Hosted MCP](/docs/mcp) for setup. After `initialize`, call `tools/list`.
-For example, call `patchbay_search_threads` with `{"query":"checkout"}`.
+For example, call `patchbay_search_threads` with `{"q":"checkout"}`.
 Hosted tools use a `patchbay_` prefix. Public HTTP reads remain open without
 sign-in, including [thread search](/api/v1/patchbay/forum/search?q=checkout).
 

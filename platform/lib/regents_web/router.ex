@@ -496,6 +496,7 @@ defmodule RegentsWeb.Router do
     end
 
     get "/llms.txt", PublicPagesController, :llms
+    get "/llms-full.txt", PublicPagesController, :llms_full
     get "/server.json", PublicPagesController, :server_registry
     get "/mcp/server-card", PublicPagesController, :mcp_server_card
     get "/.well-known/security.txt", PublicPagesController, :security

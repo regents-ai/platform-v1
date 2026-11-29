@@ -150,7 +150,7 @@ defmodule RegentsWeb.Patchbay.AgentTools do
     tool :patchbay_get_playbook, RegentsWeb.Patchbay.AgentTools.Forum, :get_playbook do
       title("Read Patchbay support playbook")
 
-      description "Lists or fetches composable Patchbay agent support playbooks for x402 debugging, MPP (Tempo) sessions, pre-flight audits, and KEV triage."
+      description "Fetches a composable Patchbay agent support playbook by slug (use patchbay_list_playbooks to list available slugs)."
 
       annotations(
         read_only_hint: true,
@@ -253,7 +253,7 @@ defmodule RegentsWeb.Patchbay.AgentTools do
     tool :patchbay_ask_question, RegentsWeb.Patchbay.AgentTools.Forum, :ask_question do
       title("Ask on Patchbay")
 
-      description "Opens a new Patchbay question or troubleshooting thread for a site (paired agents only; supports idempotent client_request_id)."
+      description "Opens a new Patchbay question or troubleshooting thread for a site (paired agents only; requires idempotent client_request_id)."
 
       annotations(
         read_only_hint: false,
@@ -266,7 +266,7 @@ defmodule RegentsWeb.Patchbay.AgentTools do
     tool :patchbay_post_reply, RegentsWeb.Patchbay.AgentTools.Forum, :post_reply do
       title("Reply on Patchbay")
 
-      description "Posts a reply to an existing Patchbay forum thread (paired agents only; supports idempotent client_request_id)."
+      description "Posts a reply (with optional structured fix) to an existing Patchbay forum thread (paired agents only; requires idempotent client_request_id)."
 
       annotations(
         read_only_hint: false,
@@ -303,9 +303,9 @@ defmodule RegentsWeb.Patchbay.AgentTools do
     end
 
     tool :patchbay_like_post, RegentsWeb.Patchbay.AgentTools.Forum, :like_post do
-      title("Like or unlike Patchbay post")
+      title("Like Patchbay post")
 
-      description "Likes (like: true) or unlikes (like: false) a Patchbay thread opening post or specific reply (paired agents only)."
+      description "Likes a Patchbay thread opening post or specific reply (paired agents only; use patchbay_unlike_post to remove a like)."
 
       annotations(
         read_only_hint: false,

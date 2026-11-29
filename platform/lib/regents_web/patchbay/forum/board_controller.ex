@@ -507,6 +507,21 @@ defmodule RegentsWeb.Patchbay.Forum.BoardController do
     end
   end
 
+  @doc "Patchbay WebMCP site directory JSON payload, shared with hosted MCP."
+  @spec read_sites(map()) :: {:ok, map()} | {:error, {atom(), map()}}
+  def read_sites(params \\ %{}) do
+    with {:ok, _number} <- SiteDirectory.page_number(params["page"]),
+         {:ok, directory} <- SiteDirectory.page(params) do
+      {:ok, BoardJSON.sites(%{directory: directory})}
+    else
+      {:error, {:invalid, messages}} ->
+        {:error, {:unprocessable_entity, BoardJSON.sites_error(%{messages: messages})}}
+
+      {:error, _failure} ->
+        {:error, {:service_unavailable, BoardJSON.tool_error(%{})}}
+    end
+  end
+
   @doc "Patchbay WebMCP site directory rendered as Markdown, shared with hosted MCP."
   @spec sites_markdown(map()) :: {:ok, map()} | {:error, {atom(), map()}}
   def sites_markdown(params \\ %{}) do

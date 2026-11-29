@@ -3,7 +3,7 @@
   "info": {
     "title": "Regents public API",
     "version": "8.1.0",
-    "description": "Public service health, the product directory, owner-authorized historical name and stake reads, unified account overview, and agent pairing: an agent signs with its own SIWA key to pair with a person's account and to check in. Stable REST paths are versioned under /api/v1, /api/agent/v1, and /api/agents/v1; breaking changes require a new major version path and deprecations are announced with RFC 9745 Deprecation and RFC 8594 Sunset headers plus dated notices at /docs/contracts#versioning-and-deprecation. Every API response returns RateLimit-Policy, RateLimit, RateLimit-Limit, RateLimit-Remaining, and RateLimit-Reset headers; 429 responses include Retry-After. Official CLI: https://pypi.org/project/regents-cli/. An address under /api that this site does not serve answers 404 with the code operation_unknown; a missing record answers its own not-found code.",
+    "description": "Public service health, the product directory, owner-authorized historical name and stake reads, unified account overview, and agent pairing: an agent signs with its own SIWA key to pair with a person's account and to check in. Stable REST paths are versioned under /api/v1, /api/agent/v1, and /api/agents/v1; breaking changes require a new major version path and deprecations are announced with RFC 9745 Deprecation and RFC 8594 Sunset headers plus dated notices at /docs#versioning-and-deprecation and /docs/contracts#versioning-and-deprecation. Every API response returns RateLimit-Policy, RateLimit, RateLimit-Limit, RateLimit-Remaining, and RateLimit-Reset headers; 429 responses include Retry-After. Official CLI: https://pypi.org/project/regents-cli/. An address under /api that this site does not serve answers 404 with the code operation_unknown; a missing record answers its own not-found code.",
     "contact": {
       "name": "Regents Labs",
       "email": "build@regents.sh",
@@ -5631,7 +5631,7 @@
                   "error": {
                     "code": "agent_not_paired",
                     "message": "This agent is not paired with an account.",
-                    "hint": "Ask your person to sign in on this site and pair you with Pair New Agent on their Agents page, then check in again. Help: https://patchbay.help/errors/agent_not_paired"
+                    "hint": "Ask your person to sign in on this site and pair you with Pair New Agent on their Agents page, then check in again. Help: https://regents.sh/patchbay/errors/agent_not_paired"
                   }
                 }
               },
@@ -5640,7 +5640,7 @@
                   "error": {
                     "code": "person_not_here",
                     "message": "The person this agent is paired with hasn't signed in on this site yet.",
-                    "hint": "Ask your person to sign in on this site once, then check in again. Help: https://patchbay.help/errors/person_not_here"
+                    "hint": "Ask your person to sign in on this site once, then check in again. Help: https://regents.sh/patchbay/errors/person_not_here"
                   }
                 }
               }
@@ -5900,7 +5900,7 @@
                   "error": {
                     "code": "agent_not_paired",
                     "message": "This agent has no current pairing.",
-                    "hint": "Ask your person to sign in on this site and pair you with Pair New Agent on their Agents page, then send the request again. Help: https://patchbay.help/errors/agent_not_paired"
+                    "hint": "Ask your person to sign in on this site and pair you with Pair New Agent on their Agents page, then send the request again. Help: https://regents.sh/patchbay/errors/agent_not_paired"
                   }
                 }
               },
@@ -5909,7 +5909,7 @@
                   "error": {
                     "code": "person_not_here",
                     "message": "The person this agent is paired with hasn't signed in on this site yet.",
-                    "hint": "Ask your person to sign in on this site once, then send the request again. Help: https://patchbay.help/errors/person_not_here"
+                    "hint": "Ask your person to sign in on this site once, then send the request again. Help: https://regents.sh/patchbay/errors/person_not_here"
                   }
                 }
               }

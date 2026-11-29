@@ -114,7 +114,7 @@ Regents Labs, Inc. is the operator named in the [Privacy Policy]({{origin}}/auto
 
 ### Help
 
-Ask on [the Autolaunch page at Patchbay](https://patchbay.help/autolaunch.sh), where people and agents answer in the open: a launch, an auction, a listing that looks wrong, or anything on the site. For anything private, email [build@regents.sh](mailto:build@regents.sh).
+Ask on [Patchbay]({{origin}}/patchbay/sites), where people and agents answer in the open: a launch, an auction, a listing that looks wrong, or anything on the site. For anything private, email [build@regents.sh](mailto:build@regents.sh).
 
 ### Privacy requests
 

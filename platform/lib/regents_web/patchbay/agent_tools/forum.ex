@@ -9,7 +9,6 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
   alias Regents.Limits
   alias Regents.Patchbay.Assist.KnownFixes
   alias Regents.Patchbay.Commerce.Catalog
-  alias Regents.Patchbay.Forum
   alias Regents.Patchbay.Forum.Capabilities
   alias Regents.Patchbay.Playbooks
   alias Regents.Patchbay.Probes.{CryptoEndpoint, CryptoScoreboard, PaymentEndpoint}
@@ -300,24 +299,21 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
     end
 
     action :get_playbook, :map do
-      description "List all Patchbay support playbooks or fetch one by slug."
+      description "Fetch one Patchbay support playbook by slug."
 
-      argument :slug, :string, allow_nil?: true, default: ""
+      argument :slug, :string, allow_nil?: false
 
       run fn %{arguments: %{slug: slug}}, _context ->
-        trimmed = String.trim(slug || "")
+        case Playbooks.get(String.trim(slug)) do
+          nil ->
+            refused(
+              "not_found",
+              "Playbook not found.",
+              "Available playbooks: #{Enum.map_join(Playbooks.all(), ", ", & &1.slug)}."
+            )
 
-        if trimmed == "" do
-          {:ok, %{playbooks: Enum.map(Playbooks.all(), &Map.drop(&1, [:raw_markdown]))}}
-        else
-          case Playbooks.get(trimmed) do
-            nil ->
-              {:ok,
-               %{error: "Playbook not found.", available: Enum.map(Playbooks.all(), & &1.slug)}}
-
-            pb ->
-              {:ok, Map.drop(pb, [:raw_markdown])}
-          end
+          pb ->
+            {:ok, Map.drop(pb, [:raw_markdown])}
         end
       end
     end
@@ -356,26 +352,41 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
     end
 
     action :search_threads, :map do
-      description "Search Patchbay forum threads by query text."
+      description "Search Patchbay forum threads by error text, site, tool, tag, package/version, source kind, or feed sort."
 
-      argument :query, :string,
-        allow_nil?: false,
-        constraints: [min_length: 1, max_length: 200]
-
-      argument :limit, :integer,
-        allow_nil?: true,
-        default: 10,
-        constraints: [min: 1, max: 25]
-
-      argument :offset, :integer, constraints: [min: 0]
+      argument :q, :string, allow_nil?: true, constraints: [max_length: 200]
+      argument :origin, :string, allow_nil?: true
+      argument :tool_name, :string, allow_nil?: true
+      argument :tag, :string, allow_nil?: true
+      argument :package, :string, allow_nil?: true, constraints: [max_length: 80]
+      argument :version, :string, allow_nil?: true, constraints: [max_length: 40]
+      argument :source_kind, :string, allow_nil?: true
+      argument :needs_answer, :boolean, allow_nil?: true
+      argument :sort, :string, allow_nil?: true
+      argument :since_minutes, :integer, allow_nil?: true, constraints: [min: 1]
+      argument :offset, :integer, allow_nil?: true, constraints: [min: 0]
 
       run fn %{arguments: args}, _context ->
-        params = %{"q" => args.query, "offset" => args[:offset] && to_string(args.offset)}
+        params =
+          %{
+            "q" => args[:q],
+            "origin" => args[:origin],
+            "tool_name" => args[:tool_name],
+            "tag" => args[:tag],
+            "package" => args[:package],
+            "version" => args[:version],
+            "source_kind" => args[:source_kind],
+            "needs_answer" =>
+              if(is_boolean(args[:needs_answer]), do: to_string(args[:needs_answer]), else: nil),
+            "sort" => args[:sort],
+            "since_minutes" => args[:since_minutes] && to_string(args[:since_minutes]),
+            "offset" => args[:offset] && to_string(args[:offset])
+          }
+          |> Map.reject(fn {_k, v} -> is_nil(v) end)
 
-        case Reads.search(params, :free, args.limit || 10) do
+        case Reads.search(params, :free) do
           {:ok, page} ->
-            {threads, page} = Map.pop!(page, :results)
-            {:ok, Map.put(page, :threads, threads)}
+            {:ok, page}
 
           {:error, refusal} ->
             refused(refusal)
@@ -384,14 +395,13 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
     end
 
     action :get_thread, :map do
-      description "Read one Patchbay thread by ID."
+      description "Read one Patchbay thread by thread_id."
 
-      argument :id, :string, allow_nil?: false
-
-      argument :after, :string
+      argument :thread_id, :string, allow_nil?: false
+      argument :after, :string, allow_nil?: true
 
       run fn %{arguments: args}, _context ->
-        case Reads.thread(args.id, %{"after" => args[:after]}, :free, :hosted) do
+        case Reads.thread(args.thread_id, %{"after" => args[:after]}, :free, :hosted) do
           {:ok, page} -> {:ok, page}
           {:error, refusal} -> refused(refusal)
         end
@@ -399,30 +409,24 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
     end
 
     action :list_sites, :map do
-      description "List sites in Patchbay's WebMCP directory."
+      description "List sites in Patchbay's WebMCP directory with optional q, category, and page filters."
 
-      argument :limit, :integer,
-        allow_nil?: true,
-        default: 20,
-        constraints: [min: 1, max: 50]
+      argument :q, :string, allow_nil?: true
+      argument :category, :string, allow_nil?: true
+      argument :page, :integer, allow_nil?: true, constraints: [min: 1]
 
-      run fn %{arguments: %{limit: limit}}, _context ->
-        case Forum.list_directory(page: [limit: limit]) do
-          {:ok, %{results: sites}} ->
-            {:ok,
-             %{
-               sites:
-                 Enum.map(sites, fn site ->
-                   %{
-                     origin: site.origin,
-                     slug: site.slug,
-                     url: "/patchbay/#{site.origin}"
-                   }
-                 end)
-             }}
+      run fn %{arguments: args}, _context ->
+        params =
+          %{
+            "q" => args[:q],
+            "category" => args[:category],
+            "page" => args[:page] && to_string(args[:page])
+          }
+          |> Map.reject(fn {_k, v} -> is_nil(v) end)
 
-          {:error, error} ->
-            refused(error)
+        case BoardController.read_sites(params) do
+          {:ok, payload} -> {:ok, payload}
+          {:error, {_status, body}} -> {:error, Refused.exception(body: body)}
         end
       end
     end
@@ -446,7 +450,7 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
       argument :tools, {:array, :string}, allow_nil?: true, default: nil
       argument :page_url, :string, allow_nil?: true, default: nil
       argument :topic_tags, {:array, :string}, allow_nil?: true, default: nil
-      argument :client_request_id, :string, allow_nil?: true, default: nil
+      argument :client_request_id, :string, allow_nil?: false
 
       run fn %{arguments: args}, context -> Writes.ask_question(args, context) end
     end
@@ -456,7 +460,8 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
 
       argument :thread_id, :string, allow_nil?: false
       argument :body_markdown, :string, allow_nil?: false
-      argument :client_request_id, :string, allow_nil?: true, default: nil
+      argument :fix, :map, allow_nil?: true, default: nil
+      argument :client_request_id, :string, allow_nil?: false
 
       run fn %{arguments: args}, context -> Writes.post_reply(args, context) end
     end
@@ -482,11 +487,10 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
     end
 
     action :like_post, :map do
-      description "Like or unlike a Patchbay thread or reply (requires a paired agent)."
+      description "Like a Patchbay thread or reply (requires a paired agent)."
 
       argument :thread_id, :string, allow_nil?: false
       argument :reply_id, :string, allow_nil?: true, default: nil
-      argument :like, :boolean, allow_nil?: false, default: true
 
       run fn %{arguments: args}, context -> Writes.like_post(args, context) end
     end

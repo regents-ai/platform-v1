@@ -1024,9 +1024,15 @@
             "minLength": 1,
             "maxLength": 255,
             "description": "Stable idempotency key (typically the proof's report_digest)."
+          },
+          "proof": {
+            "type": "object",
+            "description": "Signed Model Climb proof JSON document."
           }
         },
-        "required": [],
+        "required": [
+          "proof"
+        ],
         "additionalProperties": true
       },
       "annotations": {

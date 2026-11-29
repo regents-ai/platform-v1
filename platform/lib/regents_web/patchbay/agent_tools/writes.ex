@@ -60,6 +60,7 @@ defmodule RegentsWeb.Patchbay.AgentTools.Writes do
       params =
         %{
           "body_markdown" => Map.get(args, :body_markdown),
+          "fix" => Map.get(args, :fix),
           "client_request_id" => Map.get(args, :client_request_id)
         }
         |> drop_nils()

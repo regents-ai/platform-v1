@@ -269,6 +269,29 @@ defmodule RegentsWeb.PublicDocuments do
   end
 
   def llms, do: source("llms")
+
+  @doc "Full concatenated developer documentation and discovery index served at `/llms-full.txt`."
+  def llms_full do
+    origin = url("")
+    key = {__MODULE__, :llms_full, origin}
+
+    case :persistent_term.get(key, :miss) do
+      :miss ->
+        docs_sections =
+          RegentsWeb.Docs.Pages.all()
+          |> Enum.map_join("\n\n---\n\n", fn page ->
+            "> Source: #{origin}#{page.path}\n\n" <> RegentsWeb.Docs.markdown(page)
+          end)
+
+        body = llms() <> "\n\n---\n\n" <> docs_sections
+        :persistent_term.put(key, body)
+        body
+
+      body ->
+        body
+    end
+  end
+
   def agents, do: source("agents")
   def skill, do: source("skill")
   def pricing, do: source("pricing")
@@ -457,8 +480,9 @@ defmodule RegentsWeb.PublicDocuments do
     @openapi
     |> Map.put("servers", [%{"url" => url(""), "description" => "Regents Labs unified API"}])
     |> Map.put("externalDocs", %{
-      "url" => url("/docs"),
-      "description" => "Developer documentation, versioning policy, and error guidance"
+      "url" => url("/docs#versioning-and-deprecation"),
+      "description" =>
+        "Developer documentation, versioning and deprecation policy, and error guidance"
     })
     |> put_in(["info", "contact", "url"], url("/contact"))
     |> put_in(["info", "contact", "email"], "build@regents.sh")
