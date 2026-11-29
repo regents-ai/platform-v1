@@ -10,7 +10,9 @@ defmodule RegentsWeb.Account.AgentBodyReader do
   @limit 8192
   # These routes accept a 64 KiB field and additional JSON and signature data.
   @patchbay_limit 128 * 1024
-  @mcp_limit 512 * 1024
+  # Lockfile/SBOM scans accept up to 2 MiB manifests (or before+after for diff-crypto) plus JSON escaping.
+  @patchbay_scan_limit 5 * 1024 * 1024
+  @mcp_limit 2_621_440
   # A 2 MiB picture expands to this size in base64, plus the draft's text.
   @draft_limit 4 * div(2 * 1024 * 1024 + 2, 3) + @limit
   # A 5 MiB .tar.gz order intake archive in base64, plus order metadata JSON.
@@ -35,6 +37,9 @@ defmodule RegentsWeb.Account.AgentBodyReader do
 
       techtree_factory_deliver_post?(conn) ->
         read_bounded_body(conn, opts, @techtree_deliver_limit, [])
+
+      patchbay_scan_post?(conn) ->
+        read_bounded_body(conn, opts, @patchbay_scan_limit, [])
 
       autolaunch_draft_patch?(conn) ->
         Siwa.AgentAuthPlug.read_body(conn, opts, @draft_limit)
@@ -129,6 +134,15 @@ defmodule RegentsWeb.Account.AgentBodyReader do
        do: true
 
   defp autolaunch_draft_patch?(_conn), do: false
+
+  defp patchbay_scan_post?(%{
+         method: "POST",
+         path_info: ["api", "v1", "patchbay", "security", action]
+       })
+       when action in ["check-stack", "check-crypto", "diff-crypto"],
+       do: true
+
+  defp patchbay_scan_post?(_conn), do: false
 
   defp signed_limit(%{method: "POST", path_info: ["mcp"]}), do: @mcp_limit
 
