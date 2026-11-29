@@ -234,10 +234,10 @@ defmodule Regents.MixProject do
         # Techtree.Factory reading Order, and Techtree.AgentTools reading AgentTools.Account.
         # Core Regents hosted MCP domain (AgentTools -> Public, Account) and Keyfleet's
         # non-custodial chain tx builders (Keyfleet.AgentTools -> Chain -> Run) raised
-        # intentional edges by +3, while resolving AgentBodyReader at runtime (-1) and
-        # replacing the remaining 3 legacy HumanActor checks (-7) cut compile-connected
-        # edges down to 298.
-        "xref graph --label compile-connected --fail-above 298",
+        # intentional edges on main to 306; resolving AgentBodyReader at runtime (-1) and
+        # replacing the remaining 3 legacy HumanActor checks (-7) + Techtree Project->Package (+1)
+        # cuts compile-connected edges down to 299.
+        "xref graph --label compile-connected --fail-above 299",
         "ash.codegen --check",
         "usage_rules.sync --check",
         "regents.route_handoff --check",
