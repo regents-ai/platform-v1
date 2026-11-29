@@ -4371,6 +4371,53 @@
       "operation_id": "verifyPostMathProof"
     },
     {
+      "name": "patchbay_crypto_scoreboard",
+      "title": "Read Patchbay Post-Math Readiness Scoreboard",
+      "description": "Return the live concurrent TLS 1.3 hybrid post-quantum (X25519MLKEM768), middlebox tolerance, and forced TLS 1.2 downgrade scoreboard across Patchbay's agentic commerce catalog and anchor hosts.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "refresh": {
+            "type": "boolean",
+            "description": "Force a fresh concurrent scan instead of returning the 15-minute cached snapshot."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": false,
+        "consequentialHint": false
+      },
+      "requires": "none",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/v1/patchbay/security/scoreboard",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/patchbay/security/scoreboard",
+        "accept": "application/json"
+      },
+      "scope": "site",
+      "authentication": "public",
+      "pairing_required": false,
+      "availability": "available",
+      "effect": "read",
+      "hosted": true,
+      "hosted_name": "patchbay_crypto_scoreboard",
+      "interfaces": {
+        "webmcp": "patchbay_crypto_scoreboard",
+        "mcp": "patchbay_crypto_scoreboard",
+        "http": "GET /api/v1/patchbay/security/scoreboard",
+        "cli": {
+          "release_status": "source_only",
+          "descriptor": "cli/patchbay/commands.json"
+        }
+      },
+      "operation_id": "getPostMathScoreboard"
+    },
+    {
       "name": "patchbay_list_playbooks",
       "title": "List Patchbay support playbooks",
       "description": "List composable Patchbay agent support playbooks for x402 debugging, MPP (Tempo) sessions, and KEV triage.",

@@ -728,6 +728,15 @@
       "cli_release": "1.12.0"
     },
     {
+      "operation": "getPostMathScoreboard",
+      "authority": "public",
+      "conditions": [],
+      "effect": "read",
+      "person_page": null,
+      "switch": null,
+      "cli_release": "1.12.0"
+    },
+    {
       "operation": "listPlaybooks",
       "authority": "public",
       "conditions": [],

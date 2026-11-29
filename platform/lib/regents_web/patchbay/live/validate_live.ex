@@ -16,7 +16,7 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
   use RegentsWeb, :live_view
 
   alias Regents.Limits
-  alias Regents.Patchbay.Probes.{CryptoEndpoint, PaymentEndpoint}
+  alias Regents.Patchbay.Probes.{CryptoEndpoint, CryptoScoreboard, PaymentEndpoint}
   alias Regents.Patchbay.Security.{AuthorityInventory, CryptoAudit, StackCheck}
   alias Regents.Techtree.PostMath.Proof, as: PostMathProof
   alias RegentsWeb.Components.PostMath
@@ -103,7 +103,10 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
        authority_result: nil,
        proof_input: "",
        proof_error: nil,
-       proof_result: nil
+       proof_result: nil,
+       scoreboard_running?: false,
+       scoreboard_error: nil,
+       scoreboard_result: nil
      )}
   end
 
@@ -418,6 +421,28 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
     end
   end
 
+  def handle_event("run_scoreboard_scan", params, socket) do
+    refresh? = params["refresh"] in ["true", "1", true]
+    bucket = if refresh?, do: :patchbay_endpoint_probes, else: :patchbay_stack_checks
+
+    case Limits.spend(bucket, socket.assigns.visitor) do
+      :ok ->
+        {:noreply,
+         socket
+         |> assign(scoreboard_running?: true, scoreboard_error: nil)
+         |> start_async(:scoreboard_scan, fn ->
+           CryptoScoreboard.snapshot(refresh: refresh?)
+         end)}
+
+      :limited ->
+        {:noreply,
+         assign(socket,
+           scoreboard_running?: false,
+           scoreboard_error: "Scoreboard scan rate limit reached. Wait a moment and try again."
+         )}
+    end
+  end
+
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
   defp parse_chain_id(val) when is_binary(val) do
@@ -564,6 +589,23 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
      )}
   end
 
+  def handle_async(:scoreboard_scan, {:ok, snapshot}, socket) do
+    {:noreply,
+     assign(socket,
+       scoreboard_running?: false,
+       scoreboard_error: nil,
+       scoreboard_result: snapshot
+     )}
+  end
+
+  def handle_async(:scoreboard_scan, {:exit, _reason}, socket) do
+    {:noreply,
+     assign(socket,
+       scoreboard_running?: false,
+       scoreboard_error: "Live ecosystem scoreboard scan timed out or exited unexpectedly."
+     )}
+  end
+
   @impl true
   def handle_info(_message, socket), do: {:noreply, socket}
 
@@ -652,6 +694,118 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
       />
 
       <%!-- TAB 4: CRYPTO & PQC AUDIT --%>
+      <section
+        :if={@tab == "crypto"}
+        id="post-math-scoreboard"
+        class="pbt-panel pbt-diag-body pbt-post-math-panel"
+      >
+        <div class="pbt-stack-head">
+          <div>
+            <div class="pbt-post-math-title-row">
+              <h2>
+                <PostMath.mark size={14} /> Post-Math Readiness Scoreboard (Live Ecosystem Scan)
+              </h2>
+              <PostMath.badge state={:live} label="Concurrent · 12-Way Live TLS Scan" />
+            </div>
+            <p class="pbt-muted">
+              Concurrently probes every unique public HTTPS origin in Patchbay's agentic commerce catalog plus Regents, SIWA, NEAR AI Cloud, and Cloudflare for hybrid <code>X25519MLKEM768</code>, PQ ClientHello middlebox tolerance, and forced TLS 1.2 downgrade posture.
+            </p>
+          </div>
+          <div class="pbt-preset-row">
+            <button
+              type="button"
+              class="pbt-btn pbt-btn--contrast"
+              phx-click="run_scoreboard_scan"
+              phx-value-refresh="false"
+              disabled={@scoreboard_running?}
+            >
+              {if @scoreboard_running?, do: "Scanning Ecosystem…", else: "Load Live Scoreboard"}
+            </button>
+            <button
+              :if={@scoreboard_result}
+              type="button"
+              class="pbt-mini-pill pbt-mini-pill--btn"
+              phx-click="run_scoreboard_scan"
+              phx-value-refresh="true"
+              disabled={@scoreboard_running?}
+            >
+              Force Fresh Scan
+            </button>
+          </div>
+        </div>
+
+        <p :if={@scoreboard_error} class="pbt-alert pbt-alert--critical" role="alert">
+          {@scoreboard_error}
+        </p>
+
+        <div :if={@scoreboard_result} class="pbt-stack-result">
+          <div class="pbt-probe-summary">
+            <span class="pbt-badge pbt-badge--post-math">
+              {@scoreboard_result.summary.hybrid_pq_ready_count}/{@scoreboard_result.summary.reachable_hosts} HYBRID PQ ({@scoreboard_result.summary.hybrid_pq_ready_pct}%)
+            </span>
+            <span class="pbt-mono">
+              {@scoreboard_result.summary.total_hosts} hosts scanned concurrently in {@scoreboard_result.elapsed_ms}ms · {@scoreboard_result.summary.middlebox_clean_count} middlebox-clean · {@scoreboard_result.summary.tls_1_3_enforced_count} TLS 1.3-only · {@scoreboard_result.summary.tls_1_2_accepted_count} accept TLS 1.2
+            </span>
+          </div>
+
+          <div class="pbt-table-wrap">
+            <table class="pbt-table">
+              <thead>
+                <tr>
+                  <th>Service</th>
+                  <th>Host</th>
+                  <th>Key Exchange</th>
+                  <th>Middlebox</th>
+                  <th>TLS 1.2 Downgrade</th>
+                  <th>Leaf Cert</th>
+                  <th>Latency</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr :for={row <- @scoreboard_result.hosts}>
+                  <td><strong>{row.name}</strong></td>
+                  <td class="pbt-mono">{row.host}</td>
+                  <td>
+                    <span class={[
+                      "pbt-badge",
+                      if(row.hybrid_pq_negotiated?,
+                        do: "pbt-badge--post-math",
+                        else:
+                          if(row.verdict == "unreachable",
+                            do: "pbt-badge--critical",
+                            else: "pbt-badge--amber"
+                          )
+                      )
+                    ]}>
+                      {row.negotiated_group || "unreachable"}
+                    </span>
+                  </td>
+                  <td class="pbt-mono">{row.middlebox_status}</td>
+                  <td>
+                    <span class={[
+                      "pbt-badge",
+                      case row.downgrade_status do
+                        "tls_1_3_enforced" -> "pbt-badge--good"
+                        "tls_1_2_downgrade_accepted" -> "pbt-badge--amber"
+                        _ -> "pbt-badge--critical"
+                      end
+                    ]}>
+                      {row.downgrade_status}
+                    </span>
+                  </td>
+                  <td class="pbt-mono">{row.cert_key_type}</td>
+                  <td class="pbt-mono">{if row.latency_ms, do: "#{row.latency_ms}ms", else: "—"}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="pbt-muted pbt-mono">
+            Scoreboard digest: {@scoreboard_result.scoreboard_digest} · API: GET /api/v1/patchbay/security/scoreboard · MCP: patchbay_crypto_scoreboard
+          </p>
+        </div>
+      </section>
+
       <section :if={@tab == "crypto"} class="pbt-panel pbt-diag-body">
         <div class="pbt-stack-head">
           <div>

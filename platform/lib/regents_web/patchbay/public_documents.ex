@@ -198,6 +198,7 @@ defmodule RegentsWeb.Patchbay.PublicDocuments do
     - Before/After Crypto Migration Diff Receipt: `POST #{origin}/api/v1/patchbay/security/diff-crypto` with `{"before_manifest": "...", "after_manifest": "..."}` or `{"before_report": {...}, "after_report": {...}}`
     - On-Chain Authority Exposure Inventory ("Embedded Firmware" check, supports live Base/EVM RPC via `"live": true`): `POST #{origin}/api/v1/patchbay/security/check-authority` with `{"preset": "autolaunch_safe"}` or `{"address": "0x...", "chain_id": 8453, "live": true}`
     - Techtree Post-Math Proof Bundle Verifier (Lean 4 axiom audit & crypto conformance, Ed25519 / ML-DSA-65 / hybrid): `POST #{origin}/api/v1/patchbay/security/verify-proof` with `{"document": {...}}`
+    - Ecosystem Post-Math Readiness Scoreboard (concurrent live TLS hybrid PQ, middlebox, and downgrade scan across Patchbay's catalog): `GET #{origin}/api/v1/patchbay/security/scoreboard` (`?refresh=true` for a fresh scan)
     """)
   end
 

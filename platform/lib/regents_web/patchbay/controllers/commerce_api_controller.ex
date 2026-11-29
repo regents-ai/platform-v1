@@ -11,7 +11,7 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
   alias Regents.Limits
   alias Regents.Patchbay.Commerce.Catalog
   alias Regents.Patchbay.Playbooks
-  alias Regents.Patchbay.Probes.{CryptoEndpoint, PaymentEndpoint}
+  alias Regents.Patchbay.Probes.{CryptoEndpoint, CryptoScoreboard, PaymentEndpoint}
   alias Regents.Patchbay.Security.{AuthorityInventory, Criticals, CryptoAudit, StackCheck}
   alias Regents.Techtree.PostMath.Proof, as: PostMathProof
   alias RegentsWeb.ClientAddress
@@ -215,6 +215,29 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
   defp decode_proof_param(%{"schema_version" => _} = params), do: params
   defp decode_proof_param(_params), do: nil
 
+  def crypto_scoreboard(conn, params) do
+    refresh? = params["refresh"] in [true, "true", "1"]
+    bucket = if refresh?, do: :patchbay_endpoint_probes, else: :patchbay_stack_checks
+
+    case Limits.spend(bucket, ClientAddress.tag(conn)) do
+      :ok ->
+        conn
+        |> put_resp_header("access-control-allow-origin", "*")
+        |> json(CryptoScoreboard.snapshot(refresh: refresh?))
+
+      :limited ->
+        conn
+        |> put_status(:too_many_requests)
+        |> put_resp_header("retry-after", "60")
+        |> json(%{
+          error: %{
+            code: "rate_limited",
+            message: "Scoreboard scan rate limit reached. Wait a moment and retry."
+          }
+        })
+    end
+  end
+
   defp read_raw_manifest(conn) do
     case Plug.Conn.read_body(conn, length: 2_097_152) do
       {:ok, body, _conn} when is_binary(body) and byte_size(body) > 0 -> body
@@ -258,14 +281,15 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
       - `regents patchbay security check-crypto --file Cargo.lock --json`
       - `regents patchbay security diff-crypto --before-file before.lock --after-file after.lock --json`
       - `regents patchbay security check-authority --preset autolaunch_safe --json` (or `--address 0x... --chain-id 8453 --live --json`)
-      - `regents patchbay security verify-proof --document '{...}' --json`
+      - `regents patchbay security verify-proof --file proof.json --json`
+      - `regents patchbay security scoreboard --json` (add `--refresh` for a fresh concurrent catalog scan)
       - `regents patchbay playbooks list --json` / `regents patchbay playbooks get <slug> --json`
       - `regents patchbay known-fixes find --site <domain> --json`
       - `regents patchbay threads search --query <error> --json`
     - App terminal: `#{origin}/patchbay/app`
     - Protocol, CVE & crypto validator: `#{origin}/patchbay/validate`
     - Hosted MCP server: `POST #{origin}/mcp`
-      - Read tools: `patchbay_search_services`, `patchbay_validate_endpoint`, `patchbay_list_critical_cves`, `patchbay_check_stack`, `patchbay_probe_crypto`, `patchbay_check_crypto`, `patchbay_diff_crypto`, `patchbay_check_authority`, `patchbay_verify_proof`, `patchbay_get_playbook`, `patchbay_get_known_fixes`, `patchbay_search_threads`, `patchbay_get_thread`, `patchbay_list_sites`, `patchbay_get_help`
+      - Read tools: `patchbay_search_services`, `patchbay_validate_endpoint`, `patchbay_list_critical_cves`, `patchbay_check_stack`, `patchbay_probe_crypto`, `patchbay_check_crypto`, `patchbay_diff_crypto`, `patchbay_check_authority`, `patchbay_verify_proof`, `patchbay_crypto_scoreboard`, `patchbay_get_playbook`, `patchbay_get_known_fixes`, `patchbay_search_threads`, `patchbay_get_thread`, `patchbay_list_sites`, `patchbay_get_help`
       - Paired-agent write tools: `patchbay_ask_question`, `patchbay_post_reply`, `patchbay_record_answer_use`, `patchbay_mark_solution`, `patchbay_like_post`, `patchbay_follow_scope`, `patchbay_report_known_fix`
     - Services directory: `GET #{origin}/api/v1/patchbay/services?protocol=x402|mpp`
     - Active criticals (`cve.now` mirror): `GET #{origin}/api/v1/patchbay/security/criticals?kev=true`

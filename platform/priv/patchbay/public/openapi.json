@@ -10247,6 +10247,65 @@
         }
       }
     },
+    "/api/v1/patchbay/security/scoreboard": {
+      "get": {
+        "operationId": "getPostMathScoreboard",
+        "summary": "Read the live concurrent Post-Math Readiness Scoreboard across Patchbay's agentic commerce catalog and anchor hosts.",
+        "parameters": [
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Set to true to force a fresh concurrent live scan instead of the 15-minute cache."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Live concurrent TLS/PQC ecosystem scoreboard and deterministic scoreboard_digest.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "scanned_at",
+                    "elapsed_ms",
+                    "summary",
+                    "hosts",
+                    "scoreboard_digest"
+                  ],
+                  "properties": {
+                    "scanned_at": {
+                      "type": "string"
+                    },
+                    "elapsed_ms": {
+                      "type": "integer"
+                    },
+                    "max_concurrency": {
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "type": "object"
+                    },
+                    "hosts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "scoreboard_digest": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/patchbay/playbooks": {
       "get": {
         "operationId": "listPlaybooks",

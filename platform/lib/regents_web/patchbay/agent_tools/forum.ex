@@ -12,7 +12,7 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
   alias Regents.Patchbay.Forum
   alias Regents.Patchbay.Forum.Capabilities
   alias Regents.Patchbay.Playbooks
-  alias Regents.Patchbay.Probes.{CryptoEndpoint, PaymentEndpoint}
+  alias Regents.Patchbay.Probes.{CryptoEndpoint, CryptoScoreboard, PaymentEndpoint}
   alias Regents.Patchbay.Security.{AuthorityInventory, Criticals, CryptoAudit, StackCheck}
   alias Regents.Techtree.PostMath.Proof, as: PostMathProof
   alias RegentsWeb.Patchbay.AgentTools.Writes
@@ -280,6 +280,21 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
                 "Fix the failing digest, signature, axiom classification, or conformance verdict and retry."
               )
           end
+        end
+      end
+    end
+
+    action :crypto_scoreboard, :map do
+      description "Return the live concurrent Post-Math Readiness Scoreboard across Patchbay's agentic commerce catalog and anchor hosts."
+
+      argument :refresh, :boolean, allow_nil?: true
+
+      run fn %{arguments: %{refresh: refresh}}, context ->
+        refresh? = refresh == true
+        bucket = if refresh?, do: :patchbay_endpoint_probes, else: :patchbay_stack_checks
+
+        with :ok <- spend(context, bucket) do
+          {:ok, CryptoScoreboard.snapshot(refresh: refresh?)}
         end
       end
     end

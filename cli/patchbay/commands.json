@@ -1887,6 +1887,25 @@
       ]
     },
     {
+      "command": "security scoreboard",
+      "description": "Read the live concurrent Post-Math Readiness Scoreboard across Patchbay's agentic commerce catalog and anchor hosts (hybrid X25519MLKEM768, middlebox tolerance, forced TLS 1.2 downgrade, and cert posture).",
+      "operation_id": "getPostMathScoreboard",
+      "webmcp": "patchbay_crypto_scoreboard",
+      "method": "GET",
+      "path": "/api/v1/patchbay/security/scoreboard",
+      "authority": "public",
+      "effect": "read",
+      "flags": [
+        {
+          "name": "refresh",
+          "type": "boolean",
+          "in": "query",
+          "field": "refresh",
+          "description": "Force a fresh concurrent live scan instead of returning the 15-minute cached scoreboard."
+        }
+      ]
+    },
+    {
       "command": "playbooks list",
       "description": "List Patchbay agent support playbooks for debugging x402, MPP (Tempo sessions), cve.now KEV triage, SIWA auth, and WebMCP.",
       "operation_id": "listPlaybooks",

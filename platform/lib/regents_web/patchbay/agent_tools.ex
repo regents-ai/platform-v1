@@ -134,6 +134,19 @@ defmodule RegentsWeb.Patchbay.AgentTools do
       )
     end
 
+    tool :patchbay_crypto_scoreboard, RegentsWeb.Patchbay.AgentTools.Forum, :crypto_scoreboard do
+      title("Read Patchbay Post-Math Readiness Scoreboard")
+
+      description "Returns the live concurrent TLS 1.3 hybrid post-quantum (X25519MLKEM768), PQ ClientHello middlebox tolerance, and forced TLS 1.2 downgrade scoreboard across Patchbay's agentic commerce catalog and anchor hosts, with a reproducible scoreboard_digest."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: true
+      )
+    end
+
     tool :patchbay_get_playbook, RegentsWeb.Patchbay.AgentTools.Forum, :get_playbook do
       title("Read Patchbay support playbook")
 
