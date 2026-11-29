@@ -88,7 +88,7 @@ defmodule Regents.Account.Names.Claim do
     policy action(:mine) do
       authorize_if {RegentAgents.Checks.Paired, repo: Regents.Repo}
       authorize_if Regents.Account.Names.VerifiedOwner
-      authorize_if Regents.Account.Accounts.Checks.HumanActor
+      authorize_if actor_attribute_equals(:__struct__, Regents.Account.Actors.Human)
     end
 
     policy action(:mine) do
@@ -96,7 +96,7 @@ defmodule Regents.Account.Names.Claim do
     end
 
     policy action([:holding_label, :claim_free]) do
-      authorize_if Regents.Account.Accounts.Checks.HumanActor
+      authorize_if actor_attribute_equals(:__struct__, Regents.Account.Actors.Human)
     end
   end
 end

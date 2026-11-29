@@ -46,7 +46,7 @@ defmodule Regents.Account.Names.Allowance do
 
   policies do
     policy action([:mine, :use_free_claim]) do
-      authorize_if Regents.Account.Accounts.Checks.HumanActor
+      authorize_if actor_attribute_equals(:__struct__, Regents.Account.Actors.Human)
     end
 
     policy action([:mine, :use_free_claim]) do

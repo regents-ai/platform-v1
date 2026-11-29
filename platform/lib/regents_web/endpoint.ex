@@ -76,10 +76,10 @@ defmodule RegentsWeb.Endpoint do
   # address that names nothing.
   plug RegentsWeb.Plugs.NoTrailingSlash
 
-  # Ordinary bodies are capped here. The signed body reader sets the limits
-  # for routes that take a picture, a proof or a publication.
+  # Ordinary bodies are capped here. The signed body reader (`AgentBodyReader`,
+  # bound at runtime inside `RegentsWeb.Plugs.Parsers` to keep Techtree/account
+  # body readers out of Endpoint's compile graph) sets route-specific limits.
   plug RegentsWeb.Plugs.Parsers,
-    body_reader: {RegentsWeb.Account.AgentBodyReader, :read_body, []},
     parsers: [Plug.Parsers.URLENCODED, Plug.Parsers.JSON],
     pass: ["*/*"],
     length: 1_000_000,

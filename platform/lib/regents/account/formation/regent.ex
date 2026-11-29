@@ -89,7 +89,7 @@ defmodule Regents.Account.Formation.Regent do
     end
 
     policy action([:form_regent, :my_regent, :update_profile]) do
-      authorize_if Regents.Account.Formation.Checks.HumanActor
+      authorize_if actor_attribute_equals(:__struct__, Regents.Account.Actors.Human)
     end
 
     policy action(:my_regent) do

@@ -19,6 +19,7 @@ defmodule Regents.Techtree.Factory do
 
       define :list_bridge_orders, action: :bridge_list
       define :get_bridge_order, action: :bridge_get, get_by: [:id], not_found_error?: false
+      define :lock_order, action: :bridge_lock, get_by: [:id], not_found_error?: false
 
       define :get_bridge_materials,
         action: :bridge_materials,
@@ -35,4 +36,12 @@ defmodule Regents.Techtree.Factory do
       define :fail_order, action: :fail
     end
   end
+
+  @doc """
+  Flattens an Ash error into a clean, user-safe message string with zero
+  stacktraces or Ash Bread Crumbs.
+  """
+  @spec format_error(term(), String.t()) :: String.t()
+  def format_error(error, fallback),
+    do: Regents.Techtree.Factory.Order.format_error(error, fallback)
 end

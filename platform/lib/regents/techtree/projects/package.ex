@@ -1,21 +1,48 @@
 defmodule Regents.Techtree.Projects.Package do
   @moduledoc """
-  Hardened in-memory reader and verifier for Techtree project archives:
+  Hardened single-pass in-memory reader and verifier for Techtree project archives:
 
-  - Delivery packages (`read/1`): one gzipped tar produced by Uplift Factory
-    (`uplift-package/1` for Skills, `uplift-package/2` for Evals, Environments,
-    and Models), up to 128 MiB compressed / 256 MiB unpacked, one gzip stream
-    with verified CRC-32/length trailer, at most 2,000 entries, plain files and
-    folders inside one top-level lowercase-hyphenated directory (no links,
-    devices, root paths, `..`, or duplicate paths), strict `manifest.json`
-    verification, exact per-file size + SHA-256 verification, UTF-8 `report.md`
-    (<= 1 MiB), and parsed `rerun/test.json` for `uplift-package/2`.
+  - Delivery packages (`read/1`, `read/2`): one gzipped tar produced by Uplift
+    Factory (`uplift-package/1` for Skills, `uplift-package/2` for Evals,
+    Environments, and Models), up to 128 MiB compressed / 256 MiB unpacked, one
+    gzip stream with verified CRC-32/length trailer, at most 2,000 entries,
+    plain files and folders inside one top-level lowercase-hyphenated directory
+    (no links, devices, root paths, `..`, or duplicate paths), strict
+    `manifest.json` verification, exact per-file size + SHA-256 verification,
+    UTF-8 `report.md` (<= 1 MiB), and parsed `rerun/test.json` for
+    `uplift-package/2`.
   - Intake material archives (`check_intake_archive/1`): bounded <= 5 MiB
     compressed / <= 25 MiB unpacked single-stream `.tar.gz` uploaded with a
-    Factory order before `OrderBridge` claims it.
+    Factory order before `OrderBridge` claims it, with secret, private-key,
+    VCS, and macOS metadata filtering matching `regents-cli`.
+
+  Tar headers are walked in a single pass with zero-copy sub-binary slicing for
+  extracted payloads (supporting POSIX USTAR, PAX extended headers, and GNU
+  LongName entries) while verifying 512-byte header checksums.
   """
 
   alias Regents.Techtree.Projects.Manifest
+
+  defmodule Verified do
+    @moduledoc """
+    Opaque proof produced exclusively by `Regents.Techtree.Projects.Package.read/2`
+    so callers delivering an already-verified archive inside a database
+    transaction do not re-gunzip, re-scan, or re-hash the bytes.
+    """
+
+    @enforce_keys [:manifest, :rerun_test, :report, :sha256, :size, :bytes, :line]
+    defstruct @enforce_keys
+
+    @type t :: %__MODULE__{
+            manifest: map(),
+            rerun_test: map() | nil,
+            report: String.t(),
+            sha256: String.t(),
+            size: pos_integer(),
+            bytes: binary(),
+            line: :skills | :evals | :environments | :models
+          }
+  end
 
   # 128 MiB compressed / 256 MiB unpacked for 4B–8B LoRA adapter handovers.
   @max_bytes 134_217_728
@@ -25,15 +52,23 @@ defmodule Regents.Techtree.Projects.Package do
   @max_entries 2_000
   @max_report 1_048_576
   @max_rerun_test 524_288
+  @max_pax_header 65_536
   @folder ~r/\A[a-z0-9-]+\z/
+  @zero_block :binary.copy(<<0>>, 512)
 
-  @type t :: %{
-          manifest: map(),
-          rerun_test: map() | nil,
-          report: String.t(),
-          sha256: String.t(),
-          size: pos_integer()
-        }
+  # Matches regents-cli `orders.py` and uplift-factory `Job.Material` exactly.
+  @disallowed_parts MapSet.new([
+                      ".DS_Store",
+                      ".git",
+                      ".ssh",
+                      ".venv",
+                      "__MACOSX",
+                      "__pycache__",
+                      ".netrc"
+                    ])
+  @secret_part ~r/\A(\._.*|\.env(\.(?!example\z|sample\z|template\z).+|rc)?|id_(rsa|dsa|ecdsa|ed25519)|.*\.(pem|key|p12|pfx))\z/i
+
+  @type t :: Verified.t()
 
   @doc "The maximum compressed size of a delivered project package, in bytes (128 MiB)."
   @spec max_bytes() :: pos_integer()
@@ -43,30 +78,48 @@ defmodule Regents.Techtree.Projects.Package do
   @spec max_intake_bytes() :: pos_integer()
   def max_intake_bytes, do: @max_intake_bytes
 
-  @doc "Reads and strictly verifies a delivered `uplift-package/1` or `uplift-package/2` tarball."
-  @spec read(binary()) :: {:ok, t()} | {:error, String.t()}
-  def read(bytes) when not is_binary(bytes), do: {:error, "The package must be binary."}
+  @doc """
+  Reads and strictly verifies a delivered `uplift-package/1` or `uplift-package/2`
+  tarball.
 
-  def read(bytes) when byte_size(bytes) > @max_bytes,
+  Options:
+  - `:expected_sha256` — checked before gunzipping so wrong-digest uploads fail fast.
+  - `:expected_line` — verifies `manifest["line"]` matches the ordered lane.
+  """
+  @spec read(binary(), keyword()) :: {:ok, Verified.t()} | {:error, String.t()}
+  def read(bytes, opts \\ [])
+
+  def read(bytes, _opts) when not is_binary(bytes), do: {:error, "The package must be binary."}
+
+  def read(bytes, _opts) when byte_size(bytes) > @max_bytes,
     do: {:error, "The package is over 128 MB."}
 
-  def read(bytes) do
-    with {:ok, tar} <- gunzip(bytes, @max_unpacked),
-         {:ok, entries} <- entries(tar),
+  def read(bytes, opts) do
+    expected_sha = Keyword.get(opts, :expected_sha256)
+    expected_line = Keyword.get(opts, :expected_line)
+    actual_sha = sha256(bytes)
+
+    with :ok <- check_expected_sha(actual_sha, expected_sha),
+         {:ok, tar} <- gunzip(bytes, @max_unpacked),
+         {:ok, %{entries: entries, files: raw_files}} <- walk_tar(tar, :extract),
          {:ok, folder} <- folder(entries),
-         {:ok, files} <- files(tar, entries, folder),
+         files <- strip_folder(raw_files, folder),
          {:ok, json} <- fetch(files, "manifest.json"),
          {:ok, manifest} <- Manifest.parse(json),
+         line <- Manifest.line(manifest),
+         :ok <- check_expected_line(line, expected_line),
          :ok <- listed(manifest["files"], Map.delete(files, "manifest.json")),
          {:ok, report} <- report(files["report.md"]),
          {:ok, rerun_test} <- rerun_test(manifest, files) do
       {:ok,
-       %{
+       %Verified{
          manifest: manifest,
          rerun_test: rerun_test,
          report: report,
-         sha256: sha256(bytes),
-         size: byte_size(bytes)
+         sha256: actual_sha,
+         size: byte_size(bytes),
+         bytes: bytes,
+         line: line
        }}
     end
   end
@@ -82,7 +135,7 @@ defmodule Regents.Techtree.Projects.Package do
 
   def check_intake_archive(bytes) do
     with {:ok, tar} <- gunzip(bytes, @max_intake_unpacked),
-         {:ok, entries} <- entries(tar),
+         {:ok, %{entries: entries}} <- walk_tar(tar, :intake),
          true <- Enum.any?(entries, fn {_path, kind} -> kind == :file end) do
       {:ok, %{sha256: sha256(bytes), size: byte_size(bytes)}}
     else
@@ -94,6 +147,26 @@ defmodule Regents.Techtree.Projects.Package do
   @doc "The sha256 of `bytes`, in lowercase hex."
   @spec sha256(binary()) :: String.t()
   def sha256(bytes), do: :sha256 |> :crypto.hash(bytes) |> Base.encode16(case: :lower)
+
+  @doc "Returns true if a path segment is disallowed in intake archives (secrets, VCS, macOS metadata)."
+  @spec disallowed_intake_part?(String.t()) :: boolean()
+  def disallowed_intake_part?(part) when is_binary(part) do
+    MapSet.member?(@disallowed_parts, part) or Regex.match?(@secret_part, part)
+  end
+
+  defp check_expected_sha(_actual, nil), do: :ok
+  defp check_expected_sha(actual, expected) when actual == expected, do: :ok
+
+  defp check_expected_sha(_actual, _expected),
+    do: {:error, "The package bytes do not match the declared sha256."}
+
+  defp check_expected_line(_actual, nil), do: :ok
+  defp check_expected_line(actual, expected) when actual == expected, do: :ok
+
+  defp check_expected_line(actual, expected),
+    do:
+      {:error,
+       "Delivered package line (#{actual}) does not match the ordered lane (#{expected})."}
 
   defp gunzip(bytes, _max_unpacked) when byte_size(bytes) < 18,
     do: {:error, "The package isn't a gzipped file, or it is cut short."}
@@ -141,68 +214,314 @@ defmodule Regents.Techtree.Projects.Package do
     end
   end
 
-  defp entries(tar) do
-    case :erl_tar.table({:binary, tar}, [:verbose]) do
-      {:ok, entries} when length(entries) > @max_entries ->
-        {:error, "The package holds more than 2,000 entries."}
+  # Single-pass POSIX/USTAR/PAX/GNU-LongName tar walker with zero-copy sub-binary slicing.
+  defp walk_tar(tar, mode) do
+    state = %{
+      entries: %{},
+      files: %{},
+      count: 0,
+      global_pax: %{},
+      next_pax: %{},
+      next_longname: nil,
+      mode: mode
+    }
 
-      {:ok, entries} ->
-        Enum.reduce_while(entries, {:ok, %{}}, &entry/2)
-
-      {:error, _reason} ->
-        {:error, "The package isn't a tar file."}
-    end
+    walk_blocks(tar, 0, byte_size(tar), state)
   end
 
-  defp entry({name, type, _size, _mtime, _mode, _uid, _gid}, {:ok, entries}) do
-    with {:ok, path} <- validate_entry_path(path(name)),
-         {:ok, updated} <- record_entry(entries, path, type) do
-      {:cont, {:ok, updated}}
+  defp walk_blocks(_tar, offset, total, state) when offset == total do
+    {:ok, %{entries: state.entries, files: state.files}}
+  end
+
+  defp walk_blocks(_tar, offset, total, _state) when total - offset < 512 do
+    {:error, "The package isn't a tar file."}
+  end
+
+  defp walk_blocks(tar, offset, total, state) do
+    header = binary_part(tar, offset, 512)
+
+    if header == @zero_block do
+      {:ok, %{entries: state.entries, files: state.files}}
     else
-      {:error, message} -> {:halt, {:error, message}}
+      with :ok <- verify_header_checksum(header),
+           {:ok, typeflag, raw_name, raw_size} <- parse_header(header),
+           data_offset <- offset + 512,
+           {:ok, size} <- resolve_size(typeflag, raw_size, state),
+           :ok <- check_data_bounds(data_offset, size, total),
+           next_offset <- data_offset + padded_size(size),
+           {:ok, next_state} <-
+             handle_tar_entry(tar, typeflag, raw_name, data_offset, size, state) do
+        walk_blocks(tar, next_offset, total, next_state)
+      end
     end
   end
 
-  defp validate_entry_path(nil),
-    do: {:error, "The package holds a name that isn't UTF-8."}
+  defp verify_header_checksum(header) do
+    stored_raw = binary_part(header, 148, 8)
 
-  defp validate_entry_path(""), do: {:ok, ""}
+    with {:ok, stored} <- parse_octal(stored_raw) do
+      prefix_sum = sum_bytes(binary_part(header, 0, 148), 0)
+      suffix_sum = sum_bytes(binary_part(header, 156, 356), 0)
+      # The 8-byte checksum field counts as 8 ASCII spaces (0x20 * 8 = 256).
+      computed = prefix_sum + 256 + suffix_sum
 
-  defp validate_entry_path(path) do
+      if computed == stored, do: :ok, else: {:error, "The package isn't a tar file."}
+    end
+  end
+
+  defp sum_bytes(<<b, rest::binary>>, acc), do: sum_bytes(rest, acc + b)
+  defp sum_bytes(<<>>, acc), do: acc
+
+  defp parse_header(header) do
+    name_part = trim_nul(binary_part(header, 0, 100))
+    size_field = binary_part(header, 124, 12)
+    typeflag = :binary.at(header, 156)
+    magic = binary_part(header, 257, 6)
+    prefix_part = if magic == "ustar\0", do: trim_nul(binary_part(header, 345, 155)), else: ""
+
+    raw_name =
+      case {prefix_part, name_part} do
+        {"", name} -> name
+        {prefix, name} -> prefix <> "/" <> name
+      end
+
+    with {:ok, size} <- parse_size(size_field) do
+      {:ok, typeflag, raw_name, size}
+    end
+  end
+
+  defp resolve_size(typeflag, raw_size, _state) when typeflag in [?x, ?g, ?L], do: {:ok, raw_size}
+
+  defp resolve_size(_typeflag, raw_size, state) do
+    pax_size = Map.get(state.next_pax, "size") || Map.get(state.global_pax, "size")
+
+    case pax_size do
+      nil ->
+        {:ok, raw_size}
+
+      val ->
+        case Integer.parse(val) do
+          {n, ""} when n >= 0 -> {:ok, n}
+          _other -> {:error, "The package isn't a tar file."}
+        end
+    end
+  end
+
+  defp check_data_bounds(data_offset, size, total) when data_offset + size <= total, do: :ok
+
+  defp check_data_bounds(_data_offset, _size, _total),
+    do: {:error, "The package isn't a tar file."}
+
+  defp padded_size(0), do: 0
+  defp padded_size(size), do: div(size + 511, 512) * 512
+
+  defp handle_tar_entry(_tar, ?x, _raw_name, _data_offset, size, _state)
+       when size > @max_pax_header,
+       do: {:error, "The package isn't a tar file."}
+
+  defp handle_tar_entry(tar, ?x, _raw_name, data_offset, size, state) do
+    with {:ok, attrs} <- parse_pax(binary_part(tar, data_offset, size)) do
+      {:ok, %{state | next_pax: Map.merge(state.next_pax, attrs)}}
+    end
+  end
+
+  defp handle_tar_entry(_tar, ?g, _raw_name, _data_offset, size, _state)
+       when size > @max_pax_header,
+       do: {:error, "The package isn't a tar file."}
+
+  defp handle_tar_entry(tar, ?g, _raw_name, data_offset, size, state) do
+    with {:ok, attrs} <- parse_pax(binary_part(tar, data_offset, size)) do
+      {:ok, %{state | global_pax: Map.merge(state.global_pax, attrs)}}
+    end
+  end
+
+  defp handle_tar_entry(_tar, ?L, _raw_name, _data_offset, size, _state)
+       when size > @max_pax_header,
+       do: {:error, "The package isn't a tar file."}
+
+  defp handle_tar_entry(tar, ?L, _raw_name, data_offset, size, state) do
+    long_name = tar |> binary_part(data_offset, size) |> trim_nul()
+    {:ok, %{state | next_longname: long_name}}
+  end
+
+  defp handle_tar_entry(tar, typeflag, raw_name, data_offset, size, state) do
+    count = state.count + 1
+
+    if count > @max_entries do
+      {:error, "The package holds more than 2,000 entries."}
+    else
+      effective_name =
+        Map.get(state.next_pax, "path") ||
+          state.next_longname ||
+          Map.get(state.global_pax, "path") ||
+          raw_name
+
+      kind = classify_typeflag(typeflag, effective_name)
+
+      with {:ok, path} <- validate_entry_path(effective_name, state.mode),
+           {:ok, entries, files} <-
+             record_tar_entry(
+               state.entries,
+               state.files,
+               path,
+               kind,
+               tar,
+               data_offset,
+               size,
+               state.mode
+             ) do
+        {:ok,
+         %{
+           state
+           | entries: entries,
+             files: files,
+             count: count,
+             next_pax: %{},
+             next_longname: nil
+         }}
+      end
+    end
+  end
+
+  defp classify_typeflag(?5, _name), do: :directory
+  defp classify_typeflag(?2, _name), do: :symlink
+  defp classify_typeflag(?1, _name), do: :hard_link
+
+  defp classify_typeflag(flag, name) when flag in [0, ?0] do
+    if String.ends_with?(name, "/"), do: :directory, else: :regular
+  end
+
+  defp classify_typeflag(_other, _name), do: :other
+
+  defp record_tar_entry(entries, files, "", _kind, _tar, _data_offset, _size, _mode),
+    do: {:ok, entries, files}
+
+  defp record_tar_entry(entries, files, path, :directory, _tar, _data_offset, _size, _mode),
+    do: {:ok, Map.put_new(entries, path, :folder), files}
+
+  defp record_tar_entry(_entries, _files, path, kind, _tar, _data_offset, _size, _mode)
+       when kind in [:symlink, :hard_link],
+       do: {:error, "The package holds a link, #{path}. Only files are allowed."}
+
+  defp record_tar_entry(_entries, _files, path, :other, _tar, _data_offset, _size, _mode),
+    do: {:error, "The package holds #{path}, which isn't a file."}
+
+  defp record_tar_entry(entries, files, path, :regular, tar, data_offset, size, mode) do
+    if Map.has_key?(entries, path) do
+      {:error, "The package holds #{path} twice."}
+    else
+      next_entries = Map.put(entries, path, :file)
+
+      next_files =
+        if mode == :extract,
+          do: Map.put(files, path, binary_part(tar, data_offset, size)),
+          else: files
+
+      {:ok, next_entries, next_files}
+    end
+  end
+
+  defp validate_entry_path(raw, mode) do
+    if String.valid?(raw) do
+      normalized = normalize_path(raw)
+      check_path_safety(normalized, raw, mode)
+    else
+      {:error, "The package holds a name that isn't UTF-8."}
+    end
+  end
+
+  defp normalize_path(raw) do
+    raw
+    |> String.trim_trailing("/")
+    |> strip_leading_dot_slashes()
+  end
+
+  defp strip_leading_dot_slashes("./" <> rest), do: strip_leading_dot_slashes(rest)
+  defp strip_leading_dot_slashes("."), do: ""
+  defp strip_leading_dot_slashes(other), do: other
+
+  defp check_path_safety("", _raw, _mode), do: {:ok, ""}
+
+  defp check_path_safety(path, raw, mode) do
+    parts = String.split(path, "/")
+
     cond do
-      String.starts_with?(path, "/") ->
+      String.contains?(raw, <<0>>) ->
+        {:error, "The package holds a path with a NUL byte."}
+
+      String.starts_with?(raw, "/") ->
         {:error, "The package holds #{path}, a path from the root of a disk."}
 
-      String.contains?(path, "\\") ->
+      String.contains?(raw, "\\") ->
         {:error, "The package holds #{path}, which uses a backslash."}
 
-      ".." in String.split(path, "/") ->
+      ".." in parts ->
         {:error, "The package holds #{path}, a path that leaves the package."}
+
+      mode == :intake and Enum.any?(parts, &disallowed_intake_part?/1) ->
+        {:error,
+         "The material archive contains a sensitive or disallowed entry (#{path}); remove secrets, private keys, .git, and macOS metadata before uploading."}
 
       true ->
         {:ok, path}
     end
   end
 
-  defp record_entry(entries, "", _type), do: {:ok, entries}
-  defp record_entry(entries, path, :directory), do: {:ok, Map.put(entries, path, :folder)}
+  defp parse_pax(bin), do: parse_pax_records(bin, %{})
 
-  defp record_entry(_entries, path, type) when type in [:symlink, :hard_link],
-    do: {:error, "The package holds a link, #{path}. Only files are allowed."}
+  defp parse_pax_records(<<>>, acc), do: {:ok, acc}
 
-  defp record_entry(_entries, path, type) when type != :regular,
-    do: {:error, "The package holds #{path}, which isn't a file."}
+  defp parse_pax_records(bin, acc) do
+    case :binary.match(bin, " ") do
+      {space_pos, 1} when space_pos > 0 ->
+        len_str = binary_part(bin, 0, space_pos)
 
-  defp record_entry(entries, path, :regular) do
-    if Map.has_key?(entries, path),
-      do: {:error, "The package holds #{path} twice."},
-      else: {:ok, Map.put(entries, path, :file)}
+        with {record_len, ""} when record_len > space_pos + 1 and record_len <= byte_size(bin) <-
+               Integer.parse(len_str),
+             record <- binary_part(bin, space_pos + 1, record_len - space_pos - 1),
+             true <- String.ends_with?(record, "\n"),
+             body <- binary_part(record, 0, byte_size(record) - 1),
+             [key, value] <- String.split(body, "=", parts: 2) do
+          rest = binary_part(bin, record_len, byte_size(bin) - record_len)
+          parse_pax_records(rest, Map.put(acc, key, value))
+        else
+          _other -> {:error, "The package isn't a tar file."}
+        end
+
+      _other ->
+        {:error, "The package isn't a tar file."}
+    end
   end
 
-  defp path(name) do
-    case :unicode.characters_to_binary(name) do
-      path when is_binary(path) -> String.trim_trailing(path, "/")
-      _not_utf8 -> nil
+  # Handles standard ASCII octal AND GNU/POSIX base-256 unsigned sizes.
+  defp parse_size(<<128, rest::binary-size(11)>>) do
+    {:ok, :binary.decode_unsigned(rest, :big)}
+  end
+
+  defp parse_size(field), do: parse_octal(field)
+
+  defp parse_octal(field) do
+    cleaned =
+      field
+      |> trim_nul()
+      |> String.trim()
+
+    case cleaned do
+      "" ->
+        {:ok, 0}
+
+      digits ->
+        case Integer.parse(digits, 8) do
+          {n, ""} when n >= 0 -> {:ok, n}
+          _other -> {:error, "The package isn't a tar file."}
+        end
+    end
+  end
+
+  defp trim_nul(bin) do
+    case :binary.match(bin, <<0>>) do
+      {pos, 1} -> binary_part(bin, 0, pos)
+      :nomatch -> bin
     end
   end
 
@@ -236,25 +555,10 @@ defmodule Regents.Techtree.Projects.Package do
 
   defp top(path), do: path |> String.split("/", parts: 2) |> hd()
 
-  defp files(tar, entries, folder) do
-    paths = for {path, :file} <- entries, into: MapSet.new(), do: path
-
-    case :erl_tar.extract({:binary, tar}, [:memory]) do
-      {:ok, files} ->
-        files = Map.new(files, fn {name, bytes} -> {path(name), bytes} end)
-
-        if MapSet.equal?(MapSet.new(Map.keys(files)), paths),
-          do: {:ok, Map.new(files, fn {path, bytes} -> {inside(path, folder), bytes} end)},
-          else: unreadable()
-
-      {:error, _reason} ->
-        unreadable()
-    end
+  defp strip_folder(files, folder) do
+    prefix = folder <> "/"
+    Map.new(files, fn {path, bytes} -> {String.replace_prefix(path, prefix, ""), bytes} end)
   end
-
-  defp inside(path, folder), do: String.replace_prefix(path, folder <> "/", "")
-
-  defp unreadable, do: {:error, "The package's files couldn't be read."}
 
   defp fetch(files, path) do
     case Map.fetch(files, path) do

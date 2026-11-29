@@ -30,7 +30,7 @@ defmodule Regents.Stake.Snapshot do
     end
 
     policy action(:account) do
-      authorize_if Regents.Stake.Checks.HumanActor
+      authorize_if actor_attribute_equals(:__struct__, Regents.Account.Actors.Human)
     end
   end
 end

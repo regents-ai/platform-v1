@@ -11,6 +11,8 @@ defmodule Regents.Techtree.Factory.Order.PrepareRequest do
   alias Regents.Techtree.Projects.Package
 
   @slug_max 63
+  # 5 MiB raw archive expands to at most 4 * ceil(5 MiB / 3) base64 characters.
+  @max_intake_base64 4 * div(5_242_880 + 2, 3) + 64
 
   @impl true
   def change(changeset, _opts, context) do
@@ -78,6 +80,13 @@ defmodule Regents.Techtree.Factory.Order.PrepareRequest do
 
       "" ->
         changeset
+
+      encoded when is_binary(encoded) and byte_size(encoded) > @max_intake_base64 ->
+        Ash.Changeset.add_error(
+          changeset,
+          field: :material_archive_base64,
+          message: "The material archive is over 5 MB."
+        )
 
       encoded when is_binary(encoded) ->
         with {:ok, bytes} <- Base.decode64(encoded),

@@ -233,9 +233,11 @@ defmodule Regents.MixProject do
         # Techtree's Factory order bridge and paired MCP account tools add two intentional links:
         # Techtree.Factory reading Order, and Techtree.AgentTools reading AgentTools.Account.
         # Core Regents hosted MCP domain (AgentTools -> Public, Account) and Keyfleet's
-        # non-custodial chain tx builders (Keyfleet.AgentTools -> Chain -> Run) raise the
-        # intentional compile-connected count to 306.
-        "xref graph --label compile-connected --fail-above 306",
+        # non-custodial chain tx builders (Keyfleet.AgentTools -> Chain -> Run) raised
+        # intentional edges by +3, while resolving AgentBodyReader at runtime (-1) and
+        # replacing the remaining 3 legacy HumanActor checks (-7) cut compile-connected
+        # edges down to 298.
+        "xref graph --label compile-connected --fail-above 298",
         "ash.codegen --check",
         "usage_rules.sync --check",
         "regents.route_handoff --check",

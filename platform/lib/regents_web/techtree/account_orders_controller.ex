@@ -148,7 +148,10 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
     }
   end
 
-  defp build_request_input(params) when is_map(params) do
+  @doc false
+  @spec build_request_input(map()) ::
+          {:ok, map()} | {:error, atom(), String.t(), String.t()}
+  def build_request_input(params) when is_map(params) do
     with {:ok, lane} <- parse_lane(params["lane"] || params["kind"]),
          {:ok, runbook} <- parse_runbook(params["runbook"]) do
       input =
@@ -180,6 +183,9 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
   end
 
   @runbook_keys ~w(mode auto_deliver max_gpu_cents default_gpu default_learning_rate default_training_mode)
+  @runbook_modes %{"supervised" => :supervised, "auto" => :auto}
+  @runbook_gpus %{"auto" => :auto, "L4" => :L4, "G4" => :G4, "A100" => :A100, "H100" => :H100}
+  @runbook_train_modes %{"sft" => :sft, "rl" => :rl}
 
   @doc false
   @spec parse_runbook(term()) ::
@@ -190,12 +196,13 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
     unknown = Map.keys(raw) |> Enum.map(&to_string/1) |> Enum.reject(&(&1 in @runbook_keys))
 
     with [] <- unknown,
-         {:ok, mode} <- parse_runbook_atom(raw, "mode", ~w(supervised auto)),
+         {:ok, mode} <- parse_runbook_atom(raw, "mode", @runbook_modes),
          {:ok, auto_deliver} <- parse_runbook_bool(raw, "auto_deliver"),
          {:ok, max_gpu_cents} <- parse_runbook_int(raw, "max_gpu_cents", 0, 1_000_000),
-         {:ok, default_gpu} <- parse_runbook_atom(raw, "default_gpu", ~w(auto L4 G4 A100 H100)),
+         {:ok, default_gpu} <- parse_runbook_atom(raw, "default_gpu", @runbook_gpus),
          {:ok, lr} <- parse_runbook_lr(raw, "default_learning_rate"),
-         {:ok, train_mode} <- parse_runbook_atom(raw, "default_training_mode", ~w(sft rl)) do
+         {:ok, train_mode} <-
+           parse_runbook_atom(raw, "default_training_mode", @runbook_train_modes) do
       parsed =
         %{}
         |> maybe_put(:mode, mode)
@@ -217,7 +224,7 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
 
   def parse_runbook(_other), do: runbook_error("runbook must be a JSON object.")
 
-  defp parse_runbook_atom(raw, key, allowed) do
+  defp parse_runbook_atom(raw, key, allowed_map) do
     case Map.fetch(raw, key) do
       :error ->
         {:ok, nil}
@@ -226,12 +233,18 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
         {:ok, nil}
 
       {:ok, val} when is_binary(val) ->
-        if val in allowed,
-          do: {:ok, String.to_existing_atom(val)},
-          else: {:error, "runbook.#{key} must be one of: #{Enum.join(allowed, ", ")}."}
+        case Map.fetch(allowed_map, val) do
+          {:ok, atom} ->
+            {:ok, atom}
+
+          :error ->
+            {:error,
+             "runbook.#{key} must be one of: #{allowed_map |> Map.keys() |> Enum.sort() |> Enum.join(", ")}."}
+        end
 
       {:ok, _other} ->
-        {:error, "runbook.#{key} must be one of: #{Enum.join(allowed, ", ")}."}
+        {:error,
+         "runbook.#{key} must be one of: #{allowed_map |> Map.keys() |> Enum.sort() |> Enum.join(", ")}."}
     end
   end
 
@@ -308,28 +321,5 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
   end
 
   @doc false
-  def validation_message(%{errors: errors}, fallback) when is_list(errors) do
-    errors
-    |> Enum.flat_map(fn
-      %{errors: nested} when is_list(nested) ->
-        [validation_message(%{errors: nested}, "")]
-
-      %{field: field, message: msg} when not is_nil(field) and is_binary(msg) ->
-        ["#{field}: #{msg}"]
-
-      %{message: msg} when is_binary(msg) ->
-        [msg]
-
-      _other ->
-        []
-    end)
-    |> Enum.reject(&(&1 == ""))
-    |> Enum.uniq()
-    |> case do
-      [] -> fallback
-      messages -> Enum.join(messages, "; ")
-    end
-  end
-
-  def validation_message(_error, fallback), do: fallback
+  def validation_message(error, fallback), do: Factory.format_error(error, fallback)
 end

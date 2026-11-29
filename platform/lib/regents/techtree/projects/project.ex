@@ -80,8 +80,17 @@ defmodule Regents.Techtree.Projects.Project do
     create :deliver do
       accept [:human_account_id, :customer_name, :delivered_by_name, :delivered_by_id]
 
-      argument :package_bytes, :binary, allow_nil?: false, sensitive?: true
+      argument :package_bytes, :binary, allow_nil?: true, sensitive?: true
       argument :expected_sha256, :string, allow_nil?: true
+
+      argument :expected_line, :atom,
+        allow_nil?: true,
+        constraints: [one_of: [:skills, :evals, :environments, :models]]
+
+      argument :verified_package, :struct,
+        allow_nil?: true,
+        sensitive?: true,
+        constraints: [instance_of: Regents.Techtree.Projects.Package.Verified]
 
       upsert? true
       upsert_identity :unique_standing_package

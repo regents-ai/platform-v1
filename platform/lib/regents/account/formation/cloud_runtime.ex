@@ -85,7 +85,7 @@ defmodule Regents.Account.Formation.CloudRuntime do
 
   policies do
     policy action([:provision_for_my_regent, :mine, :refresh_status]) do
-      authorize_if Regents.Account.Formation.Checks.HumanActor
+      authorize_if actor_attribute_equals(:__struct__, Regents.Account.Actors.Human)
     end
 
     policy action(:public_profile_source) do

@@ -27,18 +27,6 @@ defmodule RegentsWeb.Techtree.AgentTools.Account do
   alias RegentsWeb.Techtree.AgentTools.Public.Refused
 
   @max_mcp_package_bytes 350_000
-
-  @lanes %{
-    "skills" => :skills,
-    "skill" => :skills,
-    "evals" => :evals,
-    "eval" => :evals,
-    "environments" => :environments,
-    "environment" => :environments,
-    "models" => :models,
-    "model" => :models
-  }
-
   actions do
     action :account_projects, :map do
       description "List delivered Techtree projects belonging to your paired person, newest first."
@@ -292,35 +280,12 @@ defmodule RegentsWeb.Techtree.AgentTools.Account do
       argument :material_archive_base64, :string, allow_nil?: true
 
       run fn %{arguments: args}, context ->
-        with {:ok, lane} <- parse_lane(args.lane),
-             {:ok, runbook} <- AccountOrdersController.parse_runbook(args[:runbook]) do
-          input =
-            %{lane: lane, title: args.title, success: args.success}
-            |> maybe_put(:project_name, args[:project_name])
-            |> maybe_put(:customer_company, args[:customer_company])
-            |> maybe_put(:customer_contact_name, args[:customer_contact_name])
-            |> maybe_put(:customer_contact_email, args[:customer_contact_email])
-            |> maybe_put(:runbook, runbook)
-            |> maybe_put(:material_archive_base64, args[:material_archive_base64])
+        params = Map.new(args, fn {k, v} -> {Atom.to_string(k), v} end)
 
-          case Outage.read(fn -> Factory.request_order(input, actor: context.actor) end) do
-            {:ok, {:ok, order}} ->
-              {:ok, AccountOrdersController.serialize_order(order)}
+        case AccountOrdersController.build_request_input(params) do
+          {:ok, input} ->
+            create_order_from_input(input, context.actor)
 
-            {:ok, {:error, error}} ->
-              refused(
-                "order_invalid",
-                AccountOrdersController.validation_message(
-                  error,
-                  "Order fields or materials failed validation."
-                ),
-                "Check lane, title, success, runbook, and material_archive_base64."
-              )
-
-            :database_down ->
-              unavailable()
-          end
-        else
           {:error, code, message, hint} ->
             refused(code, message, hint)
         end
@@ -493,19 +458,22 @@ defmodule RegentsWeb.Techtree.AgentTools.Account do
     }
   end
 
-  defp parse_lane(raw) do
-    case Map.get(@lanes, to_string(raw || "")) do
-      nil ->
-        {:error, "invalid_lane", "lane must be one of skills, evals, environments, or models.",
-         "Pass lane: \"skills\" | \"evals\" | \"environments\" | \"models\"."}
+  defp create_order_from_input(input, actor) do
+    case Outage.read(fn -> Factory.request_order(input, actor: actor) end) do
+      {:ok, {:ok, order}} ->
+        {:ok, AccountOrdersController.serialize_order(order)}
 
-      lane ->
-        {:ok, lane}
+      {:ok, {:error, error}} ->
+        refused(
+          "order_invalid",
+          Factory.format_error(error, "Order fields or materials failed validation."),
+          "Check lane, title, success, runbook, and material_archive_base64."
+        )
+
+      :database_down ->
+        unavailable()
     end
   end
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
 
   defp unavailable do
     refused("unavailable", "Techtree account data is unavailable.", "Try again in a moment.")

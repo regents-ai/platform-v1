@@ -39,7 +39,7 @@ defmodule Regents.Account.Names.PaymentCredit do
 
   policies do
     policy action(:mine) do
-      authorize_if Regents.Account.Accounts.Checks.HumanActor
+      authorize_if actor_attribute_equals(:__struct__, Regents.Account.Actors.Human)
     end
 
     policy action(:mine) do

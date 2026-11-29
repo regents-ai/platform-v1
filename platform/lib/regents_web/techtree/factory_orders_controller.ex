@@ -17,7 +17,6 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
   alias Regents.Account.Actors.System, as: SystemActor
   alias Regents.Techtree.{Factory, Projects}
   alias Regents.Techtree.Factory.{Order, Runbook}
-  alias Regents.Techtree.Projects.Package
   alias RegentsWeb.Techtree.{ExactResponse, Outage}
 
   plug :authorize_operator
@@ -173,16 +172,50 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
         })
 
       {:ok, {:error, error}} ->
+        handle_deliver_error(conn, order, %{job_id: job_id, sha256: sha256, bytes: bytes}, error)
+
+      :database_down ->
+        unavailable(conn)
+    end
+  end
+
+  defp handle_deliver_error(conn, order, payload, error) do
+    message = Factory.format_error(error, "Package failed uplift-package validation.")
+
+    cond do
+      String.contains?(message, "already been delivered") ->
+        case fetch_order(order.id) do
+          {:ok, current} -> deliver_or_idempotent(conn, current, payload)
+          :database_down -> unavailable(conn)
+          :not_found -> order_not_found(conn)
+        end
+
+      String.contains?(message, "cannot accept a delivery") ->
+        ExactResponse.send_error(
+          conn,
+          409,
+          :order_not_deliverable,
+          message,
+          "Only paid, running, or awaiting_decision orders accept deliveries."
+        )
+
+      String.contains?(message, "declared sha256") ->
+        ExactResponse.send_error(
+          conn,
+          422,
+          :digest_mismatch,
+          "Declared sha256 or size_bytes does not match the decoded archive.",
+          "Recompute sha256 and size_bytes over the raw .tar.gz bytes before encoding."
+        )
+
+      true ->
         ExactResponse.send_error(
           conn,
           422,
           :invalid_package,
-          validation_message(error, "Package failed uplift-package validation."),
-          "Ensure the archive is a valid uplift-package/1 or uplift-package/2 tarball matching sha256."
+          message,
+          "Ensure the archive is a valid uplift-package/1 or uplift-package/2 tarball matching sha256 and order lane."
         )
-
-      :database_down ->
-        unavailable(conn)
     end
   end
 
@@ -237,8 +270,7 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
               is_integer(size_bytes) and size_bytes > 0 and is_binary(encoded) do
     with true <- Regex.match?(@sha256_pattern, sha256),
          {:ok, bytes} <- Base.decode64(encoded),
-         true <- byte_size(bytes) == size_bytes,
-         true <- Package.sha256(bytes) == sha256 do
+         true <- byte_size(bytes) == size_bytes do
       {:ok, %{job_id: job_id, sha256: sha256, bytes: bytes}}
     else
       false ->
@@ -378,29 +410,4 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
       "Try again in a moment."
     )
   end
-
-  defp validation_message(%{errors: errors}, fallback) when is_list(errors) do
-    errors
-    |> Enum.flat_map(fn
-      %{errors: nested} when is_list(nested) ->
-        [validation_message(%{errors: nested}, "")]
-
-      %{field: field, message: msg} when not is_nil(field) and is_binary(msg) ->
-        ["#{field}: #{msg}"]
-
-      %{message: msg} when is_binary(msg) ->
-        [msg]
-
-      _other ->
-        []
-    end)
-    |> Enum.reject(&(&1 == ""))
-    |> Enum.uniq()
-    |> case do
-      [] -> fallback
-      messages -> Enum.join(messages, "; ")
-    end
-  end
-
-  defp validation_message(_error, fallback), do: fallback
 end

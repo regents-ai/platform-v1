@@ -27,6 +27,7 @@ defmodule Regents.Techtree.Factory.Order do
     primary_read_warning?: false
 
   alias Regents.Account.Accounts.HumanAccount
+  alias Regents.Account.Actors.System, as: SystemActor
   alias Regents.Techtree.Factory.Order.{DeliverPackage, PrepareRequest}
   alias Regents.Techtree.Factory.Runbook
   alias Regents.Techtree.Projects.Project
@@ -165,6 +166,13 @@ defmodule Regents.Techtree.Factory.Order do
       prepare build(select: @public_fields)
     end
 
+    # Row-level Postgres FOR UPDATE lock used inside cancel and deliver
+    # transactions so concurrent state transitions linearize strictly.
+    read :bridge_lock do
+      get? true
+      prepare build(select: @public_fields, lock: "FOR UPDATE")
+    end
+
     read :bridge_materials do
       get? true
       prepare build(select: [:id, :state, :material_archive, :material_sha256])
@@ -173,7 +181,7 @@ defmodule Regents.Techtree.Factory.Order do
     update :check do
       accept []
       change transition_state(:checking)
-      change set_attribute(:checking_at, &DateTime.utc_now/0)
+      change atomic_update(:checking_at, expr(now()))
     end
 
     update :set_quote do
@@ -181,26 +189,34 @@ defmodule Regents.Techtree.Factory.Order do
       require_attributes [:quote_amount, :quote_scope, :quote_expires_at, :payment_reference]
 
       validate numericality(:quote_amount, greater_than: 0)
+
+      validate compare(:quote_expires_at, greater_than: &DateTime.utc_now/0),
+        message: "must be in the future"
+
       change transition_state(:quoted)
-      change set_attribute(:quoted_at, &DateTime.utc_now/0)
+      change atomic_update(:quoted_at, expr(now()))
     end
 
     update :mark_paid do
       accept []
+
+      validate compare(:quote_expires_at, greater_than: expr(now())),
+        message: "quote has expired"
+
       change transition_state(:paid)
-      change set_attribute(:paid_at, &DateTime.utc_now/0)
+      change atomic_update(:paid_at, expr(now()))
     end
 
     update :expire do
       accept []
       change transition_state(:expired)
-      change set_attribute(:expired_at, &DateTime.utc_now/0)
+      change atomic_update(:expired_at, expr(now()))
     end
 
     update :refuse do
       accept []
       change transition_state(:refused)
-      change set_attribute(:refused_at, &DateTime.utc_now/0)
+      change atomic_update(:refused_at, expr(now()))
     end
 
     update :cancel do
@@ -208,6 +224,25 @@ defmodule Regents.Techtree.Factory.Order do
       require_atomic? false
 
       change {RegentAgents.RequirePairing, repo: Regents.Repo}
+
+      change fn changeset, _context ->
+        Ash.Changeset.before_action(changeset, fn changeset ->
+          case lock_for_update!(changeset.domain, changeset.data.id) do
+            %{state: state} when state in [:requested, :checking, :quoted] ->
+              changeset
+
+            %{state: state} ->
+              Ash.Changeset.add_error(changeset,
+                field: :state,
+                message: "Order is in state #{state} and can no longer be cancelled."
+              )
+
+            nil ->
+              Ash.Changeset.add_error(changeset, field: :id, message: "Order no longer exists.")
+          end
+        end)
+      end
+
       change transition_state(:cancelled)
       change set_attribute(:cancelled_at, &DateTime.utc_now/0)
     end
@@ -245,6 +280,7 @@ defmodule Regents.Techtree.Factory.Order do
     policy action([
              :bridge_list,
              :bridge_get,
+             :bridge_lock,
              :bridge_materials,
              :check,
              :set_quote,
@@ -359,4 +395,42 @@ defmodule Regents.Techtree.Factory.Order do
     do: max(div(amount, 10_000), 1)
 
   def quote_cents(_other), do: 500
+
+  @doc false
+  @spec lock_for_update!(module(), Ecto.UUID.t()) :: t() | nil
+  def lock_for_update!(domain, id) do
+    require Ash.Query
+
+    __MODULE__
+    |> Ash.Query.for_read(:bridge_lock, %{}, actor: %SystemActor{})
+    |> Ash.Query.filter(id == ^id)
+    |> Ash.read_one!(domain: domain, not_found_error?: false)
+  end
+
+  @doc false
+  @spec format_error(term(), String.t()) :: String.t()
+  def format_error(%{errors: errors}, fallback) when is_list(errors) do
+    errors
+    |> Enum.flat_map(fn
+      %{errors: nested} when is_list(nested) ->
+        [format_error(%{errors: nested}, "")]
+
+      %{field: field, message: msg} when not is_nil(field) and is_binary(msg) ->
+        ["#{field}: #{msg}"]
+
+      %{message: msg} when is_binary(msg) ->
+        [msg]
+
+      _other ->
+        []
+    end)
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.uniq()
+    |> case do
+      [] -> fallback
+      messages -> Enum.join(messages, "; ")
+    end
+  end
+
+  def format_error(_error, fallback), do: fallback
 end

@@ -7,23 +7,45 @@ defmodule RegentsWeb.Plugs.Parsers do
 
   A body over its limit, or one that does not decode, is reported against the
   request its last read returned (`RegentsWeb.Plugs.Parsers.LastRead`).
+
+  `body_reader` defaults to `{RegentsWeb.Account.AgentBodyReader, :read_body, []}`
+  at runtime (cached once in `:persistent_term`) so `RegentsWeb.Endpoint` holds
+  no compile-time edge to `AgentBodyReader` or Techtree's domain resources.
   """
 
   @behaviour Plug
 
   @impl Plug
-  def init(opts) do
-    {parsers, opts} = Keyword.pop!(opts, :parsers)
-
-    Plug.Parsers.init(
-      [parsers: Enum.map(parsers, &{RegentsWeb.Plugs.Parsers.LastRead, parser: &1})] ++ opts
-    )
-  end
+  def init(opts), do: opts
 
   @impl Plug
   def call(conn, opts) do
-    Plug.Parsers.call(conn, opts)
+    Plug.Parsers.call(conn, compiled_opts(opts))
   rescue
     error -> Plug.Conn.WrapperError.reraise(conn, :error, error, __STACKTRACE__)
+  end
+
+  defp compiled_opts(opts) do
+    key = {__MODULE__, opts}
+
+    case :persistent_term.get(key, :miss) do
+      :miss ->
+        {parsers, rest} = Keyword.pop!(opts, :parsers)
+
+        compiled =
+          rest
+          |> Keyword.put_new(:body_reader, {RegentsWeb.Account.AgentBodyReader, :read_body, []})
+          |> Keyword.put(
+            :parsers,
+            Enum.map(parsers, &{RegentsWeb.Plugs.Parsers.LastRead, parser: &1})
+          )
+          |> Plug.Parsers.init()
+
+        :persistent_term.put(key, compiled)
+        compiled
+
+      compiled ->
+        compiled
+    end
   end
 end
