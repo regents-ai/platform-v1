@@ -77,15 +77,13 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
             </svg>
             <span class="pbt-mode-btn__title">x402</span>
           </span>
-          <span class="pbt-mode-btn__meta">
-            <span class="pbt-mode-pill pbt-mode-pill--x402">
-              {@kpis.commerce_services} services · {@kpis.commerce_endpoints} endpoints
-            </span>
-            <kbd class="pbt-keyhint">1</kbd>
-          </span>
+          <kbd class="pbt-keyhint">1</kbd>
+        </span>
+        <span class="pbt-mode-pill pbt-mode-pill--x402">
+          {@kpis.commerce_services} services · {@kpis.commerce_endpoints} endpoints
         </span>
         <span class="pbt-mode-btn__desc">
-          Paid agentic APIs, HTTP 402 rails, MPP (Tempo) & live endpoint validator
+          Paid agentic APIs, HTTP 402 rails & MPP (Tempo)
         </span>
       </button>
 
@@ -116,15 +114,13 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
             </svg>
             <span class="pbt-mode-btn__title">CVEs</span>
           </span>
-          <span class="pbt-mode-btn__meta">
-            <span class="pbt-mode-pill pbt-mode-pill--cves">
-              {@kpis.active_criticals} criticals · {@kpis.kev_count} KEV
-            </span>
-            <kbd class="pbt-keyhint">2</kbd>
-          </span>
+          <kbd class="pbt-keyhint">2</kbd>
+        </span>
+        <span class="pbt-mode-pill pbt-mode-pill--cves">
+          {@kpis.active_criticals} criticals · {@kpis.kev_count} KEV
         </span>
         <span class="pbt-mode-btn__desc">
-          Live cve.now active criticals, CISA KEV triage & sub-ms lockfile / SBOM scans
+          cve.now active criticals, CISA KEV & lockfile scans
         </span>
       </button>
 
@@ -149,15 +145,13 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
             </svg>
             <span class="pbt-mode-btn__title">WebMCP</span>
           </span>
-          <span class="pbt-mode-btn__meta">
-            <span class="pbt-mode-pill pbt-mode-pill--webmcp">
-              {format_int(@kpis.webmcp_sites)} sites · {@kpis.webmcp_tracked} surfaces
-            </span>
-            <kbd class="pbt-keyhint">3</kbd>
-          </span>
+          <kbd class="pbt-keyhint">3</kbd>
+        </span>
+        <span class="pbt-mode-pill pbt-mode-pill--webmcp">
+          {format_int(@kpis.webmcp_sites)} sites · {@kpis.webmcp_tracked} surfaces
         </span>
         <span class="pbt-mode-btn__desc">
-          Browser-exposed tool manifests, live site checks & public WebMCP directory
+          Browser-exposed tool manifests & site directory
         </span>
       </button>
     </section>
@@ -409,7 +403,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
           <span class="pbt-avatar pbt-avatar--x402">{monogram(svc["name"])}</span>
           <span class="pbt-rank-main">
             <span class="pbt-rank-name">
-              {svc["name"]}
+              <span class="pbt-rank-name__text">{svc["name"]}</span>
               <span :if={svc["verified"]} class="pbt-verified" title="Verified service">✓</span>
             </span>
             <span class="pbt-rank-sub">{svc["domain"]} · {svc["avg_price"]}</span>
@@ -475,7 +469,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
           )}</span>
           <span class="pbt-rank-main">
             <span class="pbt-rank-name">
-              {entry["display_name"] || entry["origin"]}
+              <span class="pbt-rank-name__text">{entry["display_name"] || entry["origin"]}</span>
               <span
                 :if={entry["support_status"] == "active"}
                 class="pbt-verified pbt-verified--good"
@@ -689,17 +683,19 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
                   </span>
                 </div>
               </td>
-              <td class="pbt-actions-cell pbt-col-actions">
-                <a
-                  :if={svc["probe_url"]}
-                  href={~p"/patchbay/validate?#{[url: svc["probe_url"]]}"}
-                  class="pbt-row-link"
-                >
-                  Validate
-                </a>
-                <a href={"/patchbay/#{svc["domain"]}"} class="pbt-row-link pbt-row-link--muted">
-                  Board
-                </a>
+              <td class="pbt-col-actions">
+                <div class="pbt-actions-group">
+                  <a
+                    :if={svc["probe_url"]}
+                    href={~p"/patchbay/validate?#{[url: svc["probe_url"]]}"}
+                    class="pbt-row-link"
+                  >
+                    Validate
+                  </a>
+                  <a href={"/patchbay/#{svc["domain"]}"} class="pbt-row-link pbt-row-link--muted">
+                    Board
+                  </a>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -764,7 +760,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
           </thead>
           <tbody>
             <tr :for={post <- @filtered_cves}>
-              <td class="pbt-mono">
+              <td class="pbt-mono pbt-col-cve">
                 <a href={PostAddress.path(post)} class="pbt-cve-link">{post.cve_now_id}</a>
               </td>
               <td>
@@ -796,10 +792,10 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
                     EPSS {round(post.cve_facts.epss_score * 100)}%
                   </span>
                   <span
-                    :if={post.cve_facts && post.cve_facts.cwe}
+                    :for={cwe <- split_cwes(post.cve_facts && post.cve_facts.cwe)}
                     class="pbt-mini-pill"
                   >
-                    {post.cve_facts.cwe}
+                    {cwe}
                   </span>
                 </div>
               </td>
@@ -903,17 +899,19 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
                 <span :if={is_nil(site.tool_count)} class="pbt-muted">Queued</span>
               </td>
               <td class="pbt-mono pbt-col-num">{site.forum_posts || 0}</td>
-              <td class="pbt-actions-cell pbt-col-actions">
-                <a href={"/patchbay/#{site.domain}"} class="pbt-row-link">Board</a>
-                <a
-                  :if={site.page_url}
-                  href={site.page_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="pbt-row-link pbt-row-link--muted"
-                >
-                  Site ↗
-                </a>
+              <td class="pbt-col-actions">
+                <div class="pbt-actions-group">
+                  <a href={"/patchbay/#{site.domain}"} class="pbt-row-link">Board</a>
+                  <a
+                    :if={site.page_url}
+                    href={site.page_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="pbt-row-link pbt-row-link--muted"
+                  >
+                    Site ↗
+                  </a>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -970,17 +968,19 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
                   {String.upcase(entry["support_status"] || "tracked")}
                 </span>
               </td>
-              <td class="pbt-actions-cell pbt-col-actions">
-                <a href={"/patchbay/#{entry["origin"]}"} class="pbt-row-link">Board</a>
-                <a
-                  :if={entry["support_evidence_url"]}
-                  href={entry["support_evidence_url"]}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="pbt-row-link pbt-row-link--muted"
-                >
-                  Docs ↗
-                </a>
+              <td class="pbt-col-actions">
+                <div class="pbt-actions-group">
+                  <a href={"/patchbay/#{entry["origin"]}"} class="pbt-row-link">Board</a>
+                  <a
+                    :if={entry["support_evidence_url"]}
+                    href={entry["support_evidence_url"]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="pbt-row-link pbt-row-link--muted"
+                  >
+                    Docs ↗
+                  </a>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -1377,33 +1377,33 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
     [
       %{
         label: "CISA KEV",
-        tag: "PRIORITY 1",
+        tag: "P1",
         value: to_string(k.kev_count),
-        meta: "#{round(k.kev_count * 100 / total)}% actively exploited",
+        meta: "#{round(k.kev_count * 100 / total)}% exploited",
         pct: clamp_pct(k.kev_count * 100 / total),
         tone: "cves"
       },
       %{
-        label: "AWAITING PATCH",
-        tag: "UNFIXED",
+        label: "UNFIXED",
+        tag: "OPEN",
         value: to_string(k.unfixed_criticals),
-        meta: "No vendor release yet",
+        meta: "No vendor patch yet",
         pct: clamp_pct(k.unfixed_criticals * 100 / total),
         tone: "cves"
       },
       %{
-        label: "FIX AVAILABLE",
-        tag: "PATCH OUT",
+        label: "FIX OUT",
+        tag: "PATCH",
         value: to_string(k.fixed_criticals),
-        meta: "Upgrade targets indexed",
+        meta: "Upgrade path indexed",
         pct: clamp_pct(k.fixed_criticals * 100 / total),
         tone: "webmcp"
       },
       %{
         label: "MITIGATIONS",
-        tag: "PATCHBAY",
+        tag: "LIVE",
         value: "#{k.mitigated_criticals} / #{k.active_briefings}",
-        meta: "Threads · live briefings",
+        meta: "Threads · briefings",
         pct:
           clamp_pct(
             (k.mitigated_criticals + k.active_briefings) * 100 / max(k.active_criticals, 1)
@@ -1418,34 +1418,34 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
 
     [
       %{
-        label: "INDEXED SITES",
-        tag: "DIRECTORY",
+        label: "INDEXED",
+        tag: "DIR",
         value: format_int(k.webmcp_sites),
-        meta: "Public domains tracked",
+        meta: "Public domains",
         pct: 92,
         tone: "webmcp"
       },
       %{
-        label: "ACTIVE SURFACES",
-        tag: "VERIFIED",
+        label: "SURFACES",
+        tag: "LIVE",
         value: "#{k.webmcp_active} / #{k.webmcp_tracked}",
-        meta: "Browsers, platforms & sites",
+        meta: "Browsers & platforms",
         pct: clamp_pct(k.webmcp_active * 100 / max(k.webmcp_tracked, 1)),
         tone: "webmcp"
       },
       %{
-        label: "TOP CATEGORY",
-        tag: "COVERAGE",
+        label: "TOP SECTOR",
+        tag: "SHARE",
         value: format_int(k.webmcp_top_category_count),
-        meta: "#{k.webmcp_top_category} domains",
+        meta: "#{k.webmcp_top_category} sites",
         pct: clamp_pct(k.webmcp_top_category_count * 100 / max(k.webmcp_sites, 1)),
         tone: "x402"
       },
       %{
         label: "SITE TOOLS",
-        tag: "MANIFESTS",
+        tag: "SPEC",
         value: to_string(k.webmcp_site_tools),
-        meta: "Documented tool inventories",
+        meta: "Tool inventories",
         pct: clamp_pct(k.webmcp_site_tools * 100 / max(k.webmcp_tracked, 1)),
         tone: "webmcp"
       }
@@ -1458,34 +1458,34 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
 
     [
       %{
-        label: "x402 RAILS",
-        tag: "BASE · SOL",
+        label: "x402",
+        tag: "BASE",
         value: "#{k.x402_services} services",
-        meta: "#{k.base_services} Base USDC endpoints",
+        meta: "#{k.base_services} Base USDC",
         pct: clamp_pct(k.x402_services * 100 / total),
         tone: "x402"
       },
       %{
-        label: "MPP / TEMPO",
-        tag: "CHARGE · SESS",
+        label: "MPP",
+        tag: "TEMPO",
         value: "#{k.mpp_services} services",
-        meta: "#{k.tempo_services} Tempo USDC.e rails",
+        meta: "#{k.tempo_services} Tempo USDC.e",
         pct: clamp_pct(k.mpp_services * 100 / total),
         tone: "mpp"
       },
       %{
-        label: "WALLET BENCH",
+        label: "BENCH",
         tag: "LIVE",
         value: if(k.wallet_bench_pass_pct, do: "#{k.wallet_bench_pass_pct}%", else: "Live"),
-        meta: "x402 Base · MPP · SIWA",
+        meta: "x402 · MPP · SIWA",
         pct: k.wallet_bench_pass_pct || 72,
         tone: "webmcp"
       },
       %{
-        label: "FIXES & BOUNTIES",
+        label: "FIXES",
         tag: "30D",
         value: "#{k.solved + k.known_fixes}",
-        meta: "#{k.known_fixes} fixes · $#{k.open_bounties_usdc} USDC",
+        meta: "#{k.known_fixes} fixes · $#{k.open_bounties_usdc}",
         pct: 78,
         tone: "x402"
       }
@@ -1694,4 +1694,18 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
   defp webmcp_status_badge("experimental"), do: "pbt-badge--amber"
   defp webmcp_status_badge("announced"), do: "pbt-badge--mpp"
   defp webmcp_status_badge(_other), do: "pbt-badge--muted"
+
+  defp split_cwes(cwe) when is_binary(cwe) and cwe != "" do
+    ~r/CWE-\d+/i
+    |> Regex.scan(cwe)
+    |> List.flatten()
+    |> Enum.map(&String.upcase/1)
+    |> Enum.uniq()
+    |> case do
+      [] -> [String.trim(cwe)]
+      ids -> Enum.take(ids, 3)
+    end
+  end
+
+  defp split_cwes(_other), do: []
 end

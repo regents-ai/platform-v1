@@ -418,7 +418,7 @@ defmodule Regents.Patchbay.TelemetryBoard do
 
   defp webmcp_category_bars(category_counts) do
     category_counts
-    |> Enum.take(10)
+    |> Enum.take(8)
     |> Enum.map(fn %{category: cat, count: count} ->
       %{
         label: short_category_label(cat),
@@ -430,10 +430,11 @@ defmodule Regents.Patchbay.TelemetryBoard do
     end)
   end
 
-  defp short_category_label("Productivity & Business"), do: "Productivity"
+  defp short_category_label("Productivity & Business"), do: "Business"
   defp short_category_label("Travel & Events"), do: "Travel"
-  defp short_category_label("Developer Tools"), do: "Dev Tools"
+  defp short_category_label("Developer Tools"), do: "DevTools"
   defp short_category_label("Media & Personal"), do: "Media"
+  defp short_category_label("AI & Agents"), do: "AI"
   defp short_category_label("Health & Education"), do: "Health"
   defp short_category_label("Finance & Crypto"), do: "Finance"
   defp short_category_label(other), do: other

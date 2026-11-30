@@ -1355,7 +1355,7 @@
     content: "";
     position: absolute;
     inset: 0 0 auto 0;
-    height: 2px;
+    height: 3px;
     background: transparent;
     transition: background-color 140ms ease;
   }
@@ -1369,7 +1369,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
 
   .pbt-mode-btn__title-wrap {
@@ -1390,7 +1390,7 @@
   .pbt-mode-btn--webmcp.is-active .pbt-mode-icon { color: var(--pbt-good); }
 
   .pbt-mode-btn__title {
-    font-size: 1.2rem;
+    font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: -0.025em;
     color: var(--pbt-fg);
@@ -1400,13 +1400,8 @@
     color: color-mix(in srgb, var(--pbt-fg) 76%, var(--pbt-muted));
   }
 
-  .pbt-mode-btn__meta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-  }
-
   .pbt-mode-pill {
+    align-self: flex-start;
     font-family: var(--pbt-mono);
     font-size: 0.7rem;
     font-weight: 600;
@@ -1680,6 +1675,7 @@
     font-size: 0.64rem;
     letter-spacing: 0.04em;
     color: var(--pbt-muted);
+    white-space: nowrap;
   }
 
   .pbt-mini-tag {
@@ -1689,6 +1685,8 @@
     border: 1px solid var(--pbt-border);
     background: var(--pbt-panel-alt);
     color: var(--pbt-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .pbt-mini-tile__bar {
@@ -1767,8 +1765,34 @@
 
   /* Flush Right Leaderboard */
   .pbt-bento__right .pbt-leaderboard__head {
-    padding: 1.05rem 1.1rem 0.85rem;
+    padding: 0.95rem 1.1rem 0.85rem;
     border-bottom: 1px solid var(--pbt-border);
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .pbt-bento__right .pbt-leaderboard__head > div:first-child {
+    min-width: 0;
+  }
+
+  .pbt-bento__right .pbt-rank-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .pbt-rank-name__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .pbt-bento__right .pbt-verified {
+    flex-shrink: 0;
+    margin-left: 0;
   }
 
   .pbt-bento__right .pbt-rank-list {
@@ -1993,6 +2017,9 @@
   }
 
   .pbt-probe-pill {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
     font-family: var(--pbt-mono);
     font-size: 0.64rem;
     font-weight: 600;
@@ -2022,8 +2049,10 @@
   }
 
   .pbt-col-rank { width: 2.2rem; }
+  .pbt-col-cve { white-space: nowrap; }
+  .pbt-cve-link { white-space: nowrap; }
   .pbt-col-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .pbt-col-actions { text-align: right; }
+  .pbt-col-actions { text-align: right; white-space: nowrap; }
   .pbt-table th.pbt-col-num,
   .pbt-table th.pbt-col-actions { text-align: right; }
 
@@ -2042,12 +2071,15 @@
     }
   }
 
-  .pbt-directory .pbt-actions-cell {
-    display: flex;
-    flex-direction: row;
+  .pbt-actions-group {
+    display: inline-flex;
+    align-items: center;
     justify-content: flex-end;
     gap: 0.7rem;
+    white-space: nowrap;
   }
+
+  .pbt-playbook-card__cost { white-space: nowrap; }
 
   .pbt-row-link--muted { color: var(--pbt-muted); }
 
