@@ -27,7 +27,7 @@ defmodule RegentsWeb.Autolaunch.TradeLive do
   def mount(_params, _session, socket) do
     if Catalog.enabled?() do
       chains = Catalog.active_chains()
-      default_chain = if :base in chains, do: :base, else: hd(chains)
+      default_chain = if :base in chains, do: :base, else: List.first(chains) || :base
       {sell, buy, amount} = default_pair(default_chain)
 
       {:ok,
