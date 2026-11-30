@@ -320,7 +320,7 @@ defmodule Regents.Keyfleet.Keys do
   defp personal_identity(actor, fleet_id) do
     case Regents.Keyfleet.Fleets.owner_account_id(fleet_id) do
       nil ->
-        :not_personal
+        if Regents.Keyfleet.Fleets.private?(fleet_id), do: {:personal, nil}, else: :not_personal
 
       owner_id ->
         {:personal, match_personal_owner(actor, owner_id)}
@@ -611,6 +611,13 @@ defmodule Regents.Keyfleet.Keys do
   Nobody else is any key. Direct messages read and send as these keys
   (`Regents.Keyfleet.Dms`): a key's new holder sees only messages from when they got it.
   """
+  def held_keys(actor, "pf_" <> _id = fleet_id) do
+    case identity(actor, fleet_id) do
+      nil -> []
+      identity -> [identity |> Map.put(:ownership_epoch, 1) |> Map.put_new(:for_person, false)]
+    end
+  end
+
   def held_keys(%Human{wallet_addresses: [_ | _] = wallets} = actor, fleet_id) do
     for key <- keys_held_in_fleet!(fleet_id, wallets, actor: actor),
         do: %{

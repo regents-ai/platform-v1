@@ -8,7 +8,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.SignedRequest do
   the request's answer into the action's result.
   """
 
-  alias Regents.Keyfleet.{Capabilities, Fleets}
+  alias Regents.Keyfleet.{Access, Capabilities, Fleets}
   alias RegentsWeb.Keyfleet.AgentTools.Refused
   alias RegentsWeb.Keyfleet.Plugs.AgentRequest
   alias RegentsWeb.Keyfleet.Refusal
@@ -34,17 +34,17 @@ defmodule RegentsWeb.Keyfleet.AgentTools.SignedRequest do
   `:ok` when `params` fit the signed request of the browser tool named `tool`,
   or the refusal that request would be answered with.
   """
-  @spec check(String.t(), map()) :: :ok | {:error, Exception.t()}
-  def check(tool, params) do
+  @spec check(String.t(), map(), term()) :: :ok | {:error, Exception.t()}
+  def check(tool, params, actor \\ nil) do
     case Enum.find(Capabilities.tools(), &(&1["name"] == tool)) do
       %{"authentication" => unsigned} when unsigned in ["public", "upload_address"] -> :ok
-      %{} = browser_tool -> signed(browser_tool, params)
+      %{} = browser_tool -> signed(browser_tool, params, actor)
       nil -> :ok
     end
   end
 
-  defp signed(browser_tool, params) do
-    with :ok <- fits(Capabilities.request(browser_tool, params)), do: opened(params)
+  defp signed(browser_tool, params, actor) do
+    with :ok <- fits(Capabilities.request(browser_tool, params)), do: opened(params, actor)
   end
 
   defp fits({:ok, "GET", _path, nil}), do: :ok
@@ -67,14 +67,20 @@ defmodule RegentsWeb.Keyfleet.AgentTools.SignedRequest do
     end
   end
 
-  defp opened(%{"fleet_id" => fleet_id}) when is_binary(fleet_id) do
-    if fleet_id in Fleets.catalog_ids() and
-         Fleets.coming_soon?(fleet_id, Fleets.get_fleet!(fleet_id)),
-       do: {:error, Refused.exception(status: 404, body: Refusal.body("fleet_coming_soon"))},
-       else: :ok
+  defp opened(%{"fleet_id" => fleet_id}, actor) when is_binary(fleet_id) do
+    cond do
+      not Access.visible?(actor, fleet_id) ->
+        {:error, Refused.exception(status: 404, body: Refusal.body("fleet_unknown"))}
+
+      Fleets.known?(fleet_id) and Fleets.coming_soon?(fleet_id, nil) ->
+        {:error, Refused.exception(status: 404, body: Refusal.body("fleet_coming_soon"))}
+
+      true ->
+        :ok
+    end
   end
 
-  defp opened(_params), do: :ok
+  defp opened(_params, _actor), do: :ok
 
   @doc "Turns an `Answer` tuple `{status, body, retry_after}` into an Ash action result."
   @spec result({pos_integer(), map(), pos_integer() | nil}) ::

@@ -123,6 +123,10 @@ defmodule Regents.Keyfleet.Graph.Checks.KeyActor do
   A key whose edits a vote has restricted still counts: holding it is what
   counts here. Read within `within` milliseconds, as `command/5` is.
   """
+  def member(actor, "pf_" <> _ = fleet_id, within) do
+    with {:ok, identity} <- membership(actor, fleet_id, within), do: {:ok, identity != nil}
+  end
+
   def member(actor, fleet_id, within) do
     deadline = System.monotonic_time(:microsecond) + within * 1_000
 
@@ -144,6 +148,14 @@ defmodule Regents.Keyfleet.Graph.Checks.KeyActor do
   `{:error, error}` when either can't be read right now. Read within
   `within` milliseconds, as `member/3` is.
   """
+  def membership(actor, "pf_" <> _ = fleet_id, within) do
+    deadline = System.monotonic_time(:microsecond) + within * 1_000
+
+    with {:ok, identity} <- personal_identity(actor, fleet_id, deadline) do
+      {:ok, if(identity, do: %{token_id: 1, restricted?: false})}
+    end
+  end
+
   def membership(actor, fleet_id, within) do
     deadline = System.monotonic_time(:microsecond) + within * 1_000
 
@@ -156,6 +168,37 @@ defmodule Regents.Keyfleet.Graph.Checks.KeyActor do
       nil -> {:ok, nil}
       {:error, %NotKeyHolderError{}} -> {:ok, nil}
       {:error, error} -> {:error, error}
+    end
+  end
+
+  # The graph protocol identifies a Key by chain, address and number within
+  # each fleet's own log. The zero address denotes the personal fleet's
+  # synthetic Key on Base. It has no deployment, chain block or transferable ownership.
+  defp authority(actor, "pf_" <> _ = fleet_id, token_id, deadline) do
+    case personal_identity(actor, fleet_id, deadline) do
+      {:ok, %{token_id: ^token_id, wallet: wallet}} ->
+        audit =
+          case actor do
+            %Human{} -> stamp(1, "human", wallet, nil)
+            %Agent{} -> agent_stamp(1, actor)
+          end
+
+        {:ok,
+         Map.merge(audit, %{
+           key: %{
+             chain_id: 8453,
+             contract: "0x0000000000000000000000000000000000000000",
+             token_id: 1
+           },
+           chain_block: nil,
+           checked_at: DateTime.to_iso8601(DateTime.utc_now())
+         })}
+
+      {:ok, _not_owner_or_wrong_key} ->
+        not_a_holder(fleet_id, token_id)
+
+      error ->
+        error
     end
   end
 
@@ -172,6 +215,13 @@ defmodule Regents.Keyfleet.Graph.Checks.KeyActor do
          chain_block: reading.next_block - 1
        })}
     end
+  end
+
+  defp personal_identity(actor, fleet_id, deadline) do
+    with {:ok, _remaining} <- within(deadline, fleet_id),
+         identity = Keys.identity(actor, fleet_id),
+         {:ok, _remaining} <- within(deadline, fleet_id),
+         do: {:ok, identity}
   end
 
   defp fresh_reading(fleet_id, deadline) do

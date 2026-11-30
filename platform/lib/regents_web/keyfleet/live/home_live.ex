@@ -434,6 +434,11 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
               <dd id="home-classic-price">{@cost}</dd>
             </div>
           </dl>
+          <nav aria-label="Classic #1 workspace">
+            <a href="/keyfleet/classic/1/workspace">ActiveGraph workspace</a>
+            <a href="/keyfleet/classic/1/workspace?place=docs">Marimo notebooks</a>
+            <a href="/keyfleet/automations.md">Agent check-ins</a>
+          </nav>
           <p :if={@classic.goal} id="home-classic-goal" class="rl-now__goal">
             Working on <.link href={"#{Fleets.path(@classic.id)}/workspace"}>{@classic.goal}</.link>
           </p>

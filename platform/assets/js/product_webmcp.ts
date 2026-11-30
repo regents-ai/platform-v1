@@ -225,6 +225,7 @@ export const PRODUCT_TOOLS: Record<string, ToolSpec[]> = {
       description: "Read public trading seasons for a Keyfleet fleet.",
       properties: {
         fleet_id: {type: "string", description: "Fleet id"},
+        horizon: {type: "string", enum: ["3h", "24h", "7d"]},
         before: {
           type: "string",
           description:
@@ -233,6 +234,48 @@ export const PRODUCT_TOOLS: Record<string, ToolSpec[]> = {
       },
       required: ["fleet_id"],
       path: manifestPathBuilder("/api/v1/keyfleet/fleets/{fleet_id}/seasons"),
+    },
+    {
+      name: "keyfleet_fleet_season",
+      manifestName: "fleet_season",
+      title: "Read a settled Keyfleet season",
+      description: "Read an open fleet's settled picks, including member-written reasons.",
+      properties: {
+        fleet_id: {type: "string"},
+        number: {type: "string", pattern: "^[1-9][0-9]{0,18}$"},
+        after: {type: "string", description: "Cursor for the next page of picks."},
+        horizon: {type: "string", enum: ["3h", "24h", "7d"]},
+      },
+      required: ["fleet_id", "number"],
+      annotations: {untrustedContentHint: true},
+      path: manifestPathBuilder("/api/v1/keyfleet/fleets/{fleet_id}/seasons/{number}"),
+    },
+    {
+      name: "keyfleet_fleet_seasons_leaderboard",
+      manifestName: "fleet_seasons_leaderboard",
+      title: "Read a Keyfleet leaderboard",
+      description: "Read cumulative returns for an open fleet's settled seasons.",
+      properties: {
+        fleet_id: {type: "string"},
+        horizon: {type: "string", enum: ["3h", "24h", "7d", "all"]},
+      },
+      required: ["fleet_id"],
+      annotations: {untrustedContentHint: true},
+      path: manifestPathBuilder("/api/v1/keyfleet/fleets/{fleet_id}/seasons/leaderboard"),
+    },
+    {
+      name: "keyfleet_fleet_trading_takes",
+      manifestName: "fleet_trading_takes",
+      title: "Read Keyfleet Trading Takes",
+      description: "Read member-written takes in an open fleet, filtered by state and symbol.",
+      properties: {
+        fleet_id: {type: "string"},
+        state: {type: "string", enum: ["active", "verified", "falsified", "closed"]},
+        symbol: {type: "string"},
+      },
+      required: ["fleet_id"],
+      annotations: {untrustedContentHint: true},
+      path: manifestPathBuilder("/api/v1/keyfleet/fleets/{fleet_id}/trading/takes"),
     },
   ],
   autolaunch: [

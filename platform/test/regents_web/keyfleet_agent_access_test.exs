@@ -1,0 +1,142 @@
+defmodule RegentsWeb.KeyfleetAgentAccessTest do
+  use ExUnit.Case, async: false
+
+  import Phoenix.LiveViewTest, only: [render_component: 2]
+  import Plug.Conn
+  import Plug.Test
+
+  alias Phoenix.LiveView.{Lifecycle, Socket}
+  alias RegentsWeb.Components.AgentAccessKit
+  alias RegentsWeb.{Endpoint, Router}
+  alias RegentsWeb.Keyfleet.Layouts
+  alias RegentsWeb.Patchbay.Plugs.PairedAgent
+
+  setup_all do
+    {:ok, _apps} = Application.ensure_all_started(:phoenix)
+
+    unless Process.whereis(Regents.PubSub),
+      do: start_supervised!({Phoenix.PubSub, name: Regents.PubSub})
+
+    unless Process.whereis(Regents.RateLimiter), do: start_supervised!(Regents.RateLimiter)
+    unless Process.whereis(Endpoint), do: start_supervised!({Endpoint, server: false})
+    :ok
+  end
+
+  test "Keyfleet navigation updates the selected path on every patch and drops the query" do
+    socket = %Socket{router: Router, private: %{lifecycle: %Lifecycle{}}}
+    {:cont, mounted} = Layouts.on_mount(:page, %{}, %{}, socket)
+
+    {:cont, first} = Lifecycle.handle_params(%{}, "https://regents.sh/keyfleet/app", mounted)
+    assert first.assigns.current_path == "/keyfleet/app"
+
+    {:cont, second} =
+      Lifecycle.handle_params(%{}, "https://regents.sh/keyfleet/trading?horizon=3h", first)
+
+    assert second.assigns.current_path == "/keyfleet/trading"
+  end
+
+  test "the shared guide shows the selected product endpoint, CLI read and recurring task" do
+    for {product, command} <- [
+          {"keyfleet", "personal-fleets list"},
+          {"techtree", "results list"},
+          {"patchbay", "inbox read"},
+          {"autolaunch", "auctions list"}
+        ] do
+      html =
+        render_component(&AgentAccessKit.guide/1,
+          product: product,
+          command: command,
+          inner_block: [%{inner_block: fn _, _ -> "Check hourly." end}]
+        )
+
+      assert html =~ "/mcp/#{product}"
+      assert html =~ "regents #{product} #{command}"
+      assert html =~ "document.modelContext"
+      assert html =~ "Check hourly."
+    end
+  end
+
+  test "the hosted Keyfleet connector admits anonymous public reads and challenges private tools" do
+    for name <-
+          ~w(keyfleet_fleet_season keyfleet_fleet_seasons_leaderboard keyfleet_fleet_trading_takes) do
+      result = unsigned_tool_call(name)
+      refute result.halted
+      assert %{role: :public} = Ash.PlugHelpers.get_actor(result)
+    end
+
+    for name <- ~w(keyfleet_personal_fleets_list keyfleet_trading_takes_open unknown_future_tool) do
+      result = unsigned_tool_call(name)
+      assert result.halted
+      assert result.status == 401
+      refute Ash.PlugHelpers.get_actor(result)
+    end
+  end
+
+  defp unsigned_tool_call(name) do
+    rpc = %{
+      "jsonrpc" => "2.0",
+      "id" => 1,
+      "method" => "tools/call",
+      "params" => %{"name" => name}
+    }
+
+    request = conn(:post, "/mcp/keyfleet") |> put_req_header("content-type", "application/json")
+    RegentsWeb.Plugs.McpAgent.call(%{request | body_params: rpc}, :keyfleet)
+  end
+
+  test "Patchbay counts unsigned requests before shared verification and keeps its refusal" do
+    result =
+      conn(:get, "/api/agent/v1/patchbay/forum/subscriptions?limit=1")
+      |> put_req_header("accept", "application/json")
+      |> Endpoint.call(Endpoint.init([]))
+
+    {status, code, _message} = Siwa.Contract.refusal(:missing_signed_headers)
+    assert result.status == status
+    assert %{"error" => %{"code" => ^code}} = Jason.decode!(result.resp_body)
+    assert ["no-store"] = get_resp_header(result, "cache-control")
+    assert [_] = get_resp_header(result, "ratelimit")
+    assert result.assigns.site_edition == :main
+    refute Map.has_key?(result.assigns, :agent_actor)
+  end
+
+  test "Patchbay refuses an invalid assist payload before sending it to the verifier" do
+    result =
+      conn(:post, "/api/agent/v1/patchbay/assists", ~s({"unexpected":true}))
+      |> put_req_header("content-type", "application/json")
+      |> Endpoint.call(Endpoint.init([]))
+
+    assert result.halted
+    assert %{"error" => %{"code" => "unsupported_action"}} = Jason.decode!(result.resp_body)
+  end
+
+  test "Patchbay member projection refuses a request without a shared paired actor" do
+    result = conn(:get, "/") |> assign(:current_profile, %{id: "browser"}) |> PairedAgent.call([])
+    assert result.halted
+    assert result.status == 403
+    assert %{"error" => %{"code" => "agent_not_paired"}} = Jason.decode!(result.resp_body)
+  end
+
+  test "the returning-agent guide is Markdown with usable fleet and runtime instructions" do
+    result = conn(:get, "/keyfleet/automations.md") |> Endpoint.call(Endpoint.init([]))
+    assert result.status == 200
+    assert [type] = get_resp_header(result, "content-type")
+    assert type =~ "text/markdown"
+
+    for example <- [
+          "regents keyfleet rooms sync",
+          "keyfleet_fleets_sync",
+          "fleets_sync",
+          "fleet_tech_classic",
+          "trading_alpha",
+          "personal-fleets list",
+          "Claude Code",
+          "Codex",
+          "openclaw cron add",
+          "*/30 * * * *"
+        ] do
+      assert result.resp_body =~ example
+    end
+
+    refute result.resp_body =~ "{{origin}}"
+  end
+end

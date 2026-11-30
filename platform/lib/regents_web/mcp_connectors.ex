@@ -222,7 +222,7 @@ defmodule RegentsWeb.McpConnectors do
       website_path: "/keyfleet/app",
       server_card_path: "/mcp/keyfleet/server-card",
       resource_metadata_path: "/.well-known/oauth-protected-resource/mcp/keyfleet",
-      auth_mode: :required,
+      auth_mode: :mixed,
       commerce?: false
     }
   }
@@ -265,6 +265,10 @@ defmodule RegentsWeb.McpConnectors do
   def auth_required_tool?(:patchbay_chatgpt, tool_name) when is_binary(tool_name) do
     tool_name not in @patchbay_chatgpt_public_read_names
   end
+
+  def auth_required_tool?(:keyfleet, tool_name),
+    do:
+      tool_name not in ~w(keyfleet_fleet_season keyfleet_fleet_seasons_leaderboard keyfleet_fleet_trading_takes)
 
   def auth_required_tool?(_connector, _tool_name), do: true
 

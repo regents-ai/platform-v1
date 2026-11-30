@@ -145,6 +145,9 @@ defmodule RegentsWeb.Keyfleet.AgentTools do
     treasury_show: {@public, :treasury, "Keyfleet treasury", :read},
     fleet_seasons: {@public, :fleet_seasons, "Keyfleet settled seasons", :read},
     fleet_season: {@public, :fleet_season, "Keyfleet season picks", :read},
+    fleet_seasons_leaderboard:
+      {@public, :fleet_seasons_leaderboard, "Keyfleet public season leaderboard", :read},
+    fleet_trading_takes: {@public, :fleet_trading_takes, "Keyfleet public trading takes", :read},
     about: {@public, :about, "Keyfleet about", :read},
     docs: {@public, :docs, "Keyfleet docs", :read},
     chain_presence: {@chain, :presence, "Keyfleet mark present tx", :read},

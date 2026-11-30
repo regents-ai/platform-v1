@@ -117,7 +117,33 @@ defmodule RegentsWeb.Keyfleet.RouteCatalog do
      %{token_id: :token_id, other_token_id: :token_id}}
   ]
 
-  @entries @pages ++
+  @personal_entries for {under, action, schema} <- @fleet_pages,
+                        action in [
+                          :fleet,
+                          :workspace,
+                          :workspace_item,
+                          :code_commit,
+                          :code_history,
+                          :code_files,
+                          :project,
+                          :polls,
+                          :poll,
+                          :seasons,
+                          :search,
+                          :worldline,
+                          :atlas
+                        ],
+                        do: %Entry{
+                          path_pattern: "/keyfleet/personal/:slug" <> under,
+                          fleet_id: :personal,
+                          live_action: action,
+                          parameter_schema: Map.put(schema, :slug, :slug),
+                          reserved_values: %{},
+                          route_spec_id: action
+                        }
+
+  @entries @personal_entries ++
+             @pages ++
              for(
                %{id: fleet_id, path: path} <- Fleets.catalog(),
                {under, action, schema} <- @fleet_pages,
@@ -218,10 +244,27 @@ defmodule RegentsWeb.Keyfleet.RouteCatalog do
   (`Regents.Keyfleet.Fleets.path/1`) and nowhere else; the spec names that fleet as
   `fleet_id`.
   """
-  def fetch!(path_pattern, params \\ %{}) do
+  def fetch!(path_pattern, params \\ %{}, actor \\ nil) do
     entry = Enum.find(@entries, &(&1.path_pattern == path_pattern)) || raise(NotFoundError)
     validate_params!(entry, params)
-    build_spec(entry.route_spec_id, destination(path_pattern, params), entry.fleet_id)
+
+    fleet_id =
+      case entry.fleet_id do
+        :personal -> personal_id!(params["slug"], actor)
+        static -> static
+      end
+
+    build_spec(entry.route_spec_id, destination(path_pattern, params), fleet_id)
+  end
+
+  @doc "Resolves a personal fleet slug for the current viewer or raises a 404."
+  def personal_id!(slug, actor) do
+    with true <- valid_parameter?(:slug, slug),
+         %{kind: :personal, id: id} <- Fleets.at_path("/keyfleet/personal/" <> slug, actor) do
+      id
+    else
+      _ -> raise NotFoundError
+    end
   end
 
   @doc """

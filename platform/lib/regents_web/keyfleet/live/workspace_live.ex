@@ -337,7 +337,7 @@ defmodule RegentsWeb.Keyfleet.WorkspaceLive do
   defp place_name(:public), do: "Public"
 
   defp place_tool(:project), do: "ActiveGraph"
-  defp place_tool(:docs), do: "marimo"
+  defp place_tool(:docs), do: "Marimo notebooks"
   defp place_tool(:code), do: "Git"
   defp place_tool(:public), do: "Open to all"
 

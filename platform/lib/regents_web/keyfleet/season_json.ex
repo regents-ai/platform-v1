@@ -39,11 +39,12 @@ defmodule RegentsWeb.Keyfleet.SeasonJSON do
   end
 
   @doc "A page of the fleet's settled seasons, its public record."
-  def record(fleet_id, seasons, more?) do
+  def record(fleet_id, seasons, more?, horizon \\ "3h") do
     %{
       fleet_id: fleet_id,
       seasons: Enum.map(seasons, &settled/1),
-      next_before: if(more?, do: sealed(fleet_id, :seasons, List.last(seasons).number)),
+      next_before:
+        if(more?, do: sealed(fleet_id, scope(:seasons, horizon), List.last(seasons).number)),
       has_more: more?
     }
   end
@@ -54,6 +55,8 @@ defmodule RegentsWeb.Keyfleet.SeasonJSON do
   cursor, `{:ok, place}`, or `:error` for any string this site didn't seal
   for that list.
   """
+  def opened(fleet_id, list, cursor, horizon), do: opened(fleet_id, scope(list, horizon), cursor)
+
   def opened(_fleet_id, _list, nil), do: {:ok, nil}
 
   def opened(fleet_id, list, cursor) when is_binary(cursor) do
@@ -69,7 +72,7 @@ defmodule RegentsWeb.Keyfleet.SeasonJSON do
   A page of one season's picks, in the order they were locked: a season
   under way's have no close price or result yet.
   """
-  def picks(fleet_id, number, {picks, more?} = page) do
+  def picks(fleet_id, number, {picks, more?} = page, horizon \\ "3h") do
     %{
       fleet_id: fleet_id,
       season: number,
@@ -81,7 +84,7 @@ defmodule RegentsWeb.Keyfleet.SeasonJSON do
             result: decimal(&1.result)
           })
         ),
-      next_after: next_after(fleet_id, number, page),
+      next_after: next_after(fleet_id, number, page, horizon),
       has_more: more?
     }
   end
@@ -107,7 +110,7 @@ defmodule RegentsWeb.Keyfleet.SeasonJSON do
       holding_open_price: decimal(season.holding_open_price),
       pick_count: season.keys_locked,
       picks: Enum.map(picks, &running_pick/1),
-      next_after: next_after(season.fleet_id, season.number, page)
+      next_after: next_after(season.fleet_id, season.number, page, season.horizon)
     }
   end
 
@@ -162,12 +165,16 @@ defmodule RegentsWeb.Keyfleet.SeasonJSON do
   defp best_pick(pick),
     do: %{key: pick.token_id, product: pick.product, result: decimal(pick.result)}
 
-  defp next_after(fleet_id, number, page) do
+  defp next_after(fleet_id, number, page, horizon) do
     case Seasons.next_after(page) do
       nil -> nil
-      place -> sealed(fleet_id, {:picks, number}, place)
+      place -> sealed(fleet_id, scope({:picks, number}, horizon), place)
     end
   end
+
+  # Preserve existing three-hour cursors while binding other cursors to their horizon.
+  defp scope(list, "3h"), do: list
+  defp scope(list, horizon), do: {list, horizon}
 
   defp sealed(fleet_id, list, place),
     do: Phoenix.Token.encrypt(RegentsWeb.Endpoint, @salt, {fleet_id, list, place})

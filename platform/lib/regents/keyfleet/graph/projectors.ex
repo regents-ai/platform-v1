@@ -22,18 +22,24 @@ defmodule Regents.Keyfleet.Graph.Projectors do
     Supervisor.start_link(__MODULE__, opts, name: __MODULE__)
   end
 
+  @doc "Starts a projector once for a fleet created after boot."
+  def ensure_started(fleet_id),
+    do: Regents.Keyfleet.Graph.Supervisor.ensure_worker(__MODULE__.Dynamic, Projector, fleet_id)
+
   @impl true
   def init(opts) do
     opts = Keyword.merge(Application.fetch_env!(:regents, :keyfleet_graph), opts)
     projector_opts = Keyword.take(opts, @projector_opts)
 
-    projectors =
-      opts
-      |> Keyword.get_lazy(:fleets, &Regents.Keyfleet.Fleets.catalog_ids/0)
-      |> Enum.map(&{Projector, [{:fleet_id, &1} | projector_opts]})
+    boot_fleets = Keyword.get_lazy(opts, :fleets, &Regents.Keyfleet.Fleets.catalog_ids/0)
+    projectors = Enum.map(boot_fleets, &{Projector, [{:fleet_id, &1} | projector_opts]})
 
     Supervisor.init(
       [
+        {DynamicSupervisor,
+         name: __MODULE__.Dynamic,
+         strategy: :one_for_one,
+         extra_arguments: [projector_opts, boot_fleets]},
         %{
           id: :projectors,
           type: :supervisor,

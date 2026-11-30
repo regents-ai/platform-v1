@@ -4,7 +4,7 @@ defmodule RegentsWeb.Patchbay.Plugs.PairedAgent do
   @behaviour Siwa.AgentAuthPlug.Hooks
   import Plug.Conn
 
-  alias Regents.Account.Actors.Agent
+  alias Regents.Account.Actors.{Agent, Human}
   alias Regents.Patchbay.Agents.Actor
   alias Regents.Patchbay.Members
   alias Regents.Patchbay.Members.Member
@@ -21,11 +21,23 @@ defmodule RegentsWeb.Patchbay.Plugs.PairedAgent do
   def init(opts), do: opts
 
   @impl Plug
-  def call(conn, _opts) do
-    conn
-    |> put_resp_header("cache-control", "no-store")
-    |> Siwa.AgentAuthPlug.call(siwa_options(__MODULE__))
+  def call(%{assigns: %{actor: %Agent{pairing: %Human{}} = agent}} = conn, _opts) do
+    account = %{
+      id: agent.human_account_id,
+      privy_user_id: agent.privy_user_id,
+      wallet_address: agent.beneficiary_wallet_address,
+      wallet_addresses: agent.wallet_addresses
+    }
+
+    pairing = %{id: agent.pairing_id, privy_user_id: agent.privy_user_id}
+
+    case attach_member(conn, agent.wallet_address, pairing, account) do
+      {:ok, conn} -> conn
+      {:error, failure} -> deny(conn, failure)
+    end
   end
+
+  def call(conn, _opts), do: deny(conn, %{reason: :agent_not_paired})
 
   # A request with no signed header is refused here, as the sign-in service
   # itself would refuse it, so the service is never asked about it.
@@ -64,7 +76,7 @@ defmodule RegentsWeb.Patchbay.Plugs.PairedAgent do
          %RegentAgents.Agent{wallet: address} <- conn.assigns.regent_agent,
          "0x" <> _hex = claimed <- data["walletAddress"],
          true <- String.downcase(claimed) == address do
-      attach_verified_wallet(conn, address)
+      {:ok, conn}
     else
       _ -> refused(:unsupported_principal)
     end
@@ -74,7 +86,19 @@ defmodule RegentsWeb.Patchbay.Plugs.PairedAgent do
   def attach_verified_wallet(conn, address) do
     with true <- Regex.match?(~r/\A0x[0-9a-f]{40}\z/, address),
          {:ok, pairing, account} <- Agent.pairing_account(address),
-         %Member{} = beneficiary <- CurrentProfile.member_for_account(account),
+         {:ok, conn} <- attach_member(conn, address, pairing, account) do
+      {:ok,
+       SharedPairing.recheck_before_response(conn, address, pairing.id, pairing.privy_user_id)}
+    else
+      {:error, :not_paired} -> refused(:agent_not_paired)
+      {:error, :person_not_here} -> refused(:person_not_here)
+      {:error, %{reason: _} = failure} -> {:error, failure}
+      _ -> refused(:agent_unavailable)
+    end
+  end
+
+  defp attach_member(conn, address, pairing, account) do
+    with %Member{} = beneficiary <- CurrentProfile.member_for_account(account),
          true <- Member.may_act?(beneficiary),
          {:ok, profile} <-
            Members.upsert_from_wallet(%{wallet_address: address}, upsert_fields: []),
@@ -86,8 +110,7 @@ defmodule RegentsWeb.Patchbay.Plugs.PairedAgent do
        conn
        |> assign(:agent_actor, actor)
        |> assign(:current_profile, actor)
-       |> assign(:forum_session_id, pairing.id)
-       |> SharedPairing.recheck_before_response(address, pairing.id, pairing.privy_user_id)}
+       |> assign(:forum_session_id, pairing.id)}
     else
       {:error, :not_paired} -> refused(:agent_not_paired)
       {:error, :person_not_here} -> refused(:person_not_here)
@@ -145,17 +168,6 @@ defmodule RegentsWeb.Patchbay.Plugs.PairedAgent do
   end
 
   defp guide(:main), do: "/agents.md"
-
-  @doc "The options `Siwa.AgentAuthPlug` checks a paired agent's request with, `hooks` answering."
-  @spec siwa_options(module()) :: keyword()
-  def siwa_options(hooks) do
-    [
-      client: RegentAgents.Broker,
-      hooks: hooks,
-      audience: "regents",
-      query: :signed
-    ]
-  end
 
   defp refused(reason), do: {:error, %{reason: reason, source: :paired_agent}}
 end

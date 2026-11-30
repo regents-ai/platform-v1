@@ -120,7 +120,7 @@ defmodule RegentsWeb.KeyfleetReturningHolderActivationTest do
 
       cli = Activation.automation_prompt(:cli, opts)
       assert String.contains?(cli, "Classic #1 (`fleet_tech_classic`) as Key #12")
-      assert String.contains?(cli, "regents keyfleet doctor fleet_tech_classic")
+      assert String.contains?(cli, "regents keyfleet fleets doctor fleet_tech_classic")
       assert String.contains?(cli, ~s("kind": "scheduled"))
 
       mcp = Activation.automation_prompt(:mcp, opts)
@@ -536,7 +536,7 @@ defmodule RegentsWeb.KeyfleetReturningHolderActivationTest do
       }
 
       for {transport, expected_snippet} <- [
-            {:cli, "regents keyfleet doctor fleet_tech_classic"},
+            {:cli, "regents keyfleet fleets doctor fleet_tech_classic"},
             {:mcp, "keyfleet_fleets_doctor"},
             {:webmcp, "keyfleet_workspace_pulse"}
           ] do
@@ -680,7 +680,7 @@ defmodule RegentsWeb.KeyfleetReturningHolderActivationTest do
       assert [content_type | _] = get_resp_header(conn, "content-type")
       assert String.starts_with?(content_type, "text/markdown")
       assert String.contains?(conn.resp_body, "# Activate Your Keyfleet Keys")
-      assert String.contains?(conn.resp_body, "regents keyfleet doctor")
+      assert String.contains?(conn.resp_body, "regents keyfleet fleets doctor")
       assert String.contains?(conn.resp_body, "keyfleet_fleets_doctor")
       assert String.contains?(conn.resp_body, "keyfleet_workspace_pulse")
       assert String.contains?(conn.resp_body, "#step-presence")

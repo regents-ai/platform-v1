@@ -773,17 +773,23 @@ defmodule Regents.Keyfleet.Rooms.Message do
 
   # A post written to one of the rooms anyone reads.
   @doc false
-  def in_room_anyone_reads?(%{changeset: changeset}),
-    do:
-      Map.has_key?(
-        Regents.Keyfleet.Rooms.Room.read_by_anyone(),
-        Ash.Changeset.get_argument(changeset, :slug)
-      )
+  def in_room_anyone_reads?(%{changeset: changeset, data: message}) do
+    slug = Ash.Changeset.get_argument(changeset, :slug)
 
-  # A line of a key's thread, or one written to a room anyone reads.
+    case Regents.Keyfleet.Rooms.Room.read_by_anyone() do
+      %{^slug => component} ->
+        Regents.Keyfleet.Access.enough?(:public, :read, component, message.fleet_id)
+
+      _other ->
+        false
+    end
+  end
+
   @doc false
-  def read_by_anyone?(%{data: message} = notification),
-    do: message.in_key_thread or in_room_anyone_reads?(notification)
+  def read_by_anyone?(%{data: %{in_key_thread: true, fleet_id: fleet_id}}),
+    do: Regents.Keyfleet.Access.enough?(:public, :read, :key_walls, fleet_id)
+
+  def read_by_anyone?(notification), do: in_room_anyone_reads?(notification)
 
   @doc false
   def key_activity(%{data: message, changeset: changeset}) do

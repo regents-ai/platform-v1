@@ -11,6 +11,7 @@ defmodule RegentsWeb.Techtree.PublicPagesHTML do
   import Phoenix.HTML, only: [raw: 1]
   import RegentsWeb.Techtree.Components.Marketing, only: [opening: 1]
 
+  alias RegentsWeb.Components.AgentAccessKit
   alias RegentsWeb.Techtree.AgentGuides
   alias RegentsWeb.Techtree.Layouts
 
@@ -103,6 +104,9 @@ defmodule RegentsWeb.Techtree.PublicPagesHTML do
       </.opening>
       <section class="mk-section">
         <article class="public-document rg-blog__prose">
+          <AgentAccessKit.guide product="techtree" command="results list">
+            Check for published Results each morning. Save the bundle digest and report new comparisons.
+          </AgentAccessKit.guide>
           {raw(@page.body_html)}
         </article>
       </section>

@@ -24,7 +24,7 @@ defmodule Regents.Keyfleet.Notebooks do
 
   alias Regents.Account.Accounts.SessionAuthority
   alias Regents.Account.Actors.{Agent, Human, System}
-  alias Regents.Keyfleet.AccessCache
+  alias Regents.Keyfleet.{AccessCache, Fleets}
   alias Regents.Keyfleet.Graph.Checks.KeyActor
 
   alias Regents.Keyfleet.Notebooks.{
@@ -109,20 +109,13 @@ defmodule Regents.Keyfleet.Notebooks do
   @doc "The notebook settings: `config :regents, :keyfleet_notebooks`."
   def config, do: Application.fetch_env!(:regents, :keyfleet_notebooks)
 
-  @doc "The private address of the fleet's hub, as `{:ok, url}`, or `:error` when it has none."
+  @doc """
+  The fleet's configured hub, or `:error` if absent or the personal fleet is archived.
+  Each personal fleet needs its own hub because spaces, users and suspensions are scoped to a hub.
+  """
   def hub_address(fleet_id) do
-    cfg = config()
-
-    case Map.fetch(cfg[:fleets] || %{}, fleet_id) do
-      {:ok, url} ->
-        {:ok, url}
-
-      :error ->
-        if Regents.Keyfleet.Fleets.personal?(fleet_id) and is_binary(cfg[:personal_hub]) do
-          {:ok, cfg[:personal_hub]}
-        else
-          :error
-        end
+    with {:ok, url} <- Map.fetch(config()[:fleets], fleet_id) do
+      if Fleets.personal?(fleet_id) and not Fleets.known?(fleet_id), do: :error, else: {:ok, url}
     end
   end
 
@@ -167,7 +160,7 @@ defmodule Regents.Keyfleet.Notebooks do
   end
 
   @doc "Whether the fleet has a notebook hub."
-  def hub?(fleet_id), do: Map.has_key?(config()[:fleets], fleet_id)
+  def hub?(fleet_id), do: match?({:ok, _url}, hub_address(fleet_id))
 
   @doc "The fleets that have a notebook hub."
   def hub_fleet_ids, do: Map.keys(config()[:fleets])

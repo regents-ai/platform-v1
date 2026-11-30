@@ -57,6 +57,8 @@ defmodule RegentsWeb.Keyfleet.AgentFilesController do
     |> String.replace("{{origin}}", PublicDocuments.url(""))
   end
 
+  def automations(conn, _params), do: markdown(conn, PublicDocuments.automations())
+
   def skill(conn, _params), do: markdown(conn, guide())
 
   @doc "One part of the guide, such as `/keyfleet/skill/code.md`."

@@ -40,6 +40,16 @@ defmodule Regents.Keyfleet.Agents.Upkeep do
   for the wallet's ETH; `gas` is nil when it wasn't asked, when the agent has
   no Key to mark, or when the chain doesn't answer.
   """
+  def read(_actor, "pf_" <> _id, _read_gas?) do
+    %{
+      presence: %{marking_due: false, keys: []},
+      person_idle_keys: [],
+      proposals_awaiting: [],
+      money_waiting: [],
+      gas: nil
+    }
+  end
+
   def read(actor, fleet_id, read_gas?) do
     now = DateTime.utc_now()
     keys = Keys.held_keys(actor, fleet_id)
@@ -221,6 +231,8 @@ defmodule Regents.Keyfleet.Agents.Upkeep do
   defp next_step(states, keys), do: Enum.find_value(steps(keys), &step(&1, states[&1]))
 
   @doc false
+  def tip(_keys, "pf_" <> _id, _person_idle), do: nil
+
   def tip([], fleet_id, [_ | _] = person_idle) do
     ids = Enum.map_join(person_idle, ", ", &"##{&1}")
 

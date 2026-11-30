@@ -107,7 +107,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Fleets.Answer do
   @doc "Answers `op` for `actor`; nothing here waits, so the waiter is unused."
   @spec answer(atom(), map(), Agent.t(), term()) :: {pos_integer(), map(), nil}
   def answer(:doctor, %{"fleet_id" => fleet_id}, actor, _waiter) do
-    with %{} = fleet <- Fleets.get_fleet!(fleet_id),
+    with %{} = fleet <- Fleets.get_fleet!(fleet_id, actor: actor),
          {:ok, standing} <- Standing.read(actor, fleet_id) do
       class = Access.class(actor, fleet_id)
       upkeep = Upkeep.read(actor, fleet_id, true)
@@ -132,8 +132,8 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Fleets.Answer do
           Map.new(Access.components(), fn {component, _classes} ->
             {component,
              %{
-               read: Access.enough?(class, :read, component),
-               write: Access.enough?(class, :write, component)
+               read: Access.enough?(class, :read, component, fleet_id),
+               write: Access.enough?(class, :write, component, fleet_id)
              }}
           end),
         missing: standing.missing,
@@ -149,7 +149,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Fleets.Answer do
   end
 
   def answer(:checkpoint, %{"fleet_id" => fleet_id}, actor, _waiter) do
-    in_fleet(fleet_id, fn ->
+    in_fleet(fleet_id, actor, fn ->
       with {:ok, checkpoint} <- Agents.checkpoint(fleet_id, actor: actor),
            do: {:ok, %{checkpoint: view(checkpoint)}}
     end)
@@ -158,7 +158,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Fleets.Answer do
   def answer(:save_checkpoint, %{"fleet_id" => fleet_id} = params, actor, _waiter) do
     %{"expected_revision" => expected, "state" => state} = params
 
-    in_fleet(fleet_id, fn ->
+    in_fleet(fleet_id, actor, fn ->
       case Agents.save_checkpoint(actor, fleet_id, expected, state) do
         {:ok, checkpoint} -> {:ok, %{checkpoint: view(checkpoint)}}
         other -> other
@@ -167,7 +167,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Fleets.Answer do
   end
 
   def answer(:activity, %{"fleet_id" => fleet_id} = params, actor, _waiter) do
-    with %{} <- Fleets.get_fleet!(fleet_id),
+    with %{} <- Fleets.get_fleet!(fleet_id, actor: actor),
          {:ok, cursor} <- opened(fleet_id, params["cursor"]) do
       %{items: items, cursor: next} = Activity.page(fleet_id, cursor, actor: actor)
       ok(%{items: items, has_more: next != nil, cursor: sealed(fleet_id, next)})
@@ -180,7 +180,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Fleets.Answer do
   def answer(:search, %{"fleet_id" => fleet_id, "query" => query} = params, actor, _waiter) do
     limit = Map.get(params, "limit", Search.limits().default)
 
-    with %{} <- Fleets.get_fleet!(fleet_id),
+    with %{} <- Fleets.get_fleet!(fleet_id, actor: actor),
          {:ok, cursor} <- SearchJSON.opened(params["cursor"]),
          {:ok, %{matches: matches, cursor: next}} <-
            Search.page(fleet_id, query, cursor, limit, actor) do
@@ -197,7 +197,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Fleets.Answer do
   end
 
   def answer(:receipts, %{"fleet_id" => fleet_id, "idempotency_key" => key}, actor, _waiter) do
-    with %{} <- Fleets.get_fleet!(fleet_id),
+    with %{} <- Fleets.get_fleet!(fleet_id, actor: actor),
          {:ok, post} <- post(fleet_id, key, actor),
          {:ok, writes} <- writes(fleet_id, key, actor) do
       receipts = List.wrap(post) ++ writes
@@ -209,10 +209,10 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Fleets.Answer do
     end
   end
 
-  def answer(:proposal, %{"fleet_id" => fleet_id} = params, _actor, _waiter) do
+  def answer(:proposal, %{"fleet_id" => fleet_id} = params, actor, _waiter) do
     %{"number" => number, "votes_after_seq" => after_seq} = params
 
-    case Fleets.get_fleet!(fleet_id) do
+    case Fleets.get_fleet!(fleet_id, actor: actor) do
       nil -> refusal(404, "fleet_unknown")
       _fleet -> proposal(fleet_id, number, after_seq)
     end
@@ -261,8 +261,8 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Fleets.Answer do
   defp pairing(%Human{}), do: "paired"
   defp pairing(:person_not_here), do: "person_not_here"
 
-  defp in_fleet(fleet_id, act) do
-    if fleet_id in Fleets.catalog_ids() do
+  defp in_fleet(fleet_id, actor, act) do
+    if Fleets.known?(fleet_id) and Access.visible?(actor, fleet_id) do
       case act.() do
         {:ok, answer} ->
           ok(answer)

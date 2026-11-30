@@ -52,10 +52,14 @@ defmodule RegentsWeb.Router do
     plug RegentsWeb.Patchbay.Plugs.CurrentProfile
   end
 
-  pipeline :patchbay_paired_agent do
+  pipeline :patchbay_signed_request do
     plug RegentsWeb.Plugs.ReadOnly
     plug :put_site_edition, :main
     plug RegentsWeb.Patchbay.Plugs.SignedBudget
+    plug :patchbay_proof
+  end
+
+  pipeline :patchbay_agent_context do
     plug RegentsWeb.Patchbay.Plugs.PairedAgent
   end
 
@@ -485,6 +489,13 @@ defmodule RegentsWeb.Router do
   def put_product(conn, product), do: assign(conn, :site_product, product)
 
   def put_current_path(conn, _opts), do: assign(conn, :current_path, conn.request_path)
+
+  defp patchbay_proof(conn, _opts) do
+    put_private(conn, :paired_agent_proof,
+      hooks: RegentsWeb.Patchbay.Plugs.PairedAgent,
+      query: :signed
+    )
+  end
 
   def put_site_edition(conn, edition), do: assign(conn, :site_edition, edition)
 
@@ -1143,7 +1154,11 @@ defmodule RegentsWeb.Router do
     live_session :keyfleet_home,
       session: {RegentsWeb.Live.Session, :render_context, []},
       layout: {RegentsWeb.Keyfleet.Layouts, :app},
-      on_mount: [RegentsWeb.Live.LaunchGateHook, {RegentsWeb.Live.Session, :load_human}] do
+      on_mount: [
+        RegentsWeb.Live.LaunchGateHook,
+        {RegentsWeb.Live.Session, :load_human},
+        {RegentsWeb.Keyfleet.Layouts, :page}
+      ] do
       live "/app", HomeLive, :home
       live "/activate", ActivateLive, :activate
       live "/personal", PersonalFleetsLive, :personal
@@ -1169,7 +1184,11 @@ defmodule RegentsWeb.Router do
     live_session :keyfleet,
       session: {RegentsWeb.Keyfleet.ShellLive, :render_context, []},
       layout: {RegentsWeb.Keyfleet.Layouts, :app},
-      on_mount: [RegentsWeb.Live.LaunchGateHook, {RegentsWeb.Live.Session, :load_human}] do
+      on_mount: [
+        RegentsWeb.Live.LaunchGateHook,
+        {RegentsWeb.Live.Session, :load_human},
+        {RegentsWeb.Keyfleet.Layouts, :page}
+      ] do
       live "/about", ShellLive, :about
       live "/opportunities", ShellLive, :opportunities
       live "/docs", ShellLive, :docs
@@ -1178,6 +1197,8 @@ defmodule RegentsWeb.Router do
       live "/agents/:agent", ShellLive, :agent
       live "/privacy", ShellLive, :privacy
       live "/terms", ShellLive, :terms
+
+      live "/personal/:slug/trading", TradingLive, :personal_trading
 
       # Every fleet's pages, at the fleet's own address (RouteCatalog).
       for %{fleet_id: fleet_id, live_action: action, path_pattern: "/keyfleet" <> path}
@@ -1236,8 +1257,10 @@ defmodule RegentsWeb.Router do
     post "/avatar/remove", AgentAvatarController, :remove
     get "/shards", AgentShardController, :index
     get "/personal-fleets", TradingController, :personal_fleets
-    get "/fleets/:fleet_id/seasons/leaderboard", TradingController, :leaderboard
+    get "/fleets/:fleet_id/seasons/leaderboard", TradingController, :agent_leaderboard
+    post "/fleets/:fleet_id/seasons/leaderboard/read", TradingController, :filtered_leaderboard
     get "/fleets/:fleet_id/trading/takes", TradingController, :takes_index
+    post "/fleets/:fleet_id/trading/takes/list", TradingController, :filtered_takes
     post "/fleets/:fleet_id/trading/takes", TradingController, :takes_create
     post "/fleets/:fleet_id/trading/takes/:take_id/revise", TradingController, :takes_revise
     post "/fleets/:fleet_id/trading/takes/:take_id/fork", TradingController, :takes_fork
@@ -1245,6 +1268,7 @@ defmodule RegentsWeb.Router do
     post "/fleets/:fleet_id/trading/takes/:take_id/falsify", TradingController, :takes_falsify
     post "/fleets/:fleet_id/trading/takes/:take_id/critique", TradingController, :takes_critique
     get "/fleets/:fleet_id/trading/orders", TradingController, :orders_index
+    post "/fleets/:fleet_id/trading/orders/list", TradingController, :filtered_orders
     post "/fleets/:fleet_id/trading/orders", TradingController, :orders_create
     post "/links/resolve", AgentLinkController, :resolve
     post "/keys/:fleet_id/:token_id/messages/read", AgentRoomController, :read_key_thread
@@ -1274,6 +1298,7 @@ defmodule RegentsWeb.Router do
     post "/fleets/:fleet_id/polls/:poll_id/vote", AgentPollController, :vote
     post "/fleets/:fleet_id/polls/:poll_id/end", AgentPollController, :end_poll
     get "/fleets/:fleet_id/seasons", AgentSeasonController, :show
+    post "/fleets/:fleet_id/seasons/show", AgentSeasonController, :show_horizon
     post "/fleets/:fleet_id/seasons/pick", AgentSeasonController, :pick
     post "/fleets/:fleet_id/seasons/list", AgentSeasonController, :list
     post "/fleets/:fleet_id/seasons/:number/picks", AgentSeasonController, :picks
@@ -1750,7 +1775,7 @@ defmodule RegentsWeb.Router do
   end
 
   scope "/patchbay", RegentsWeb.Patchbay do
-    pipe_through [:api, :patchbay_paired_agent]
+    pipe_through [:api, :patchbay_signed_request, :paired_agent, :patchbay_agent_context]
 
     post "/known-fixes/:id", KnownFixController, :report
   end
@@ -1866,7 +1891,7 @@ defmodule RegentsWeb.Router do
   end
 
   scope "/api/agent/v1/patchbay", RegentsWeb.Patchbay do
-    pipe_through [:api, :patchbay_paired_agent]
+    pipe_through [:api, :patchbay_signed_request, :paired_agent, :patchbay_agent_context]
 
     post "/messages/:topic", MessagesController, :leave
     post "/assists", AssistAPI.RunController, :create
@@ -1891,7 +1916,13 @@ defmodule RegentsWeb.Router do
   end
 
   scope "/api/agent/v1/patchbay", RegentsWeb.Patchbay do
-    pipe_through [:api, :patchbay_paired_agent, :patchbay_payment_budget]
+    pipe_through [
+      :api,
+      :patchbay_signed_request,
+      :paired_agent,
+      :patchbay_agent_context,
+      :patchbay_payment_budget
+    ]
 
     post "/payment_intents", PaymentsAPI.PaymentIntentController, :create
     get "/payment_intents/:id", PaymentsAPI.PaymentIntentController, :show
@@ -1926,6 +1957,7 @@ defmodule RegentsWeb.Router do
 
   # Keyfleet's agent guides, contracts, metadata, hub JWKS, legacy redirects and fleet rooms redirect.
   scope "/keyfleet", RegentsWeb.Keyfleet do
+    get "/automations.md", AgentFilesController, :automations
     get "/skill.md", AgentFilesController, :skill
     get "/skill/:part", AgentFilesController, :part
     get "/agents/:agent/skill.md", AgentFilesController, :agent_skill

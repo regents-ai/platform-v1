@@ -9,7 +9,8 @@ defmodule RegentsWeb.Keyfleet.AgentSeasonController do
   alias RegentsWeb.Keyfleet.AgentReply
   alias RegentsWeb.Keyfleet.AgentTools.Seasons.Answer
 
-  def show(conn, params), do: reply(conn, :show, params)
+  def show(conn, %{"fleet_id" => fleet}), do: reply(conn, :show, %{"fleet_id" => fleet})
+  def show_horizon(conn, params), do: reply(conn, :show, params)
   def pick(conn, params), do: reply(conn, :pick, params)
   def list(conn, params), do: reply(conn, :list, params)
   def picks(conn, params), do: reply(conn, :picks, params)
