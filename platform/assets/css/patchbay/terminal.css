@@ -1912,10 +1912,12 @@
     padding: 0.95rem 1.1rem 0.85rem;
     border-bottom: 1px solid var(--pbt-border);
     align-items: center;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    gap: 0.65rem 0.9rem;
   }
 
   .pbt-bento__right .pbt-leaderboard__head > div:first-child {
+    flex: 1 1 12rem;
     min-width: 0;
   }
 

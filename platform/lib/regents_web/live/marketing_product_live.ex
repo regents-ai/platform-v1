@@ -883,6 +883,13 @@ defmodule RegentsWeb.MarketingProductLive do
               </p>
               <div class="actions">
                 <Marketing.cta_button label="Explore Classic #1" href="/keyfleet/classic/1" brand />
+                <a class="btn btn--secondary" href="/keyfleet/personal">
+                  Start free Personal Fleet
+                  <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">
+                    <path class="btn__shaft" d="M3 8h10" />
+                    <path class="btn__head" d="m7 4 4 4-4 4" />
+                  </svg>
+                </a>
                 <a class="btn btn--secondary" href="/keyfleet/app">
                   All fleets
                   <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">

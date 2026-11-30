@@ -80,9 +80,9 @@ defmodule Regents.SharedReading do
           "how many Keys they hold (Regents.Keyfleet.Keys.faces/2): the chain shows who holds each Key, " <>
           "every address an account links is public as the Member List shows, and the Key a " <>
           "person writes as shows beside everything they write",
-      # One for each fleet in Regents.Keyfleet.Fleets' catalog: a sixth fleet raises
-      # it, or its Here now is refused and shown as not counted.
-      keys: 5,
+      # Room for all catalog and DB-backed public fleets (Classic #1, Trading #1,
+      # Regents Club, Syndicate/Cascade/Accelerant, and dynamic catalog additions).
+      keys: 32,
       # 26,881 bytes measured at its fullest before faces, which add about
       # 120 bytes for each of up to 50 Keys; the rest leaves room for a longer
       # picture address in production.
@@ -110,8 +110,8 @@ defmodule Regents.SharedReading do
           "signed-out visitor reads it (RegentsWeb.Keyfleet.WorkspacePage.board/3 with no actor: " <>
           "Regents.Keyfleet.Projects.Publication :in_fleet, which anyone reads, and what each Key chose " <>
           "to show); if any of these tightens, this kind changes with it",
-      # One for each fleet in Regents.Keyfleet.Fleets' catalog, like keyfleet_fleet_agents.
-      keys: 5,
+      # Room for all catalog and DB-backed public fleets, like keyfleet_fleet_agents.
+      keys: 32,
       # Not yet measured at its fullest: a page of 30 activity items, the
       # projects and their open goals, eight things made public, each title
       # at most 64 characters, and a few numbers. A reading over it is refused
@@ -125,8 +125,8 @@ defmodule Regents.SharedReading do
           "policies), with the fleet's record, its chain cursor (Regents.Keyfleet.Chain.Cursor) and the " <>
           "tokens its treasury pays in (Regents.Keyfleet.Treasury.AssetDetails and Reading read " <>
           "policies); if any of these tightens, this kind changes with it",
-      # One for each fleet in Regents.Keyfleet.Fleets' catalog, like keyfleet_fleet_agents.
-      keys: 5,
+      # Room for all catalog and DB-backed public fleets, like keyfleet_fleet_agents.
+      keys: 32,
       # Not yet measured: twenty proposals, each with up to 4,000 bytes of words.
       bytes: 131_072
     },
@@ -138,7 +138,7 @@ defmodule Regents.SharedReading do
           "fleet's record, its chain cursor and the Keys sold (Regents.Keyfleet.Keys.KeyAttachment), " <>
           "which the chain shows anyone, and its usage this month (Regents.Keyfleet.Usage.Month read " <>
           "policy); if any of these tightens, this kind changes with it",
-      keys: 5,
+      keys: 32,
       # Not yet measured: the latest history, the open advances and five votes carried out.
       bytes: 65_536
     },

@@ -428,7 +428,17 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
       </ol>
       <div :if={@coming == []} class="home-next__empty">
         <Regent.Icons.icon name="clock" class="home-next__mark" />
-        <p><strong>No auction is taking bids</strong></p>
+        <div class="home-next__copy">
+          <p><strong>No auction is taking bids right now</strong></p>
+          <p class="home-next__sub">
+            Browse graduated tokens above, explore onchain stocks, or launch a new fair-price auction.
+          </p>
+          <div class="home-next__links">
+            <.link patch={list_path(@market_options, :tokens)}>Browse live tokens</.link>
+            <a href="/autolaunch/stocks">Explore stocks</a>
+            <.link :if={!Regents.read_only?()} navigate="/autolaunch/create">Launch yours</.link>
+          </div>
+        </div>
       </div>
     </section>
     """
@@ -461,7 +471,20 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
   def render(assigns) do
     ~H"""
     <div class="home-page home-explore-page" id="home-explore">
-      <h1 class="visually-hidden">Autolaunch</h1>
+      <header class="home-intro" aria-labelledby="autolaunch-explore-title">
+        <div class="home-intro__copy">
+          <p class="home-intro__kicker">Autolaunch · Base &amp; Robinhood Chain</p>
+          <h1 id="autolaunch-explore-title">Fair-price token auctions and onchain stocks</h1>
+          <p class="home-intro__lede">
+            Bid in continuous clearing auctions, swap graduated Memestock and Revstake tokens, or trade tokenized stock pairs — your wallet signs every transaction.
+          </p>
+        </div>
+        <div class="home-intro__actions">
+          <.launch_button />
+          <a href="/autolaunch/stocks" class="rg-button rg-button--quiet">Stocks</a>
+          <a href="/autolaunch/how-it-works" class="rg-button rg-button--quiet">How it works</a>
+        </div>
+      </header>
 
       <div class="home-toolbar">
         <nav

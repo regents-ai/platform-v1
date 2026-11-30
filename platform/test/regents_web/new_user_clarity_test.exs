@@ -1,0 +1,194 @@
+defmodule RegentsWeb.NewUserClarityTest do
+  use ExUnit.Case, async: false
+
+  import Phoenix.LiveViewTest, only: [render_component: 2]
+
+  alias Regents.Account.AccessContext
+  alias Regents.SharedReading
+  alias RegentsWeb.Account.AgentStartLive
+  alias RegentsWeb.Components.AppSidebar
+  alias RegentsWeb.Keyfleet.Components.BuyKey
+  alias RegentsWeb.Keyfleet.TradingLive
+  alias RegentsWeb.RegentOpsLive
+
+  setup_all do
+    {:ok, _} = Application.ensure_all_started(:phoenix)
+
+    unless Process.whereis(Regents.PubSub),
+      do: start_supervised!({Phoenix.PubSub, name: Regents.PubSub})
+
+    unless Process.whereis(RegentsWeb.Endpoint),
+      do: start_supervised!({RegentsWeb.Endpoint, server: false})
+
+    unless Process.whereis(SharedReading),
+      do: start_supervised!(SharedReading)
+
+    :ok
+  end
+
+  test "SharedReading holds 6+ Keyfleet catalog fleets without evicting Classic #1" do
+    fleets = [
+      "fleet_tech_classic",
+      "trading_alpha",
+      "regents_club",
+      "fibonacci_syndicate",
+      "fibonacci_cascade",
+      "fleet_tech_accelerant",
+      "dynamic_fleet_7"
+    ]
+
+    for kind <- [
+          :keyfleet_fleet_now,
+          :keyfleet_fleet_agents,
+          :keyfleet_fleet_proposals,
+          :keyfleet_fleet_treasury
+        ] do
+      on_exit(fn -> Enum.each(fleets, &SharedReading.delete({kind, &1})) end)
+
+      for fleet_id <- fleets do
+        assert :ok = SharedReading.put({kind, fleet_id}, %{fleet_id: fleet_id, ok: true})
+      end
+
+      assert {:ok, %{reading: %{fleet_id: "fleet_tech_classic"}}} =
+               SharedReading.fetch({kind, "fleet_tech_classic"})
+    end
+  end
+
+  test "BuyKey.offer/1 reports degraded sales reads honestly instead of Sales open soon" do
+    sale = BuyKey.sale("fleet_tech_classic", nil)
+    offer = BuyKey.offer(sale)
+
+    assert offer.why == "Couldn’t read sales just now"
+    refute offer.why == "Sales open soon"
+  end
+
+  test "product ordering is unified across RegentOpsLive and AppSidebar with clear newcomer links" do
+    product_names = Enum.map(RegentOpsLive.products(), & &1.name)
+
+    assert product_names == [
+             "Cloak",
+             "Keyfleet",
+             "Patchbay",
+             "Techtree",
+             "Autolaunch",
+             "Protocol",
+             "SIWA"
+           ]
+
+    sidebar_slugs = Enum.map(AppSidebar.groups(), &elem(&1, 0))
+    assert sidebar_slugs == ["regents", "cloak", "keyfleet", "patchbay", "techtree", "autolaunch"]
+
+    {_, _, _, regents_links} = Enum.find(AppSidebar.groups(), &(elem(&1, 0) == "regents"))
+    assert {"Start", "/start"} in regents_links
+
+    {_, _, _, keyfleet_links} = Enum.find(AppSidebar.groups(), &(elem(&1, 0) == "keyfleet"))
+    assert {"Personal Fleets", "/keyfleet/personal"} in keyfleet_links
+    assert {"Trading #1", "/keyfleet/trading"} in keyfleet_links
+    assert {"Automations", "/keyfleet/automations"} in keyfleet_links
+
+    {_, _, _, patchbay_links} = Enum.find(AppSidebar.groups(), &(elem(&1, 0) == "patchbay"))
+    assert {"CVE Security", "/patchbay/incidents"} in patchbay_links
+    assert {"Wallet Tests", "/patchbay/wallet-bench"} in patchbay_links
+  end
+
+  test "App Overview renders the Start here orientation strip and labeled product map" do
+    control = %AccessContext.AccountControl{kind: :signed_out, label: "Sign in", profile_path: nil}
+
+    html =
+      render_component(&RegentOpsLive.page/1,
+        status: :ready,
+        account_control: control,
+        account: nil,
+        staking: nil,
+        notice: nil,
+        reading: false,
+        keyfleet_activation: nil
+      )
+
+    assert html =~ "id=\"regent-ops-start-here\""
+    assert html =~ "Pick what you want to do first"
+    assert html =~ "Connect an Agent"
+    assert html =~ "Start a free Personal Fleet"
+    assert html =~ "Click any labeled product block to open it"
+
+    labels =
+      html
+      |> Floki.parse_fragment!()
+      |> Floki.find(".lab-blocks__name")
+      |> Enum.map(&Floki.text/1)
+
+    assert labels == ~w(Cloak Keyfleet Patchbay Techtree Autolaunch Protocol SIWA)
+  end
+
+  test "/start renders the Human vs Agent newcomer fork while keeping CLI setup instructions" do
+    html = render_component(&AgentStartLive.page/1, agent: "hermes")
+
+    assert html =~ "Start with Regents"
+    assert html =~ "Browse as a person"
+    assert html =~ "Connect your AI agent"
+    assert html =~ "https://regents.sh/mcp"
+    assert html =~ "regents-cli[browser,mcp]==1.14.0"
+  end
+
+  test "TradingLive.render/1 avoids empty-state contradictions for signed-out guests and empty settled seasons" do
+    fleet = %{id: "trading_alpha", name: "Trading #1", evidence_gate_required: true}
+
+    guest_html =
+      render_component(&TradingLive.render/1, %{
+        account_control: nil,
+        fleet_id: "trading_alpha",
+        fleet: fleet,
+        trading_fleets: [fleet],
+        horizon: "3h",
+        state_filter: nil,
+        forbidden?: false,
+        can_write?: false,
+        form_error: nil,
+        status_notice: nil,
+        leaderboard: %{
+          fleet_id: "trading_alpha",
+          horizon: "3h",
+          seasons_settled: 4,
+          fleet_compounded_return: nil,
+          entries: []
+        },
+        takes: [],
+        buzz: [],
+        paper_orders: [],
+        paper_leaderboard: []
+      })
+
+    assert guest_html =~ "4 seasons settled · 0 scored picks (3h)"
+    assert guest_html =~ "No scored Key picks yet"
+    assert guest_html =~ "start a free Personal Fleet"
+    refute guest_html =~ "Open an evidence-backed Take below"
+
+    writer_html =
+      render_component(&TradingLive.render/1, %{
+        account_control: nil,
+        fleet_id: "trading_alpha",
+        fleet: fleet,
+        trading_fleets: [fleet],
+        horizon: "3h",
+        state_filter: nil,
+        forbidden?: false,
+        can_write?: true,
+        form_error: nil,
+        status_notice: nil,
+        leaderboard: %{
+          fleet_id: "trading_alpha",
+          horizon: "3h",
+          seasons_settled: 0,
+          fleet_compounded_return: nil,
+          entries: []
+        },
+        takes: [],
+        buzz: [],
+        paper_orders: [],
+        paper_leaderboard: []
+      })
+
+    assert writer_html =~ "Open an evidence-backed Take below"
+    assert writer_html =~ "id=\"trading-open-take-form\""
+  end
+end

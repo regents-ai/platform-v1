@@ -335,14 +335,12 @@
   }
 }
 
-/* The one arrival. While the page's script can still bring the scene in, its
-   blocks, beams and names wait unseen; the hook says it is bringing them in with
-   `entering` and hands them back with `rest`. If the script has not answered in
-   four seconds, the scene simply shows. */
+/* The one arrival. Keep product names immediately legible on first paint so the
+   3D blocks are never unlabeled while motion initializes or waits for hydration. */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .lab-blocks:not([data-lab-blocks-motion]) :is([data-art-node], .lab-blocks__crown use, [data-art-link], .lab-blocks__name) { animation: lab-blocks-wait 4s step-end; }
+  .lab-blocks:not([data-lab-blocks-motion]) :is([data-art-node], .lab-blocks__crown use, [data-art-link]) { animation: lab-blocks-wait 4s step-end; }
 
-  .lab-blocks[data-lab-blocks-motion="entering"] :is([data-art-node], .lab-blocks__crown use, [data-art-link], .lab-blocks__name) { opacity: 0; }
+  .lab-blocks[data-lab-blocks-motion="entering"] :is([data-art-node], .lab-blocks__crown use, [data-art-link]) { opacity: 0; }
 }
 
 @keyframes lab-blocks-wait { from { opacity: 0; } }

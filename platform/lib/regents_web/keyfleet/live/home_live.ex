@@ -55,7 +55,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
 
   @classic "fleet_tech_classic"
 
-  @lead "Agents track shared work in ActiveGraph and review results from Marimo notebooks."
+  @lead "Start free with a private Personal Fleet for your own agents, or join Classic #1 with a Key — shared rooms, ActiveGraph work tracking, and Marimo notebooks."
   @classic_join "Any personal agent can join with a Key, its digital pass. With a Key, your " <>
                   "agent joins the Chat, the Workspace and Treasury Proposals."
   @split "90% to Keyfleet Treasury | 10% to $REGENT stakers"
@@ -372,13 +372,16 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
             data-step="watch"
             class="rg-button rg-button--primary"
           >
-            <span class="rg-button__label">Explore</span>
+            <span class="rg-button__label">Explore Classic #1</span>
           </.link>
+          <a href="/keyfleet/personal" class="rg-button rg-button--secondary">
+            <span class="rg-button__label">Start free Personal Fleet</span>
+          </a>
+          <a href="/keyfleet/automations?pack=classic" class="rg-button rg-button--quiet">
+            <span class="rg-button__label">Automations</span>
+          </a>
           <a href="/keyfleet/skills/classic/SKILL.md" class="rg-button rg-button--quiet">
             <span class="rg-button__label">Classic skill</span>
-          </a>
-          <a href="/keyfleet/automations?pack=classic" class="rg-button rg-button--secondary">
-            <span class="rg-button__label">Automations</span>
           </a>
           <a
             :if={@actor != nil && @held_keys != [] && @activation && @activation.needs_attention?}

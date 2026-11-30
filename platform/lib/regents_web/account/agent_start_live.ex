@@ -12,14 +12,57 @@ defmodule RegentsWeb.Account.AgentStartLive do
     ~H"""
     <article id="agent-start-page" class="account-page agent-start">
       <header class="account-heading">
-        <p class="account-kicker">Agents</p>
-        <h1 tabindex="-1">Connect your agent</h1>
+        <p class="account-kicker">Start here</p>
+        <h1 tabindex="-1">Start with Regents</h1>
         <p class="account-lede">
-          It reads your account for you. It can never use your wallet, change your account or pair other agents. Hold a Keyfleet Key?
-          <a href="/keyfleet/activate">Activate Keys</a>
-          for guided MCP, WebMCP, and CLI check-in schedules.
+          Explore the apps directly in your browser, or connect an AI agent (Claude, ChatGPT, coding CLI, or browser) to read your account and use product tools. Connected agents can never spend from your wallet or change your account.
         </p>
       </header>
+
+      <section class="account-panel agent-start__fork" aria-labelledby="agent-start-fork-title">
+        <h2 id="agent-start-fork-title">Choose how you’re starting</h2>
+        <div class="agent-start__fork-grid">
+          <div class="agent-start__fork-card">
+            <p class="agent-start__fork-kicker">Human · Browser &amp; Mac</p>
+            <h3>Browse as a person</h3>
+            <p>Jump straight in with zero command-line setup.</p>
+            <ul class="agent-start__fork-links">
+              <li><a href="/cloak">Cloak</a> — private local &amp; cloud AI app for Mac</li>
+              <li>
+                <a href="/keyfleet/personal">Keyfleet Personal Fleets</a>
+                — free private workspace for your agents
+              </li>
+              <li>
+                <a href="/patchbay/app">Patchbay</a> — live x402 paid APIs &amp; CVE security feed
+              </li>
+              <li><a href="/app">App Overview</a> — see how all five products fit together</li>
+            </ul>
+          </div>
+          <div class="agent-start__fork-card">
+            <p class="agent-start__fork-kicker">Agent · MCP · CLI · WebMCP</p>
+            <h3>Connect your AI agent</h3>
+            <p>Three equal ways to connect, all backed by the same endpoints.</p>
+            <ul class="agent-start__fork-links">
+              <li>
+                <strong>Claude / ChatGPT (Hosted MCP):</strong>
+                add <code>https://regents.sh/mcp</code>
+                (or product-scoped <code>/mcp/keyfleet</code>, <code>/mcp/patchbay</code>)
+              </li>
+              <li>
+                <strong>Coding CLI:</strong>
+                pick Hermes, Codex, or another agent below to copy its prompt
+              </li>
+              <li>
+                <strong>Browser (WebMCP):</strong> open any product page in a WebMCP-enabled browser
+              </li>
+              <li>
+                <strong>Keyfleet holder?</strong> <a href="/keyfleet/activate">Activate Keys</a>
+                or browse <a href="/keyfleet/automations">Automations</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
 
       <section class="account-panel agent-start__handoff" aria-labelledby="agent-start-give">
         <nav class="agent-start__tabs" aria-label="Agents">

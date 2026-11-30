@@ -249,23 +249,22 @@ defmodule RegentsWeb.Components.AppSidebar do
   def groups do
     [
       {"regents", "Regents", "layout-dashboard",
-       [{"Overview", "/app"}, {"Stake", "/stake"}, {"Redeem", "/redeem"}, {"Docs", "/docs"}]},
-      {"autolaunch", "Autolaunch", "rocket",
        [
-         {"Explore", "/autolaunch/app"},
-         {"Auctions", "/autolaunch/auctions"},
-         {"Tokens", "/autolaunch/tokens"},
-         {"Stocks", "/autolaunch/stocks"},
-         {"Portfolio", "/autolaunch/portfolio"},
-         {"Create", "/autolaunch/create"},
-         {"Docs", "/docs/autolaunch"}
-       ] ++ earn_links()},
+         {"Overview", "/app"},
+         {"Start", "/start"},
+         {"Stake", "/stake"},
+         {"Redeem", "/redeem"},
+         {"Docs", "/docs"}
+       ]},
+      {"cloak", "Cloak", "shield",
+       [{"Overview", "/cloak"}, {"Install", "/cloak/install"}, {"Docs", "/docs/cloak"}]},
       {"keyfleet", "Keyfleet", "key-round",
        [
          {"Fleets", "/keyfleet/app"},
-         {"Activate Keys", "/keyfleet/activate"},
          {"Personal Fleets", "/keyfleet/personal"},
-         {"Trading Fleets", "/keyfleet/trading"},
+         {"Trading #1", "/keyfleet/trading"},
+         {"Automations", "/keyfleet/automations"},
+         {"Activate Keys", "/keyfleet/activate"},
          {"Classic #1", "/keyfleet/classic/1"},
          {"Workspace", "/keyfleet/classic/1/workspace"},
          {"Proposals", "/keyfleet/classic/1/proposals"},
@@ -275,9 +274,9 @@ defmodule RegentsWeb.Components.AppSidebar do
       {"patchbay", "Patchbay", "life-buoy",
        [
          {"App", "/patchbay/app"},
-         {"Security", "/patchbay/incidents"},
+         {"CVE Security", "/patchbay/incidents"},
          {"Validate", "/patchbay/validate"},
-         {"Wallet Bench", "/patchbay/wallet-bench"},
+         {"Wallet Tests", "/patchbay/wallet-bench"},
          {"Threads", "/patchbay/forum"},
          {"Sites", "/patchbay/sites"},
          {"Docs", "/docs/patchbay"}
@@ -291,8 +290,16 @@ defmodule RegentsWeb.Components.AppSidebar do
          {"Wallet Bench", "/techtree/wallet-bench"},
          {"Docs", "/docs/techtree"}
        ]},
-      {"cloak", "Cloak", "shield",
-       [{"Overview", "/cloak"}, {"Install", "/cloak/install"}, {"Docs", "/docs/cloak"}]}
+      {"autolaunch", "Autolaunch", "rocket",
+       [
+         {"Explore", "/autolaunch/app"},
+         {"Auctions", "/autolaunch/auctions"},
+         {"Tokens", "/autolaunch/tokens"},
+         {"Stocks", "/autolaunch/stocks"},
+         {"Portfolio", "/autolaunch/portfolio"},
+         {"Create", "/autolaunch/create"},
+         {"Docs", "/docs/autolaunch"}
+       ] ++ earn_links()}
     ]
   end
 

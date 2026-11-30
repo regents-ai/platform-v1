@@ -228,7 +228,7 @@ defmodule RegentsWeb.Components.LabBlocks do
           style={line.at}
         ><line :for={_part <- 1..4} x2="1" /></g></svg>
       </div>
-      <div class="lab-blocks__caption" aria-hidden="true" phx-no-format><p data-say="" data-shown>Pick a line to see how two products work together.</p><p
+      <div class="lab-blocks__caption" aria-hidden="true" phx-no-format><p data-say="" data-shown>Click any labeled product block to open it, or pick a line to see how two products work together.</p><p
         :for={line <- @lines}
         data-say={line.index}
       ><span>{line.from} and {line.to}</span>{line.sentence}</p></div>

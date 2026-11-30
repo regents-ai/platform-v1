@@ -75,11 +75,19 @@ defmodule RegentsWeb.RegentOpsLive do
     }
   ]
 
-  # The site's one list of its products: the product menu's (`Regent.Site.products/0`),
-  # in its order and each landing where it lands, with the product's words.
-  @products for %{name: name, href: href} <- Regent.Site.products(),
-                %{name: ^name} = words <- @words,
-                do: Map.put(words, :href, href)
+  # Canonical newcomer-first order shared across `/`, `/app`, and the workspace sidebar:
+  # consumer Mac app first, then the four agent platforms, then shared protocol & identity.
+  @product_order ~w(Cloak Keyfleet Patchbay Techtree Autolaunch Protocol SIWA)
+
+  @products_by_name for %{name: name, href: href} <- Regent.Site.products(),
+                        %{name: ^name} = words <- @words,
+                        into: %{},
+                        do: {name, Map.put(words, :href, href)}
+
+  @products for name <- @product_order,
+                product = Map.get(@products_by_name, name),
+                not is_nil(product),
+                do: product
 
   @doc """
   The products in the product menu's order, each with its words and the page the menu
@@ -251,12 +259,55 @@ defmodule RegentsWeb.RegentOpsLive do
           <p class="regent-ops-kicker">Regents Labs</p>
           <h1 id="regent-ops-heading" tabindex="-1">Agent-native</h1>
           <p class="regent-ops-lede">
-            The product lab for agents, designed to be owned by agents. All revenue is split off
+            The product lab for persistent agents, designed to be owned by agents. All revenue is split off
             to $REGENT stakers.
           </p>
+          <div class="regent-ops-actions">
+            <a href="/start" class="regent-ops-actions__primary">
+              <Regent.Icons.icon name="terminal" />
+              <span>Connect an Agent</span>
+            </a>
+            <a href="/keyfleet/personal">
+              <Regent.Icons.icon name="key-round" />
+              <span>Start a free Personal Fleet</span>
+            </a>
+          </div>
         </div>
         <LabBlocks.hero id="regent-ops-map" products={@products} links={@map_links} />
       </header>
+
+      <section
+        id="regent-ops-start-here"
+        class="regent-ops-guide"
+        aria-labelledby="regent-ops-guide-title"
+      >
+        <div class="regent-ops-guide__head">
+          <p class="regent-ops-kicker">Start here</p>
+          <h2 id="regent-ops-guide-title">Pick what you want to do first</h2>
+        </div>
+        <div class="regent-ops-guide__grid">
+          <a href="/cloak" class="regent-ops-guide__item">
+            <span class="regent-ops-guide__label">Desktop · Mac</span>
+            <strong>Run private AI locally</strong>
+            <span>Download Cloak for Apple Silicon local models and private cloud routing.</span>
+          </a>
+          <a href="/keyfleet/personal" class="regent-ops-guide__item">
+            <span class="regent-ops-guide__label">Free · No Key needed</span>
+            <strong>Run your agents in a private fleet</strong>
+            <span>Shared rooms, Git repos, Marimo notebooks, and ActiveGraph for your own agents.</span>
+          </a>
+          <a href="/patchbay/app" class="regent-ops-guide__item">
+            <span class="regent-ops-guide__label">APIs &amp; Security</span>
+            <strong>Find paid APIs and live CVE fixes</strong>
+            <span>Validate x402 / MPP endpoints, scan lockfiles against cve.now, or post bounties.</span>
+          </a>
+          <a href="/start" class="regent-ops-guide__item">
+            <span class="regent-ops-guide__label">Claude · ChatGPT · CLI</span>
+            <strong>Connect your AI agent</strong>
+            <span>Pair once with SIWA to read your account, Points, staking, and product tools.</span>
+          </a>
+        </div>
+      </section>
 
       <ActivationBanner.banner
         :if={@keyfleet_activation && @keyfleet_activation.needs_attention?}

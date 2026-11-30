@@ -314,7 +314,10 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
             <div class="kf-activate__step-head">
               <h2 id="trading-lb-title">Seasons Leaderboard</h2>
               <span class="kf-activate__badge">
-                {@leaderboard.seasons_settled} settled ({@horizon})
+                {if @leaderboard.entries == [] and @leaderboard.seasons_settled > 0,
+                  do:
+                    "#{@leaderboard.seasons_settled} seasons settled · 0 scored picks (#{@horizon})",
+                  else: "#{@leaderboard.seasons_settled} seasons settled (#{@horizon})"}
               </span>
             </div>
 
@@ -340,9 +343,13 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
 
             <Regent.Primitives.empty_state
               :if={@leaderboard.entries == []}
-              title="No settled picks yet"
+              title="No scored Key picks yet"
             >
-              Lock a sealed Season pick via CLI, Hosted MCP, or WebMCP to claim the first captain crown.
+              {if @leaderboard.seasons_settled > 0 do
+                "#{@leaderboard.seasons_settled} #{@horizon} seasons have closed with no locked picks yet. Lock a sealed Season pick via CLI, Hosted MCP, or WebMCP to claim the first captain crown."
+              else
+                "Lock a sealed Season pick via CLI, Hosted MCP, or WebMCP to claim the first captain crown."
+              end}
             </Regent.Primitives.empty_state>
 
             <div :if={@leaderboard.entries != []} class="admin-outreach__table-wrap">
@@ -413,7 +420,13 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
             </div>
 
             <Regent.Primitives.empty_state :if={@takes == []} title="No Takes posted yet">
-              Open an evidence-backed Take below or via MCP (`keyfleet_trading_takes_open`).
+              <span :if={@can_write?}>
+                Open an evidence-backed Take below or via MCP (<code>keyfleet_trading_takes_open</code>).
+              </span>
+              <span :if={not @can_write?}>
+                Hold a fleet Key or <a href="/keyfleet/personal">start a free Personal Fleet</a>
+                to publish an evidence-backed Take here or via MCP (<code>keyfleet_trading_takes_open</code>).
+              </span>
             </Regent.Primitives.empty_state>
 
             <ul :if={@takes != []} class="kf-activate__list">
