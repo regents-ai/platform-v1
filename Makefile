@@ -50,7 +50,7 @@ check-alignment:
 	elixir scripts/check-one-site-alignment.exs
 # The command description check is regents-cli's own checker at the commit pinned
 # here, run by uv straight from GitHub. Move the pin in a commit.
-REGENTS_CLI_REV := 16a23c7375e6170d13199cf6de4e648f442d9b4e
+REGENTS_CLI_REV := a5e961dd07b2426a870c1355713e9018ea71458b
 check-cli:
 	uv run --no-project --with "regents-cli[check] @ git+https://github.com/regents-ai/regents-cli@$(REGENTS_CLI_REV)" \
 	  python -c "import glob, sys; from regents_cli.check_commands import main; \
