@@ -57,6 +57,7 @@ defmodule RegentsWeb do
       Live.Session,
       Motion,
       NotFoundError,
+      PageMissLog,
       PaperProDaily.Feed,
       PaperProDaily.Reading,
       ProductLive,

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help check check-platform platform-precommit platform-web check-required-fixes check-alignment check-cli check-siwa-latest check-contracts check-concurrency release deploy
+.PHONY: help check check-platform platform-precommit platform-web check-required-fixes check-alignment check-cli check-siwa-latest check-contracts check-concurrency check-links release deploy
 
 help:
 	@echo "make check runs every component gate side by side, each writing its output to"
@@ -74,6 +74,9 @@ check-contracts:
 # Runs real-commit PostgreSQL concurrency proofs against a fresh throwaway local database.
 check-concurrency:
 	scripts/check-concurrency.sh
+# Walks internal links across templates, Docs.Pages, and published priv markdown.
+check-links:
+	cd platform && mix regents.check_links
 
 # The release checks and builds exactly the committed tree, so every change must
 # be committed first. A failing gate stops it before anything is built.

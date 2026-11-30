@@ -21,7 +21,7 @@ defmodule RegentsWeb.VisitLog.Events do
   the chain reader's own polling writes nothing.
   """
 
-  alias RegentsWeb.VisitLog
+  alias RegentsWeb.{PageMissLog, VisitLog}
 
   # The reasons the wallet hook reports (`Failure` in send_step.ts).
   @wallet_failures ~w(step_unknown wallet_unavailable switch_declined network_mismatch wallet_declined insufficient_funds send_unconfirmed)
@@ -146,6 +146,7 @@ defmodule RegentsWeb.VisitLog.Events do
 
   defp requested(conn, route, ms) do
     VisitLog.record("request", route, answer(conn), ms)
+    PageMissLog.record(conn, route)
     if signed_in?(conn, route), do: VisitLog.step("signed_in")
   end
 

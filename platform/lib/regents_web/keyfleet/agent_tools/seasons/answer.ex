@@ -139,7 +139,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons.Answer do
   defp running_picks(fleet_id, number, place, actor) do
     if Regents.Keyfleet.Chain.fresh?(fleet_id) do
       with {:ok, %Season{number: ^number}} <-
-             Seasons.running_season(fleet_id, actor: actor, authorize_with: :error),
+             Seasons.running_season(fleet_id, "3h", actor: actor, authorize_with: :error),
            {:ok, page} <-
              Seasons.picks_page(fleet_id, number, place, @picks,
                actor: actor,

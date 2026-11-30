@@ -62,7 +62,7 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
   attr :id, :string, required: true
   attr :agents, :list, required: true
 
-  @doc "Schedule card rendered on `/account/agents` for unscheduled or paused Keyfleet agents."
+  @doc "Schedule card rendered below the paired agents gallery on `/account/agents` for unscheduled or paused Keyfleet agents."
   def agents_schedule_card(%{agents: [_ | _]} = assigns) do
     fleet_id = primary_fleet_id(assigns.agents)
     transport = Activation.default_transport(assigns.agents)
@@ -74,6 +74,13 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
       )
 
     any_paused? = Enum.any?(assigns.agents, &(Map.get(&1, :paused?) == true))
+    name_counts = Enum.frequencies_by(assigns.agents, & &1.name)
+
+    fleets_by_id =
+      assigns.agents
+      |> Enum.map(& &1.fleet_id)
+      |> Enum.uniq()
+      |> Map.new(fn fid -> {fid, {Fleets.path(fid), Fleets.name(fid)}} end)
 
     assigns =
       assign(assigns,
@@ -81,6 +88,9 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
         prompt: prompt,
         heading: if(any_paused?, do: "Schedule paused", else: "Schedule"),
         words: schedule_words(assigns.agents, any_paused?),
+        summary: schedule_summary(assigns.agents),
+        name_counts: name_counts,
+        fleets_by_id: fleets_by_id,
         activate_path: Activation.activate_path(:needs_automation, fleet_id)
       )
 
@@ -92,17 +102,13 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
     >
       <div class="rg-panel__body">
         <header class="schedule-card__head">
-          <h2 id={"#{@id}-title"}>{@heading}</h2>
-        </header>
-        <p class="schedule-card__words">{@words}</p>
-        <div class="schedule-card__foot">
-          <ul class="schedule-card__agents">
-            <li :for={agent <- @agents} data-wallet={agent.wallet} data-fleet={agent.fleet_id}>
-              <strong class="schedule-card__name"><bdi>{agent.name}</bdi></strong>
-              <.link href={Fleets.path(agent.fleet_id)}>{Fleets.name(agent.fleet_id)}</.link>
-              <span class="check-in-status" data-light={agent.light}>{agent.status}</span>
-            </li>
-          </ul>
+          <div class="schedule-card__head-copy">
+            <div class="schedule-card__title-row">
+              <h2 id={"#{@id}-title"}>{@heading}</h2>
+              <span class="schedule-card__summary">{@summary}</span>
+            </div>
+            <p class="schedule-card__words">{@words}</p>
+          </div>
           <div class="schedule-card__cta-row">
             <Regent.Primitives.copy_button id={"#{@id}-copy"} text={@prompt}>
               Copy {if @transport == :mcp, do: "MCP", else: "CLI"} prompt
@@ -111,6 +117,25 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
               MCP / WebMCP / CLI setup →
             </a>
           </div>
+        </header>
+        <div class="schedule-card__foot">
+          <ul class="schedule-card__agents">
+            <li :for={agent <- @agents} data-wallet={agent.wallet} data-fleet={agent.fleet_id}>
+              <span class="schedule-card__agent-id">
+                <strong class="schedule-card__name"><bdi>{agent.name}</bdi></strong>
+                <span
+                  :if={Map.get(@name_counts, agent.name, 0) > 1 and is_binary(agent.wallet)}
+                  class="schedule-card__wallet"
+                >
+                  {RegentFormat.short_address(agent.wallet)}
+                </span>
+              </span>
+              <.link class="schedule-card__fleet" href={elem(@fleets_by_id[agent.fleet_id], 0)}>
+                {elem(@fleets_by_id[agent.fleet_id], 1)}
+              </.link>
+              <span class="check-in-status" data-light={agent.light}>{agent.status}</span>
+            </li>
+          </ul>
         </div>
       </div>
     </section>
@@ -118,6 +143,97 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
   end
 
   def agents_schedule_card(assigns), do: ~H""
+
+  attr :id, :string, required: true
+  attr :activation, :map, required: true
+  attr :has_agents, :boolean, default: false
+
+  @doc "Visible schedule section rendered below the paired agents gallery when no agents are paused or unscheduled."
+  def agents_schedule_overview(assigns) do
+    fleet_rows =
+      for fleet <- Map.get(assigns.activation, :fleets, []),
+          agent <- Map.get(fleet, :agents, []) do
+        %{
+          fleet_id: fleet.fleet_id,
+          fleet_name: fleet.fleet_name,
+          fleet_path: fleet.fleet_path,
+          wallet: agent.wallet,
+          name: agent.name,
+          status: agent.status_label,
+          light: agent.light
+        }
+      end
+
+    assigns = assign(assigns, :fleet_rows, fleet_rows)
+
+    ~H"""
+    <section
+      id={@id}
+      class="rg-panel schedule-card schedule-card--agents schedule-card--calm"
+      aria-labelledby={"#{@id}-title"}
+    >
+      <div class="rg-panel__body">
+        <header class="schedule-card__head">
+          <div class="schedule-card__head-copy">
+            <h2 id={"#{@id}-title"}>Schedule</h2>
+            <p :if={@fleet_rows != []} class="schedule-card__words">
+              Automated check-ins are active for your Keyfleet fleets.
+            </p>
+            <p :if={@fleet_rows == [] and @has_agents} class="schedule-card__words">
+              No recurring Keyfleet check-ins configured yet. Scheduled check-ins appear here once your agents check in on a Keyfleet fleet.
+            </p>
+            <p :if={@fleet_rows == [] and not @has_agents} class="schedule-card__words">
+              Pair an agent above to schedule recurring check-ins across Keyfleet and Regents.
+            </p>
+          </div>
+          <div class="schedule-card__cta-row">
+            <a
+              :if={@fleet_rows != []}
+              href={@activation.activate_path || "/keyfleet/activate"}
+              class="schedule-card__guide"
+            >
+              Manage check-in setup →
+            </a>
+            <a :if={@fleet_rows == []} href="/keyfleet/agents" class="schedule-card__guide">
+              Scheduling guide →
+            </a>
+            <a
+              :if={@fleet_rows == [] and @has_agents}
+              href="/keyfleet/app"
+              class="schedule-card__guide"
+            >
+              Explore Keyfleet →
+            </a>
+          </div>
+        </header>
+
+        <div :if={@fleet_rows != []} class="schedule-card__foot">
+          <ul class="schedule-card__agents">
+            <li :for={row <- @fleet_rows} data-wallet={row.wallet} data-fleet={row.fleet_id}>
+              <span class="schedule-card__agent-id">
+                <strong class="schedule-card__name"><bdi>{row.name}</bdi></strong>
+              </span>
+              <.link class="schedule-card__fleet" href={row.fleet_path}>{row.fleet_name}</.link>
+              <span class="check-in-status" data-light={row.light}>{row.status}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    """
+  end
+
+  defp schedule_summary(agents) do
+    paused = Enum.count(agents, &(Map.get(&1, :paused?) == true))
+    unscheduled = length(agents) - paused
+
+    [
+      if(paused > 0, do: "#{paused} paused"),
+      if(unscheduled > 0, do: "#{unscheduled} unscheduled")
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" · ")
+  end
 
   defp primary_fleet_id([%{fleet_id: fleet_id} | _]), do: fleet_id
   defp primary_fleet_id(_other), do: "fleet_tech_classic"

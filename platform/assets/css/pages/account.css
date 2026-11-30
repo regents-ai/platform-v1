@@ -514,6 +514,220 @@
   padding-block-start: var(--space-1);
 }
 
+/* Paired agents gallery (/account/agents) */
+.account-agents {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.account-agents__gallery-section {
+  padding-block: var(--space-3) 0;
+}
+
+.account-agents__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.account-agents__title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem var(--space-2);
+  min-width: 0;
+}
+
+.account-agents__count {
+  color: var(--color-fg-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-label-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.account-agents__empty {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.account-agents__empty-detail {
+  color: var(--color-fg-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.account-agents__gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr));
+  gap: var(--space-3);
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-agent-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  transition: border-color 150ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .account-agent-card:hover {
+    border-color: var(--hairline-strong, var(--color-fg-muted));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-agent-card {
+    transition: none;
+  }
+}
+
+.account-agent-card__head {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.account-agent-card__media {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.account-agent-card__media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.account-agent-card__media .rg-account__mark {
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}
+
+.account-agent-card__identity {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.account-agent-card__name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+}
+
+.account-agent-card__name {
+  min-width: 0;
+  color: var(--color-fg);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.account-agent-card__harness {
+  color: var(--color-fg-muted);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+}
+
+.account-agent-card__body {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.account-agent-card__wallet-row {
+  min-width: 0;
+}
+
+.account-agent-card__wallet {
+  font-size: var(--type-label-size);
+}
+
+.account-agent-card__facts {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.account-agent-card__facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 0.75rem;
+  min-width: 0;
+}
+
+.account-agent-card__facts dt {
+  color: var(--color-fg-muted);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+}
+
+.account-agent-card__facts dd {
+  margin: 0;
+  color: var(--color-fg);
+  font-size: var(--type-label-size);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--type-label-line);
+  text-align: end;
+}
+
+.account-agent-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  margin-block-start: auto;
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.account-agent-card__actions .rg-button--quiet {
+  color: var(--color-fg-muted);
+}
+
+.account-agent-card__actions .rg-button--quiet:focus-visible {
+  color: var(--color-fg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .account-agent-card__actions .rg-button--quiet:hover {
+    color: var(--color-fg);
+  }
+}
+
 /* Narrow-screen account menu footer */
 @media (max-width: 24rem) {
   .rg-account-menu__foot {

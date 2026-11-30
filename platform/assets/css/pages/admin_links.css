@@ -1,0 +1,72 @@
+/* Admin broken-link & 404/400/500 source/destination view (/admin/links). */
+
+@layer regents-product {
+  .admin-links__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .admin-links__head > div:first-child {
+    flex: 1 1 28rem;
+    min-width: 0;
+  }
+
+  .admin-links__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .admin-links__stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: var(--space-3);
+    margin: var(--space-4) 0;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .admin-links__stats > div {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .admin-links__stats dt {
+    color: var(--color-fg-muted);
+    font-size: var(--type-label-size);
+  }
+
+  .admin-links__stats dd {
+    margin: 0;
+    font-family: var(--font-family-mono);
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .admin-links__table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-block-end: var(--space-4);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .admin-links__table th,
+  .admin-links__table td {
+    padding: 0.55rem 0.65rem;
+    border-block-end: 1px solid var(--color-border);
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-links__table th {
+    color: var(--color-fg-muted);
+    font-weight: 400;
+  }
+}

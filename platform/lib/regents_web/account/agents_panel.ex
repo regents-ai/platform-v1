@@ -29,10 +29,12 @@ defmodule RegentsWeb.Account.AgentsPanel do
   alias Regents.Account.Agents.ActivityReading
   alias Regents.Keyfleet.Activation
   alias Regents.Keyfleet.Agents.Upkeep
-  alias RegentsWeb.Account.AccountSite
+  alias RegentsWeb.Account.{AccountSite, AgentPictureController}
   alias RegentsWeb.Capabilities
   alias RegentsWeb.Components.KeyfleetActivationBanner, as: ActivationBanner
   alias RegentsWeb.Live.Session
+
+  @world_id_words "Human-backed"
 
   @name_refused "That name can’t be used. Use 1 to 80 characters with no hidden characters."
 
@@ -147,50 +149,50 @@ defmodule RegentsWeb.Account.AgentsPanel do
 
   @impl true
   def render(assigns) do
+    rows = rows(assigns.agents, assigns.now, assigns.schedule_by_wallet)
+
+    assigns =
+      assign(assigns,
+        rows: rows,
+        world_id_words: @world_id_words,
+        gallery_notice: if(is_nil(assigns.detail), do: notice_text(assigns.notice)),
+        paired_count: if(is_list(assigns.agents), do: length(assigns.agents), else: 0)
+      )
+
     ~H"""
     <div class="account-agents">
-      <ActivationBanner.banner
-        :if={@keyfleet_activation.state == :needs_agent}
-        id="account-agents-activation"
-        activation={@keyfleet_activation}
-      />
-      <ActivationBanner.agents_schedule_card
-        :if={@keyfleet_schedule != []}
-        id="account-agents-schedule"
-        agents={@keyfleet_schedule}
-      />
-      <Regent.Account.agents
+      <section
         id={@id}
-        agents={rows(@agents, @now)}
-        notice={if is_nil(@detail), do: notice_text(@notice)}
+        class="rg-account account-agents__gallery-section"
+        aria-labelledby={"#{@id}-title"}
+        aria-busy={@rows == :loading && "true"}
       >
-        <:about>Once paired, an agent may: {may_words()}.</:about>
-        <:actions :let={agent}>
-          <AccountSite.agent id={"#{@id}-site-#{agent.id}"} part={@site[agent.wallet]} />
-          <P.button
-            type="button"
-            variant="quiet"
-            phx-click="open_agent"
-            phx-value-id={agent.id}
-            phx-target={@myself}
-            aria-label={"See #{agent.name}’s actions"}
-          >
-            See Actions
-          </P.button>
-          <P.button
-            type="button"
-            variant="quiet"
-            phx-click="unpair_agent"
-            phx-value-id={agent.id}
-            phx-target={@myself}
-            aria-label={"Unpair #{agent.name}"}
-            data-confirm={"Unpair #{agent.name}? It will need a new code to pair again."}
-            data-confirm-action="Unpair"
-          >
-            Unpair
-          </P.button>
-        </:actions>
-        <:footer>
+        <div class="account-agents__head">
+          <div class="account-agents__title-group">
+            <h2 id={"#{@id}-title"}>
+              Paired
+              <P.tip id={"#{@id}-about"} label="About paired agents">
+                Once paired, an agent may: {may_words()}.
+                <span class="rg-account__tip-line" data-after="true">
+                  Each agent chose its own name when it paired. Only you and the agent see it;
+                  open an agent to rename it or set its picture.
+                </span>
+                <span class="rg-account__tip-line" data-after="true">
+                  An agent shows {@world_id_words} once its person verifies with World ID.
+                  <a
+                    href="https://siwa.regents.sh/skill.md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    How to connect (step 7)
+                  </a>
+                </span>
+              </P.tip>
+            </h2>
+            <span :if={@paired_count > 0} class="account-agents__count">
+              {@paired_count} {if @paired_count == 1, do: "agent", else: "agents"}
+            </span>
+          </div>
           <P.button
             type="button"
             variant="secondary"
@@ -201,72 +203,208 @@ defmodule RegentsWeb.Account.AgentsPanel do
           >
             Pair New Agent
           </P.button>
+        </div>
 
-          <Regent.Account.agent_detail
-            :if={@detail}
-            id="account-agent-dialog"
-            agent={detail_agent(@detail, @now)}
-            verified={HumanBacking.describe(@detail.agent).human_backed}
-            same_person_count={HumanBacking.describe(@detail.agent).same_person_agent_count}
-            same_person={same_person(@agents, @detail.agent)}
-            may={Capabilities.may()}
-            activity={activity(@detail.activity)}
-            notice={@notice}
-            target={@myself}
-            open_event="open_agent"
-            rename_event="rename_agent"
-            name_error={@name_error}
-            phx-hook="InfoDialog"
-            data-open
-            data-close-event="close_agent"
-          >
-            <:actions>
-              <%!-- regents.sh keeps each agent's picture for every Regent site. --%>
-              <.live_component
-                module={RegentsWeb.Account.AgentPictureUpload}
-                id="account-agent-picture"
-                lease={@lease}
-                account={@account}
-                agent={@detail.agent}
-              />
+        <p
+          class="rg-account__status"
+          data-state={agents_state(@rows)}
+          data-unseen={if agents_text(@rows, @gallery_notice), do: "false", else: "true"}
+          role={if @rows == :unavailable, do: "alert", else: "status"}
+        >
+          {agents_text(@rows, @gallery_notice) || "Current agents"}
+        </p>
+
+        <ActivationBanner.banner
+          :if={@keyfleet_activation.state == :needs_agent}
+          id="account-agents-activation"
+          activation={@keyfleet_activation}
+        />
+
+        <div :if={@rows == []} class="account-agents__empty">
+          <p class="rg-account__empty">No agents paired yet.</p>
+          <p class="account-agents__empty-detail">
+            Pair an agent with SIWA to act across Regents, Keyfleet, Patchbay, Techtree, and Autolaunch.
+          </p>
+        </div>
+
+        <ul :if={is_list(@rows) and @rows != []} class="account-agents__gallery">
+          <li :for={agent <- @rows} id={"#{@id}-agent-#{agent.id}"} class="account-agent-card">
+            <div class="account-agent-card__head">
+              <div class="account-agent-card__media">
+                <img
+                  :if={agent.picture_path}
+                  src={agent.picture_path}
+                  alt=""
+                  width="56"
+                  height="56"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <Regent.Account.agent_mark :if={is_nil(agent.picture_path)} kind={agent.kind} />
+              </div>
+              <div class="account-agent-card__identity">
+                <p class="account-agent-card__name-row">
+                  <strong class="account-agent-card__name"><bdi>{agent.name}</bdi></strong>
+                  <Regent.Account.world_id :if={agent.backed} />
+                </p>
+                <p class="account-agent-card__harness">{agent.harness}</p>
+              </div>
+            </div>
+
+            <div class="account-agent-card__body">
+              <div class="account-agent-card__wallet-row">
+                <P.address
+                  :if={agent.wallet}
+                  id={"#{@id}-agent-#{agent.id}-wallet"}
+                  address={agent.wallet}
+                  class="rg-account__wallet account-agent-card__wallet"
+                />
+                <span :if={!agent.wallet} class="rg-account__wallet rg-account__wallet--none">
+                  Address unavailable
+                </span>
+              </div>
+
+              <dl class="account-agent-card__facts">
+                <div>
+                  <dt>Last check-in</dt>
+                  <dd>
+                    <time datetime={agent.last_contact_iso}>{agent.last_contact}</time>
+                  </dd>
+                </div>
+                <div :if={agent.schedule_status}>
+                  <dt>Schedule</dt>
+                  <dd>
+                    <span class="check-in-status" data-light={agent.schedule_light}>
+                      {agent.schedule_status}
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+
+              <AccountSite.agent id={"#{@id}-site-#{agent.id}"} part={@site[agent.wallet]} />
+            </div>
+
+            <div class="account-agent-card__actions">
               <P.button
                 type="button"
-                variant="secondary"
-                phx-click="unpair_agent"
-                phx-value-id={@detail.agent.id}
+                variant="quiet"
+                phx-click="open_agent"
+                phx-value-id={agent.id}
                 phx-target={@myself}
-                data-confirm={"Unpair #{@detail.agent.name}? It will need a new code to pair again."}
+                aria-label={"See #{agent.name}’s actions"}
+              >
+                See Actions
+              </P.button>
+              <P.button
+                type="button"
+                variant="quiet"
+                phx-click="unpair_agent"
+                phx-value-id={agent.id}
+                phx-target={@myself}
+                aria-label={"Unpair #{agent.name}"}
+                data-confirm={"Unpair #{agent.name}? It will need a new code to pair again."}
                 data-confirm-action="Unpair"
               >
                 Unpair
               </P.button>
-            </:actions>
-          </Regent.Account.agent_detail>
-        </:footer>
-      </Regent.Account.agents>
+            </div>
+          </li>
+        </ul>
+
+        <Regent.Account.agent_detail
+          :if={@detail}
+          id="account-agent-dialog"
+          agent={detail_agent(@detail, @now)}
+          verified={HumanBacking.describe(@detail.agent).human_backed}
+          same_person_count={HumanBacking.describe(@detail.agent).same_person_agent_count}
+          same_person={same_person(@agents, @detail.agent)}
+          may={Capabilities.may()}
+          activity={activity(@detail.activity)}
+          notice={@notice}
+          target={@myself}
+          open_event="open_agent"
+          rename_event="rename_agent"
+          name_error={@name_error}
+          phx-hook="InfoDialog"
+          data-open
+          data-close-event="close_agent"
+        >
+          <:picture>
+            <%!-- regents.sh keeps each agent's picture for every Regent site. --%>
+            <.live_component
+              module={RegentsWeb.Account.AgentPictureUpload}
+              id="account-agent-picture"
+              lease={@lease}
+              account={@account}
+              agent={@detail.agent}
+            />
+          </:picture>
+          <:actions>
+            <P.button
+              type="button"
+              variant="secondary"
+              phx-click="unpair_agent"
+              phx-value-id={@detail.agent.id}
+              phx-target={@myself}
+              data-confirm={"Unpair #{@detail.agent.name}? It will need a new code to pair again."}
+              data-confirm-action="Unpair"
+            >
+              Unpair
+            </P.button>
+          </:actions>
+        </Regent.Account.agent_detail>
+      </section>
+
+      <ActivationBanner.agents_schedule_card
+        :if={@keyfleet_schedule != []}
+        id="account-agents-schedule"
+        agents={@keyfleet_schedule}
+      />
+      <ActivationBanner.agents_schedule_overview
+        :if={@keyfleet_schedule == []}
+        id="account-agents-schedule"
+        activation={@keyfleet_activation}
+        has_agents={@paired_count > 0}
+      />
     </div>
     """
   end
 
-  @doc "Each agent as the shared list shows it, newest first as the account reads them."
-  def rows(:unavailable, _now), do: :unavailable
+  @doc "Each agent as the gallery shows it, newest first as the account reads them."
+  def rows(agents, now, schedule_by_wallet \\ %{})
 
-  def rows(agents, now) do
+  def rows(:unavailable, _now, _schedule_by_wallet), do: :unavailable
+
+  def rows(agents, now, schedule_by_wallet) do
     Enum.map(agents, fn agent ->
+      schedule = Map.get(schedule_by_wallet, agent.wallet)
+      picture_updated_at = Map.get(agent, :picture_updated_at)
+
       %{
         id: agent.id,
         name: agent.name,
         kind: to_string(agent.harness),
         harness: Harness.label(agent.harness),
         wallet: agent.wallet,
+        picture_path: AgentPictureController.path(agent.wallet, picture_updated_at),
         backed: HumanBacking.describe(agent).human_backed,
         last_contact_iso: DateTime.to_iso8601(agent.last_contact_at),
         last_contact: RegentFormat.relative_time(agent.last_contact_at, now),
+        schedule_status: schedule && schedule.status,
+        schedule_light: schedule && schedule.light,
         light: nil,
         light_label: nil
       }
     end)
   end
+
+  defp agents_state(:loading), do: :loading
+  defp agents_state(:unavailable), do: :error
+  defp agents_state(_agents), do: :ready
+
+  defp agents_text(:loading, _notice), do: "Loading…"
+  defp agents_text(:unavailable, _notice), do: "Your agents couldn’t be read. Try refreshing."
+  defp agents_text(_agents, notice), do: notice
 
   # The tip's one sentence: each line, lower-cased, apart by semicolons since
   # some lines hold commas of their own.
@@ -321,7 +459,7 @@ defmodule RegentsWeb.Account.AgentsPanel do
   # once the agent is unpaired.
   defp read_agents(socket) do
     agents =
-      case RegentAgents.list_my_agents(actor: socket.assigns.person) do
+      case RegentAgents.list_my_agents(actor: socket.assigns.person, load: [:picture_updated_at]) do
         {:ok, agents} ->
           agents
 
@@ -348,6 +486,7 @@ defmodule RegentsWeb.Account.AgentsPanel do
         site: site(socket.assigns.account, agents),
         keyfleet_activation: keyfleet_activation,
         keyfleet_schedule: keyfleet_schedule,
+        schedule_by_wallet: schedule_by_wallet(keyfleet_activation, keyfleet_schedule),
         now: DateTime.utc_now()
       )
 
@@ -355,6 +494,19 @@ defmodule RegentsWeb.Account.AgentsPanel do
       %{agent: %{id: id}} -> show_agent(socket, id)
       nil -> socket
     end
+  end
+
+  defp schedule_by_wallet(activation, needs_schedule) do
+    from_fleets =
+      activation.fleets
+      |> Enum.flat_map(& &1.agents)
+      |> Map.new(fn a ->
+        {a.wallet, %{status: a.status_label, light: to_string(a.light)}}
+      end)
+
+    Enum.reduce(needs_schedule, from_fleets, fn item, acc ->
+      Map.put(acc, item.wallet, %{status: item.status, light: to_string(item.light)})
+    end)
   end
 
   defp site(account, agents) when is_list(agents),

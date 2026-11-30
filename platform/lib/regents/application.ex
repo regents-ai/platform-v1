@@ -33,6 +33,7 @@ defmodule Regents.Application do
     children =
       [
         RegentsWeb.Telemetry,
+        RegentsWeb.PageMissLog,
         {Regents.RateLimiter, []},
         {Cachex, name: Regents.Account.Agents.HostedAddress.cache()},
         {Regents.OpenSea.HoldingsCache, []},

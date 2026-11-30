@@ -486,7 +486,7 @@ defmodule RegentsWeb.Keyfleet.SeasonPanel do
   # The season taking picks, while it takes them, with how many Keys locked a
   # pick for it and the reader's own Key's pick.
   defp taking(fleet_id, opts) do
-    with %{} = season <- Seasons.upcoming_season!(fleet_id, opts),
+    with %{} = season <- Seasons.upcoming_season!(fleet_id, "3h", opts),
          true <- Seasons.taking_picks?(season) do
       mine = Seasons.my_pick!(fleet_id, season.number, opts)
 

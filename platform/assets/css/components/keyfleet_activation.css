@@ -103,25 +103,44 @@
     gap: var(--space-2, 0.5rem);
   }
 
-  /* Agents-page ScheduleCard styling (outside Keyfleet @scope) */
+  /* Agents-page Schedule section below the paired agents gallery */
   .account-agents .schedule-card {
-    margin-block-end: var(--space-4, 1.5rem);
+    margin: 0;
     border: 1px solid var(--color-border);
     border-inline-start: 3px solid var(--palette-tangerine-tango, #ff5b19);
     background: var(--color-surface);
   }
 
+  .account-agents .schedule-card--calm {
+    border-inline-start: 1px solid var(--color-border);
+  }
+
   .account-agents .schedule-card .rg-panel__body {
     display: grid;
-    gap: var(--space-2, 0.75rem);
-    padding: var(--space-3, 1rem) var(--space-4, 1.5rem);
+    gap: var(--space-3, 1rem);
+    padding: var(--space-4, 1.5rem);
   }
 
   .account-agents .schedule-card__head {
     display: flex;
-    align-items: center;
+    flex-wrap: wrap;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: var(--space-2, 0.75rem);
+    gap: var(--space-2, 0.75rem) var(--space-4, 1.5rem);
+  }
+
+  .account-agents .schedule-card__head-copy {
+    display: grid;
+    gap: 0.35rem;
+    flex: 1 1 20rem;
+    min-width: 0;
+  }
+
+  .account-agents .schedule-card__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem var(--space-2, 0.75rem);
   }
 
   .account-agents .schedule-card h2 {
@@ -131,33 +150,107 @@
     font-weight: 400;
   }
 
+  .account-agents .schedule-card__summary {
+    color: var(--color-fg-muted);
+    font-family: var(--font-family-mono);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
   .account-agents .schedule-card__words {
     margin: 0;
     color: var(--color-fg-muted);
     font-size: 0.9375rem;
     font-weight: 400;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  .account-agents .schedule-card__foot {
+    display: grid;
+    gap: var(--space-2, 0.75rem);
+    min-width: 0;
   }
 
   .account-agents .schedule-card__agents {
     display: grid;
-    gap: 0.35rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+    gap: var(--space-2, 0.5rem);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .account-agents .schedule-card__agents li {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: baseline;
-    gap: 0.25rem 0.75rem;
+    gap: 0.25rem 0.85rem;
+    min-width: 0;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
     font-size: 0.9rem;
   }
 
-  .account-agents .schedule-card__foot {
-    display: grid;
-    gap: var(--space-2, 0.75rem);
-    justify-items: start;
+  .account-agents .schedule-card__agent-id {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.5rem;
+    min-width: 0;
+  }
+
+  .account-agents .schedule-card__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .account-agents .schedule-card__wallet {
+    color: var(--color-fg-muted);
+    font-family: var(--font-family-mono);
+    font-size: 0.75rem;
+  }
+
+  .account-agents .schedule-card__fleet {
+    color: var(--color-fg);
+    text-underline-offset: 0.2em;
+    white-space: nowrap;
+  }
+
+  .account-agents .check-in-status {
+    color: var(--color-fg-muted);
+    white-space: nowrap;
+  }
+
+  .account-agents .check-in-status[data-light]::before {
+    content: "";
+    display: inline-block;
+    inline-size: 0.45rem;
+    block-size: 0.45rem;
+    margin-inline-end: 0.4rem;
+    border-radius: 50%;
+    vertical-align: 0.08em;
+    background: var(--check-in-light, var(--color-fg-muted));
+  }
+
+  .account-agents .check-in-status[data-light="on"] {
+    --check-in-light: var(--color-success, #22c55e);
+  }
+
+  .account-agents .check-in-status[data-light="late"],
+  .account-agents .check-in-status[data-light="paused"] {
+    --check-in-light: var(--color-warning, var(--palette-tangerine-tango, #ff5b19));
+  }
+
+  .account-agents .check-in-status[data-light="off"] {
+    --check-in-light: var(--color-fg-muted);
+  }
+
+  @media (max-width: 34rem) {
+    .account-agents .schedule-card__agents li {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .schedule-card__cta-row {

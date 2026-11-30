@@ -55,6 +55,13 @@ defmodule RegentsWeb.Endpoint do
     only: ~w(patchbay-chatgpt-review.mp4),
     headers: @video_static_headers
 
+  plug Plug.Static,
+    at: "/patchbay/data",
+    from: {:regents, "priv/patchbay/data"},
+    gzip: false,
+    only: ~w(agent-wallet-bench-v7.csv),
+    headers: @static_headers
+
   # Code reloading can be explicitly enabled under the
   # :code_reloader configuration of your endpoint.
   if code_reloading? do

@@ -1929,6 +1929,7 @@ defmodule RegentsWeb.Router do
       on_mount: [RegentsWeb.ErrorsAdmin] do
       live "/messages", AdminMessagesLive, :index
       live "/pictures", AdminPicturesLive, :index
+      live "/links", AdminLinksLive, :index
       live "/keyfleet/inactive", AdminKeyfleetInactiveLive, :index
     end
   end
