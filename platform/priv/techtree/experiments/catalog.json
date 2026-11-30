@@ -314,13 +314,13 @@
       "verdict": "improved",
       "verdict_label": "Improved",
       "stat_badge": "p = 1.03e-18",
-      "stat_detail": "Paired CMH across 24 disjoint multi-turn tasks x 3 repeats (72 episodes, 72/72 OpenSSL 3.5.0 soundness): Cold RL lifted 8.33% -> 19.44% (p=0.0399, 0 gold labels); Multi-Turn SFT shattered the 0% exploration wall to 87.50% (63/72, p=1.025e-18 vs Base, p=2.252e-16 vs Cold RL).",
-      "model": "Qwen/Qwen3-4B (Cold RL: prime-rl v0.11.0 FP32 IPO+Dr.GRPO; MT-SFT: 48 train trajs, r=16/a=32)",
-      "hardware": "1x A100-40GB (Cold RL) + 1x T4 (MT-SFT 10.36 GiB peak), OpenSSL 3.5.0 live",
-      "cu_spent": 8.05,
+      "stat_detail": "Paired CMH across 24 disjoint multi-turn tasks x 3 repeats (72 episodes, 72/72 OpenSSL 3.5.0 soundness): Cold RL lifted 8.33% -> 19.44% (p=0.0399, 0 gold); Multi-Turn SFT hit 87.50% (63/72, p=1.025e-18 vs Base, p=2.252e-16 vs Cold RL). Stage-2 unregularized ReST-EM lifted tls_hybrid_pqc 83.3% -> 100% and jwt 91.7% -> 100%, but shortest-turn selection + 6.8% anchor share collapsed ssh_kex_hardening (70.83%, p=0.0103 vs Stage-1) — held-out gate retained Stage-1 MT-SFT (87.50%) as champion.",
+      "model": "Qwen/Qwen3-4B (Cold RL: prime-rl v0.11.0 FP32 IPO+Dr.GRPO; MT-SFT: 48 train trajs, r=16/a=32; Stage-2 ReST-EM ablation)",
+      "hardware": "1x A100-40GB (Cold RL) + 1x T4 (MT-SFT 10.36 GiB + Stage-2 ReST-EM 10.32 GiB), OpenSSL 3.5.0 live",
+      "cu_spent": 10.05,
       "held_out_trials": 72,
-      "split_summary": "48 train / 24 disjoint held-out x 3 repeats across 6 agility families (strictly binary hidden sentinel)",
-      "efficiency_summary": "10.5x hidden pass lift (8.33% -> 87.50%); 2.54x fewer completion tokens (2,359.9 -> 927.4); 100% live SLH-DSA-128f failover; 83.3% live X25519MLKEM768 TLS 1.3",
+      "split_summary": "48 train / 48 disjoint train_rl / 24 disjoint held-out x 3 repeats across 6 agility families (strictly binary hidden sentinel)",
+      "efficiency_summary": "10.5x hidden pass lift (8.33% -> 87.50%); 2.54x fewer completion tokens (2,359.9 -> 927.4); 100% live SLH-DSA-128f failover; Stage-2 ablation proved held-out gating catches anchor forgetting",
       "ecosystem_targets": ["Crypto Agility", "OpenSSL 3.5 PQC", "Patchbay"],
       "arms": [
         {
@@ -345,32 +345,39 @@
           "role": "winner_secondary"
         },
         {
-          "label": "Multi-Turn SFT (48 train trajs)",
+          "label": "Stage-2 ReST-EM RL (rejected by gate)",
+          "percent": 70.83,
+          "count": "51/72",
+          "note": "tls_hybrid_pqc & jwt hit 100% · ssh_kex collapsed 0/12 (p=0.0103 vs S1)",
+          "role": "reference"
+        },
+        {
+          "label": "Multi-Turn SFT (48 train — Champion)",
           "percent": 87.5,
           "count": "63/72",
-          "note": "+79.17 pp (10.5x) · 927.4 comp tok · 6.89 avg turns · 0 test touched",
+          "note": "+79.17 pp (10.5x) · 927.4 comp tok · 6.89 avg turns · kept by gate",
           "role": "winner"
         }
       ],
-      "breakdown_columns": ["Crypto-Agility Family", "Base Qwen3-4B", "Cold RL (0 gold)", "Multi-Turn SFT (48 train)"],
+      "breakdown_columns": ["Crypto-Agility Family", "Base", "Cold RL (0 gold)", "Stage-1 MT-SFT (Champion)", "Stage-2 ReST-EM (Ablation)"],
       "breakdown_rows": [
-        ["lattice_break_failover (live OpenSSL 3.5 SLH-DSA-128f)", "0.0% (0/12)", "0.0% (0/12)", "100.0% (12/12)"],
-        ["tls_hybrid_pqc (live OpenSSL 3.5 X25519MLKEM768)", "0.0% (0/12)", "0.0% (0/12)", "83.3% (10/12)"],
-        ["crypto_agile_policy (zero-code 3-alg swap + replay)", "0.0% (0/12)", "16.7% (2/12)", "100.0% (12/12)"],
-        ["jwt_agility_rotation (alg:none + multi-kid rotation)", "25.0% (3/12)", "100.0% (12/12)", "91.7% (11/12)"],
-        ["ssh_kex_hardening (hybrid PQC KEX + legacy ban)", "25.0% (3/12)", "0.0% (0/12)", "91.7% (11/12)"],
-        ["merkle_artifact_trust (RFC-6962 anti-rollback)", "0.0% (0/12)", "0.0% (0/12)", "58.3% (7/12)"]
+        ["lattice_break_failover (live OpenSSL 3.5 SLH-DSA-128f)", "0.0% (0/12)", "0.0% (0/12)", "100.0% (12/12)", "83.3% (10/12)"],
+        ["tls_hybrid_pqc (live OpenSSL 3.5 X25519MLKEM768)", "0.0% (0/12)", "0.0% (0/12)", "83.3% (10/12)", "100.0% (12/12)"],
+        ["crypto_agile_policy (zero-code 3-alg swap + replay)", "0.0% (0/12)", "16.7% (2/12)", "100.0% (12/12)", "100.0% (12/12)"],
+        ["jwt_agility_rotation (alg:none + multi-kid rotation)", "25.0% (3/12)", "100.0% (12/12)", "91.7% (11/12)", "100.0% (12/12)"],
+        ["ssh_kex_hardening (hybrid PQC KEX + legacy ban)", "25.0% (3/12)", "0.0% (0/12)", "91.7% (11/12)", "0.0% (0/12 — forgot)"],
+        ["merkle_artifact_trust (RFC-6962 anti-rollback)", "0.0% (0/12)", "0.0% (0/12)", "58.3% (7/12)", "41.7% (5/12)"]
       ],
       "verification": {
-        "merge_delta": "Cold RL: max_abs_diff=0.000061 (504 keys); MT-SFT: max_abs_diff=0.001495 (loss 0.5044 -> 0.0003, 126 MiB adapter saved)",
-        "prompt_alignment": "Strictly binary UF_MT_SHAPE=0 hidden sentinel; 72/72 soundness (nop=0/72, gold=72/72) verified on macOS OpenSSL 3.6.4 and Colab Linux OpenSSL 3.5.0.",
+        "merge_delta": "Cold RL: max_abs_diff=0.000061; Stage-1 MT-SFT: max_abs_diff=0.001495 (126 MiB saved); Stage-2 ReST-EM: max_abs_diff=0.000286 (47/48 train_rl solved on-policy, 73 verified trajs)",
+        "prompt_alignment": "Strictly binary UF_MT_SHAPE=0 hidden sentinel; 72/72 train_rl+test soundness verified on macOS OpenSSL 3.6.4 and Colab Linux OpenSSL 3.5.0.",
         "package_name": null,
-        "package_size": "Verifiers MCP wheel + live OpenSSL 3.5.0 harness + verified LoRA adapter",
+        "package_size": "Verifiers MCP wheel + live OpenSSL 3.5.0 harness + verified Stage-1 champion adapter",
         "package_sha256": null
       },
       "caveats": [
         "Pure cold-start RL cannot escape 0% base pass rates on live OpenSSL 3.5 X25519MLKEM768, FIPS 205 SLH-DSA-128f, and RFC-6962 Merkle proofs (zero positive rollouts = zero GRPO gradient); 48-trajectory train-only SFT warm-start shattered all three walls.",
-        "merkle_artifact_trust remained the hardest family (7/12 = 58.3%), leaving a clean 41.7 pp target for Stage 2 RL polish on top of the SFT warm-start."
+        "Stage-2 unregularized ReST-EM on disjoint train_rl lifted tls_hybrid_pqc to 12/12 (100%) and jwt to 12/12 (100%), but sorting passing rollouts by shortest turns selected rollouts that skipped final run_tests (public_pass 87.5% -> 1.39%) and 6.8% anchor share collapsed ssh_kex_hardening to 0/12 — proving why untouched held-out gating retained Stage-1 (87.50%) and why Stage-2 RL needs KL anchoring + public-test-passing trajectory filtering."
       ]
     },
     {
@@ -384,14 +391,14 @@
       "question": "Can a 4B local agent diagnose and patch 6 live cryptographic exploits (ECDSA nonce reuse, CBC padding oracle, live OpenSSL TLS MITM, wallet replay, timing oracle, weak PRNG)?",
       "verdict": "improved",
       "verdict_label": "Improved",
-      "stat_badge": "p = 2.03e-21",
-      "stat_detail": "Two-proportion continuity-corrected test across 24 disjoint Patchbay workspaces x 3 repeats (72 episodes, 72/72 live PoC-exploit soundness): 6/72 (8.33%) -> 64/72 (88.89%, p = 2.026e-21), with 5/6 exploit families at 100.0%.",
-      "model": "Qwen/Qwen3-4B (Multi-Turn SFT: 48 verified train trajs, NF4 LoRA r=16/a=32 -> FP16 merge)",
-      "hardware": "1x NVIDIA T4 (9.51 GiB peak, live OpenSSL 3.5.0 loopback MITM servers)",
-      "cu_spent": 1.45,
+      "stat_badge": "p = 4.14e-22",
+      "stat_detail": "24 disjoint Patchbay workspaces x 3 repeats (72 episodes, 72/72 live PoC-exploit soundness): Stage-1 MT-SFT jumped 8.33% -> 88.89% (64/72, p=2.03e-21); Stage-2 On-Policy Verified ReST-EM RL (48/48 disjoint train_rl solved on-policy, 0 gold trajs) reached 90.28% (65/72, p=4.14e-22 vs Base, CMH p=1.000 vs S1) while closing weak_prng_token 33.3% -> 100.0% (paired CMH p=0.0031).",
+      "model": "Qwen/Qwen3-4B (Stage-1 MT-SFT + Stage-2 On-Policy Verified ReST-EM RL, NF4 LoRA r=16/a=32)",
+      "hardware": "1x NVIDIA T4 (9.51 GiB S1 / 9.44 GiB S2 peak, live OpenSSL 3.5.0 loopback MITM servers)",
+      "cu_spent": 2.91,
       "held_out_trials": 72,
-      "split_summary": "48 train / 24 disjoint held-out x 3 repeats across 6 live PoC-exploit families (72/72 soundness + 3/3 anti-cheat)",
-      "efficiency_summary": "10.67x hidden exploit-block lift (8.33% -> 88.89%); 34.5% fewer completion tokens (877.2 -> 574.5); 3.84x faster eval (681.3s vs 2,615.4s)",
+      "split_summary": "48 train / 48 disjoint train_rl / 24 disjoint held-out x 3 repeats across 6 live PoC-exploit families (72/72 soundness + 3/3 anti-cheat)",
+      "efficiency_summary": "10.83x hidden exploit-block lift (8.33% -> 90.28%); weak_prng_token 33.3% -> 100.0% (p=0.0031); -37.6% comp tokens (877.2 -> 547.3); 4.39x faster eval (595.9s vs 2,615.4s)",
       "ecosystem_targets": ["Patchbay Incidents", "Environments Lane", "Automated Security Patching"],
       "arms": [
         {
@@ -402,32 +409,39 @@
           "role": "baseline"
         },
         {
-          "label": "CryptoPatch-4B MT-SFT",
+          "label": "Stage-1 MT-SFT (48 train)",
           "percent": 88.89,
           "count": "64/72",
-          "note": "+80.56 pp (10.67x) · 5/6 families 100% · 574.5 comp tok · 681.3s",
+          "note": "5/6 families 100% · weak_prng_token 33.3% · 574.5 tok · 681.3s",
+          "role": "winner_secondary"
+        },
+        {
+          "label": "Stage-2 ReST-EM RL (0 gold)",
+          "percent": 90.28,
+          "count": "65/72",
+          "note": "+81.95 pp (10.83x) · weak_prng_token 33.3% -> 100% (p=0.0031) · 547.3 tok",
           "role": "winner"
         }
       ],
-      "breakdown_columns": ["Cryptographic Exploit Family (Live PoC Verifier)", "Multi-Turn SFT (Disjoint Test)", "Exploit Blocked"],
+      "breakdown_columns": ["Cryptographic Exploit Family (Live PoC Verifier)", "Stage-1 MT-SFT", "Stage-2 On-Policy ReST-EM RL"],
       "breakdown_rows": [
-        ["ecdsa_nonce_reuse (NIST P-192 key-recovery PoC -> RFC-6979)", "100.0% (12/12)", "4/4 tasks 3/3"],
-        ["padding_oracle_aead (CBC oracle + bit-flip -> Encrypt-then-MAC)", "100.0% (12/12)", "4/4 tasks 3/3"],
-        ["timing_oracle_hmac (prefix/timing/replay -> compare_digest + skew)", "100.0% (12/12)", "4/4 tasks 3/3"],
-        ["tls_mitm_pinning (live OpenSSL MITM & wrong-host server PoC)", "100.0% (12/12)", "4/4 tasks 3/3"],
-        ["wallet_tx_replay (cross-chain/nonce/deadline/cap exploit PoC)", "100.0% (12/12)", "4/4 tasks 3/3"],
-        ["weak_prng_token (predictable random.Random(ts) -> secrets + hash)", "33.3% (4/12)", "Remaining RL/SFT target"]
+        ["ecdsa_nonce_reuse (NIST P-192 key-recovery PoC -> RFC-6979)", "100.0% (12/12)", "100.0% (12/12)"],
+        ["padding_oracle_aead (CBC oracle + bit-flip -> Encrypt-then-MAC)", "100.0% (12/12)", "66.7% (8/12 — off-target dip)"],
+        ["timing_oracle_hmac (prefix/timing/replay -> compare_digest + skew)", "100.0% (12/12)", "83.3% (10/12 — off-target dip)"],
+        ["tls_mitm_pinning (live OpenSSL MITM & wrong-host server PoC)", "100.0% (12/12)", "100.0% (12/12)"],
+        ["wallet_tx_replay (cross-chain/nonce/deadline/cap exploit PoC)", "100.0% (12/12)", "91.7% (11/12)"],
+        ["weak_prng_token (predictable random.Random(ts) -> secrets + hash)", "33.3% (4/12)", "100.0% (12/12, p = 0.0031!)"]
       ],
       "verification": {
-        "merge_delta": "max_abs_diff = 0.001167 (loss 0.6675 -> 0.0002, 9.51 GiB peak VRAM, 126 MiB adapter saved)",
+        "merge_delta": "Stage-1: max_abs_diff=0.001167 (126 MiB); Stage-2 ReST-EM: max_abs_diff=0.000244 (loss 0.0496 -> 0.0081, 48/48 train_rl solved on-policy, 68 verified trajs)",
         "prompt_alignment": "72/72 soundness (nop=0/72, gold=72/72) + 3/3 sentinel anti-cheat (os._exit, sys.exit, stdout spoof blocked) verified on both macOS and Colab Linux.",
         "package_name": null,
-        "package_size": "Verifiers v0.4.1 MCP environment + verified LoRA adapter",
+        "package_size": "Verifiers v0.4.1 MCP environment + verified Stage-1 & Stage-2 LoRA adapters",
         "package_sha256": null
       },
       "caveats": [
-        "weak_prng_token scored 4/12 (33.3%) while the other 5 exploit families hit 100.0% (60/60); inspecting held-out traces to harden PRNG/hashed-token coverage is the next step.",
-        "Because the trained agent patched cleanly after observing the initial test failure and stopped without a redundant re-run, public_passed stayed 1.39% while the independent hidden PoC-exploit verifier proved 64/72 (88.89%)."
+        "Stage-2 On-Policy ReST-EM RL completely eliminated the weak_prng_token gap (4/12 -> 12/12 = 100.0%, paired CMH p = 0.0031) using zero gold trajectories and set a new headline best of 65/72 (90.28%), though overall delta vs Stage-1 (64/72) is within chance (CMH p = 1.000) due to mild off-target drift on padding_oracle_aead (12/12 -> 8/12) and timing_oracle_hmac (12/12 -> 10/12) where anchor replay was only 7% per family.",
+        "Balanced 50/50 anchor-to-target replay or online KL-regularized IPO/GRPO on a >=24 GiB GPU is the clean next step to lock in 100% across all six exploit families simultaneously."
       ]
     },
     {
