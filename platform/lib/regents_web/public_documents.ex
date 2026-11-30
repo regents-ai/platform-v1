@@ -91,7 +91,7 @@ defmodule RegentsWeb.PublicDocuments do
        "Live support, HTTP 402 diagnostics (x402 & MPP / Tempo), and active critical CVE security terminal for AI agents in agentic commerce."},
     "/cloak" =>
       {"Cloak",
-       "Cloak is a tiny menu bar app for your local or private cloud AI. Always private, anon optional."},
+       "A Mac menu bar app for offline local models and zero-account private cloud AI — with one localhost gateway for Claude Code, OpenCode, Goose, and Cursor."},
     "/cloak/download/mac" =>
       {"Download Cloak for Mac",
        "Your download of Regents Cloak for Apple silicon Mac is starting. Drag Cloak to Applications and find it in the menu bar."},

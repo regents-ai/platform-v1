@@ -8,27 +8,33 @@ Cloak creates no Regents account and never has custody of your keys or funds. Ev
 
 | Mode & Rail | Asset & Network | Where the key lives on your Mac | Backup & Recovery |
 | --- | --- | --- | --- |
-| **Token Inference · Venice** | `USDC` on **Base** | Device-only macOS Keychain (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, never synced to iCloud) | **Export Private Key…** in Funds or **Settings → Wallets** (gated by Touch ID / Mac password) |
-| **Token Inference · Boundless** | `USDC.e` on **Tempo** | Separate device-only macOS Keychain item (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, isolated from Venice, never synced to iCloud) | **Export Private Key…** in Funds or **Settings → Wallets** (gated by Touch ID / Mac password — recovers wallet `USDC.e`; close active channels first) |
-| **zkAPI Anon Inference** | `ETH` on **Ethereum Mainnet** | Local LUKS2-encrypted payment disk (`~/Library/Application Support/Regents Cloak/pay/disk.img`) sealed by a device-only Keychain key (never synced to iCloud) | No standalone seed export — withdraw active deposits and click **Transfer…** to move ETH out to an external wallet |
+| **Token Inference · Venice** | `USDC` on **Base** (direct transfer or Stripe Link / Apple Pay onramp) | Device-only macOS Keychain (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, never synced to iCloud) | **`.cloakvault` encrypted backup** or **Export Private Key…** in Funds / **Settings → Wallets** (Touch ID / Mac password) |
+| **Token Inference · Boundless** | `USDC.e` on **Tempo** | Separate device-only macOS Keychain item (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, isolated from Venice, never synced to iCloud) | **`.cloakvault` encrypted backup** or **Export Private Key…** in Funds / **Settings → Wallets** (close active channels first) |
+| **Arc Bridge & Funding** | `USDC` on **Arc Mainnet** (`chainID: 5042`, USDC gas) via Circle CCTP V2 / Gateway (`Arc ↔ Base`) | Separate device-only macOS Keychain item (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, never synced to iCloud) | **`.cloakvault` encrypted backup** (`600k PBKDF2-HMAC-SHA512` + `ChaChaPoly`, `0o600`); crash-safe `ArcBridgeJournal` recovers pending burns |
+| **zkAPI Anon Inference** | `ETH` on **Ethereum Mainnet** (direct transfer or Stripe Link / Apple Pay onramp) | Local LUKS2-encrypted payment disk (`~/Library/Application Support/Regents Cloak/pay/disk.img`) sealed by a device-only Keychain key (never synced to iCloud) | No standalone seed export — withdraw active deposits and click **Transfer…** to move ETH out to an external wallet |
 | **NEAR AI Gateway** | NEAR AI Cloud API key | Device-only macOS Keychain | Managed in your [NEAR AI Cloud](https://cloud.near.ai) dashboard |
+
+### Portable encrypted backup (`.cloakvault`)
+
+In **Settings → Wallets** or the **Funds** footer, you can export a password-encrypted `.cloakvault` file (`600k PBKDF2-HMAC-SHA512` + `ChaChaPoly` AEAD, owner-only `0o600`, `memset_s` memory zeroization) to restore your Keychain EVM wallets across Macs. Store the `.cloakvault` file and passphrase offline (or in a password manager), and remember that active **zkAPI** deposits and open **Boundless** payment channels still require withdrawing/closing before switching Macs.
 
 ## Failure modes if you do not have a backup
 
 Because Regents never sees, stores, or backs up your keys, **losing local key material without a backup permanently loses unbacked-up funds**:
 
 1. **Wiping macOS, erasing the disk, or losing/breaking your Mac**
-   - **No backup:** Any ETH left in your zkAPI wallet, any active zkAPI deposit, any Base `USDC` in your Venice wallet, and any Tempo `USDC.e` in your Boundless wallet or open payment channel are **permanently lost**.
-   - **With a backup:** For Venice (Base) and Boundless (Tempo), importing your exported hex private key into any standard EVM wallet recovers on-chain balances at that address. For zkAPI, you must withdraw active deposits and transfer ETH out *before* wiping or switching Macs.
+   - **No backup:** Any ETH left in your zkAPI wallet, any active zkAPI deposit, any Base `USDC` in your Venice wallet, any Arc Mainnet `USDC`, and any Tempo `USDC.e` in your Boundless wallet or open payment channel are **permanently lost**.
+   - **With a backup:** For Venice (Base), Boundless (Tempo), and Arc Mainnet, restoring a `.cloakvault` backup (or importing your exported hex private key into any standard EVM wallet) recovers on-chain balances at those addresses. For zkAPI, you must withdraw active deposits and transfer ETH out *before* wiping or switching Macs.
 2. **Deleting Keychain items or `~/Library/Application Support/Regents Cloak/`**
    - **Safe:** Deleting or replacing `Cloak.app` in `/Applications` (or updating via Sparkle) **keeps** your wallets and encrypted chats intact.
-   - **Destructive:** Manually deleting Cloak's macOS Keychain entries or `~/Library/Application Support/Regents Cloak/` destroys your local keys and encrypted zkAPI payment disk. Unless you already exported your Venice/Boundless private keys (for wallet balances) or withdrew active deposits/channels first, remaining funds cannot be recovered.
+   - **Destructive:** Manually deleting Cloak's macOS Keychain entries or `~/Library/Application Support/Regents Cloak/` destroys your local keys and encrypted zkAPI payment disk. Unless you already saved a `.cloakvault` backup / exported your EVM private keys (for wallet balances) or withdrew active deposits/channels first, remaining funds cannot be recovered.
 3. **Sending the wrong asset or wrong network**
    - Every Cloak deposit address accepts **one exact asset on one exact chain**:
      - Venice: **Base `USDC` only**
      - Boundless: **Tempo `USDC.e` only**
+     - Arc bridge wallet: **Arc Mainnet (`chainID: 5042`) `USDC` only**
      - zkAPI: **Ethereum Mainnet `ETH` only**
-   - Sending any other token or network (such as Arbitrum ETH to the zkAPI address, or Base ETH instead of Base USDC to the Venice address) puts those funds outside Cloak's reach. For Venice and Boundless, exporting the private key into an external EVM wallet may allow recovery; for zkAPI, there is no seed export, so mis-sent assets cannot be recovered.
+   - Sending any other token or network (such as Arbitrum ETH to the zkAPI address, or Base ETH instead of Base USDC to the Venice address) puts those funds outside Cloak's reach. For Venice, Boundless, and Arc, restoring from `.cloakvault` or exporting the private key into an external EVM wallet may allow recovery; for zkAPI, there is no seed export, so mis-sent assets cannot be recovered.
 4. **Unclosed Boundless MPP payment channels**
    - Boundless + Tempo locks `USDC.e` into a per-request MPP payment channel while you chat. Always click **Close** (cooperative instant refund) or **Withdraw** (unilateral 15-minute close) before switching Macs.
 5. **Irreversible on-chain transfers & top-ups**
@@ -56,7 +62,7 @@ Funding **zkAPI Anon Inference** is a **two-step** flow:
 ## Beta safety checklist
 
 - **Keep balances small:** Start with `$5–$10` (`$5` unlocks up to Tier 25 models in zkAPI; `$5` is the Venice x402 minimum top-up).
-- **Back up Venice & Boundless keys right away** via **Export Private Key…** (store offline or in a password manager — never paste a private key into any chat).
+- **Back up EVM keys right away** via a password-encrypted **`.cloakvault` backup** or **Export Private Key…** (store offline or in a password manager — never paste a private key into any chat).
 - **Sweep funds before wiping or switching Macs:**
   - **zkAPI:** Click **Withdraw** on your active deposit, wait for confirmation, then click **Transfer…** (`Max`) to sweep ETH to an external wallet.
   - **Boundless:** Click **Close** (or **Withdraw**) on any active deposit, then export your key or sweep remaining `USDC.e`.

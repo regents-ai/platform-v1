@@ -24,7 +24,15 @@ defmodule RegentsWeb.CloakHardeningTest do
 
       list ->
         {:ok, sup} = Supervisor.start_link(list, strategy: :one_for_one)
-        on_exit(fn -> if Process.alive?(sup), do: Supervisor.stop(sup) end)
+
+        on_exit(fn ->
+          try do
+            if Process.alive?(sup), do: Supervisor.stop(sup)
+          catch
+            :exit, _ -> :ok
+          end
+        end)
+
         :ok
     end
   end
@@ -238,9 +246,11 @@ defmodule RegentsWeb.CloakHardeningTest do
       assert String.contains?(download_html, ~s(data-download-url="#{rel.dmg_url}"))
       assert String.contains?(download_html, ~s(href="#{rel.dmg_url}"))
       assert String.contains?(page_html, "Local Rewriter")
-      assert String.contains?(page_html, "CloakDoor Privacy Shield")
-      assert String.contains?(page_html, "not yet neural NER")
+      assert String.contains?(page_html, "Universal Privacy Shield")
+      assert String.contains?(page_html, "NewmeanPII")
+      assert String.contains?(page_html, "degraded-regex-only")
       assert String.contains?(page_html, "Local Mode only")
+      refute String.contains?(page_html, "not yet neural NER")
     end
 
     test "Cloak landing Markdown, docs reference, wallets doc, and product directory separate privacy layers honestly" do
@@ -253,9 +263,11 @@ defmodule RegentsWeb.CloakHardeningTest do
 
       for text <- [cloak_md, ref_md] do
         assert String.contains?(text, "Local Rewriter")
-        assert String.contains?(text, "CloakDoor Privacy Shield")
-        assert String.contains?(text, "not yet neural NER")
+        assert String.contains?(text, "Universal Privacy Shield")
+        assert String.contains?(text, "NewmeanPII")
+        assert String.contains?(text, "degraded-regex-only")
         assert String.contains?(text, "Local Mode only")
+        refute String.contains?(text, "not yet neural NER")
       end
 
       assert String.contains?(ref_md, version)
@@ -268,9 +280,71 @@ defmodule RegentsWeb.CloakHardeningTest do
 
       joined_product = Jason.encode!(product)
       assert String.contains?(joined_product, "Local Rewriter")
-      assert String.contains?(joined_product, "CloakDoor Privacy Shield")
-      assert String.contains?(joined_product, "not yet neural NER")
+      assert String.contains?(joined_product, "Universal Privacy Shield")
+      assert String.contains?(joined_product, "NewmeanPII")
+      assert String.contains?(joined_product, "degraded-regex-only")
       assert String.contains?(joined_product, "Local Mode only")
+      refute String.contains?(joined_product, "not yet neural NER")
+    end
+
+    test "Cloak v0.4.0 copy stays grounded in published features across HTML, docs, /about, and /llms.txt" do
+      page_html = render_component(&CloakLive.page/1, %{})
+      page_down = String.downcase(page_html)
+
+      for required <- [
+            "~74 tok/s",
+            "Anthropic &amp; OpenAI",
+            "Claude Code",
+            "OpenCode",
+            "Goose",
+            "Security Profile",
+            "Universal Privacy Shield",
+            "NewmeanPII",
+            "Spend Guardrails",
+            ".cloakvault",
+            "cloak crypto-status",
+            ~s(id="cloak-copy-claude"),
+            ~s(id="cloak-copy-curl"),
+            "ANTHROPIC_BASE_URL"
+          ] do
+        assert String.contains?(page_html, required), "missing #{inspect(required)} on /cloak"
+      end
+
+      for excluded <- [
+            "56–64 tok/s",
+            "not yet neural ner",
+            "tinfoil",
+            "firecrawl",
+            "qwen 3.5 4b",
+            "qwen 3.8 27b"
+          ] do
+        refute String.contains?(page_down, excluded), "unexpected #{inspect(excluded)} on /cloak"
+      end
+
+      about_md = PublicDocuments.document("/about").markdown
+      ref_md = Docs.markdown(Docs.Pages.page("/docs/cloak/reference"))
+      wallets_md = Docs.markdown(Docs.Pages.page("/docs/cloak/wallets"))
+      meta = PublicDocuments.page("/cloak")
+
+      llms_conn =
+        conn(:get, "/llms.txt")
+        |> put_req_header("accept", "text/plain")
+        |> Endpoint.call(Endpoint.init([]))
+
+      assert llms_conn.status == 200
+      llms_md = llms_conn.resp_body
+
+      for text <- [about_md, llms_md, ref_md, wallets_md] do
+        refute String.contains?(String.downcase(text), "not yet neural ner")
+      end
+
+      assert String.contains?(about_md, "Universal Privacy Shield")
+      assert String.contains?(llms_md, "Universal Privacy Shield")
+      assert String.contains?(ref_md, "503 neural_pii_unavailable")
+      assert String.contains?(ref_md, "503 spend_ledger_corrupted")
+      assert String.contains?(wallets_md, ".cloakvault")
+      assert String.contains?(wallets_md, "5042")
+      assert String.contains?(Keyword.fetch!(meta, :page_description), "Claude Code")
     end
   end
 

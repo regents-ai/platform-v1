@@ -28,6 +28,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
         privacy_layers: Cloak.privacy_layers(),
         mode_cards: Cloak.mode_cards(),
         api_bullets: Cloak.api_bullets(),
+        claude_code_example: Cloak.claude_code_example(),
         curl_example: Cloak.curl_example(),
         checksums: checksums,
         facts: Cloak.facts(checksums)
@@ -176,7 +177,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
                   />
                   <path d="M18 5.2v3.6" stroke-linecap="round" />
                 </svg>
-                <span>Wed Nov 25 10:24</span>
+                <span>10:24</span>
               </span>
             </div>
 
@@ -243,7 +244,8 @@ defmodule RegentsWeb.Cloak.CloakLive do
         <div class="cloak-section__head">
           <h2 id="cloak-modes-heading">Three modes. Usable on any Mac with an M1 or better.</h2>
           <p>
-            Run Local AI offline on Apple silicon, step up to Private Cloud Inference (NEAR, Venice, Boundless, zkAPI), or serve models with EigenLayer's Darkbloom.
+            Pick a Security Profile (Local Only, Anon Private Cloud, or Private Cloud AI) across Local AI,
+            four Private Cloud rails (NEAR, Venice, Boundless, zkAPI), and EigenLayer's Darkbloom Serving.
           </p>
         </div>
 
@@ -281,7 +283,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
           <h2 id="cloak-dual-heading">Chat locally, or cloak your cloud</h2>
           <p>
             Start free and offline on Apple silicon. When you need frontier cloud models,
-            Cloak adds hardware attestation, local prompt rewriting, Tor circuits, and crypto payments.
+            Cloak adds Universal Privacy Shield, hardware TEE attestation, local prompt rewriting, Tor circuits, and crypto payments.
           </p>
         </div>
 
@@ -314,7 +316,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
           <article class="cloak-card">
             <span class="cloak-eyebrow">For your apps &amp; agents</span>
             <h3 class="cloak-card__title">
-              CloakDoor <span class="cloak-card__muted">· OpenAI API + Pi VM</span>
+              CloakDoor <span class="cloak-card__muted">· Anthropic &amp; OpenAI API + Pi VM</span>
             </h3>
             <div class="cloak-app-rows">
               <div class="cloak-app-row">
@@ -327,27 +329,28 @@ defmodule RegentsWeb.Cloak.CloakLive do
               <div class="cloak-app-row">
                 <span class="cloak-app-row__left">
                   <span class="cloak-app-row__icon" aria-hidden="true">&lt;/&gt;</span>
-                  <span>Coding editors</span>
+                  <span>Coding agents &amp; editors</span>
                 </span>
-                <span class="cloak-app-row__right">Cursor, Cline, Aider</span>
+                <span class="cloak-app-row__right">Claude Code, OpenCode, Goose, Cursor</span>
               </div>
               <div class="cloak-app-row">
                 <span class="cloak-app-row__left">
                   <span class="cloak-app-row__icon" aria-hidden="true">[]</span>
-                  <span>Privacy Shield</span>
+                  <span>Universal Privacy Shield</span>
                 </span>
-                <span class="cloak-app-row__right">Secret tripwire + Private Terms</span>
+                <span class="cloak-app-row__right">Tripwire + opt-in fail-closed Neural PII</span>
               </div>
               <div class="cloak-app-row">
                 <span class="cloak-app-row__left">
                   <span class="cloak-app-row__icon" aria-hidden="true">&#123;&#125;</span>
-                  <span>Your own code</span>
+                  <span>Spend Guardrails &amp; 5 rails</span>
                 </span>
-                <span class="cloak-app-row__right">Any OpenAI SDK</span>
+                <span class="cloak-app-row__right">$0 Local → zkAPI Anon</span>
               </div>
             </div>
             <p class="cloak-card__foot">
-              Point any OpenAI-compatible app at <code>127.0.0.1:8742/v1</code>
+              Point Claude Code, OpenCode, Goose, or any Anthropic/OpenAI SDK at
+              <code>127.0.0.1:8742</code>
             </p>
           </article>
         </div>
@@ -392,9 +395,10 @@ defmodule RegentsWeb.Cloak.CloakLive do
             dangerous for some groups of people.
           </p>
           <p class="cloak-split__aside">
-            Cloak enforces Tor, isolated VMs, local rewriters, and hardware TEE attestation by
-            default — with live attestation proofs, Original vs. Sent diffs, cover traffic logs, and
-            bundle SHA-256 hashes built right into Settings.
+            Cloak enforces 3-tier Security Profiles, Universal Privacy Shield (with opt-in
+            fail-closed NewmeanPII), Spend Guardrails, Tor, isolated VMs, local rewriters, and
+            hardware TEE attestation — with live attestation proofs, Original vs. Sent diffs,
+            .cloakvault recovery, and bundle SHA-256 hashes built right into Settings.
           </p>
           <figure class="cloak-startup-shot">
             <img
@@ -460,18 +464,20 @@ defmodule RegentsWeb.Cloak.CloakLive do
 
         <div class="cloak-bento">
           <article class="cloak-card cloak-bento__card">
-            <h3>56–64 tok/s local MLX</h3>
+            <h3>~74 tok/s local MLX</h3>
             <p>
-              Sandboxed pure-Swift Apple MLX and Metal llama.cpp workers over binary IPC — no local web server.
+              Sandboxed pure-Swift Apple MLX (RAM-only paged KV cache, Fast/Balanced/Deep effort),
+              Metal llama.cpp, or loopback-only (<code>127.0.0.1</code>) auto-discovery for LM
+              Studio, Ollama, mlx-serve, Splash, and TensorFold.
             </p>
             <div class="cloak-sizes">
               <div class="cloak-sizes__row">
                 <span class="cloak-sizes__icon" aria-hidden="true">M</span>
                 <div>
                   <strong>Inkling 2 Mini</strong>
-                  <span>Apple MLX · 16 GB+</span>
+                  <span>Apple MLX · ~5.6 GB RAM</span>
                 </div>
-                <code>10.2 GB</code>
+                <code>10.21 GB</code>
               </div>
               <div class="cloak-sizes__row">
                 <span class="cloak-sizes__icon" aria-hidden="true">R</span>
@@ -485,9 +491,10 @@ defmodule RegentsWeb.Cloak.CloakLive do
           </article>
 
           <article class="cloak-card cloak-bento__card">
-            <h3>Strict thread isolation</h3>
+            <h3>Strict thread &amp; project isolation</h3>
             <p>
-              Local Access files, OCR, and memory stay offline in Local Mode — cloud modes have no path to them.
+              Saved Project Profiles, offline Local Access files, OCR, and on-device Local Voice
+              (<code>SpeechAnalyzer</code>) stay in Local Mode — cloud modes have no path to them.
             </p>
             <div class="cloak-tree" aria-hidden="true">
               <div class="cloak-tree__top">
@@ -537,15 +544,17 @@ defmodule RegentsWeb.Cloak.CloakLive do
         <div class="cloak-section__head">
           <h2 id="cloak-build-heading">Build on Cloak</h2>
           <p>
-            Give your coding agents, editors, and scripts a localhost OpenAI API with automatic local prompt rewriting and Tor routing.
+            Give Claude Code, OpenCode, Goose, Cursor, Cline, Aider, and your own scripts one
+            localhost Anthropic &amp; OpenAI API with Universal Privacy Shield, Spend Guardrails, and Tor routing.
           </p>
         </div>
 
         <div class="cloak-dev">
           <div class="cloak-dev__copy">
-            <h3>OpenAI-compatible API</h3>
+            <h3>Anthropic &amp; OpenAI local API</h3>
             <p>
-              Point Cursor, Cline, Aider, or any OpenAI SDK at CloakDoor. User messages rewrite locally on your Mac before leaving over Tor.
+              Point Claude Code, OpenCode, Goose, Cursor, Cline, or any Anthropic/OpenAI SDK at
+              CloakDoor. Route across all 5 rails with fail-closed Privacy Shield, Spend Guardrails, and local rephrasing.
             </p>
             <ul class="cloak-checks">
               <li :for={bullet <- @api_bullets}>
@@ -567,36 +576,62 @@ defmodule RegentsWeb.Cloak.CloakLive do
             </div>
           </div>
 
-          <div class="cloak-terminal">
-            <div class="cloak-terminal__bar">
-              <div class="cloak-terminal__dots" aria-hidden="true">
-                <i></i><i></i><i></i>
+          <div class="cloak-dev__terminals">
+            <div class="cloak-terminal">
+              <div class="cloak-terminal__bar">
+                <div class="cloak-terminal__dots" aria-hidden="true">
+                  <i></i><i></i><i></i>
+                </div>
+                <span class="cloak-terminal__label">Claude Code · Anthropic API</span>
+                <button
+                  id="cloak-copy-claude"
+                  type="button"
+                  class="cloak-copy-btn"
+                  phx-hook="CopyCommand"
+                  data-copy={@claude_code_example}
+                  aria-label="Copy Claude Code command"
+                >
+                  Copy
+                </button>
               </div>
-              <button
-                id="cloak-copy-curl"
-                type="button"
-                class="cloak-copy-btn"
-                phx-hook="CopyCommand"
-                data-copy={@curl_example}
-                aria-label="Copy curl command"
-              >
-                Copy
-              </button>
+              <pre class="cloak-terminal__code"><code><span class="cloak-tok-cmd">ANTHROPIC_BASE_URL</span>=<span class="cloak-tok-str">http://127.0.0.1:8742</span> \
+    <span class="cloak-tok-cmd">ANTHROPIC_API_KEY</span>=<span class="cloak-tok-str">cloak-...</span> \
+    <span class="cloak-tok-cmd">CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC</span>=<span class="cloak-tok-str">1</span> \
+    <span class="cloak-tok-cmd">claude</span></code></pre>
             </div>
-            <pre class="cloak-terminal__code"><code><span class="cloak-tok-prompt">$</span> <span class="cloak-tok-cmd">curl</span> http://127.0.0.1:8742/v1/chat/completions \
+
+            <div class="cloak-terminal">
+              <div class="cloak-terminal__bar">
+                <div class="cloak-terminal__dots" aria-hidden="true">
+                  <i></i><i></i><i></i>
+                </div>
+                <span class="cloak-terminal__label">OpenAI API · curl / SDKs</span>
+                <button
+                  id="cloak-copy-curl"
+                  type="button"
+                  class="cloak-copy-btn"
+                  phx-hook="CopyCommand"
+                  data-copy={@curl_example}
+                  aria-label="Copy curl command"
+                >
+                  Copy
+                </button>
+              </div>
+              <pre class="cloak-terminal__code"><code><span class="cloak-tok-prompt">$</span> <span class="cloak-tok-cmd">curl</span> http://127.0.0.1:8742/v1/chat/completions \
       -H <span class="cloak-tok-str">"Authorization: Bearer cloak-..."</span> \
       -H <span class="cloak-tok-str">"Content-Type: application/json"</span> \
       -d <span class="cloak-tok-str">'&#123;</span>
     <span class="cloak-tok-str">    "model": "auto",</span>
     <span class="cloak-tok-str">    "messages": [&#123;"role": "user", "content": "Review PR #418."&#125;]</span>
     <span class="cloak-tok-str">  &#125;'</span></code></pre>
+            </div>
           </div>
         </div>
 
         <div class="cloak-compare-wrap">
           <h3>Separate style, secrets, and local files</h3>
           <p class="cloak-compare-wrap__sub">
-            Instead of sending your IP address, account key, and raw writing style to every cloud model, Cloak splits protection into three explicit layers: Local Rewriter (paraphrases user style), CloakDoor Privacy Shield (deterministic secret blocking + Private-Terms alias masking, not yet neural NER), and Local Access (Local Mode only).
+            Instead of sending your IP address, account key, and raw writing style to every cloud model, Cloak splits protection into three explicit layers: Local Rewriter (paraphrases user style), Universal Privacy Shield (pre-send secret tripwire, reversible aliases, and opt-in fail-closed NewmeanPII with explicit Degraded regex-only mode), and Local Access (Local Mode only).
           </p>
 
           <div class="cloak-mode-grid cloak-layers-grid" aria-label="Privacy layer boundaries">
@@ -659,8 +694,8 @@ defmodule RegentsWeb.Cloak.CloakLive do
                 </div>
                 <div class="cloak-compare__pipe">
                   <div>
-                    <span>Privacy Shield (secret tripwire + Private Terms · deterministic)</span>
-                    <span class="cloak-compare__tag">&lt; 1 ms</span>
+                    <span>Universal Privacy Shield (tripwire + aliases + opt-in NewmeanPII)</span>
+                    <span class="cloak-compare__tag">Fail-closed</span>
                   </div>
                   <hr />
                   <div>
@@ -669,7 +704,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
                   </div>
                   <hr />
                   <div>
-                    <span>NIC-less VM · Per-chat Tor · One-time zkAPI key</span>
+                    <span>NIC-less VM · Per-chat Tor · 5 rails · Spend Guardrails</span>
                     <span class="cloak-compare__tag">Isolated</span>
                   </div>
                 </div>
@@ -1022,8 +1057,9 @@ defmodule RegentsWeb.Cloak.CloakLive do
           <div class="cloak-dl__showcase-head">
             <h2 id="cloak-dl-preview-heading">What’s inside Cloak</h2>
             <p>
-              Run Inkling 2 Mini completely offline on Apple silicon, or switch per thread across four
-              verifiably private cloud rails and open infrastructure.
+              Run Inkling 2 Mini completely offline at ~74 tok/s on Apple silicon, enforce a Security
+              Profile and Universal Privacy Shield, or route chat and coding agents across four
+              private cloud rails.
             </p>
           </div>
           <figure class="cloak-dl__shot">

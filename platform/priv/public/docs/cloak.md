@@ -2,21 +2,29 @@
 
 Regents Cloak is a native macOS app (Swift 6.2, Apple silicon, macOS 26 or later) built around a clear premise: **choose where an AI conversation runs, see what leaves your Mac, and understand what can link one request to another.**
 
-Cloak does not support normal account-based cloud AI. You can run models locally on Apple silicon with zero accounts and zero payment, or step up explicitly to hardware-verified enclaves, local prompt rephrasing, per-conversation Tor routing, and crypto payments.
+Cloak does not support normal account-based cloud AI. You can run models locally on Apple silicon with zero accounts and zero payment, or step up explicitly to hardware-verified enclaves, Universal Privacy Shield, local prompt rephrasing, per-conversation Tor routing, and crypto payments — all controlled by an enforceable **Security Profile**.
 
-> **Beta & audit status (`{{cloak_version}}`, tag `{{cloak_tag}}`):** Cloak is beta software and its privacy protections have not been independently audited yet. Keep wallet balances small, back up or withdraw funds before wiping your Mac, and read [Wallet Security, Failure Modes & 30-Day zkAPI Limit](/docs/cloak/wallets) before transferring or depositing crypto.
+> **Beta & audit status (`{{cloak_version}}`, tag `{{cloak_tag}}`):** Cloak is beta software and its privacy protections have not been independently audited yet. Keep wallet balances small, back up keys with `.cloakvault` or withdraw funds before wiping your Mac, and read [Wallet Security, Failure Modes & 30-Day zkAPI Limit](/docs/cloak/wallets) before transferring or depositing crypto.
 
 ## Architecture & Isolation
 
 Cloak coordinates five purpose-built helpers across process and virtualization boundaries:
 
-- **Sandboxed local LLM workers** (`cloak-worker-vmlx` for Apple MLX and `cloak-rewriter-llama` for Metal `llama.cpp`) over framed binary IPC (`RewriterKit`). Neither worker links an HTTP server.
-- **Native Rust TEE verifier** (`cloak-near`, built with `dcap-qvl`, `rustls`, `curve25519-dalek`, and `chacha20poly1305`) that independently verifies Intel TDX quotes and NVIDIA GPU attestation verdicts on your Mac before encrypting prompts end-to-end.
+- **Sandboxed local LLM workers** (`cloak-worker-vmlx` for Apple MLX with RAM-only paged KV caching and `cloak-rewriter-llama` for Metal `llama.cpp`) over framed binary IPC (`RewriterKit`). Neither worker links an HTTP server.
+- **Native Rust TEE verifier** (`cloak-near`, built with `dcap-qvl`, `rustls` + `aws-lc-rs`, `curve25519-dalek`, and `chacha20poly1305`) that independently verifies Intel TDX quotes and NVIDIA GPU attestation verdicts on your Mac over TLS 1.3 (preferring hybrid `X25519MLKEM768`, with opt-in fail-closed `require_pq`) before encrypting prompts end-to-end.
 - **Bundled Tor daemon** (`tor 0.4.9.16`) listening strictly on an owner-only Unix SOCKS5 socket (`IsolateSOCKSAuth`, remote DNS).
 - **Ephemeral, NIC-less Linux arm64 microVM** via Apple's `Virtualization.framework` (`2 vCPU`, `1 GiB RAM`). It has **zero** virtual network interfaces—its only egress is `vsock:9050` straight into the host's Tor socket.
-- **Six separate macOS Data Protection Keychain entries** (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`), scoped via a Developer ID provisioning profile (`367G3Z7G3J.sh.regents.cloak`) so your chat master key, NEAR key, Venice Base wallet, Boundless/Tempo wallet, Venice API key, and zkAPI ETH wallet key stay strictly separated.
+- **Isolated macOS Data Protection Keychain entries** (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`), scoped via a Developer ID provisioning profile (`367G3Z7G3J.sh.regents.cloak`) so your chat master key, NEAR key, Venice Base wallet, Boundless/Tempo wallet, Arc Mainnet wallet, Venice API key, and zkAPI ETH wallet key stay strictly separated and never sync to iCloud.
 
 Every bundled binary and downloaded model weight is verified by **SHA-256** against Cloak's embedded manifest before execution.
+
+## Security Profiles (3-Tier Posture Enforcement)
+
+Choose a master **Security Profile** in **Settings → General**. Enforcement runs inside `Supervisor` itself—closing CLI (`cloak start`), AppleScript, widget, Connected Apps, and UI bypasses:
+
+- **Local Only + Downloads:** Permits local inference, loopback `127.0.0.1` servers, Local Access, Local Voice, Saved Project Profiles, `CloakDoor` on `Local ($0)`, Darkbloom `Local Only`, and explicit model/offline-data downloads. Hard-blocks all cloud chat modes, cloud `CloakDoor` rails (`HTTP 403 security_profile_blocked`), cloud wallets/RPCs, Tor/VM startup, and account-linked Network Inference Serving.
+- **Anon Private Cloud:** Allows Local AI + **zkAPI Anon Inference** only, with **Tor**, **Cover Traffic**, and **Local Prompt Rewriting** locked **ON**. Blocks account-keyed NEAR, linkable single-wallet Venice & Boundless rails, direct non-Tor cloud sends, and account-linked Network Inference Serving.
+- **Private Cloud AI** *(default)*: Enables all 4 chat modes, Smart Private Router, all 5 `CloakDoor` rails, wallets, and Darkbloom `Network + Local` serving.
 
 ## The Three Modes
 
@@ -24,23 +32,25 @@ Cloak organizes everything into **three modes**: **1. Local AI**, **2. Private C
 
 | Mode | Where inference runs | What leaves your Mac | Payment / auth | What can link requests |
 | --- | --- | --- | --- | --- |
-| **1. Local AI** | On your Mac (`vmlx-swift` MLX or `llama.cpp` GGUF) | Nothing during chat once weights are downloaded | Free · no account | Nothing leaves your Mac during inference |
-| **2. Private Cloud — NEAR AI Gateway** | [NEAR AI Cloud](https://cloud.near.ai) (`Qwen3.8-27B`, Intel TDX + NVIDIA GPU) | Prompt as written, E2EE v2 encrypted to the hardware-verified enclave (optional Tor) | Your NEAR AI Cloud API key | Your NEAR API key identifies your NEAR account |
-| **2. Private Cloud — Venice & Boundless** | [Venice AI](https://venice.ai) or [Boundless](https://boundless.network) on Tempo | Locally rephrased user text over per-conversation Tor circuits | Tempo `USDC.e` (`MPP`), local Base USDC wallet (`x402`), or Venice API key | A reused wallet address, payment channel, or API key can link chats |
-| **2. Private Cloud — zkAPI** | Open Anonymity (`zkAPI`) over Tor | Locally rephrased user text over per-conversation Tor circuits | Fresh one-time zero-knowledge key per turn drawn from a reusable ETH deposit — no provider account or linked API key | No reusable provider credential; prompt text, conversation history, and timing can still correlate requests |
+| **1. Local AI** | On your Mac (`vmlx-swift` MLX, `llama.cpp` GGUF, or loopback `127.0.0.1` servers) | Nothing during chat once weights are downloaded | Free · no account | Nothing leaves your Mac during inference |
+| **2. Private Cloud — NEAR AI Gateway** | [NEAR AI Cloud](https://cloud.near.ai) (`Qwen3.8-27B`, Intel TDX + NVIDIA GPU) | Shielded prompt, E2EE v2 encrypted over TLS 1.3 to the hardware-verified enclave (optional Tor & `require_pq`) | Your NEAR AI Cloud API key | Your NEAR API key identifies your NEAR account |
+| **2. Private Cloud — Venice & Boundless** | [Venice AI](https://venice.ai) or [Boundless](https://boundless.network) on Tempo | Shielded, locally rephrased user text over per-conversation Tor circuits | Tempo `USDC.e` (`MPP`), local Base USDC wallet (`x402`), Arc / CCTP V2 bridge, or Venice API key | A reused wallet address, payment channel, or API key can link chats |
+| **2. Private Cloud — zkAPI** | Open Anonymity (`zkAPI`) over Tor | Shielded, locally rephrased user text over per-conversation Tor circuits | Fresh one-time zero-knowledge key per turn drawn from a reusable ETH deposit — no provider account or linked API key | No reusable provider credential; prompt text, conversation history, and timing can still correlate requests |
 | **3. Inference Serving** | On your Mac via [EigenLayer](https://eigenlayer.xyz)'s [Darkbloom](https://darkbloom.dev) | Local Only stays on your Mac; Network + Local serves idle compute to Darkbloom | Earn payouts on idle Apple silicon (`0%` platform cut, macOS 27+) | Linked `console.darkbloom.dev` provider account (Network + Local only) |
 
-### Mode 1: Local AI (`vmlx-swift` MLX + `llama.cpp`)
+### Mode 1: Local AI (`vmlx-swift` MLX + `llama.cpp` + Loopback Discovery)
 
 Once model weights are downloaded, local inference does not send your conversation to an inference provider—no account, no payment, and no remote model calls during chat. (Model downloads from Hugging Face and optional Sparkle update checks are separate app-level network activity.)
 
-- **Fast MLX path:** Powered by [vmlx-swift](https://github.com/osaurus-ai/vmlx-swift) on Apple MLX, running [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) in [JANGH2](https://huggingface.co/OsaurusAI/Inkling-2-Mini-JANGH2) format (10.21 GB, fits 16 GB+ Macs; measured ~56–64 tok/s on M4 Max 48 GB).
-- **GGUF + LoRA path:** Built from [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) (`b12633`) with Metal acceleration, supporting 24 GB+ GGUF tiers (13.63 GB / 17.63 GB) and an optional 44 MB uncensored LoRA.
-- Both workers preserve multi-turn reasoning history inside your encrypted local chat store and coordinate unified memory with the prompt rewriter automatically.
+- **Fast MLX path:** Powered by [vmlx-swift](https://github.com/osaurus-ai/vmlx-swift) on Apple MLX with RAM-only paged KV prefix caching and selectable **Fast / Balanced / Deep** reasoning effort, running [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) in [JANGH2](https://huggingface.co/OsaurusAI/Inkling-2-Mini-JANGH2) format (`10.21 GB` download, `~5.6 GB` working RAM on 16 GB+ Macs; measured `~74 tok/s` on M4 Max 48 GB).
+- **GGUF + LoRA path:** Built from [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) (`b12633`) with Metal acceleration, supporting 24 GB+ GGUF tiers (`13.63 GB` / `17.63 GB`) and an optional `44 MB` uncensored LoRA.
+- **Loopback Local Server Auto-Discovery (`127.0.0.1` only):** Automatically discovers and reuses local servers already running on your Mac — **Splash** (`:8000`), **TensorFold** (`:8080`), **mlx-serve** (`:11234`), **LM Studio** (`:1234`), **Ollama** (`:11434`), and **Darkbloom Local** — across both Local Chat and Connected Apps with zero duplicate weight downloads.
+- **Saved Project Profiles & Local Voice:** Isolate each client or codebase across approved local folders, Privacy Shield private terms, preferred route, Connected Apps model override, and local-only notes (`Settings → Projects`). Dictate and listen locally via macOS 26 `SpeechAnalyzer` / `SpeechTranscriber` strictly in Local Mode.
+- Both built-in workers preserve multi-turn reasoning history inside your encrypted local chat store and coordinate unified memory with the prompt rewriter automatically (including M5 / M5 Max right-sizing).
 
 ### Mode 2: Private Cloud Inference (NEAR, Venice, Boundless & zkAPI)
 
-Choose the cloud privacy rail you want per thread—from zero-download hardware TEE enclaves to local prompt rewriting over Tor with crypto payments:
+Choose the cloud privacy rail you want per thread—or pick a **Smart Private Router** preset (`Fast`, `Coding`, or `Deep Reasoning`) to route cleanly across ready rails without silent fallback:
 
 #### NEAR AI Gateway (Hardware TEE)
 
@@ -49,20 +59,21 @@ Runs `Qwen3.8-27B` inside Intel TDX + NVIDIA GPU enclaves on [NEAR AI Cloud](htt
 Before sending a prompt, `cloak-near`:
 
 1. Fetches live hardware attestation from `cloud-api.near.ai`.
-2. Verifies the **Intel TDX quote** locally via DCAP QVL and checks `app_compose` against pinned measurements compiled into Cloak.
+2. Verifies the **Intel TDX quote** locally via DCAP QVL and checks `app_compose` against pinned measurements compiled into Cloak (with clock-rollback protection and fail-closed nested allowlists).
 3. Verifies the **NVIDIA GPU attestation verdict** from [Intel Trust Authority](https://portal.trustauthority.intel.com) (`PS384` JWT + nonce binding).
-4. Pins TLS to the enclave's attested key and seals prompts with **E2EE v2** (`X25519` + `HKDF-SHA256` + `XChaCha20-Poly1305`). Any mismatch fails closed.
+4. Pins TLS 1.3 to the enclave's attested key — preferring hybrid `X25519MLKEM768` with opt-in fail-closed `require_pq` enforcement before any prompt or API key byte leaves your Mac — and seals prompts with **E2EE v2** (`X25519` + `HKDF-SHA256` + `XChaCha20-Poly1305`). Any mismatch fails closed. Run `cloak crypto-status [--json]` to inspect negotiated TLS and verification posture.
 
-Normal NEAR chats send your prompt as written (no local rewriter). Enabling **Tor** allocates two separate Tor circuits per app launch (one for NEAR, one for Intel Trust Authority).
+NEAR chats pass through **Universal Privacy Shield** pre-send (without local style rephrasing). Enabling **Tor** allocates two separate Tor circuits per app launch (one for NEAR, one for Intel Trust Authority).
 
 Inside the mode's top tab bar (**Chat | Traces | Insights**), the **Traces** tab exports opt-in **Letta Trajectory v1** `.json` files locally into an owner-only, Time-Machine- and Spotlight-excluded `Traces` folder compatible with [NEAR AI Gateway](https://gateway.near.ai) / [Trace Commons](https://github.com/TraceCommons/trace-commons). Cloak itself never uploads traces; reviewing, redacting, submitting, and earning any NEAR AI credits happen in the standalone NEAR AI Gateway app.
 
-#### Venice AI & Boundless + Tempo (Token Inference)
+#### Venice AI, Boundless + Tempo & Arc / CCTP V2 Funding
 
-Sends locally rephrased prompts over per-conversation Tor circuits with no centralized account or credit card required. Switch between [Venice AI](https://venice.ai) and [Boundless](https://boundless.network) + Tempo via the segmented slider in Settings / Funds or the logo toggle right below the chat composer—when an existing thread already has history with the other provider, Cloak prompts you to either **Start New Thread** or **Send All Thread Context**.
+Sends shielded, locally rephrased prompts over per-conversation Tor circuits with no centralized account or credit card required. Switch between [Venice AI](https://venice.ai) and [Boundless](https://boundless.network) + Tempo via the segmented slider in Settings / Funds or the logo toggle right below the chat composer—when an existing thread already has history with the other provider, Cloak prompts you to either **Start New Thread** or **Send All Thread Context**.
 
 - **[Boundless](https://boundless.network) + Tempo (`USDC.e` via HTTP 402 `MPP`):** Uses a dedicated Tempo wallet (`sh.regents.cloak.wallet`) with session payment channels, cooperative instant **Close**, and a unilateral on-chain **Withdraw** escape hatch (15-minute grace period).
 - **[Venice AI](https://venice.ai) (Base USDC `x402` or API Key):** Generates a dedicated Base USDC wallet (`sh.regents.cloak.venice-wallet`, kept separate from the Boundless/Tempo wallet to avoid cross-chain address reuse), authenticates with Sign-In with Ethereum (`EIP-4361`), and tops up credit via HTTP `x402` (`EIP-3009`). Cloak defaults to Venice's `Private` and `TEE` model tiers and refuses silent mid-conversation downgrades. **Important distinction:** Venice's zero-retention policy and `Private`/`TEE` tier labels are provider-reported by Venice—Cloak does not independently verify a Venice TEE quote, and a reused wallet or API key can still link requests made with it.
+- **Self-Custodial Card/Apple Pay, Arc Mainnet (`chainID: 5042`) & `.cloakvault` Recovery:** Fund Base `USDC` or Ethereum `ETH` directly or via Stripe Link / Apple Pay; bridge `USDC` across **Arc Mainnet** (`chainID: 5042`, USDC gas) and **Base** via Circle **CCTP V2** / Gateway with crash-safe multi-pending burn recovery (`ArcBridgeJournal`) and hard gas-reserve (`$0.01`) & fee-ceiling (`$50`) guards; and export/restore portable password-encrypted `.cloakvault` wallet backups (`600k PBKDF2-HMAC-SHA512` + `ChaChaPoly`, `0o600`).
 
 #### zkAPI Anon Inference (One-Time Zero-Knowledge Keys)
 
@@ -76,7 +87,7 @@ Inspired by [Vitalik Buterin's private AI architecture](https://x.com/VitalikBut
 
 ### Mode 3: Inference Serving (EigenLayer's Darkbloom)
 
-Serve local models on Apple silicon for your own Mac apps or earn payouts on idle compute with [EigenLayer](https://eigenlayer.xyz)'s [Darkbloom](https://darkbloom.dev) (`Off` / `Local Only` / `Network + Local`, macOS 27+). See [Inference Serving (Darkbloom)](#inference-serving-darkbloom) below for verification and telemetry details.
+Serve local models on Apple silicon for your own Mac apps or earn payouts on idle compute with [EigenLayer](https://eigenlayer.xyz)'s [Darkbloom](https://darkbloom.dev) (`Off` / `Local Only` / `Network + Local`, macOS 27+). See [Inference Serving (Darkbloom)](#inference-serving-darkbloom) below for verification, `--me-first` pausing, and Mac Guardrails details.
 
 ## Privacy Boundaries: What Each Layer Actually Does
 
@@ -85,15 +96,15 @@ Cloak separates its local protections into three explicit layers so you know wha
 | Layer | Where it runs | What it actually does | Honest limit |
 | --- | --- | --- | --- |
 | **Local Rewriter (`Qwen 3.5 9B`)** | On-device (`llama.cpp`), before Private Cloud (Venice, Boundless, zkAPI), Pi Agent, and Connected Apps | Paraphrases user writing style, filler, politeness, and irrelevant personal framing; **fails closed** on error | Does **not** redact secrets or PII by itself — preserves names, identifiers, file paths, URLs, numbers, code, and exact quotes verbatim |
-| **CloakDoor Privacy Shield** | On-device pre-send (`< 1 ms`) on `http://127.0.0.1:8742/v1` | Deterministic **Secret Tripwire** hard-blocks PEM private keys, API keys/tokens, JWTs, wallet private keys, and `.env` secrets before any remote call or payment; reversible deterministic and user-configured **Private-Terms** alias masking for local paths, emails, Ethereum addresses, ENS names, non-loopback IPs, and custom terms | Deterministic pattern rules and explicit user-configured Private Terms only — **not yet neural NER**. Aliases restore only in human-facing reply text, never in tool-call arguments, and unconfigured free-form sensitive prose can still pass through |
-| **Local Access** | Strictly **Local Mode only** (100% offline) | Supplies opt-in approved local folders, PDFs, image OCR, Hermes `USER.md`/`MEMORY.md` memory, and macOS Calendar/Reminders/Contacts to local models | Never available in Private Cloud Inference, the Pi Agent microVM, or Connected Apps — zero code path exists from Local Access to any remote provider |
+| **Universal Privacy Shield** | On-device pre-send across all 4 Chat cloud rails, `CloakDoor` (`127.0.0.1:8742`), and the Guest Agent Box | Hard-blocks leaked secrets (PEM private keys, API keys/tokens, JWTs, wallet private keys, BIP-39 seeds, PGP blocks, Bearer headers, and `.env` secrets) before any remote call or payment; applies reversible in-memory alias masking for deterministic patterns (paths, emails, ETH addresses, ENS names, non-loopback IPs) and Project/Private Terms; supports opt-in on-device Neural PII (`NewmeanPII`, 12.1 MB, SHA-256 verified) with **fail-closed blocking** on error | Neural PII is opt-in; when enabled, an unloaded model or inspection error blocks cloud sends by default (`503 neural_pii_unavailable` / Chat stop) unless you explicitly allow **Degraded (regex-only)** mode (`X-Cloak-Privacy-Mode: degraded-regex-only`). Aliases restore only in human-facing reply text (`O(1)` streaming restoration), never in tool-call arguments |
+| **Local Access** | Strictly **Local Mode only** (100% offline) | Supplies opt-in Saved Project Profile folders, PDFs, image OCR, on-device Local Voice (`SpeechAnalyzer`), Hermes `USER.md`/`MEMORY.md` memory, and macOS Calendar/Reminders/Contacts to local models | Never available in Private Cloud Inference, the Pi Agent microVM, or Connected Apps — zero code path exists from Local Access to any remote provider |
 
 ## Local Prompt Rephrasing
 
-Before any prompt leaves in Token Inference, zkAPI Anon Inference, Local Agent Box, or Connected Apps, Cloak runs a sandboxed local rewriter ([Qwen 3.5 9B](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF), 5.69 GB) on Metal `llama.cpp` with GBNF grammar constraints.
+Before any prompt leaves in Token Inference, zkAPI Anon Inference, Local Agent Box, or Connected Apps (cloud Tor rails), Cloak runs a sandboxed local rewriter ([Qwen 3.5 9B](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF), `5.69 GB`) on Metal `llama.cpp` with GBNF grammar constraints.
 
 - **What it changes:** Paraphrases writing style, filler, politeness, and irrelevant personal framing, and **fails closed** if rewriting errors (the original text is never sent automatically on failure).
-- **What it preserves verbatim:** By design (`Rewrite.swift`), it keeps **names, identifiers, file paths, URLs, numbers, code, and exact quotations verbatim** so technical requests remain accurate—rely on CloakDoor Privacy Shield's deterministic Secret Tripwire and Private Terms (or stay in Local Mode) rather than expecting the rewriter to redact sensitive facts.
+- **What it preserves verbatim:** By design (`Rewrite.swift`), it keeps **names, identifiers, file paths, URLs, numbers, code, and exact quotations verbatim** so technical requests remain accurate—rely on **Universal Privacy Shield** (Secret Tripwire, Private Terms, and opt-in fail-closed `NewmeanPII`) or stay in Local Mode rather than expecting the rewriter to redact sensitive facts.
 - **Memory management:** Automatically unloads from unified memory after 15 minutes of idle time and wakes transparently on the next request.
 
 ## Tor Network, MicroVM & Live Cover Traffic
@@ -108,7 +119,7 @@ Every chat thread in Cloak is **strictly self-contained**—across different mod
 
 - **No cross-thread access:** Every mode constructs its request solely from the single active thread's history. A cloud model can never read a Local thread or any other thread.
 - **Mode locked on turn 1:** Once a thread sends its first turn, its mode (`Local`, `NEAR AI Gateway`, `Token Inference`, or `zkAPI Anon Inference`) is fixed permanently—a Local thread can never be routed to a remote provider.
-- **Offline-only Local Access:** Opt-in **Settings → Local Access** sources (basic Mac info, Hermes-compatible `USER.md`/`MEMORY.md` memory, read-only approved local folders, per-turn PDF/document/image-OCR/text file attachments via picker or drag & drop, and macOS Calendar/Reminders/Contacts) are available **exclusively in Local Mode**. Cloud modes, the Pi Agent VM, and Connected Apps have zero code path to Local Access data, and pending local attachments automatically clear when switching threads or leaving Local Mode.
+- **Offline-only Local Access:** Opt-in **Settings → Local Access** sources (Saved Project Profile folders, basic Mac info, Hermes-compatible `USER.md`/`MEMORY.md` memory, per-turn PDF/document/image-OCR/text attachments, on-device Local Voice via `SpeechAnalyzer`, and macOS Calendar/Reminders/Contacts) are available **exclusively in Local Mode**. Cloud modes, the Pi Agent VM, and Connected Apps have zero code path to Local Access data, and pending local attachments automatically clear when switching threads or leaving Local Mode.
 - **What to keep in mind:**
   - Sources enabled under **Settings → Local Access** apply across your **Local Mode** threads only (never cloud threads).
   - Toggling the **Venice ↔ Boundless** pill on an existing **Token Inference** thread with prior history prompts you before sending: you can **Start New Thread** (sharing only the new message) or **Send All Thread Context** (rotating the Tor circuit and sending that one thread's locally rewritten history to the newly selected provider—still isolated from all other threads and modes).
@@ -121,16 +132,25 @@ Every chat thread in Cloak is **strictly self-contained**—across different mod
 Toggle the hammer icon below the composer in **Token Inference** or **zkAPI Anon Inference** to turn a chat into an autonomous multi-step agent session:
 
 - Runs [Pi Coding Agent](https://github.com/earendil-works/pi) (`v1.3.0` on Node.js `v24.22.2`) inside the ephemeral, NIC-less Linux microVM over `vsock:8030`.
-- Shell and file tools (`bash`, `read`, `edit`, `write`) execute strictly inside the throwaway Linux VM—never touching your macOS filesystem.
+- Shell and file tools (`bash`, `read`, `edit`, `write`) execute strictly inside the throwaway Linux VM—never touching your macOS filesystem or Local Access.
 - Any web access from agent tools is forced through `torsocks` over Tor.
-- Model calls loop back over `vsock:8742` into Cloak's host gateway (`CloakDoor`), where user prompts are rephrased locally and paid over Tor.
+- Model calls loop back over `vsock:8742` into Cloak's host gateway (`CloakDoor`), where Universal Privacy Shield inspects prompts, user messages rephrase locally, and turns settle over Tor.
 - Agent workspace state lives in guest memory and resets cleanly when Cloak restarts.
 
 ### Connected Apps (`CloakDoor`)
 
-Open **Settings → Connected Apps** to expose a localhost-only OpenAI-compatible API (`http://127.0.0.1:8742/v1`, `acceptLocalOnly = true`, cross-site browser `Origin` requests rejected) with per-app bearer keys (`cloak-<64 hex>`, SHA-256 hashed on disk):
+Open **Settings → Connected Apps** to expose a localhost-only gateway (`http://127.0.0.1:8742`, `acceptLocalOnly = true`, cross-site browser `Origin` requests rejected) with per-app bearer keys (`cloak-<64 hex>`, SHA-256 hashed on disk), 1-click **Test Connection**, and tailored setup presets for **Claude Code**, **OpenCode**, and **Goose**:
+
+```bash
+# Anthropic Messages API (Claude Code)
+ANTHROPIC_BASE_URL=http://127.0.0.1:8742 \
+ANTHROPIC_API_KEY=cloak-... \
+CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+claude
+```
 
 ```python
+# OpenAI Chat Completions API (Cursor, Cline, Aider, OpenCode, Goose, Python)
 from openai import OpenAI
 
 client = OpenAI(base_url="http://127.0.0.1:8742/v1", api_key="<cloak-app-key>")
@@ -141,43 +161,44 @@ client.chat.completions.create(
 )
 ```
 
-### Routing & Rewrite Boundaries
+### Routing, Spend Guardrails & Rewrite Boundaries
 
-| Caller | Endpoint / Mode | Payment Rail | Sandbox |
+| Caller | Endpoint / Mode | Payment / Routing Rails | Sandbox |
 | --- | --- | --- | --- |
-| **External Mac app** (Cursor, Cline, Aider, Python) | `http://127.0.0.1:8742/v1` | **zkAPI Anon Inference** | External app keeps its own macOS filesystem & network permissions |
+| **External Mac app** (Claude Code, OpenCode, Goose, Cursor, Cline, Aider, SDKs) | `http://127.0.0.1:8742` (`/v1/messages`, `/v1/chat/completions`, `/v1/models`) | All **5 rails**: `Local ($0)`, `NEAR TEE`, `Venice (Base USDC / key)`, `Boundless (Tempo USDC.e)`, or `zkAPI Anon` | External app keeps its own macOS filesystem & network permissions |
 | **Built-in Pi Agent** in zkAPI Anon Inference | `vsock:8030` → `vsock:8742` | **zkAPI Anon Inference** | Sealed NIC-less Linux microVM |
 | **Built-in Pi Agent** in Token Inference | `vsock:8030` → `vsock:8742` | **Boundless / Tempo (`USDC.e`)** | Sealed NIC-less Linux microVM |
 | **Interactive Chat** (Token Inference) | `vsock:8020` | **[Venice AI](https://venice.ai)** or **[Boundless](https://boundless.network) / Tempo** | NIC-less Linux microVM (`cloak-sender`) |
 | **Interactive Chat** (NEAR AI Gateway / Local) | `cloak-near` / local worker | NEAR API key / Free | Native Rust verifier / sandboxed local worker |
 
-**API scope & caveats (`v0.2`):** `CloakDoor` serves `GET /v1/models` and `POST /v1/chat/completions` (OpenAI Chat Completions clients such as Cursor, Cline, Continue, Aider, OpenCode, and T3) with support for `tools`, `tool_choice`, `tool_calls`, `max_completion_tokens`, `reasoning_effort`, inline `data:` images, and buffered `stream: true` SSE (full completion arrives once the turn finishes). Keep two current limits in mind:
-- **zkAPI-only for external Mac apps:** External apps calling `http://127.0.0.1:8742/v1` bill exclusively via **zkAPI Anon Inference** (a funded Boundless or Venice balance does not pay Connected Apps yet).
-- **No `/v1/messages` or `/v1/responses` yet:** Clients speaking Anthropic `POST /v1/messages` (such as Claude Code) or defaulting to OpenAI `POST /v1/responses` will receive `404` unless configured for Chat Completions. Anthropic `/v1/messages` and Token Inference billing for Connected Apps are planned for `v0.3`.
+**API scope & caveats (`v0.4.0`):** `CloakDoor` serves both **Anthropic Messages** (`POST /v1/messages`, `POST /v1/messages/count_tokens`, `?beta=true`, `x-api-key`, chunked transfer encoding, `<system-reminder>` routing, SSE streaming, tool calling, and Claude model aliases) and **OpenAI Chat Completions** (`GET /v1/models`, `POST /v1/chat/completions` with `tools`, `tool_choice`, `tool_calls`, `max_completion_tokens`, `reasoning_effort`, inline `data:` images, and streaming SSE) across all 5 rails (`Local`, direct `NEAR`, and direct `Venice` work immediately without starting the Linux VM). Note: OpenAI `POST /v1/responses` is not yet supported—configure clients for `/v1/messages` or `/v1/chat/completions`.
 
-**What `CloakDoor` checks & rewrites:** Before any remote call or payment, **CloakDoor Privacy Shield** runs a deterministic `< 1 ms` Secret Tripwire (hard-blocking PEM keys, API tokens, JWTs, wallet private keys, and `.env` secrets) and applies reversible deterministic + user-configured **Private-Terms** alias masking (paths, emails, ETH addresses, ENS names, non-loopback IPs, custom terms — explicitly deterministic/Private-Terms matching, **not yet neural NER**; aliases restore only in human-facing reply text, never in tool-call arguments). After Privacy Shield, the **Local Rewriter** paraphrases only `role == "user"` text parts for writing style while system/developer instructions, tool definitions, tool results (including source code), assistant turns, and accepted image/audio/file parts pass through unchanged. An in-memory Activity log lets you inspect Original vs. Sent user text for the latest 20 requests without writing request contents to disk.
+**Universal Privacy Shield & Spend Guardrails:**
+- Before any cloud call or payment, **Universal Privacy Shield** runs the pre-send **Secret Tripwire** (blocking PEM keys, API tokens, JWTs, wallet private keys, BIP-39 seeds, PGP blocks, Bearer headers, and `.env` secrets), applies reversible in-memory alias masking (paths, emails, ETH addresses, ENS names, non-loopback IPs, and Project/Private Terms; aliases restore only in human-facing reply prose, never in tool-call arguments), and—when enabled—runs on-device **Neural PII (`NewmeanPII`, 12.1 MB, SHA-256 verified)** fail-closed by default (`503 neural_pii_unavailable`) unless you explicitly opt into **Degraded (regex-only)** mode (`X-Cloak-Privacy-Mode: degraded-regex-only`).
+- On Tor cloud rails, the **Local Rewriter** paraphrases only `role == "user"` text parts for writing style while system/developer instructions, tool definitions, tool results, assistant turns, and accepted media parts pass through unchanged. An in-memory Activity log lets you inspect Original vs. Sent user text for the latest 20 requests without writing request contents to disk.
+- **Fail-closed Spend Guardrails (`SpendLedger`):** Enforce configurable per-request and daily USD caps with receipt tracking. If `spend-receipts.json` is unreadable or corrupted, Cloak never resets into a fresh allowance—it quarantines the raw bytes to a `0o600` `.corrupt-*.json` backup, sets remaining daily allowance to `$0`, blocks paid requests (`503 spend_ledger_corrupted`), and provides explicit **Reveal Backup** and **Reset Ledger & Resume** controls in **Settings → Connected Apps**.
 
 ## Inference Serving (Darkbloom)
 
 Cloak integrates **Inference Serving** via [Darkbloom](https://darkbloom.dev) ([console.darkbloom.dev](https://console.darkbloom.dev/) · [Eigen Labs / Layr-Labs/d-inference](https://github.com/Layr-Labs/d-inference)) on macOS 27+ to serve local models to your own apps or optionally earn payouts from idle Apple silicon memory:
 
 - Verifies `~/.darkbloom/bin/darkbloom` against Darkbloom's pinned macOS Developer ID Team ID (`SLDQ2GJ6TL`) and leaf certificate hash before talking to its loopback-only control API.
-- Provides a unified 3-way **Serving Mode** control (**Off** / **Local Only** / **Network + Local**), computes available memory headroom alongside Cloak, ranks fitting models by live payout rate, monitors live telemetry (daemon uptime, served requests, output tokens, and memory) over SSE, stays in sync with local `darkbloom` CLI changes, and automatically pauses network serving whenever you actively use your Mac.
+- Provides a unified 3-way **Serving Mode** control (**Off** / **Local Only** / **Network + Local**), computes available memory headroom alongside Cloak, ranks fitting models by live payout rate, displays an **Earn-to-Spend** prompt offset, monitors live telemetry (daemon uptime, served requests, output tokens, and memory) over SSE, stays in sync with local `darkbloom` CLI changes, and honors Darkbloom's `--me-first` activity pausing plus **Cloak Mac Guardrails (QoS)** (auto-pause on battery, high thermal pressure, or configurable Quiet Hours).
 
 ## Native macOS Shell & Requirements
 
 | Mode | Mac RAM | Model download | Needs `Qwen 3.5 9B` rewriter (5.69 GB)? |
 | --- | --- | --- | --- |
 | **NEAR AI Gateway** | 8 GB+ | **0 GB** | No |
-| **Local (Fast MLX — `Inkling 2 Mini`)** | 16 GB+ | **10.21 GB** | No |
+| **Local (Fast MLX — `Inkling 2 Mini`)** | 16 GB+ | **10.21 GB** (`~5.6 GB` working RAM) | No |
 | **Local (GGUF + optional 44 MB LoRA)** | 24 GB+ / 32 GB+ | **13.63 GB** / **17.63 GB** | No |
-| **Token Inference, zkAPI Anon Inference, Connected Apps, Agent** | 16 GB+ | **5.69 GB** (`Qwen 3.5 9B`) | Yes |
+| **Token Inference, zkAPI Anon Inference, Cloud Connected Apps, Agent** | 16 GB+ | **5.69 GB** (`Qwen 3.5 9B`) | Yes |
 
-- **Encrypted local storage & native math:** Saved chats, Connected App hashes, and Tempo deposit state are authenticated with ChaCha20-Poly1305 inside owner-only (`0700`) Application Support folders, rendered with pure-Swift Markdown and LaTeX math. Ephemeral mode (`Save chat history: Off`) keeps new threads strictly in RAM.
-- **Menu bar, Quick Prompt, Widgets & CLI:** Native Liquid Glass menu bar panel, Carbon-hotkey Quick Prompt (zero Accessibility permission required), Control Center toggles, Desktop widgets, `cloak` CLI over an owner-only Unix socket, and EdDSA-signed updates via [Sparkle 2.8.1](https://sparkle-project.org).
+- **Encrypted local storage & native math:** Saved chats, Connected App hashes, and Tempo deposit state are authenticated with ChaCha20-Poly1305 inside owner-only (`0700`) Application Support folders (eliminating atomic-write permission windows via `Places.writeOwnerOnlyAtomically`), rendered with pure-Swift Markdown and LaTeX math. Ephemeral mode (`Save chat history: Off`) keeps new threads strictly in RAM.
+- **Menu bar, Quick Prompt, Widgets & CLI:** Native Liquid Glass menu bar panel, Carbon-hotkey Quick Prompt (zero Accessibility permission required), Control Center toggles, Desktop widgets, `cloak` CLI (`cloak status`, `cloak crypto-status`, etc.) over an owner-only Unix socket, and EdDSA-signed updates via [Sparkle 2.8.1](https://sparkle-project.org).
 - **Offline Data:** **Settings → Offline Data** provides progressive **Minimum → Maximum** downloads for **Kiwix Library** (`174 MB → 61 GB`), **DevDocs** (`15 MB → 240 MB`, 1-click linkable into Local Mode), **CourtListener Bulk Data** (`540 KB → 58.3 GB`), **PubMed Central Open Access** (AWS S3 CLI), and [Tinfoil Kit](https://github.com/tudor-city-ventures/tinfoil-kit).
 
-- **Release verification (pinned to `{{cloak_tag}}`):** Every release publishes immutable per-tag SHA-256 checksums for the `.dmg` (`{{cloak_dmg_filename}}`, SHA-256 `{{cloak_dmg_sha256}}`) and installed `Cloak.app/Contents/MacOS/RegentsCloak` binary plus its Apple Developer ID `CDHash` (Team `367G3Z7G3J`) at [Release {{cloak_tag}}]({{cloak_release_url}}) ([SHA256SUMS.txt]({{cloak_sums_url}})) and at [regents.sh/cloak/install]({{origin}}/cloak/install#verify-your-download). Cloak's **Settings → Status** pane displays the running bundle's live SHA-256 and `CDHash` alongside copy-paste `shasum`, `codesign`, and `spctl` commands so you can verify independently using built-in macOS tools.
+- **Release verification (pinned to `{{cloak_tag}}`):** Every release publishes immutable per-tag SHA-256 checksums for the `.dmg` (`{{cloak_dmg_filename}}`, SHA-256 `{{cloak_dmg_sha256}}`) and installed `Cloak.app/Contents/MacOS/RegentsCloak` binary plus its Apple Developer ID `CDHash` (Team `367G3Z7G3J`) at [Release {{cloak_tag}}]({{cloak_release_url}}) ([SHA256SUMS.txt]({{cloak_sums_url}})) and at [regents.sh/cloak/install]({{origin}}/cloak/install#verify-your-download). Cloak's **Settings → Status** pane displays the running bundle's live SHA-256 and `CDHash` alongside copy-paste `shasum`, `codesign`, `spctl`, and `cloak crypto-status` commands so you can verify independently using built-in macOS tools.
 
 ## Links & Source Code
 
