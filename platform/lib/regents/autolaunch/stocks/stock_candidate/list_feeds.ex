@@ -6,7 +6,7 @@ defmodule Regents.Autolaunch.Stocks.StockCandidate.ListFeeds do
   For Base and Robinhood, where the loaded descriptions name that chain's
   stock launchpad, Chainlink's public feed list is read (the list its own
   site is drawn from) and its stock feeds are picked out by how each issuer's
-  are named: `Coinbase AAPL` on Base; `Robinhood AAPL / USD` or
+  are named: `Coinbase AAPL` or `Coinbase ANT / USD` on Base; `Robinhood AAPL / USD` or
   `Robinhood DELL-USD` on Robinhood, and there also a feed whose asset is a
   `Robinhood Token` (`GLD / USD`). A feed whose ticker an admitted stock
   carries is left out. Each feed left is saved as a row, and a saved row
@@ -140,7 +140,9 @@ defmodule Regents.Autolaunch.Stocks.StockCandidate.ListFeeds do
     end
   end
 
-  defp ticker(:coinbase, "Coinbase " <> ticker, _asset), do: plain(ticker)
+  defp ticker(:coinbase, "Coinbase " <> label, _asset),
+    do: plain(label) || priced_in_usd(label)
+
   defp ticker(:robinhood, "Robinhood " <> pair, _asset), do: priced_in_usd(pair)
 
   defp ticker(:robinhood, pair, asset) when is_binary(asset) do

@@ -6,7 +6,7 @@ defmodule Regents.Autolaunch.Stocks.UpcomingCatalog do
   cannot remove an established stock or move it into the preview.
   """
 
-  @source Application.app_dir(:regents, "priv/autolaunch/stocks/upcoming-2026-10-14.json")
+  @source Application.app_dir(:regents, "priv/autolaunch/stocks/upcoming-2026-11-30.json")
   @external_resource @source
   @snapshot @source |> File.read!() |> Jason.decode!()
   @stocks Map.fetch!(@snapshot, "stocks")

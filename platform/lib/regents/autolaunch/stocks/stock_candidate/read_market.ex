@@ -14,9 +14,10 @@ defmodule Regents.Autolaunch.Stocks.StockCandidate.ReadMarket do
      than seven days old (the age the stock routes refuse a quote at), and
      the row says `:feed_silent`.
   5. The pools' tokens are asked, deepest pool first, until one is the
-     issuer's: on Base an address of the form Coinbase's share tokens have
-     and that symbol; on Robinhood a token behind Robinhood's stock token
-     beacon with that symbol. None, and the row says `:no_dollar_pool`.
+     issuer's: on Base a `0xb200...` token where Coinbase Onchain SPV Ltd holds
+     OpenZeppelin `DEFAULT_ADMIN_ROLE` (`hasRole(bytes32(0), ...)`) with that
+     symbol; on Robinhood a token behind Robinhood's stock token beacon with
+     that symbol. None, and the row says `:no_dollar_pool`.
   6. That token's deepest dollar pool is saved with its venue and the USD
      GeckoTerminal counts in it: `:qualifies` over $10,000, else `:thin_pool`.
 
@@ -39,7 +40,7 @@ defmodule Regents.Autolaunch.Stocks.StockCandidate.ReadMarket do
 
   alias Ash.Error.Unknown.UnknownError
   alias Regents.Autolaunch.AuctionFinish.Launchpads
-  alias Regents.Autolaunch.Chain.Rpc
+  alias Regents.Autolaunch.Chain.{Multicall, Rpc}
   alias Regents.Autolaunch.LabAbi
   alias Regents.Autolaunch.Stocks.GeckoTerminal
 
@@ -51,6 +52,15 @@ defmodule Regents.Autolaunch.Stocks.StockCandidate.ReadMarket do
   # The launch chain each candidate's chain id names. Its launchpad takes one
   # issuer's stock tokens (`Regents.Autolaunch.Stocks.Assets.issuer/1`).
   @chains %{8453 => :base, 4663 => :robinhood}
+
+  # Coinbase Onchain SPV Ltd's OpenZeppelin AccessControl DEFAULT_ADMIN_ROLE
+  # (bytes32(0)) holder on Base. Base's B20Factory is permissionless, so the
+  # 0xb200... prefix alone cannot distinguish official Coinbase stocks from
+  # arbitrary B20 tokens.
+  @coinbase_stock_admin "38467be00970af18076fd08f6b4cf38ba91572b1"
+  @coinbase_admin_call LabAbi.selector("hasRole(bytes32,address)") <>
+                         String.duplicate("0", 64) <>
+                         String.duplicate("0", 24) <> @coinbase_stock_admin
 
   # Where a beacon proxy keeps its beacon (EIP-1967), and the beacon every
   # Robinhood stock token runs behind.
@@ -206,7 +216,7 @@ defmodule Regents.Autolaunch.Stocks.StockCandidate.ReadMarket do
     pools
     |> Enum.uniq_by(& &1.token)
     |> Enum.reduce_while({:ok, nil}, fn pool, {:ok, nil} ->
-      case issuers?(chain, pool.token, symbol, head, opts) do
+      case issuer_token?(chain, pool.token, symbol, head, opts) do
         {:ok, true} -> {:halt, {:ok, pool}}
         {:ok, false} -> {:cont, {:ok, nil}}
         {:error, reason} -> {:halt, {:error, reason}}
@@ -214,19 +224,38 @@ defmodule Regents.Autolaunch.Stocks.StockCandidate.ReadMarket do
     end)
   end
 
-  # Coinbase's share tokens sit at addresses of one form, so no other token
-  # is asked anything.
-  defp issuers?(:base, token, symbol, head, opts) do
-    if token =~ ~r/\A0xb20{20}[0-9a-f]{18}\z/,
-      do: named?(token, symbol, head, opts),
-      else: {:ok, false}
+  @doc """
+  Checks whether `token` on `chain` belongs to the chain's canonical stock
+  issuer and carries `symbol` at block `head`.
+  """
+  @spec issuer_token?(:base | :robinhood, String.t(), String.t(), Rpc.block(), keyword()) ::
+          {:ok, boolean()} | {:error, atom()}
+  # Base's B20Factory is permissionless, so after filtering to 0xb200... we
+  # verify Coinbase Onchain SPV Ltd holds DEFAULT_ADMIN_ROLE via Multicall3
+  # (allowFailure: true). An impostor contract that reverts on hasRole/2 is
+  # cleanly rejected as false instead of failing the candidate read.
+  def issuer_token?(:base, token, symbol, head, opts) do
+    if token =~ ~r/\A0xb20{20}[0-9a-f]{18}\z/ do
+      with {:ok, true} <- coinbase_stock_admin?(token, head, opts),
+           do: named?(token, symbol, head, opts)
+    else
+      {:ok, false}
+    end
   end
 
   # The beacon is read from storage, which answers for any address, before a
   # token that may not be a token at all is called.
-  defp issuers?(:robinhood, token, symbol, head, opts) do
+  def issuer_token?(:robinhood, token, symbol, head, opts) do
     with {:ok, true} <- behind_robinhood_beacon?(token, head, opts),
          do: named?(token, symbol, head, opts)
+  end
+
+  defp coinbase_stock_admin?(token, head, opts) do
+    case Multicall.read([{token, @coinbase_admin_call}], head, opts) do
+      {:ok, [<<1::256>>]} -> {:ok, true}
+      {:ok, [_other]} -> {:ok, false}
+      {:error, reason} -> {:error, reason}
+    end
   end
 
   defp behind_robinhood_beacon?(token, head, opts) do

@@ -5,7 +5,8 @@ defmodule Regents.Autolaunch.Trade.Quote do
     * **Base (8453)** — queries the supported venue configurations in a single `Multicall3` call at
       the latest block: Uniswap V3 (0.01%, 0.05%, 0.30%, 1.00%), Aerodrome
       Slipstream CL (tick spacings 1, 10, 50, 100, 200), and Aerodrome V2 (volatile
-      and stable), plus the Slipstream V3 deployment for tokenized stocks, then ranks every responding venue by exact output amount.
+      and stable), plus the Slipstream MetaDEX and Slipstream V3 deployments for
+      tokenized stocks, then ranks every responding venue by exact output amount.
     * **Robinhood Chain (4663)** — quotes direct `USDG <-> STOCK` swaps on the
       stock's deployed `stock_route` contract, plus 2-hop `STOCK_A -> USDG ->
       STOCK_B` rotations so agents can rebalance directly across any of the 25
@@ -15,12 +16,17 @@ defmodule Regents.Autolaunch.Trade.Quote do
   alias RegentChain.Call
   alias Regents.Autolaunch.Chain.{Multicall, Rpc}
   alias Regents.Autolaunch.Earn.Amount
-  alias Regents.Autolaunch.Trade.Catalog
+  alias Regents.Autolaunch.Trade.{Catalog, StockPool}
 
   @default_slippage_bps 50
   @max_slippage_bps 1000
   @uniswap_v3_fees [100, 500, 3000, 10_000]
   @aerodrome_cl_spacings [1, 10, 50, 100, 200]
+  # Metaquoter substitutes TickMath.MIN_SQRT_RATIO + 1 / MAX_SQRT_RATIO - 1 when
+  # sqrtPriceLimitX96 == 0. A swap whose post-price reaches either directional extreme
+  # stopped early without consuming all of amountIn and must not be published.
+  @min_sqrt_ratio_limit 4_295_128_740
+  @max_sqrt_ratio_limit 1_461_446_703_485_210_103_287_273_052_203_988_822_378_723_970_341
 
   @type venue_quote :: %{
           venue_id: String.t(),
@@ -219,6 +225,7 @@ defmodule Regents.Autolaunch.Trade.Quote do
 
     uni_specs(routers, sell, buy, amount_in) ++
       aero_cl_specs(routers, sell, buy, amount_in) ++
+      aero_meta_specs(routers, sell, buy, amount_in) ++
       aero_v2_specs(routers, sell, buy, amount_in)
   end
 
@@ -272,6 +279,34 @@ defmodule Regents.Autolaunch.Trade.Quote do
     end
   end
 
+  defp aero_meta_specs(routers, sell, buy, amount_in) do
+    if sell.category == "stock" or buy.category == "stock" do
+      for spacing <- [1, 10],
+          {:ok, pool} <- [StockPool.meta_address(sell.address, buy.address, spacing)] do
+        data =
+          Call.encode("quoteExactInputSingleV3(address,address,uint256,uint160)", [
+            pool,
+            sell.address,
+            amount_in,
+            0
+          ])
+
+        %{
+          venue_id: "aerodrome-cl-meta-#{spacing}",
+          protocol: "Aerodrome Slipstream",
+          label: "Aerodrome Slipstream MetaDEX (tick #{spacing})",
+          kind: :aerodrome_cl,
+          quote_format: :metaquoter,
+          router: routers.aerodrome_meta_router,
+          params: %{tick_spacing: spacing},
+          call: {routers.aerodrome_meta_quoter, data}
+        }
+      end
+    else
+      []
+    end
+  end
+
   defp aero_v2_specs(routers, sell, buy, amount_in) do
     for {stable, suffix, name} <- [{false, "volatile", "Volatile"}, {true, "stable", "Stable"}] do
       data =
@@ -293,6 +328,18 @@ defmodule Regents.Autolaunch.Trade.Quote do
   end
 
   defp decode_venue(_spec, :reverted, _decimals), do: []
+
+  defp decode_venue(%{quote_format: :metaquoter} = spec, raw, decimals) do
+    case raw do
+      <<amount_out::256, sqrt_after::256, _ticks::256>>
+      when amount_out > 0 and sqrt_after > @min_sqrt_ratio_limit and
+             sqrt_after < @max_sqrt_ratio_limit ->
+        [venue_entry(spec, amount_out, nil, decimals)]
+
+      _other ->
+        []
+    end
+  end
 
   defp decode_venue(%{kind: kind} = spec, raw, decimals)
        when kind in [:uniswap_v3, :aerodrome_cl] do

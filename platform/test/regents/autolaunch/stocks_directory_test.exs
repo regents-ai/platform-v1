@@ -39,7 +39,8 @@ defmodule Regents.Autolaunch.Stocks.DirectoryTest do
   end
 
   test "spot-only Base stocks are eligible for quotes while awaiting an oracle for launches" do
-    for symbol <- ~w(NFLXc PLTRc RBLXc AMDc MUc LLYc PYPLc RDDTc) do
+    for symbol <-
+          ~w(NFLXc PLTRc RBLXc AMDc MUc LLYc PYPLc RDDTc HIMSc TTWOc ORCLc HOODc AVGOc BRK.Bc GMEc) do
       assert {:ok, stock} = Directory.show(symbol)
       assert stock.tradeable_now
       assert stock.trade_url == "/autolaunch/trade?chain=base&buy=#{symbol}"
@@ -49,26 +50,50 @@ defmodule Regents.Autolaunch.Stocks.DirectoryTest do
     end
   end
 
+  test "feed-backed MetaDEX Base soon stocks are tradeable while awaiting launchpad admission" do
+    for symbol <- ~w(ANTc CRCLc INTCc) do
+      assert {:ok, stock} = Directory.show(symbol)
+      assert stock.availability == "soon"
+      assert is_binary(stock.feed_address)
+      assert stock.tradeable_now
+      assert stock.trade_url == "/autolaunch/trade?chain=base&buy=#{symbol}"
+      assert is_nil(stock.launch_url)
+      assert {:ok, %{category: "stock", decimals: 8}} = Catalog.find_asset(:base, symbol)
+    end
+  end
+
   test "published stock pool addresses verify against the correct factory and spacing" do
     {:ok, %{stocks: rows}} = Directory.list(%{chain: "base"})
+
+    meta_factory = "0x9cb220581b91b0c83223012fe69688b92ad07a76"
+    v3_factory = "0xf8f2eb4940cfe7d13603dddd87f123820fc061ef"
 
     evidence =
       for row <- rows,
           pool <- row.pools,
           spacing = pool["tick_spacing"],
-          do: {row.symbol, spacing, pool["historical"]}
+          do: {row.symbol, pool["factory"], spacing, pool["historical"]}
 
-    ten = for {symbol, 10, true} <- evidence, do: symbol
-    one = for {symbol, 1, true} <- evidence, do: symbol
+    assert Enum.all?(evidence, fn {_sym, factory, spacing, historical} ->
+             factory in [meta_factory, v3_factory] and spacing in [1, 10] and historical == true
+           end)
 
-    assert Enum.sort(ten) ==
+    meta_ten = for {symbol, ^meta_factory, 10, true} <- evidence, do: symbol
+    v3_ten = for {symbol, ^v3_factory, 10, true} <- evidence, do: symbol
+    v3_one = for {symbol, ^v3_factory, 1, true} <- evidence, do: symbol
+
+    for required <-
+          ~w(AAPLc AMZNc GOOGLc METAc MSFTc MSTRc NVDAc SNDKc SPCXc TSLAc ANTc CRCLc INTCc HIMSc TTWOc ORCLc HOODc AVGOc BRK.Bc GMEc) do
+      assert required in meta_ten
+    end
+
+    assert Enum.sort(v3_ten) ==
              Enum.sort(
                ~w(AAPLc AMZNc GOOGLc METAc MSFTc MSTRc NVDAc SNDKc SPCXc TSLAc NFLXc PLTRc RBLXc AMDc MUc LLYc PYPLc RDDTc)
              )
 
-    assert length(one) == 18
-    assert Enum.all?(one, &(&1 not in ten))
-    assert length(evidence) == 36
+    assert length(v3_one) == 18
+    assert Enum.all?(v3_one, &(&1 not in v3_ten))
   end
 
   test "an unrelated V4 pool on the same stock retains its original evidence" do
@@ -79,11 +104,16 @@ defmodule Regents.Autolaunch.Stocks.DirectoryTest do
   end
 
   test "a missing token or missing supported pool cannot enter the trade catalog" do
-    for symbol <- ~w(COINc CRCLc INTCc HIMSc) do
+    for symbol <- ~w(COINc CLSKc IONQc ASTSc MARAc RIOTc ADIc ISRGc NEMc) do
       assert {:error, :unknown_asset} = Catalog.find_asset(:base, symbol)
       assert {:ok, stock} = Directory.show(symbol)
       refute stock.tradeable_now
       assert is_nil(stock.trade_url)
+    end
+
+    for excluded <- ~w(WWc OPENc PTONc NVAXc KSSc) do
+      assert {:error, :stock_not_found} = Directory.show(excluded)
+      assert {:error, :unknown_asset} = Catalog.find_asset(:base, excluded)
     end
   end
 
@@ -149,7 +179,7 @@ defmodule Regents.Autolaunch.Stocks.DirectoryTest do
     assert {:ok, stock} = Directory.show("  nvDAc ")
     assert {:ok, %{stocks: [^stock]}} = Directory.list(%{chain: :base, q: "nvdac"})
     assert [%{"historical" => true, "observed_at" => date} | _] = stock.pools
-    assert String.starts_with?(date, "2026-10-")
+    assert String.starts_with?(date, "2026-11-")
   end
 
   test "unknown and blank detail identifiers cannot resolve another asset" do

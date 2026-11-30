@@ -3,10 +3,16 @@ defmodule Regents.Autolaunch.StockTradeTest do
 
   alias RegentChain.{BuilderCode, Call}
   alias Regents.Autolaunch.Chain.Multicall
-  alias Regents.Autolaunch.Trade.{Catalog, Quote, Steps}
+  alias Regents.Autolaunch.Trade.{Catalog, Quote, Steps, StockPool}
 
   @v3_quoter "0x514c8b5f54112481e28028f1166bd78501089259"
   @v3_router "0x698cb2b6dd822994581fea6ea4fc755d1363a92f"
+  @meta_quoter "0x1ddfec5058180c207f55bb77d95acdd0d8227868"
+  @meta_router "0x9ee35bf1bd69a03c6f0393582030fce8bb93d418"
+  @meta_sig "quoteExactInputSingleV3(address,address,uint256,uint160)"
+  @valid_sqrt 64_331_550_190_944_928_034_034_440_247
+  @min_sqrt_limit 4_295_128_740
+  @max_sqrt_limit 1_461_446_703_485_210_103_287_273_052_203_988_822_378_723_970_341
   @signer "0x0000000000000000000000000000000000000042"
   @hash "0x" <> String.duplicate("ab", 32)
   @request %{chain: "base", sell: "USDC", buy: "NVDAc", amount: "10"}
@@ -96,6 +102,85 @@ defmodule Regents.Autolaunch.StockTradeTest do
     assert {:ok, %{best: best}} = Quote.quote(%{@request | buy: "WETH"})
     assert best.router == routers.aerodrome_cl_router
     assert best.params.tick_spacing == 100
+  end
+
+  test "a quote can use Aerodrome MetaDEX Slipstream via Metaquoter and beats V3 when output is higher" do
+    v3_call = quote_data("USDC", "NVDAc", 10_000_000, 10)
+    meta_call = meta_quote_data("USDC", "NVDAc", 10_000_000, 10)
+    balance = Call.encode("balanceOf(address)", [@signer])
+    allowance = Call.encode("allowance(address,address)", [@signer, @meta_router])
+    {:ok, usdc} = Catalog.find_asset(:base, "USDC")
+
+    rpc(fn target, call ->
+      case {target, call} do
+        {@v3_quoter, ^v3_call} -> {true, <<18_000_000::256, 0::256, 0::256, 500::256>>}
+        {@meta_quoter, ^meta_call} -> {true, <<21_000_000::256, @valid_sqrt::256, 1::256>>}
+        {addr, ^balance} when addr == usdc.address -> {true, <<10_000_000::256>>}
+        {addr, ^allowance} when addr == usdc.address -> {true, <<0::256>>}
+        _other -> {false, <<>>}
+      end
+    end)
+
+    assert {:ok, %{steps: [approval, swap], quote: quote}} = Steps.prepare(@request, @signer)
+    assert quote.best.venue_id == "aerodrome-cl-meta-10"
+    assert quote.best.router == @meta_router
+    assert quote.best.params.tick_spacing == 10
+    assert quote.best.formatted_out == "0.21"
+    assert length(quote.quotes) == 2
+
+    assert approval.data ==
+             BuilderCode.append(
+               Call.encode("approve(address,uint256)", [@meta_router, 10_000_000])
+             )
+
+    assert swap.to == @meta_router
+
+    expected =
+      {quote.sell.address, quote.buy.address, 10, @signer, 1700, 10_000_000, 20_895_000, 0}
+
+    assert swap.data ==
+             BuilderCode.append(
+               Call.encode(
+                 "exactInputSingle((address,address,int24,address,uint256,uint256,uint256,uint160))",
+                 [expected]
+               )
+             )
+  end
+
+  test "Metaquoter partial-fill quotes at TickMath sqrt price extremes are rejected" do
+    meta_call = meta_quote_data("USDC", "NVDAc", 10_000_000, 10)
+
+    for bad_sqrt <- [0, @min_sqrt_limit, @max_sqrt_limit] do
+      rpc(fn
+        @meta_quoter, ^meta_call -> {true, <<21_000_000::256, bad_sqrt::256, 1::256>>}
+        _other, _data -> {false, <<>>}
+      end)
+
+      assert {:error, :no_liquidity} = Quote.quote(@request)
+    end
+  end
+
+  test "newly unlocked MetaDEX Base stocks including ANTc and BRK.Bc can be quoted" do
+    for symbol <- ~w(ANTc CRCLc INTCc TTWOc ORCLc HOODc BRK.Bc) do
+      meta_call = meta_quote_data("USDC", symbol, 10_000_000, 10)
+
+      rpc(fn
+        @meta_quoter, ^meta_call -> {true, <<15_000_000::256, @valid_sqrt::256, 1::256>>}
+        _other, _data -> {false, <<>>}
+      end)
+
+      assert {:ok, %{best: best}} = Quote.quote(%{@request | buy: symbol})
+      assert best.router == @meta_router
+      assert best.venue_id == "aerodrome-cl-meta-10"
+      assert best.formatted_out == "0.15"
+    end
+  end
+
+  defp meta_quote_data(sell, buy, amount, spacing) do
+    {:ok, a} = Catalog.find_asset(:base, sell)
+    {:ok, b} = Catalog.find_asset(:base, buy)
+    {:ok, pool} = StockPool.meta_address(a.address, b.address, spacing)
+    Call.encode(@meta_sig, [pool, a.address, amount, 0])
   end
 
   defp stub_pool(sell, buy, amount, spacing, output) do

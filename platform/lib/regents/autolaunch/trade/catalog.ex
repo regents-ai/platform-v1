@@ -21,6 +21,8 @@ defmodule Regents.Autolaunch.Trade.Catalog do
     aerodrome_cl_router: "0xbe6d8f0d05cc4be24d5167a3ef062215be6d18a5",
     aerodrome_cl_v3_quoter: "0x514c8b5f54112481e28028f1166bd78501089259",
     aerodrome_cl_v3_router: "0x698cb2b6dd822994581fea6ea4fc755d1363a92f",
+    aerodrome_meta_quoter: "0x1ddfec5058180c207f55bb77d95acdd0d8227868",
+    aerodrome_meta_router: "0x9ee35bf1bd69a03c6f0393582030fce8bb93d418",
     aerodrome_v2_router: "0xcf77a3ba9a5ca399b7c97c74d54e5b1beb874e43",
     aerodrome_v2_factory: "0x420dd381b31aef6683db6b902084cb0ffece40da"
   }
@@ -90,7 +92,7 @@ defmodule Regents.Autolaunch.Trade.Catalog do
 
   # Pool observations select quote candidates. Quote reads current liquidity at a
   # fresh block before publishing a price or preparing a swap.
-  @stocks_path Application.app_dir(:regents, "priv/autolaunch/stocks/upcoming-2026-10-14.json")
+  @stocks_path Application.app_dir(:regents, "priv/autolaunch/stocks/upcoming-2026-11-30.json")
   @external_resource @stocks_path
   @stock_rows @stocks_path |> File.read!() |> Jason.decode!() |> Map.fetch!("stocks")
 
