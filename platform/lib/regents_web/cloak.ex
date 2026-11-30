@@ -12,18 +12,18 @@ defmodule RegentsWeb.Cloak do
   # The subtitle's first sentence is also the page's description in `RegentsWeb.PublicDocuments`;
   # change it there too.
   @heading [
-    "Your agents want privacy."
+    "Private AI for your Mac."
   ]
-  @subtitle "A Mac menu bar app for offline local models and zero-account private cloud AI — with one localhost gateway for Claude Code, OpenCode, Goose, and Cursor. Inspired by Vitalik's anon 'paranoid mode'."
+  @subtitle "Chat with offline models on Apple silicon or switch to private cloud AI per thread. Connect Claude Code, OpenCode, Goose, and Grok Build through one local endpoint, with PII redaction. Inspired by Vitalik's anon 'paranoid mode'."
 
   @hero_compact [
     {:text,
-     "A Mac menu bar app for offline local models and zero-account private cloud AI — with one localhost gateway for Claude Code, OpenCode, Goose, and Cursor. Inspired by Vitalik's anon "},
+     "Chat with offline models on Apple silicon or switch to private cloud AI per thread. Connect Claude Code, OpenCode, Goose, and Grok Build through one local endpoint, with PII redaction. Inspired by Vitalik's anon "},
     {:link, "'paranoid mode'", "https://x.com/VitalikButerin/status/2111046730959433793"},
     {:text, "."}
   ]
 
-  @pill "macOS app · Offline local AI & private cloud gateway"
+  @pill "macOS app · Local AI & private cloud"
 
   @watch_label "Watch the intro"
   @watch_time "0:35"
@@ -38,34 +38,39 @@ defmodule RegentsWeb.Cloak do
   @menubar_callouts [
     %{
       n: 1,
-      title: "Open chat",
+      title: "Chat offline or in private cloud",
       body:
-        "Run Inkling 2 Mini offline at ~74 tok/s on Apple silicon, reuse existing local servers (LM Studio, Ollama, mlx-serve), or switch per thread to attested TEE and Tor-routed private clouds."
+        "Chat offline on Apple silicon with Inkling 2 Mini, Qwen 3.8 Flash Next (best local coding model), or your own Ollama / LM Studio server. When you need a frontier cloud model, switch per chat to Boundless, NEAR AI, Venice, or zkAPI."
     },
     %{
       n: 2,
-      title: "A private local API",
+      title: "One local endpoint for coding apps",
       body:
-        "Point Claude Code, OpenCode, Goose, or Cursor at 127.0.0.1:8742. Speaks Anthropic & OpenAI APIs across all 5 rails with fail-closed Privacy Shield and Spend Guardrails."
+        "Point Claude Code, OpenCode, Goose, or Grok Build at 127.0.0.1:8742. Cloak translates Anthropic and OpenAI requests to local or private cloud models, blocks leaked secrets before anything leaves your Mac, and enforces daily spend caps."
     },
     %{
       n: 3,
-      title: "3 modes, one menu bar",
+      title: "Clear boundaries you control",
       body:
-        "Pick a Security Profile (Local Only, Anon Private Cloud, or Private Cloud AI) enforced across Local AI, 4 Private Cloud rails, Connected Apps, and Darkbloom Serving."
+        "Choose what Cloak is allowed to connect to (Local Mac only, zkAPI only, or Cloud allowed). Review exact cloud prompts before they send, and keep local files, photos, voice, and memory strictly offline."
     }
   ]
 
   @menubar_modes [
-    %{name: "Local AI", tag: "MLX", meta: "Inkling 2 Mini · ~5.6 GB RAM", badge: "Offline"},
+    %{
+      name: "Local AI",
+      tag: "MLX · Metal",
+      meta: "Inkling 2 Mini · Qwen 3.8 Flash Next",
+      badge: "Offline"
+    },
     %{
       name: "Private Cloud",
       tag: "TEE · Tor",
-      meta: "NEAR · Venice · Boundless · zkAPI",
-      badge: "4 rails"
+      meta: "Boundless · NEAR AI · Venice · zkAPI",
+      badge: "4 providers"
     },
     %{
-      name: "Inference Serving",
+      name: "Darkbloom Earn",
       tag: "macOS 27+",
       meta: "EigenLayer's Darkbloom",
       badge: "Earn"
@@ -159,10 +164,10 @@ defmodule RegentsWeb.Cloak do
   @mode_cards [
     %{
       id: "local",
-      ram: "16 GB+ Mac · Offline",
+      ram: "8 GB+ Mac · Offline & free",
       name: "Local AI",
       body:
-        "Run Inkling 2 Mini on Apple MLX at ~74 tok/s on M4 Max (10.21 GB download · ~5.6 GB RAM; Fast / Balanced / Deep effort), Metal llama.cpp GGUFs, or auto-discovered loopback servers (LM Studio, Ollama, mlx-serve, Splash, TensorFold) with Local Voice, Saved Project Profiles, and offline Local Access. Free, no account.",
+        "Run verified open models offline with one click: Qwen 3.5 4B (8 GB+), Inkling 2 Mini on MLX or nanoattention with vision and DFlash 2 (16–32 GB+), Qwen 3.8 27B (36 GB+), and Qwen 3.8 Flash Next for coding (64 GB+). Works with local folders, PDFs, photos, offline voice, and existing Ollama or LM Studio servers.",
       credit: [
         {:text, "Powered by "},
         {:link, "Thinking Machines", "https://thinkingmachines.ai"},
@@ -173,15 +178,15 @@ defmodule RegentsWeb.Cloak do
     %{
       id: "private-cloud",
       ram: "8 GB+ Mac · Hardware TEE, Tor & crypto",
-      name: "Private Cloud Inference",
+      name: "Private Cloud",
       body:
-        "Aggregate 4 private cloud rails per thread with a Smart Private Router: hardware-verified NEAR AI Cloud (0 GB download), Venice AI (Base USDC x402), Boundless (Tempo USDC.e MPP), and zkAPI (one-time key per turn from an ETH deposit) — plus Arc Mainnet / Circle CCTP V2 bridging, card/Apple Pay funding, and encrypted .cloakvault recovery.",
+        "Use private cloud AI per conversation across four independent providers: Boundless, NEAR AI, Venice, and zkAPI. Each keeps its own protections—hardware-attested TEEs, Tor routing, local style rewriting, or one-time anonymous keys—with inspectable requests and encrypted .cloakvault wallet backups.",
       credit: [
-        {:link, "NEAR", "https://cloud.near.ai"},
+        {:link, "Boundless", "https://boundless.network"},
+        {:text, " · "},
+        {:link, "NEAR AI", "https://cloud.near.ai"},
         {:text, " · "},
         {:link, "Venice", "https://venice.ai"},
-        {:text, " · "},
-        {:link, "Boundless", "https://boundless.network"},
         {:text, " · "},
         {:link, "zkAPI", "https://x.com/VitalikButerin/status/2111046730959433793"}
       ]
@@ -189,9 +194,9 @@ defmodule RegentsWeb.Cloak do
     %{
       id: "serving",
       ram: "macOS 27+ · Apple silicon",
-      name: "Inference Serving",
+      name: "Darkbloom Earn",
       body:
-        "Serve local models for your own apps or earn payouts on idle Apple silicon memory with EigenLayer's Darkbloom (signed binary verified against Team SLDQ2GJ6TL, Darkbloom --me-first activity pausing, and Cloak Mac Guardrails for battery, thermals, and Quiet Hours).",
+        "Serve inference from your machine and earn. Pick which models to host and set separate compute and RAM limits for when you're using your Mac versus when it's idle, backed by battery, thermal, and Quiet Hours guardrails.",
       credit: [
         {:text, "Powered by "},
         {:link, "EigenLayer", "https://eigenlayer.xyz"},
@@ -229,7 +234,7 @@ defmodule RegentsWeb.Cloak do
                 """
                 |> String.trim()
 
-  @ecosystem_heading "One app to aggregate best-in-class local models, cryptographic AI privacy in the cloud, and inference serving"
+  @ecosystem_heading "Local models, four private cloud providers, and Darkbloom Earn in one Mac app"
   @ecosystem [
     %{
       id: "thinking-machines",
@@ -243,6 +248,15 @@ defmodule RegentsWeb.Cloak do
           href: "https://thinkingmachines.ai",
           wordmark: true
         }
+      ]
+    },
+    %{
+      id: "boundless-tempo",
+      mode: "Private Cloud",
+      note: "Tempo USDC.e · MPP",
+      partners: [
+        %{id: "boundless", name: "Boundless", href: "https://boundless.network"},
+        %{id: "tempo", name: "Tempo", href: "https://tempo.xyz"}
       ]
     },
     %{
@@ -264,15 +278,6 @@ defmodule RegentsWeb.Cloak do
       ]
     },
     %{
-      id: "boundless-tempo",
-      mode: "Private Cloud",
-      note: "Tempo USDC.e · MPP",
-      partners: [
-        %{id: "boundless", name: "Boundless", href: "https://boundless.network"},
-        %{id: "tempo", name: "Tempo", href: "https://tempo.xyz"}
-      ]
-    },
-    %{
       id: "ethereum",
       mode: "Private Cloud",
       note: "zkAPI · ETH",
@@ -283,7 +288,7 @@ defmodule RegentsWeb.Cloak do
     },
     %{
       id: "eigenlayer",
-      mode: "Serving",
+      mode: "Darkbloom Earn",
       note: "Darkbloom",
       note_href: "https://darkbloom.dev",
       partners: [
@@ -295,7 +300,7 @@ defmodule RegentsWeb.Cloak do
   @agent %{
     title: "Agent Sandbox & Connected Apps",
     summary:
-      "Run Cloak's Pi coding agent inside a throwaway Linux microVM with no Mac file access, or connect Claude Code, OpenCode, Goose, Cursor, Cline, and Aider through CloakDoor at http://127.0.0.1:8742 across all 5 rails.",
+      "Run Cloak's Pi coding agent inside a throwaway Linux microVM with no Mac file access, or connect Claude Code, OpenCode, Goose, Grok Build, Cursor, Cline, and Aider through CloakDoor at http://127.0.0.1:8742 across all 5 rails.",
     bullets: [
       "Anthropic & OpenAI parity: serves /v1/messages (streaming, tool calling, Claude aliases) and /v1/chat/completions across Local ($0), NEAR TEE, Venice (Base USDC), Boundless (Tempo USDC.e), and zkAPI Anon.",
       "Universal Privacy Shield & Spend Guardrails: pre-send Secret Tripwire, reversible alias masking, opt-in fail-closed Neural PII (NewmeanPII) with explicit Degraded (regex-only) opt-in, plus per-request/daily USD caps and corrupt-ledger quarantine.",
@@ -307,25 +312,25 @@ defmodule RegentsWeb.Cloak do
 
   @modes_title "3 modes"
 
-  # Three top-level modes: Local AI, Private Cloud Inference (NEAR, Venice,
-  # Boundless, zkAPI), and Inference Serving with EigenLayer's Darkbloom.
+  # Three top-level modes: Local AI, Private Cloud (Boundless, NEAR AI,
+  # Venice, zkAPI), and Darkbloom Earn with EigenLayer's Darkbloom.
   @modes [
     {"Local AI", nil,
-     "Runs offline on your Mac with Apple MLX (Inkling 2 Mini, ~74 tok/s on M4 Max), Metal llama.cpp, or auto-discovered loopback servers (LM Studio, Ollama, mlx-serve, Splash, TensorFold), plus Saved Project Profiles, Local Voice, and offline Local Access — no account, no fees."},
-    {"Private Cloud Inference",
+     "Run verified open models offline with one click: Qwen 3.5 4B (8 GB+), Inkling 2 Mini on MLX or nanoattention with vision and DFlash 2 (16–32 GB+), Qwen 3.8 27B (36 GB+), and Qwen 3.8 Flash Next for coding (64 GB+), or connect Ollama and LM Studio—free, no account."},
+    {"Private Cloud",
      [
        {:text, "Includes "},
-       {:link, "NEAR AI Cloud", "https://cloud.near.ai"},
-       {:text, ", "},
-       {:link, "Venice AI", "https://venice.ai"},
-       {:text, ", "},
        {:link, "Boundless", "https://boundless.network"},
+       {:text, ", "},
+       {:link, "NEAR AI", "https://cloud.near.ai"},
+       {:text, ", "},
+       {:link, "Venice", "https://venice.ai"},
        {:text, ", and "},
        {:link, "zkAPI", "https://x.com/VitalikButerin/status/2111046730959433793"},
        {:text, "."}
      ],
-     "Pick your cloud privacy rail per thread with a Smart Private Router: hardware-verified Intel TDX + NVIDIA TEEs on NEAR (TLS 1.3 pinned with opt-in strict hybrid PQ guard), or local Qwen 3.5 9B prompt rewriting + per-chat Tor over Venice (Base USDC), Boundless (Tempo USDC.e), or zkAPI (fresh one-time key per turn from an ETH deposit), plus Arc Mainnet / Circle CCTP V2 bridging and .cloakvault recovery."},
-    {"Inference Serving",
+     "Use private cloud AI per conversation across four independent providers. Each keeps its own protections—hardware-attested TEEs, Tor routing, local style rewriting, or one-time anonymous keys—with inspectable requests, Arc Mainnet / Circle CCTP V2 bridging, and encrypted .cloakvault wallet backups."},
+    {"Darkbloom Earn",
      [
        {:text, "Powered by "},
        {:link, "EigenLayer", "https://eigenlayer.xyz"},
@@ -333,7 +338,7 @@ defmodule RegentsWeb.Cloak do
        {:link, "Darkbloom", "https://darkbloom.dev"},
        {:text, "."}
      ],
-     "Serve local models on Apple silicon for your own Mac apps or earn payouts on the Darkbloom network while idle (macOS 27+, signed binary verified against Team SLDQ2GJ6TL, with Cloak Mac Guardrails for battery, thermals, and Quiet Hours)."}
+     "Serve inference from your machine and earn. Pick which models to host and set separate compute and RAM limits for when you're using your Mac versus when it's idle, backed by battery, thermal, and Quiet Hours guardrails."}
   ]
 
   # The drawn chat window: a synthetic Original -> Sent exchange that shows both
@@ -360,11 +365,11 @@ defmodule RegentsWeb.Cloak do
   @needs "Apple silicon Mac, macOS 26+ (macOS 27+ for Darkbloom serving). NEAR AI Gateway needs 8 GB RAM; Local MLX (10.21 GB download · ~5.6 GB RAM) and Tor/rewriter modes (5.69 GB) need 16 GB."
 
   @mode_access %{
-    "Local AI" => "Free local model (10.21 GB download · ~5.6 GB RAM) or loopback local server",
-    "Private Cloud Inference" =>
-      "NEAR API key (0 GB download), Boundless Tempo USDC.e, Venice Base USDC / key, zkAPI ETH deposit, or Arc / CCTP V2",
-    "Inference Serving" =>
-      "macOS 27+ · EigenLayer's Darkbloom (Off / Local Only / Network + Local)"
+    "Local AI" =>
+      "Free built-in models (Qwen 3.5 4B, Inkling 2 Mini, Qwen 3.8 27B, Qwen 3.8 Flash Next) or loopback local server",
+    "Private Cloud" =>
+      "Boundless Tempo USDC.e, NEAR API key (0 GB download), Venice Base USDC / key, zkAPI ETH deposit, or Arc / CCTP V2",
+    "Darkbloom Earn" => "macOS 27+ · EigenLayer's Darkbloom (in-use & idle compute/RAM caps)"
   }
   @caution "Beta software — not independently audited. Keep wallet balances small, back up keys with .cloakvault or withdraw before wiping your Mac (no iCloud sync), and note the 30-day limit on untouched zkAPI deposits."
   @feedback %{
@@ -437,22 +442,22 @@ defmodule RegentsWeb.Cloak do
   # Releases and pinned atomically to one immutable release tag so the DMG URL,
   # SHA256SUMS.txt URL, release page URL, and displayed SHA-256 can never drift.
   @release_checksums %{
-    release: "0.4.0",
-    tag: "0.4.0-315",
-    dmg_filename: "Regents-Cloak-0.4.0-315.dmg",
+    release: "0.5.4",
+    tag: "0.5.4-331",
+    dmg_filename: "Regents-Cloak-0.5.4-331.dmg",
     dmg_url:
-      "https://github.com/regents-ai/cloak/releases/download/0.4.0-315/Regents-Cloak-0.4.0-315.dmg",
-    dmg_sha256: "fc2ddf899eb0a3d167f66f75aea19cdcf923f7aa3d3bd588f4372b2c8f194de9",
+      "https://github.com/regents-ai/cloak/releases/download/0.5.4-331/Regents-Cloak-0.5.4-331.dmg",
+    dmg_sha256: "c316df3939453d0c27bcc3635045c36380e91bd966142be846ae6941b69428c7",
     extra_hashes: [
       {"Installed app binary SHA-256 (Cloak.app/Contents/MacOS/RegentsCloak)",
-       "743ae1bfab6826b49e0191daf0e9d57d5ad4de11a80eb9f094d8b1edb6f9d827"},
-      {"Apple Code Signature CDHash", "c8e73a86589225fda0792286084d0f83f00c34ad"}
+       "fcac3fd1c229775ea6b7a4357e06eeb6894afd4a2396f96b1c7e23c8702aed8f"},
+      {"Apple Code Signature CDHash", "b336601a2e9062a138d308065303874ae6f4b1c5"}
     ],
     team_id: "367G3Z7G3J",
-    release_url: "https://github.com/regents-ai/cloak/releases/tag/0.4.0-315",
-    sums_url: "https://github.com/regents-ai/cloak/releases/download/0.4.0-315/SHA256SUMS.txt",
+    release_url: "https://github.com/regents-ai/cloak/releases/tag/0.5.4-331",
+    sums_url: "https://github.com/regents-ai/cloak/releases/download/0.5.4-331/SHA256SUMS.txt",
     commands: [
-      {"Verify DMG SHA-256", "shasum -a 256 ~/Downloads/Regents-Cloak-0.4.0-315.dmg"},
+      {"Verify DMG SHA-256", "shasum -a 256 ~/Downloads/Regents-Cloak-0.5.4-331.dmg"},
       {"Verify app binary SHA-256",
        "shasum -a 256 \"/Applications/Cloak.app/Contents/MacOS/RegentsCloak\""},
       {"Verify Apple signature (Team 367G3Z7G3J)",
@@ -879,33 +884,34 @@ defmodule RegentsWeb.Cloak do
         "Privacy boundaries are kept strictly separate: Local Rewriter paraphrases user writing style only, Universal Privacy Shield runs a pre-send secret tripwire + reversible alias masking + opt-in fail-closed NewmeanPII (12.1 MB on-device; explicit degraded-regex-only opt-in) across Chat, CloakDoor, and Agent Box, and Local Access is strictly Local Mode only."
       ],
       audience: [
-        "Mac users who want fast offline Local AI (~74 tok/s on M4 Max) or loopback local server discovery with Saved Project Profiles, Local Voice, and offline Local Access that never touches a cloud provider.",
-        "Developers and researchers who want Private Cloud Inference with a 3-tier Security Profile, hardware-verified NEAR TEEs, per-chat Tor circuits, local style paraphrasing, unlinkable zkAPI payments, or Arc/CCTP V2 + .cloakvault recovery.",
-        "Teams running Claude Code, OpenCode, Goose, Cursor, or OpenAI/Anthropic SDKs who want one localhost gateway (127.0.0.1:8742) across all 5 rails with fail-closed Privacy Shield and Spend Guardrails, or idle Apple silicon Inference Serving via Darkbloom."
+        "Mac users who want fast offline Local AI (Qwen 3.5 4B, Inkling 2 Mini, Qwen 3.8 27B, Qwen 3.8 Flash Next) or loopback local server discovery with Saved Project Profiles, Local Voice, and offline Local Access that never touches a cloud provider.",
+        "Developers and researchers who want Private Cloud across Boundless, NEAR AI, Venice, and zkAPI with hardware-verified TEEs, per-chat Tor circuits, local style paraphrasing, unlinkable zkAPI payments, or Arc/CCTP V2 + .cloakvault recovery.",
+        "Teams running Claude Code, OpenCode, Goose, Grok Build, or OpenAI/Anthropic SDKs who want one localhost endpoint (127.0.0.1:8742) with PII redaction, fail-closed Privacy Shield, and Spend Guardrails, or Darkbloom Earn on Apple silicon."
       ],
       family:
         "Cloak is Regents Labs' native macOS private AI client (#{version}). Its source code and signed, tag-pinned releases are open on GitHub, and its privacy protections have not yet been independently audited.",
       agent_line:
-        "Read regents.sh/docs/cloak/reference as Markdown and help me choose a Security Profile and mode (Local AI, Private Cloud Inference, or Inference Serving) for my Mac.",
+        "Read regents.sh/docs/cloak/reference as Markdown and help me choose an Allowed connections setting and mode (Local AI, Private Cloud, or Darkbloom Earn) for my Mac.",
       launch_notice: "#{version} (#{rel.tag}) · #{@needs} #{@caution}",
       tech_stack: [
-        "Apple MLX (vmlx-swift · Inkling 2 Mini)",
+        "Apple MLX (vmlx-swift · Inkling 2 Mini · Qwen 3.8 Flash Next)",
+        "nanoattention v0.3.4 (Zig + Metal · DFlash 2 + Vision)",
         "Metal llama.cpp (Qwen 3.5 9B rewriter)",
         "On-device Neural PII (NewmeanPII · fail-closed)",
+        "Boundless (Tempo USDC.e MPP)",
         "NEAR AI Cloud (Intel TDX + NVIDIA TEE · TLS 1.3)",
         "Venice AI (Base USDC x402)",
-        "Boundless (Tempo USDC.e MPP)",
         "zkAPI (Ethereum ETH) & Arc Mainnet (CCTP V2)",
         "Tor (IsolateSOCKSAuth) & .cloakvault",
-        "EigenLayer Darkbloom"
+        "EigenLayer Darkbloom Earn"
       ],
       start: %{label: "Install Cloak", href: install_url}
     }
   end
 
   defp mode_card_action("local"), do: "Explore Local AI"
-  defp mode_card_action("private-cloud"), do: "Compare cloud rails"
-  defp mode_card_action("serving"), do: "See Darkbloom serving"
+  defp mode_card_action("private-cloud"), do: "Compare cloud providers"
+  defp mode_card_action("serving"), do: "See Darkbloom Earn"
   defp mode_card_action(_), do: "Explore Cloak"
 
   defp mode_card_href("local", page_url, _docs_url), do: page_url <> "#modes"
@@ -965,10 +971,10 @@ defmodule RegentsWeb.Cloak do
 
     # #{Enum.join(@heading, " ")}
 
-    A Mac menu bar app for offline local models and zero-account private cloud AI — with one localhost gateway for Claude Code, OpenCode, Goose, and Cursor. Inspired by Vitalik's anon ['paranoid mode'](https://x.com/VitalikButerin/status/2111046730959433793).
+    Chat with offline models on Apple silicon or switch to private cloud AI per thread. Connect Claude Code, OpenCode, Goose, and Grok Build through one local endpoint, with PII redaction. Inspired by Vitalik's anon ['paranoid mode'](https://x.com/VitalikButerin/status/2111046730959433793).
 
-    - Local, offline models just had an upgrade. Your MacBook can run Inkling 2 Mini at ~74 tok/s on M4 Max (10.21 GB download · ~5.6 GB RAM), reuse existing local servers (LM Studio, Ollama, mlx-serve), and it [is better](https://benchlm.ai/compare/gpt-5-vs-inkling-2-mini) than GPT-5.
-    - Private cloud LLMs are the safer way to use AI. Cloak aggregates 4 of them behind a 3-tier Security Profile, fail-closed Privacy Shield (with opt-in on-device Neural PII), and Spend Guardrails — a hedge against mainstream AI logging your personal and business data.
+    - Local, offline models just had an upgrade. Run Qwen 3.5 4B (8 GB+), Inkling 2 Mini on MLX (~74 tok/s on M4 Max) or nanoattention with vision and DFlash 2 (16–32 GB+), Qwen 3.8 27B (36 GB+), and Qwen 3.8 Flash Next for coding (64 GB+), or connect Ollama and LM Studio.
+    - Private cloud LLMs are the safer way to use AI. Cloak gives you four independent providers—Boundless, NEAR AI, Venice, and zkAPI—behind clear Allowed connections rules, fail-closed Privacy Shield (with opt-in on-device Neural PII), and Spend Guardrails.
 
     - [Download for Mac (#{checksums.dmg_filename})](#{dl_url})
     - [#{@watch_label} (#{@watch_time})](#{film})

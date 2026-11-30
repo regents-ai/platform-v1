@@ -175,8 +175,8 @@ defmodule RegentsWeb.CloakHardeningTest do
 
       assert Enum.map(entry.cards, & &1.name) == [
                "Local AI",
-               "Private Cloud Inference",
-               "Inference Serving"
+               "Private Cloud",
+               "Darkbloom Earn"
              ]
 
       schema =
@@ -202,8 +202,8 @@ defmodule RegentsWeb.CloakHardeningTest do
 
       assert Enum.map(product_json["cards"], & &1["name"]) == [
                "Local AI",
-               "Private Cloud Inference",
-               "Inference Serving"
+               "Private Cloud",
+               "Darkbloom Earn"
              ]
 
       assert String.contains?(product_json["kicker"], Cloak.version_label(rel))
@@ -287,17 +287,21 @@ defmodule RegentsWeb.CloakHardeningTest do
       refute String.contains?(joined_product, "not yet neural NER")
     end
 
-    test "Cloak v0.4.0 copy stays grounded in published features across HTML, docs, /about, and /llms.txt" do
+    test "Cloak v0.5.4 copy stays grounded in published features across HTML, docs, /about, and /llms.txt" do
       page_html = render_component(&CloakLive.page/1, %{})
       page_down = String.downcase(page_html)
 
       for required <- [
-            "~74 tok/s",
+            "Private AI for your Mac.",
+            "Grok Build",
+            "PII redaction",
+            "Qwen 3.8 Flash Next",
+            "Darkbloom Earn",
+            "Private Cloud",
             "Anthropic &amp; OpenAI",
             "Claude Code",
             "OpenCode",
             "Goose",
-            "Security Profile",
             "Universal Privacy Shield",
             "NewmeanPII",
             "Spend Guardrails",
@@ -315,8 +319,7 @@ defmodule RegentsWeb.CloakHardeningTest do
             "not yet neural ner",
             "tinfoil",
             "firecrawl",
-            "qwen 3.5 4b",
-            "qwen 3.8 27b"
+            "your agents want privacy"
           ] do
         refute String.contains?(page_down, excluded), "unexpected #{inspect(excluded)} on /cloak"
       end
