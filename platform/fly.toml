@@ -43,11 +43,11 @@ kill_timeout = "60s"
 
 # Keep one web instance until cross-instance long-poll resumption is fixed.
 # Machine count is managed by `fly scale count 1`; deploy with `--ha=false`.
-# Performance 2x / 4 GB gives all five folded products comfortable headroom in one BEAM VM.
+# Right-sized from 7-day Fly Prometheus telemetry (peak 1,374 MB RAM, 2.3% avg / 9.5% peak CPU).
 [[vm]]
-  cpu_kind = "performance"
+  cpu_kind = "shared"
   cpus = 2
-  memory_mb = 4096
+  memory_mb = 2560
 
 [[http_service.checks]]
   grace_period = "30s"
