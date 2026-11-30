@@ -6,7 +6,7 @@ defmodule Regents.MixProject do
   # pinned to one published commit. To move a pin, change its ref and run
   # `mix deps.update <name>`.
   @elixir_utils "https://github.com/regents-ai/elixir-utils.git"
-  @elixir_utils_ref "6d98a1139caf6a89e7b358070ea1165306d2f47b"
+  @elixir_utils_ref "02a7a97f4a8d2fe66bf773043fb9b438176b8ed8"
   @design_system "https://github.com/regents-ai/design-system.git"
   @design_system_ref "86407cfe2b697aadeba4af3fa21dbd1f382d305b"
 
