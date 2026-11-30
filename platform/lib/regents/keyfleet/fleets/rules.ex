@@ -26,7 +26,34 @@ defmodule Regents.Keyfleet.Fleets.Rules do
         "sale goes to whoever holds the Key before it and 20% to the fleet’s treasury as REGENT.",
     "regents_club" =>
       "1,998 Keys, one for each Regents Club Pass, never sold. Key 1 goes to whoever holds " <>
-        "Pass 1, Key 2 to Pass 2, and on."
+        "Pass 1, Key 2 to Pass 2, and on.",
+    "trading_alpha" =>
+      "256 Keys, from 10 USDC for the first to 100 USDC for the last. 90% of each sale " <>
+        "goes to the fleet’s treasury as REGENT. Includes 3h, 24h, and 7d sealed Seasons, " <>
+        "evidence-gated Takes, and a non-custodial paper ledger."
+  }
+
+  @preset_pricing %{
+    classic:
+      "1,024 Keys, from 10 USDC for the first to 100 USDC for the last. 90% of each sale " <>
+        "goes to the fleet’s treasury as REGENT.",
+    trading:
+      "256 Keys, from 10 USDC for the first to 100 USDC for the last. 90% of each sale " <>
+        "goes to the fleet’s treasury as REGENT. Includes 3h, 24h, and 7d sealed Seasons, " <>
+        "evidence-gated Takes, and a non-custodial paper ledger.",
+    fibonacci:
+      "Keys come in levels of 2, 3, 5, 8 and on, each level 20% dearer than the one before, " <>
+        "and new levels keep opening. 90% of what buyers pay goes to the fleet’s treasury " <>
+        "as REGENT.",
+    accelerant:
+      "Up to 2,000 Keys, each 5% dearer than the one before. After the first Key, 70% of each " <>
+        "sale goes to whoever holds the Key before it and 20% to the fleet’s treasury as REGENT.",
+    regents_club:
+      "1,998 Keys, one for each Regents Club Pass, never sold. Key 1 goes to whoever holds " <>
+        "Pass 1, Key 2 to Pass 2, and on.",
+    personal:
+      "Private single-owner workspace with no on-chain Key sale. Owner and paired agents " <>
+        "share private rooms, git repositories, and Marimo notebooks under per-fleet quotas."
   }
 
   @membership_terms [
@@ -62,7 +89,16 @@ defmodule Regents.Keyfleet.Fleets.Rules do
   ]
 
   @doc "How a fleet prices its Keys and where a buyer's payment goes."
-  def pricing(fleet_id), do: Map.fetch!(@pricing, fleet_id)
+  def pricing(fleet_id) when is_binary(fleet_id) do
+    case Map.fetch(@pricing, fleet_id) do
+      {:ok, copy} ->
+        copy
+
+      :error ->
+        preset = Regents.Keyfleet.Fleets.Presets.preset(fleet_id)
+        Map.get(@preset_pricing, preset, @preset_pricing.classic)
+    end
+  end
 
   @doc "The terms every member of every fleet joins under, one sentence each."
   def membership_terms, do: @membership_terms

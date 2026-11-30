@@ -8,7 +8,7 @@ defmodule RegentsWeb.KeyfleetPersonalAndTradingFleetsTest do
   alias Regents.Keyfleet.{Access, Fleets, Seasons}
   alias Regents.Keyfleet.Fleets.Changes.BuildPersonalFleet
   alias Regents.Keyfleet.Fleets.Errors.QuotaExceededError
-  alias Regents.Keyfleet.Fleets.{Presets, Quotas}
+  alias Regents.Keyfleet.Fleets.{Presets, Quotas, Rules}
   alias Regents.Keyfleet.Seasons.Leaderboard
   alias Regents.Keyfleet.Trading.PaperMath
   alias RegentsWeb.{Endpoint, Router}
@@ -72,6 +72,15 @@ defmodule RegentsWeb.KeyfleetPersonalAndTradingFleetsTest do
       assert Presets.given?("pf_42_quant_lab") == true
       assert Presets.issue_price("pf_42_quant_lab", 1) == nil
       assert Presets.progress("pf_42_quant_lab", 0).next_price == nil
+
+      # Every catalog fleet and dynamic personal fleet resolves Rules.pricing/1 without KeyError
+      for entry <- catalog do
+        assert is_binary(Rules.pricing(entry.id))
+        assert byte_size(Rules.pricing(entry.id)) > 10
+      end
+
+      assert Rules.pricing("trading_alpha") =~ "256 Keys"
+      assert Rules.pricing("pf_42_quant_lab") =~ "no on-chain Key sale"
     end
 
     test "BuildPersonalFleet normalizes slugs and defines safe default quotas" do
