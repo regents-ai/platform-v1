@@ -318,26 +318,23 @@ export const PRODUCT_TOOLS: Record<string, ToolSpec[]> = {
       manifestText: true,
       path: input => `/api/v1/patchbay/offers/campaigns/${encodeURIComponent(String(input.campaign_id ?? ""))}`,
     },
-    {
-      name: "patchbay_services",
+    ...["patchbay_search_services", "patchbay_services"].map(name => ({
+      name,
       manifestName: "patchbay_search_services",
       title: "List Patchbay commerce services",
-      description:
-        "Browse Patchbay's indexed x402, MPP (Tempo), MCP, and WebMCP agentic commerce services.",
+      description: "Search the Patchbay commerce directory by protocol, source, or listing age.",
       properties: {
-        q: {type: "string", description: "Optional search query"},
-        protocol: {type: "string", description: "Optional protocol filter (x402, mpp, mcp, webmcp)"},
+        q: {type: "string"},
+        protocol: {type: "string"},
+        rail: {type: "string"},
+        category: {type: "string"},
+        verified: {type: "boolean"},
+        sort: {type: "string"},
+        source: {type: "string", enum: ["agentic.market", "402reviews.xyz", "curated"]},
+        new: {type: "boolean"},
       },
-      path: input => {
-        const params = new URLSearchParams()
-        if (typeof input.q === "string" && input.q.trim() !== "") params.set("q", input.q)
-        if (typeof input.protocol === "string" && input.protocol.trim() !== "") {
-          params.set("protocol", input.protocol)
-        }
-        const qs = params.toString()
-        return qs ? `/api/v1/patchbay/services?${qs}` : "/api/v1/patchbay/services"
-      },
-    },
+      path: manifestPathBuilder("/api/v1/patchbay/services"),
+    })),
     {
       name: "patchbay_critical_cves",
       manifestName: "patchbay_list_critical_cves",

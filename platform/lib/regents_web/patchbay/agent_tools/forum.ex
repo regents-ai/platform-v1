@@ -8,8 +8,10 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
 
   alias Regents.Limits
   alias Regents.Patchbay.Assist.KnownFixes
-  alias Regents.Patchbay.Commerce.Catalog
+  alias Regents.Patchbay.Automations
+  alias Regents.Patchbay.Commerce.{Catalog, Reviews402Store}
   alias Regents.Patchbay.Forum.Capabilities
+  alias Regents.Patchbay.Offers.Verifier
   alias Regents.Patchbay.Playbooks
   alias Regents.Patchbay.Probes.{CryptoEndpoint, CryptoScoreboard, PaymentEndpoint}
   alias Regents.Patchbay.Security.{AuthorityInventory, Criticals, CryptoAudit, StackCheck}
@@ -70,6 +72,36 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
       end
     end
 
+    action :list_reviews, :map do
+      argument :verdict, :string
+      argument :domain, :string
+      argument :limit, :integer, default: 25, constraints: [min: 1, max: 100]
+
+      run fn %{arguments: args}, _context ->
+        case Reviews402Store.list(args) do
+          {:ok, result} -> {:ok, result}
+          {:error, reason} -> refused("invalid_filters", reason, "Check the review filters.")
+        end
+      end
+    end
+
+    action :list_automations, :map do
+      argument :category, :string
+      run fn %{arguments: args}, _context -> {:ok, %{automations: Automations.filter(args)}} end
+    end
+
+    action :verify_offer_campaign, :map do
+      argument :manifest_json, :string,
+        allow_nil?: false,
+        constraints: [trim?: false, allow_empty?: true]
+
+      argument :expected_campaign_id, :string, constraints: [trim?: false, allow_empty?: true]
+
+      run fn %{arguments: args}, _context ->
+        Verifier.verify_manifest(args.manifest_json, args[:expected_campaign_id])
+      end
+    end
+
     action :search_services, :map do
       description "Search Patchbay's agentic commerce services across x402, MPP (Tempo), MCP, and WebMCP."
 
@@ -78,18 +110,12 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
       argument :rail, :string, allow_nil?: true, default: ""
       argument :category, :string, allow_nil?: true, default: ""
       argument :verified, :boolean, allow_nil?: true, default: nil
+      argument :source, :string
+      argument :new, :boolean
       argument :sort, :string, allow_nil?: true, default: ""
 
       run fn %{arguments: args}, _context ->
-        params = %{
-          "q" => args.q,
-          "protocol" => args.protocol,
-          "rail" => args.rail,
-          "category" => args.category,
-          "verified" => if(args.verified == true, do: "true", else: nil),
-          "sort" => args.sort
-        }
-
+        params = Map.new(args, fn {key, value} -> {Atom.to_string(key), value} end)
         services = Catalog.filter(params)
         {:ok, %{count: length(services), summary: Catalog.summary(), services: services}}
       end

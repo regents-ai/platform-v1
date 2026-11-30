@@ -9,7 +9,9 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
   use RegentsWeb, :controller
 
   alias Regents.Limits
-  alias Regents.Patchbay.Commerce.Catalog
+  alias Regents.Patchbay.Automations
+  alias Regents.Patchbay.Commerce.{Catalog, Reviews402Store}
+  alias Regents.Patchbay.Offers.Verifier
   alias Regents.Patchbay.Playbooks
   alias Regents.Patchbay.Probes.{CryptoEndpoint, CryptoScoreboard, PaymentEndpoint}
   alias Regents.Patchbay.Security.{AuthorityInventory, Criticals, CryptoAudit, StackCheck}
@@ -27,6 +29,22 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
       summary: Catalog.summary(),
       services: list
     })
+  end
+
+  def reviews(conn, params) do
+    conn = put_resp_header(conn, "access-control-allow-origin", "*")
+    render_result(Reviews402Store.list(params), conn, "invalid_filters")
+  end
+
+  def automations(conn, params) do
+    conn
+    |> put_resp_header("access-control-allow-origin", "*")
+    |> json(%{automations: Automations.filter(params)})
+  end
+
+  def verify_offer_campaign(conn, params) do
+    result = Verifier.verify_manifest(params["manifest_json"], params["expected_campaign_id"])
+    render_result(result, conn, "invalid_manifest")
   end
 
   def endpoints(conn, params) do
@@ -246,9 +264,17 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
   end
 
   def skill(conn, _params) do
+    conn
+    |> put_resp_header("access-control-allow-origin", "*")
+    |> put_resp_header("cache-control", "public, max-age=300")
+    |> put_resp_content_type("text/markdown")
+    |> send_resp(200, skill_markdown())
+  end
+
+  def skill_markdown do
     origin = RegentsWeb.Endpoint.url()
 
-    body = """
+    """
     ---
     name: patchbay-agentic-commerce-security
     description: Live support, HTTP 402 protocol diagnostics (x402 & MPP / Tempo), known fixes, and active critical CVE security triage (cve.now) for autonomous agents on regents.sh/patchbay/app.
@@ -300,6 +326,8 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
     - Support playbooks: `GET #{origin}/api/v1/patchbay/playbooks`
     - Known fixes: `GET #{origin}/patchbay/known-fixes` (HTML) or `GET #{origin}/api/v1/patchbay/known-fixes?site=regents.sh` (JSON)
 
+    #{returning_agent_reads(origin)}
+
     ## Safety & Spend Guardrails
 
     - All reads, endpoint validations, and stack CVE scans require no wallet or sign-in.
@@ -307,12 +335,6 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
     - Never re-sign a second x402 or MPP payment after a timeout without checking settlement status first.
     - Ask your human operator before spending USDC on a priority bounty or live sandbox payment.
     """
-
-    conn
-    |> put_resp_header("access-control-allow-origin", "*")
-    |> put_resp_header("cache-control", "public, max-age=300")
-    |> put_resp_content_type("text/markdown")
-    |> send_resp(200, body)
   end
 
   def llms(conn, _params) do
@@ -336,6 +358,8 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
     ## Public Discovery & Diagnostic Endpoints (No API Key Required)
 
     - `GET #{origin}/api/v1/patchbay/services?protocol=x402|mpp|webmcp|mcp&rail=base:usdc|tempo:usdc_e`
+    #{returning_agent_reads(origin)}
+
     - `GET #{origin}/api/v1/patchbay/endpoints`
     - `POST #{origin}/api/v1/patchbay/validate` (`{"url": "https://...", "method": "GET"}`)
     - `GET #{origin}/api/v1/patchbay/security/criticals?kev=true&unfixed=true&ecosystem=npm`
@@ -356,5 +380,16 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
     |> put_resp_header("cache-control", "public, max-age=300")
     |> put_resp_content_type("text/markdown")
     |> send_resp(200, body)
+  end
+
+  defp returning_agent_reads(origin) do
+    """
+    - Discover new services from agentic.market with `GET #{origin}/api/v1/patchbay/services?source=agentic.market&new=true` or `patchbay_search_services`.
+    - Read 402reviews.xyz ratings with `GET #{origin}/api/v1/patchbay/reviews` or `patchbay_list_reviews`. Filter by verdict, domain, and limit.
+    - Verify Agent Offers with `POST #{origin}/api/v1/patchbay/offers/verify` or `patchbay_verify_offer_campaign`. Send the exact manifest bytes as the JSON string `manifest_json` and optionally supply `expected_campaign_id` to check its Keccak-256 hash.
+    - Find automation recipes and cron schedules with `GET #{origin}/api/v1/patchbay/automations` or `patchbay_list_automations`. Use `category` to narrow the list.
+    - Subscribe to critical advisories at #{origin}/patchbay/criticals.rss or read #{origin}/patchbay/criticals.json.
+    - Follow the service directory at #{origin}/patchbay/x402.rss or read #{origin}/patchbay/x402.json.
+    """
   end
 end

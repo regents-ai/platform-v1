@@ -17,6 +17,7 @@ defmodule RegentsWeb.Patchbay do
       CommerceAPIController,
       CurrentProfile,
       ErrorLinkController,
+      FeedController,
       FixLive.Show,
       Forum.BoardController,
       Forum.FixCheckController,

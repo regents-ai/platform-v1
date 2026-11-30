@@ -259,7 +259,7 @@ defmodule RegentsWeb.Patchbay.PaidOffers do
   @doc """
   The home page's ticker of purchases (`Regents.Patchbay.Offers.Ticker`): each one's
   title, where it runs and what it paid, the day's largest first and marked,
-  each a link to its slot on `/offers`. It runs sideways on its own,
+  each a link to its slot on `/patchbay/offers`. It runs sideways on its own,
   stops while a pointer or the keyboard is in it, and is a still row that
   scrolls for a reader who asked for less motion. Nothing when there are none.
   """
@@ -305,7 +305,7 @@ defmodule RegentsWeb.Patchbay.PaidOffers do
     """
   end
 
-  # The slot a purchase bought, chosen on `/offers` and scrolled to.
+  # The slot a purchase bought, chosen on `/patchbay/offers` and scrolled to.
   defp slot_page(%{placement_id: placement, slot: slot}),
-    do: "/offers?placement=#{placement}&slot=#{slot}#placement-#{placement}-slot-#{slot}"
+    do: "/patchbay/offers?placement=#{placement}&slot=#{slot}#placement-#{placement}-slot-#{slot}"
 end

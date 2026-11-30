@@ -486,15 +486,34 @@ defmodule RegentsWeb.Patchbay.ValidateTabs do
     with_body <> " --json"
   end
 
+  # Among higher semantic versions, every fix on the installed major.minor
+  # precedes all fixes on later branches. Preserve the advisory's spelling.
+  defp recommended_fix(installed, fixes) when is_binary(installed) and is_list(fixes) do
+    higher =
+      for {:ok, current} <- [Version.parse(installed)],
+          fix <- fixes,
+          is_binary(fix),
+          {:ok, candidate} <- [Version.parse(fix)],
+          Version.compare(candidate, current) == :gt,
+          do: {candidate, fix}
+
+    case Enum.min_by(higher, &elem(&1, 0), Version, fn -> nil end) do
+      nil -> List.last(fixes)
+      {_version, fix} -> fix
+    end
+  end
+
+  defp recommended_fix(_installed, fixes), do: List.last(fixes || [])
+
   defp format_upgrade_pill(detail) do
     base =
       if detail.installed_version,
         do: "#{detail.name}@#{detail.installed_version}",
         else: detail.name
 
-    case detail.fixed_versions do
-      [fix | _] -> "#{base} → fix #{fix}"
-      _ -> base
+    case recommended_fix(detail.installed_version, detail.fixed_versions) do
+      nil -> base
+      fix -> "#{base} → fix #{fix}"
     end
   end
 

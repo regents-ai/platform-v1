@@ -160,6 +160,12 @@ defmodule Mix.Tasks.Regents.VerifyContracts do
     patchbay_check_crypto
     patchbay_list_playbooks
     patchbay_get_playbook
+    patchbay_list_reviews
+    patchbay_list_automations
+    patchbay_verify_offer_campaign
+    patchbay_verify_proof
+    patchbay_read_offers
+    patchbay_read_offer_campaign
   )
 
   defp check_patchbay_commerce_schema_parity do
@@ -181,13 +187,16 @@ defmodule Mix.Tasks.Regents.VerifyContracts do
         %{}
       end
 
-    manifest_by_name = manifest |> Map.fetch!("tools") |> Map.new(&{&1["name"], &1})
+    manifest_by_hosted_name =
+      manifest |> Map.fetch!("tools") |> Map.new(&{&1["hosted_name"] || &1["name"], &1})
 
     Enum.flat_map(@patchbay_strict_schema_tools, fn name ->
+      tool = manifest_by_hosted_name[name]
+
       compare_patchbay_tool_args(
         name,
-        cli_by_webmcp[name],
-        manifest_by_name[name],
+        cli_by_webmcp[tool && tool["name"]],
+        tool,
         ash_tools[name]
       )
     end)
