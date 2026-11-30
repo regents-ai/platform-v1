@@ -6,6 +6,8 @@ defmodule RegentsWeb.NewUserClarityTest do
   alias Regents.Account.AccessContext
   alias Regents.SharedReading
   alias RegentsWeb.Account.AgentStartLive
+  alias RegentsWeb.Autolaunch.HomeLive, as: AutolaunchHomeLive
+  alias RegentsWeb.Autolaunch.HomeMarket
   alias RegentsWeb.Components.AppSidebar
   alias RegentsWeb.Keyfleet.Components.BuyKey
   alias RegentsWeb.Keyfleet.TradingLive
@@ -190,5 +192,43 @@ defmodule RegentsWeb.NewUserClarityTest do
 
     assert writer_html =~ "Open an evidence-backed Take below"
     assert writer_html =~ "id=\"trading-open-take-form\""
+  end
+
+  test "Autolaunch.HomeLive.render/1 renders intro header and active coming_next empty state cleanly" do
+    options = HomeMarket.options(%{})
+
+    html =
+      render_component(&AutolaunchHomeLive.render/1, %{
+        market_options: options,
+        list: :auctions,
+        token_kind: "all",
+        kind: :auction,
+        tab: :new,
+        filtered?: false,
+        filter_active?: false,
+        connections: %{x: false, ens: false, github: false},
+        records: [],
+        records_kind: :auction,
+        creators: %{},
+        market_loading: false,
+        market_failed: false,
+        next_cursor: nil,
+        has_more: false,
+        local_lab: false,
+        backed: [],
+        coming: [],
+        rates: Phoenix.LiveView.AsyncResult.ok(%{}),
+        values: [],
+        lists: [auctions: "Auctions", tokens: "Tokens"],
+        token_kinds: [{"all", "All"}, {"memestock", "Memestock"}, {"revstake", "Revstake"}],
+        statuses: [new: "All", live: "Live", finished: "Finished"],
+        unfiltered: %{q: "", chain: "all", kind: "all", x: false, ens: false, github: false},
+        no_connection: %{x: false, ens: false, github: false}
+      })
+
+    assert html =~ "Fair-price token auctions and onchain stocks"
+    assert html =~ "No auction is taking bids right now"
+    assert html =~ "Browse live tokens"
+    assert html =~ "/autolaunch/stocks"
   end
 end

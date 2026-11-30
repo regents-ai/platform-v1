@@ -408,6 +408,10 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
 
   attr :coming, :any, required: true, doc: "the auctions, or `:unknown` when the read failed"
 
+  attr :tokens_path, :string,
+    required: true,
+    doc: "the URL switching the explore list to live tokens"
+
   # What a visitor can join next: the auctions taking bids or opening soon.
   # While there are none, one quiet line says so; the list below keeps the
   # past ones. When the read did not answer, the row is left out.
@@ -434,7 +438,7 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
             Browse graduated tokens above, explore onchain stocks, or launch a new fair-price auction.
           </p>
           <div class="home-next__links">
-            <.link patch={list_path(@market_options, :tokens)}>Browse live tokens</.link>
+            <.link patch={@tokens_path}>Browse live tokens</.link>
             <a href="/autolaunch/stocks">Explore stocks</a>
             <.link :if={!Regents.read_only?()} navigate="/autolaunch/create">Launch yours</.link>
           </div>
@@ -789,7 +793,7 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
         </p>
       </section>
 
-      <.coming_next coming={@coming} />
+      <.coming_next coming={@coming} tokens_path={list_path(@market_options, :tokens)} />
 
       <.bid_volume backed={@backed} />
 
