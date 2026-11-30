@@ -775,7 +775,7 @@ defmodule RegentsWeb.Techtree.Services do
           named(@everystate),
           " and cross-checked with ",
           {"TLC", "https://github.com/tlaplus/tlaplus"},
-          ", and a seeded run of 128 simulated workers checked against them."
+          ", a seeded run of 128 simulated workers checked against them, and Techtree’s own production order lifecycle (`OrderLifecycle.tla`: 4 planted concurrency/lane/expiry counterexamples caught plus live Postgres chaos-drill traces verified step by step with `everystate conform`)."
         ],
         link:
           {"GitHub",

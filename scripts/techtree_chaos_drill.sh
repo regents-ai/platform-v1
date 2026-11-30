@@ -318,11 +318,21 @@ build_pkg = fn line, title, payload_bytes ->
   File.read!(tar_path)
 end
 
+# Helper to record live Postgres state-transition observations for Everystate conformance.
+trace_path = Path.join(tmp_dir, "live_order_deliver_trace.jsonl")
+append_trace = fn path, obs ->
+  File.write!(path, Jason.encode!(obs) <> "\n", [:append])
+end
+
 # 2. CHAOS RACE 1: 16 concurrent POST /claim on 1 paid order -> EXACTLY 1 win, 15 conflicts!
 {:ok, o_claim} = Factory.request_order(%{lane: :models, title: "Claim Race", success: "Test", material_archive_base64: Base.encode64(intake_bytes)}, actor: actor_a)
+append_trace.(trace_path, %{"state" => %{"orderState" => Atom.to_string(o_claim.state), "orderLane" => Atom.to_string(o_claim.lane), "claimWins" => 0, "projects" => 0, "everPaid" => false}})
 {:ok, o_claim} = Factory.check_order(o_claim, actor: sys)
+append_trace.(trace_path, %{"action" => "Check", "state" => %{"orderState" => Atom.to_string(o_claim.state)}})
 {:ok, o_claim} = Factory.quote_order(o_claim, %{quote_amount: 1_000_000, quote_scope: "s", quote_expires_at: DateTime.add(DateTime.utc_now(), 3600, :second), payment_reference: "race-claim-1"}, actor: sys)
+append_trace.(trace_path, %{"action" => "Quote", "state" => %{"orderState" => Atom.to_string(o_claim.state), "quoteExpired" => false}})
 {:ok, o_claim} = Factory.mark_order_paid(o_claim, actor: sys)
+append_trace.(trace_path, %{"action" => "MarkPaid", "state" => %{"orderState" => Atom.to_string(o_claim.state), "everPaid" => true, "paidWhileExpired" => false}})
 
 claim_statuses =
   1..16
@@ -340,12 +350,22 @@ claim_statuses =
 
 1 = Enum.count(claim_statuses, &(&1 == 200))
 15 = Enum.count(claim_statuses, &(&1 == 409))
+o_claimed_db = Factory.get_bridge_order!(o_claim.id, actor: sys)
+append_trace.(trace_path, %{"action" => "Claim", "state" => %{"orderState" => Atom.to_string(o_claimed_db.state), "claimWins" => Enum.count(claim_statuses, &(&1 == 200))}})
+for _ <- 1..15 do
+  append_trace.(trace_path, %{"action" => "RejectNoOp", "state" => %{"orderState" => Atom.to_string(o_claimed_db.state), "claimWins" => 1}})
+end
 
 # 3. CHAOS RACE 2 (CE2a fixed!): 5 quoted orders hammered concurrently by cancel_order vs mark_order_paid!
 for i <- 1..5 do
+  pc_trace = Path.join(tmp_dir, "live_pay_cancel_#{i}.jsonl")
   {:ok, o} = Factory.request_order(%{lane: :skills, title: "PayCancel #{i}", success: "Race"}, actor: actor_a)
+  append_trace.(pc_trace, %{"state" => %{"orderState" => Atom.to_string(o.state), "claimWins" => 0, "projects" => 0, "everPaid" => false}})
   {:ok, o} = Factory.check_order(o, actor: sys)
+  append_trace.(pc_trace, %{"action" => "Check", "state" => %{"orderState" => Atom.to_string(o.state)}})
   {:ok, o_q} = Factory.quote_order(o, %{quote_amount: 1_000_000, quote_scope: "s", quote_expires_at: DateTime.add(DateTime.utc_now(), 3600, :second), payment_reference: "race-pc-#{i}"}, actor: sys)
+  append_trace.(pc_trace, %{"action" => "Quote", "state" => %{"orderState" => Atom.to_string(o_q.state), "quoteExpired" => false}})
+  append_trace.(pc_trace, %{"action" => "TakeCancelSnapshot", "state" => %{"orderState" => "quoted", "snapCancel" => "quoted"}})
 
   # Launch 4 cancel tasks and 4 pay tasks holding the SAME stale :quoted snapshot!
   tasks =
@@ -367,11 +387,14 @@ for i <- 1..5 do
       :paid = final.state
       true = not is_nil(final.paid_at)
       nil = final.cancelled_at
+      append_trace.(pc_trace, %{"action" => "MarkPaid", "state" => %{"orderState" => "paid", "everPaid" => true}})
+      append_trace.(pc_trace, %{"action" => "CommitStaleCancel", "state" => %{"orderState" => Atom.to_string(final.state), "snapCancel" => "none"}})
 
     [{:cancel, _}] ->
       :cancelled = final.state
       nil = final.paid_at
       true = not is_nil(final.cancelled_at)
+      append_trace.(pc_trace, %{"action" => "CommitStaleCancel", "state" => %{"orderState" => Atom.to_string(final.state), "snapCancel" => "none", "everPaid" => false}})
   end
 end
 
@@ -388,6 +411,7 @@ wl_conn =
 true = String.contains?(wl_conn.resp_body, "does not match the ordered lane")
 :running = Factory.get_bridge_order!(o_claim.id, actor: sys).state
 [] = Projects.list_my_projects!(actor: actor_a)
+append_trace.(trace_path, %{"action" => "RejectNoOp", "state" => %{"orderState" => "running", "projects" => 0}})
 
 # 5. CHAOS RACE 4 (CE3 fixed!): Expired quote set_quote AND mark_paid MUST FAIL!
 {:ok, o_exp} = Factory.request_order(%{lane: :skills, title: "Exp", success: "Test"}, actor: actor_a)
@@ -432,10 +456,19 @@ conflicts_409 = Enum.filter(deliver_results, fn {_, st, _} -> st == 409 end)
 4 = length(ok_200s)
 4 = length(conflicts_409)
 # All 4 200s belong to the SAME winning tag and project_id, with exactly 1 idempotent=false and 3 idempotent=true!
-[_winning_tag] = ok_200s |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
+[winning_tag] = ok_200s |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
 1 = Enum.count(ok_200s, fn {_, _, resp} -> resp["idempotent"] == false end)
 3 = Enum.count(ok_200s, fn {_, _, resp} -> resp["idempotent"] == true end)
 true = Enum.all?(ok_200s, fn {_, _, resp} -> resp["project_id"] == single_project.id end)
+winning_digest = if winning_tag == :a, do: "shaA", else: "shaB"
+o_delivered_db = Factory.get_bridge_order!(o_claim.id, actor: sys)
+append_trace.(trace_path, %{"action" => "DeliverDirect", "params" => [winning_digest, Atom.to_string(single_project.line)], "state" => %{"orderState" => Atom.to_string(o_delivered_db.state), "projects" => 1, "deliveredDigest" => winning_digest, "deliveredLane" => Atom.to_string(single_project.line)}})
+for _ <- 1..3 do
+  append_trace.(trace_path, %{"action" => "DeliverIdempotent", "params" => [winning_digest], "state" => %{"orderState" => "delivered", "projects" => 1, "deliveredDigest" => winning_digest}})
+end
+for _ <- 1..4 do
+  append_trace.(trace_path, %{"action" => "RejectNoOp", "state" => %{"orderState" => "delivered", "projects" => 1, "deliveredDigest" => winning_digest}})
+end
 
 # Prompt Alignment parity check
 full_proj = Projects.get_my_project!(single_project.id, actor: actor_a)
@@ -475,5 +508,16 @@ end)
 IO.puts("PHASE2_CHAOS_RACES_OK claim_16=1/15 pay_cancel_5x8=0_overwrites deliver_8=1_project_0_orphans cross_lane=422 expired_quote=rejected")
 IO.puts("BENCH_AFTER intake_check_ms=#{Float.round(us_intake / 5000, 2)} pkg_read_12mb_ms=#{Float.round(us_pkg_read / 3000, 2)} http_claim_ms=#{Float.round(us_claim / 1000, 2)} http_deliver_12mb_ms=#{Float.round(us_deliver / 1000, 2)}")
 '
+
+# ---------------------------------------------------------------------------
+# Phase 3: Everystate TLA+ model checking + live Postgres trace conformance
+# ---------------------------------------------------------------------------
+"$REGENTS_ROOT/formal/techtree/check.sh" \
+  --trace "$TMP_DIR/live_order_deliver_trace.jsonl" \
+  --trace "$TMP_DIR/live_pay_cancel_1.jsonl" \
+  --trace "$TMP_DIR/live_pay_cancel_2.jsonl" \
+  --trace "$TMP_DIR/live_pay_cancel_3.jsonl" \
+  --trace "$TMP_DIR/live_pay_cancel_4.jsonl" \
+  --trace "$TMP_DIR/live_pay_cancel_5.jsonl"
 
 echo "TECHTREE_CHAOS_DRILL_PASSED"

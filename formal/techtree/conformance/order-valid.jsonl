@@ -1,0 +1,10 @@
+{"state":{"orderState":"requested","orderLane":"models","claimWins":0,"projects":0,"everPaid":false}}
+{"action":"Check","state":{"orderState":"checking"}}
+{"action":"Quote","state":{"orderState":"quoted","quoteExpired":false}}
+{"action":"TakeCancelSnapshot","state":{"orderState":"quoted","snapCancel":"quoted"}}
+{"action":"MarkPaid","state":{"orderState":"paid","everPaid":true,"paidWhileExpired":false}}
+{"action":"CommitStaleCancel","state":{"orderState":"paid","snapCancel":"none"}}
+{"action":"Claim","state":{"orderState":"running","claimWins":1}}
+{"action":"RejectNoOp","state":{"orderState":"running","claimWins":1,"projects":0}}
+{"action":"DeliverDirect","params":["shaA","models"],"state":{"orderState":"delivered","projects":1,"deliveredDigest":"shaA","deliveredLane":"models"}}
+{"action":"DeliverIdempotent","params":["shaA"],"state":{"orderState":"delivered","projects":1,"deliveredDigest":"shaA"}}
