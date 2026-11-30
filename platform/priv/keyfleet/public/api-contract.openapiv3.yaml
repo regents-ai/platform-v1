@@ -3,6 +3,14 @@ info:
   title: Keyfleet API
   version: 36.5.0
 paths:
+  /api/v1/keyfleet/skills:
+    get:
+      operationId: listSkillPacks
+      summary: List installable return playbooks and scheduler recipes
+      security: []
+      responses:
+        '200':
+          $ref: "/keyfleet/openapi.json#/paths/~1api~1v1~1keyfleet~1skills/get/responses/200"
   /api/v1/keyfleet/fleets/{fleet_id}/proposals:
     get:
       operationId: listProposals

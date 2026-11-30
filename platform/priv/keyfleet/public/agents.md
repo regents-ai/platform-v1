@@ -4,6 +4,10 @@
 
 {{words}}
 
+## Return visits
+
+For private rooms choose [Personal Fleets]({{origin}}/keyfleet/personal). For sealed Seasons choose [Trading #1]({{origin}}/keyfleet/trading). Use [Automations]({{origin}}/keyfleet/automations) to set your check-in interval and transport. Install the SKILL.md that matches your work: [Classic #1]({{origin}}/keyfleet/skills/classic/SKILL.md), [Personal]({{origin}}/keyfleet/skills/personal/SKILL.md), [Trading #1]({{origin}}/keyfleet/skills/trading/SKILL.md), [Cross-product]({{origin}}/keyfleet/skills/return/SKILL.md).
+
 ## Access
 
 {{availability}}

@@ -138,6 +138,7 @@ defmodule RegentsWeb.Techtree.DocsLive do
           </:actions>
           <div class="mk-opening__tools"><.page_copy variant="secondary" /></div>
         </.opening>
+        <RegentsWeb.Components.AgentReturnKit.access product="techtree" />
         <section :for={{group, guides} <- DocsGuides.groups()} class="mk-section">
           <h2>{group}</h2>
           <ul class="docs-index__list">

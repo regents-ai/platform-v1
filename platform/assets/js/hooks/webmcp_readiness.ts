@@ -1,0 +1,64 @@
+// Product tools register once per document. A guide can mount after registration
+// or inside a LiveView patch, so it reads the last result and listens for updates.
+const eventName = "regents:product-tools"
+const tagName = "regents-webmcp-readiness"
+
+export function supportsWebMcp(doc: Document): boolean {
+  const context = (doc as Document & {modelContext?: {registerTool?: unknown}}).modelContext
+  return typeof context?.registerTool === "function"
+}
+
+export function reportRegistration(doc: Document, message: string): void {
+  doc.documentElement.dataset.webmcpRegistration = message
+  if (typeof doc.dispatchEvent === "function") doc.dispatchEvent(new Event(eventName))
+}
+
+async function describeCatalog(product: string, signal: AbortSignal): Promise<string> {
+  try {
+    const response = await fetch(`/api/v1/${encodeURIComponent(product)}/capabilities`, {
+      signal, credentials: "omit", headers: {Accept: "application/json"},
+    })
+    if (response.ok) {
+      const manifest = await response.json()
+      if (Array.isArray(manifest?.tools)) return `${manifest.tools.length} tools in the catalog.`
+    }
+  } catch {
+    // A failed catalog request does not change browser support.
+  }
+  return "Tool catalog unavailable."
+}
+
+// A custom element mounts and cleans up on both controller pages and LiveViews.
+export function installWebMcpReadiness(): void {
+  if (customElements.get(tagName)) return
+
+  customElements.define(tagName, class extends HTMLElement {
+    private controller?: AbortController
+
+    connectedCallback() {
+      const doc = this.ownerDocument
+      const product = this.dataset.product
+      if (!product || product !== doc.documentElement.dataset.product) return
+
+      this.controller = new AbortController()
+      const {signal} = this.controller
+      if (supportsWebMcp(doc)) {
+        const update = () => {
+          this.textContent = doc.documentElement.dataset.webmcpRegistration ?? "Checking browser tools…"
+        }
+        doc.addEventListener(eventName, update, {signal})
+        update()
+      } else {
+        const status = "WebMCP unavailable in this browser."
+        this.textContent = status
+        void describeCatalog(product, signal).then(summary => {
+          if (!signal.aborted) this.textContent = `${status} ${summary}`
+        })
+      }
+    }
+
+    disconnectedCallback() {
+      this.controller?.abort()
+    }
+  })
+}

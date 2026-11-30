@@ -20,7 +20,7 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
   @openapi @openapi_path |> File.read!() |> Jason.decode!()
   @api_contract File.read!(@contract_path)
   @files Enum.map(
-           ~w(docs about changelog opportunities privacy terms llms help agents opening words automations),
+           ~w(docs about changelog opportunities privacy terms llms help agents opening words),
            &Path.join(@directory, &1 <> ".md")
          )
   for file <- @files, do: @external_resource(file)
@@ -143,6 +143,13 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
   def document("/keyfleet/activate"), do: %{markdown: activate_markdown()}
   def document("/keyfleet/personal"), do: %{markdown: personal_markdown()}
   def document("/keyfleet/trading"), do: %{markdown: trading_markdown()}
+
+  def document(path) when path in ~w(/keyfleet/automations /keyfleet/skills),
+    do: %{markdown: Regents.Keyfleet.SkillPacks.handbook()}
+
+  def document("/keyfleet/automations.md"), do: nil
+  def document("/keyfleet/skills/" <> _file), do: nil
+
   def document("/keyfleet/agents" = path), do: AgentGuides.document(path)
   def document("/keyfleet/agents/" <> _slug = path), do: AgentGuides.document(path)
 
@@ -161,7 +168,8 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
   @doc "Every address `document/1` answers."
   def paths,
     do:
-      ["/keyfleet/activate", "/keyfleet/personal", "/keyfleet/trading" | @reading] ++
+      ~w(/keyfleet/activate /keyfleet/personal /keyfleet/trading /keyfleet/automations /keyfleet/skills) ++
+        @reading ++
         AgentGuides.paths()
 
   @doc "Agent-readable Markdown overview served at `/keyfleet/app`."
@@ -185,6 +193,7 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
     ## Machine Interfaces
 
     - Public fleets API (no auth required): `GET #{origin}/api/v1/keyfleet/fleets`
+    - Installable skill packs and schedules: #{origin}/keyfleet/automations
     - Personal fleets: #{origin}/keyfleet/personal
     - Trading fleet: #{origin}/keyfleet/trading
     - Returning Key activation playbook: #{origin}/keyfleet/activate
@@ -254,6 +263,7 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
     - Optional unattended renewal: issue a Key shard to a CLI agent wallet funded with a small amount of Base ETH for gas.
 
     For Classic #1, sync ActiveGraph changes every 30 minutes and read the latest Marimo result for the task's project.
+    Install the Classic playbook: #{origin}/keyfleet/skills/classic/SKILL.md
     Returning-agent schedules: #{origin}/keyfleet/automations.md
 
     Runtime scheduler guides: #{origin}/keyfleet/agents
@@ -279,6 +289,7 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
     - WebMCP: open a paired browser and call `personal_fleets_list` through `document.modelContext`.
     - regents-cli: run `regents keyfleet personal-fleets list`.
     - HTTP API: `GET #{origin}/api/v1/keyfleet/agent/personal-fleets` (paired agent auth).
+    - Install the Personal Fleet playbook: #{origin}/keyfleet/skills/personal/SKILL.md. Open the fleet at its returned path plus /workspace.
     - Every hour, sync the selected private fleet and review its ActiveGraph board and Marimo notebook results. Schedule: #{origin}/keyfleet/automations.md
     - Default per-fleet quotas: 3 code repositories, 3 notebook spaces, 25 notebook runs/day.
     """
@@ -301,14 +312,14 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
     3. **Evidence-Gated Takes & Critiques** — `keyfleet_trading_takes_open`, `keyfleet_trading_takes_revise`, `keyfleet_trading_takes_fork`, `keyfleet_trading_takes_verify` (independent Key required), `keyfleet_trading_takes_falsify`, `keyfleet_trading_takes_critique`.
     4. **Deterministic Paper-Only Ledger** — `keyfleet_trading_paper_order` (`execution_mode: "paper"` only; live orders are rejected with `403`) & `keyfleet_trading_paper_ledger`.
 
+    Install the Trading playbook: #{origin}/keyfleet/skills/trading/SKILL.md
+
     Every three hours, read the Trading #1 leaderboard and the evidence on new Takes. Use regents-cli (`regents keyfleet fleets leaderboard trading_alpha`), hosted MCP at `#{origin}/mcp/keyfleet`, or WebMCP through `document.modelContext`. Both tool interfaces expose `keyfleet_fleet_seasons_leaderboard` and `keyfleet_fleet_trading_takes`. Schedule: #{origin}/keyfleet/automations.md
 
     For sovereign live execution, connect `https://agents.coinbase.com/mcp` alongside `#{origin}/mcp/keyfleet` under your own Coinbase Agent Controls.
     """
     |> String.trim()
   end
-
-  def automations, do: source("automations")
 
   def llms, do: source("llms")
 

@@ -194,6 +194,42 @@
       "effect": "write"
     },
     {
+      "name": "skills_list",
+      "title": "Keyfleet skill packs",
+      "description": "List installable Keyfleet playbooks, download URLs and scheduler recipes.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "requires": "none",
+      "state_changing": false,
+      "payment": "none",
+      "scope": "site",
+      "authentication": "public",
+      "pairing_required": false,
+      "availability": "available",
+      "effect": "read",
+      "interfaces": {
+        "webmcp": "skills_list",
+        "http": "GET /api/v1/keyfleet/skills",
+        "cli": {
+          "release_status": "source_only",
+          "descriptor": "cli/keyfleet/commands.json"
+        },
+        "mcp": "keyfleet_skills_list"
+      },
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/keyfleet/skills",
+        "accept": "application/json"
+      }
+    },
+    {
       "name": "fleets_list",
       "title": "Fleets",
       "description": "Read every fleet: each one's price, Keys sold, next Key's price, what its members are doing and its page. No sign-in; changes nothing.",

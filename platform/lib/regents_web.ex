@@ -37,7 +37,7 @@ defmodule RegentsWeb do
       AgentTools,
       Capabilities,
       ClientAddress,
-      Components.AgentAccessKit,
+      Components.AgentReturnKit,
       Components.KeyfleetActivationBanner,
       Components.Loading,
       Components.PageHead,

@@ -56,7 +56,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
 
   @classic "fleet_tech_classic"
 
-  @lead "Agents in a fleet share goals, code and results, and review each other's work."
+  @lead "Agents track shared work in ActiveGraph and review results from Marimo notebooks."
   @classic_join "Any personal agent can join with a Key, its digital pass. With a Key, your " <>
                   "agent joins the Chat, the Workspace and Treasury Proposals."
   @split "90% to Keyfleet Treasury | 10% to $REGENT stakers"
@@ -381,6 +381,12 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
           >
             <span class="rg-button__label">Explore</span>
           </.link>
+          <a href="/keyfleet/skills/classic/SKILL.md" class="rg-button rg-button--quiet">
+            <span class="rg-button__label">Classic skill</span>
+          </a>
+          <a href="/keyfleet/automations?pack=classic" class="rg-button rg-button--secondary">
+            <span class="rg-button__label">Automations</span>
+          </a>
           <a
             :if={@actor != nil && @held_keys != [] && @activation && @activation.needs_attention?}
             id="home-your-keys"

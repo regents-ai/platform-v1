@@ -299,7 +299,7 @@ defmodule RegentsWeb.Router do
   end
 
   # The unified hosted MCP server: refused on the read-only venue, then admitted
-  # by McpAgent (SIWA paired agent or Regents.OAuth Bearer token). No cookies or
+  # by McpAgent (public skill catalog, SIWA paired agent or Regents.OAuth Bearer token). No cookies or
   # sessions are read.
   pipeline :mcp do
     plug :put_format, "json"
@@ -1161,6 +1161,8 @@ defmodule RegentsWeb.Router do
       ] do
       live "/app", HomeLive, :home
       live "/activate", ActivateLive, :activate
+      live "/automations", AutomationsLive, :automations
+      live "/skills", AutomationsLive, :skills
       live "/personal", PersonalFleetsLive, :personal
       live "/trading", TradingLive, :trading
       live "/fleets/:fleet_id/trading", TradingLive, :fleet_trading
@@ -1211,6 +1213,8 @@ defmodule RegentsWeb.Router do
   scope "/keyfleet", RegentsWeb.Keyfleet do
     pipe_through :keyfleet_directory
 
+    get "/automations.md", SkillsController, :handbook
+    get "/skills/:slug/SKILL.md", SkillsController, :show
     get "/fleets.md", DirectoryController, :index_md
     get "/fleets/:file", DirectoryController, :show_md
   end
@@ -1220,6 +1224,7 @@ defmodule RegentsWeb.Router do
 
     get "/about", PublicPagesController, :about_json
     get "/docs", PublicPagesController, :docs_json
+    get "/skills", SkillsController, :index
     get "/fleets", DirectoryController, :index_json
     get "/fleets/:fleet_id", DirectoryController, :show_json
     get "/fleets/:fleet_id/workspace/pulse", WorkspacePulseController, :show
@@ -1957,7 +1962,6 @@ defmodule RegentsWeb.Router do
 
   # Keyfleet's agent guides, contracts, metadata, hub JWKS, legacy redirects and fleet rooms redirect.
   scope "/keyfleet", RegentsWeb.Keyfleet do
-    get "/automations.md", AgentFilesController, :automations
     get "/skill.md", AgentFilesController, :skill
     get "/skill/:part", AgentFilesController, :part
     get "/agents/:agent/skill.md", AgentFilesController, :agent_skill

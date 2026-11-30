@@ -10,7 +10,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public.Answer do
   every caller is answered alike.
   """
 
-  alias Regents.Keyfleet.{Chain, Directory, Fleets, Proposals}
+  alias Regents.Keyfleet.{Chain, Directory, Fleets, Proposals, SkillPacks}
   alias RegentsWeb.Keyfleet.AgentTools.Seasons.Answer, as: SeasonsAnswer
   alias RegentsWeb.Keyfleet.AgentTools.Trading.Answer, as: TradingAnswer
 
@@ -25,6 +25,8 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public.Answer do
 
   @doc "Answers `op`; the caller and the waiter are unused."
   @spec answer(atom(), map(), term(), term()) :: {pos_integer(), map(), nil}
+  def answer(:skills, _params, _actor, _waiter), do: ok(SkillPacks.catalog())
+
   def answer(:fleets, _params, _actor, _waiter) do
     case directory(&Directory.list/0) do
       {:ok, fleets} -> ok(DirectoryJSON.index(%{fleets: fleets, generated_at: now()}))

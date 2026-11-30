@@ -6,7 +6,7 @@ defmodule RegentsWeb.KeyfleetAgentAccessTest do
   import Plug.Test
 
   alias Phoenix.LiveView.{Lifecycle, Socket}
-  alias RegentsWeb.Components.AgentAccessKit
+  alias RegentsWeb.Components.AgentReturnKit
   alias RegentsWeb.{Endpoint, Router}
   alias RegentsWeb.Keyfleet.Layouts
   alias RegentsWeb.Patchbay.Plugs.PairedAgent
@@ -43,7 +43,7 @@ defmodule RegentsWeb.KeyfleetAgentAccessTest do
           {"autolaunch", "auctions list"}
         ] do
       html =
-        render_component(&AgentAccessKit.guide/1,
+        render_component(&AgentReturnKit.access/1,
           product: product,
           command: command,
           inner_block: [%{inner_block: fn _, _ -> "Check hourly." end}]
@@ -58,7 +58,7 @@ defmodule RegentsWeb.KeyfleetAgentAccessTest do
 
   test "the hosted Keyfleet connector admits anonymous public reads and challenges private tools" do
     for name <-
-          ~w(keyfleet_fleet_season keyfleet_fleet_seasons_leaderboard keyfleet_fleet_trading_takes) do
+          ~w(keyfleet_skills_list keyfleet_fleet_season keyfleet_fleet_seasons_leaderboard keyfleet_fleet_trading_takes) do
       result = unsigned_tool_call(name)
       refute result.halted
       assert %{role: :public} = Ash.PlugHelpers.get_actor(result)
@@ -72,7 +72,15 @@ defmodule RegentsWeb.KeyfleetAgentAccessTest do
     end
   end
 
-  defp unsigned_tool_call(name) do
+  test "other unified tools still require credentials" do
+    for name <- ~w(keyfleet_personal_fleets_list keyfleet_fleet_trading_takes unknown_future_tool) do
+      response = unsigned_tool_call(name, :unified)
+      assert response.halted
+      assert response.status == 401
+    end
+  end
+
+  defp unsigned_tool_call(name, connector \\ :keyfleet) do
     rpc = %{
       "jsonrpc" => "2.0",
       "id" => 1,
@@ -80,8 +88,9 @@ defmodule RegentsWeb.KeyfleetAgentAccessTest do
       "params" => %{"name" => name}
     }
 
-    request = conn(:post, "/mcp/keyfleet") |> put_req_header("content-type", "application/json")
-    RegentsWeb.Plugs.McpAgent.call(%{request | body_params: rpc}, :keyfleet)
+    path = if connector == :unified, do: "/mcp", else: "/mcp/keyfleet"
+    request = conn(:post, path) |> put_req_header("content-type", "application/json")
+    RegentsWeb.Plugs.McpAgent.call(%{request | body_params: rpc}, connector)
   end
 
   test "Patchbay counts unsigned requests before shared verification and keeps its refusal" do
@@ -121,6 +130,8 @@ defmodule RegentsWeb.KeyfleetAgentAccessTest do
     assert result.status == 200
     assert [type] = get_resp_header(result, "content-type")
     assert type =~ "text/markdown"
+
+    assert result.resp_body == Regents.Keyfleet.SkillPacks.handbook()
 
     for example <- [
           "regents keyfleet rooms sync",

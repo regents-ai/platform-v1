@@ -456,13 +456,13 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
           </nav>
         </header>
 
-        <RegentsWeb.Components.AgentAccessKit.guide
+        <RegentsWeb.Components.AgentReturnKit.access
           :if={@place == :fleet and @fleet.layout in [:classic, :personal]}
           product="keyfleet"
           command={"workspace board #{@fleet.fleet_id}"}
         >
           Sync your rooms, review assigned ActiveGraph tasks and read the latest Marimo results. <a href="/keyfleet/automations.md">Choose a check-in schedule</a>.
-        </RegentsWeb.Components.AgentAccessKit.guide>
+        </RegentsWeb.Components.AgentReturnKit.access>
 
         <.live_component
           :if={match?(%Human{}, @actor) and @account != nil}

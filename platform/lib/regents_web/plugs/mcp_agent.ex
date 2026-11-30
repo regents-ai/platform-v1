@@ -15,7 +15,10 @@ defmodule RegentsWeb.Plugs.McpAgent do
   - A SIWA-signed request from a paired agent (`RegentsWeb.Account.PairedAgent`).
   - A Bearer token issued by `Regents.OAuth` for this site's `/mcp` resource.
 
-  On `:mixed` connectors (`/patchbay/chatgpt/mcp` and `/mcp/keyfleet`), unauthenticated requests
+  The unified connector also admits anonymous calls to the public Keyfleet skill catalog.
+  Its other methods retain their credential requirement.
+
+  On product-scoped `:mixed` connectors (`/patchbay/chatgpt/mcp` and `/mcp/keyfleet`), unauthenticated requests
   for `initialize`, `ping`, `tools/list`, and explicit public read-only
   tools proceed as `%{role: :public}`, while identity/write tool calls
   trigger an RFC 9728 OAuth `WWW-Authenticate` challenge.
@@ -243,7 +246,7 @@ defmodule RegentsWeb.Plugs.McpAgent do
   defp auth_required_call?(%Plug.Conn{body_params: %{"method" => method}}, :keyfleet),
     do: method not in ~w(initialize notifications/initialized ping tools/list)
 
-  defp auth_required_call?(_conn, :keyfleet), do: true
+  defp auth_required_call?(_conn, connector) when connector in [:keyfleet, :unified], do: true
   defp auth_required_call?(_conn, _connector_id), do: false
 
   defp challenge(conn, spec) do

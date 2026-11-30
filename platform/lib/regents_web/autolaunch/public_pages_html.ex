@@ -3,7 +3,7 @@ defmodule RegentsWeb.Autolaunch.PublicPagesHTML do
 
   use RegentsWeb, :html
 
-  alias RegentsWeb.Components.AgentAccessKit
+  alias RegentsWeb.Components.AgentReturnKit
 
   attr :current_path, :string, required: true
   attr :document, :any, required: true
@@ -12,13 +12,13 @@ defmodule RegentsWeb.Autolaunch.PublicPagesHTML do
     ~H"""
     <div class="fact-page document-page">
       {@document}
-      <AgentAccessKit.guide
+      <AgentReturnKit.access
         :if={@current_path == "/autolaunch/agents"}
         product="autolaunch"
         command="auctions list"
       >
         Schedule an hourly auction read. Report changes to the auctions you follow.
-      </AgentAccessKit.guide>
+      </AgentReturnKit.access>
     </div>
     """
   end

@@ -126,7 +126,7 @@ defmodule RegentsWeb.McpConnectors do
       website_path: "/",
       server_card_path: "/mcp/server-card",
       resource_metadata_path: "/.well-known/oauth-protected-resource",
-      auth_mode: :required,
+      auth_mode: :mixed,
       commerce?: true
     },
     patchbay: %{
@@ -266,9 +266,11 @@ defmodule RegentsWeb.McpConnectors do
     tool_name not in @patchbay_chatgpt_public_read_names
   end
 
+  def auth_required_tool?(:unified, tool_name), do: tool_name != "keyfleet_skills_list"
+
   def auth_required_tool?(:keyfleet, tool_name),
     do:
-      tool_name not in ~w(keyfleet_fleet_season keyfleet_fleet_seasons_leaderboard keyfleet_fleet_trading_takes)
+      tool_name not in ~w(keyfleet_skills_list keyfleet_fleet_season keyfleet_fleet_seasons_leaderboard keyfleet_fleet_trading_takes)
 
   def auth_required_tool?(_connector, _tool_name), do: true
 

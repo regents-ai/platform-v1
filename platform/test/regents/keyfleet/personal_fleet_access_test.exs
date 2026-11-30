@@ -30,7 +30,8 @@ defmodule Regents.Keyfleet.PersonalFleetAccessTest do
                  assert_raise NotFoundError, fn -> RouteCatalog.fetch!(route, params, visitor) end
                  refute Access.allowed?(visitor, :read, :people_room, fleet.id)
                  assert [] = Keys.held_keys(visitor, fleet.id)
-                 assert {:ok, []} = Rooms.list_rooms(fleet.id, actor: visitor)
+                 assert {:error, %Ash.Error.Forbidden{}} =
+                          Rooms.list_rooms(fleet.id, actor: visitor)
 
                  assert {:error, %Regents.Keyfleet.Graph.Errors.NotKeyHolderError{}} =
                           KeyActor.command(visitor, fleet.id, 1, "new-task", 5_000)

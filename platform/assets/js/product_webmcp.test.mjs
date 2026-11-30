@@ -215,7 +215,7 @@ test("Keyfleet registers and executes public and signed tools from its capabilit
     return Response.json({received: true})
   })
   const registered = Promise.withResolvers()
-  const document = {
+  const document = Object.assign(new EventTarget(), {
     documentElement: {dataset: {product: "keyfleet"}},
     querySelector: () => ({content: origin}),
     modelContext: {
@@ -225,9 +225,19 @@ test("Keyfleet registers and executes public and signed tools from its capabilit
         if (tool.name === "trading_paper_ledger") registered.resolve()
       },
     },
-  }
+  })
   installProductWebMcpTools(document)
   await registered.promise
+
+  const catalogEntry = manifestByName.get("skills_list")
+  for (const name of ["keyfleet_skills_list", catalogEntry.interfaces.webmcp]) {
+    const catalog = tools.get(name)
+    assert.equal(catalog.annotations.readOnlyHint, true)
+    assert.deepEqual(catalog.inputSchema.required, [])
+    assert.deepEqual((await catalog.execute({})).body, {received: true})
+    assert.equal(requests.at(-1).url, "/api/v1/keyfleet/skills")
+    assert.equal(requests.at(-1).credentials, "omit")
+  }
 
   const fleet = "/api/v1/keyfleet/fleets/trading_alpha"
   for (const [name, filters, path] of [
@@ -247,7 +257,7 @@ test("Keyfleet registers and executes public and signed tools from its capabilit
 
   const denied = await tools.get("personal_fleets_list").execute({})
   assert.equal(denied.error.code, "agent_auth_required")
-  assert.equal(requests.length, 3)
+  assert.equal(requests.length, 5)
   globalThis.regentsSign = async request => {
     signed.push(request)
     return {headers: Object.fromEntries(
@@ -275,4 +285,51 @@ test("Keyfleet registers and executes public and signed tools from its capabilit
     assert.equal(sent.body, proof.body)
     assert.deepEqual(proof.body && JSON.parse(proof.body), body)
   }
+})
+
+test("readiness counts confirmed registrations even if the browser declines one tool", async t => {
+  const {installProductWebMcpTools} = await import("./product_webmcp.ts")
+  const doc = new EventTarget()
+  const browser = new EventTarget()
+  const product = "keyfleet"
+  const registered = []
+  doc.documentElement = {dataset: {product}}
+  doc.modelContext = {
+    async registerTool(tool) {
+      if (registered.length === 1 && tool.name === PRODUCT_TOOLS.keyfleet[1].name) {
+        throw new Error("unavailable in this browser")
+      }
+      registered.push(tool.name)
+    },
+  }
+
+  const originalWindow = globalThis.window
+  globalThis.window = browser
+  t.after(() => {
+    if (originalWindow === undefined) delete globalThis.window
+    else globalThis.window = originalWindow
+  })
+  const fetch = t.mock.method(globalThis, "fetch", async path => {
+    assert.equal(path, "/api/v1/keyfleet/capabilities")
+    return Response.json({tools: []})
+  })
+  const finished = new Promise(resolve => {
+    doc.addEventListener("regents:product-tools", () => {
+      if (doc.documentElement.dataset.webmcpRegistration.includes("registered")) resolve()
+    })
+  })
+  installProductWebMcpTools(doc)
+  await finished
+  assert.equal(registered.length, PRODUCT_TOOLS.keyfleet.length - 1)
+  assert.equal(doc.documentElement.dataset.webmcpRegistration,
+    `${registered.length} product tools registered in this browser. 1 failed to register.`)
+  assert.equal(fetch.mock.callCount(), 1)
+})
+
+test("WebMCP readiness requires a callable registration interface", async () => {
+  const {supportsWebMcp} = await import("./hooks/webmcp_readiness.ts")
+  for (const modelContext of [undefined, null, {}, {registerTool: true}]) {
+    assert.equal(supportsWebMcp({modelContext}), false)
+  }
+  assert.equal(supportsWebMcp({modelContext: {registerTool() {}}}), true)
 })

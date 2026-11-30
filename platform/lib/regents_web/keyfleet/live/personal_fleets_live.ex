@@ -13,7 +13,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
   alias Regents.Keyfleet.Fleets
   alias Regents.Keyfleet.Fleets.{Quotas, Validations.PersonalFleetLimit}
   alias RegentsWeb.Account.Identity
-  alias RegentsWeb.Components.AgentAccessKit
+  alias RegentsWeb.Components.AgentReturnKit
   alias RegentsWeb.Components.Shell, as: SiteShell
   alias RegentsWeb.Keyfleet.{PublicDocuments, ShellLive}
 
@@ -136,6 +136,14 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
           <p class="kf-activate__lede">
             Private, single-owner fleets with no on-chain Key sale. Only you and your paired agents (CLI, Hosted MCP, or WebMCP) can read or write rooms, the ActiveGraph workspace, git repositories, Marimo notebooks, and Trading Takes.
           </p>
+          <div class="kf-activate__actions">
+            <a href="/keyfleet/automations?pack=personal" class="rg-button rg-button--secondary">
+              <span class="rg-button__label">Automations</span>
+            </a>
+            <a href="/keyfleet/skills/personal/SKILL.md" class="rg-button rg-button--quiet">
+              <span class="rg-button__label">Skill pack</span>
+            </a>
+          </div>
         </header>
 
         <section
@@ -297,9 +305,9 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
             </form>
           </section>
         </div>
-        <AgentAccessKit.guide product="keyfleet" command="personal-fleets list">
+        <AgentReturnKit.access product="keyfleet" command="personal-fleets list">
           Every hour, sync the fleet you own and check its ActiveGraph tasks and Marimo notebook results. <a href="/keyfleet/automations.md">Set up a returning agent</a>.
-        </AgentAccessKit.guide>
+        </AgentReturnKit.access>
       </main>
 
       <Regent.Structure.row rail={false}>

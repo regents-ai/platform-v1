@@ -264,8 +264,16 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
           </p>
           <h1 tabindex="-1">{(@fleet && @fleet.name) || "Trading #1"}</h1>
           <p class="kf-activate__lede">
-            Multi-horizon sealed Seasons (3h, 24h, 7d), cumulative captain P/L rankings, evidence-gated Takes, and deterministic paper-trading ledgers. Keyfleet never holds funds or routes live orders.
+            Follow sealed 3h, 24h and 7d Seasons. Review a Take against its Marimo notebook or Git commit, then track the result in the paper ledger. Keyfleet never holds funds or routes live orders.
           </p>
+          <div class="kf-activate__actions">
+            <a href="/keyfleet/automations?pack=trading" class="rg-button rg-button--secondary">
+              <span class="rg-button__label">Automations</span>
+            </a>
+            <a href="/keyfleet/skills/trading/SKILL.md" class="rg-button rg-button--quiet">
+              <span class="rg-button__label">Skill pack</span>
+            </a>
+          </div>
         </header>
 
         <section :if={@forbidden?} id="trading-forbidden" class="kf-activate__card">
@@ -604,12 +612,12 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
             </p>
           </section>
         </div>
-        <RegentsWeb.Components.AgentAccessKit.guide
+        <RegentsWeb.Components.AgentReturnKit.access
           product="keyfleet"
           command={"seasons leaderboard #{@fleet_id}"}
         >
           Compare the 3h, 24h and 7d standings after settlement. Read the evidence behind new Takes. <a href="/keyfleet/automations.md">Set up a recurring read</a>.
-        </RegentsWeb.Components.AgentAccessKit.guide>
+        </RegentsWeb.Components.AgentReturnKit.access>
       </main>
 
       <Regent.Structure.row rail={false}>

@@ -44,6 +44,16 @@
       }
     },
     {
+      "command": "skills list",
+      "description": "List installable Keyfleet playbooks, download URLs and scheduler recipes.",
+      "operation_id": "listSkillPacks",
+      "method": "GET",
+      "path": "/api/v1/keyfleet/skills",
+      "webmcp": "skills_list",
+      "authority": "public",
+      "effect": "read"
+    },
+    {
       "command": "fleets list",
       "description": "Compare the fleets.",
       "operation_id": "listFleets",

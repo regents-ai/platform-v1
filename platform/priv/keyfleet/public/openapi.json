@@ -10,6 +10,142 @@
   },
   "security": [],
   "paths": {
+    "/api/v1/keyfleet/skills": {
+      "get": {
+        "operationId": "listSkillPacks",
+        "summary": "List installable return playbooks and scheduler recipes",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Public skill catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "handbook_url",
+                    "skills",
+                    "cadences"
+                  ],
+                  "properties": {
+                    "handbook_url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "skills": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "slug",
+                          "name",
+                          "title",
+                          "description",
+                          "install_url",
+                          "transports",
+                          "schedules"
+                        ],
+                        "properties": {
+                          "slug": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "install_url": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "transports": {
+                            "type": "object",
+                            "required": [
+                              "mcp",
+                              "webmcp",
+                              "cli"
+                            ],
+                            "properties": {
+                              "mcp": {
+                                "type": "string"
+                              },
+                              "webmcp": {
+                                "type": "string"
+                              },
+                              "cli": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "schedules": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "object",
+                              "required": [
+                                "cron",
+                                "crontab",
+                                "schedule",
+                                "openclaw",
+                                "interval_seconds"
+                              ],
+                              "properties": {
+                                "cron": {
+                                  "type": "string"
+                                },
+                                "crontab": {
+                                  "type": "string"
+                                },
+                                "schedule": {
+                                  "type": "string"
+                                },
+                                "openclaw": {
+                                  "type": "string"
+                                },
+                                "interval_seconds": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "cadences": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "cron",
+                          "interval_seconds"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "cron": {
+                            "type": "string"
+                          },
+                          "interval_seconds": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "operationId": "getServiceHealth",

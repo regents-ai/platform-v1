@@ -11,6 +11,7 @@ import {
   signedTools,
   type SignedOperation,
 } from "../vendor/regent_agent_access/signed_tools.ts"
+import {reportRegistration, supportsWebMcp} from "./hooks/webmcp_readiness.ts"
 import {report, visitId} from "./visit_log.ts"
 
 type Schema = {
@@ -172,6 +173,13 @@ export const PRODUCT_TOOLS: Record<string, ToolSpec[]> = {
       required: ["fleet_id"],
       path: manifestPathBuilder("/api/v1/keyfleet/fleets/{fleet_id}"),
     },
+    ...["keyfleet_skills_list", "skills_list"].map(name => ({
+      name,
+      manifestName: "skills_list",
+      title: "List Keyfleet skill packs",
+      description: "Read the public catalog of installable playbooks and their schedules.",
+      path: () => "/api/v1/keyfleet/skills",
+    })),
     {
       name: "keyfleet_workspace_pulse",
       manifestName: "workspace_pulse",
@@ -778,7 +786,7 @@ export async function runSpec(
 }
 
 export function installProductWebMcpTools(documentRoot: Document = document): void {
-  if (!("modelContext" in documentRoot)) return
+  if (!supportsWebMcp(documentRoot)) return
   const product = documentRoot.documentElement.dataset.product
   if (!product || !(product in PRODUCT_TOOLS)) return
   const baseSpecs = PRODUCT_TOOLS[product]
@@ -789,6 +797,7 @@ export function installProductWebMcpTools(documentRoot: Document = document): vo
     if (group) return
     const current = new AbortController()
     group = current
+    reportRegistration(documentRoot, "Checking browser tools…")
 
     void (async () => {
       const capabilities = await fetchCapabilities(product, current.signal)
@@ -878,11 +887,16 @@ export function installProductWebMcpTools(documentRoot: Document = document): vo
         },
       }))
 
-      await Promise.all(
+      const results = await Promise.allSettled(
         [...publicTools, ...signedToolDefs].map(tool =>
           Promise.resolve().then(() => context.registerTool(tool, {signal: current.signal})),
         ),
       )
+      if (current.signal.aborted) return
+      const count = results.filter(result => result.status === "fulfilled").length
+      const failed = results.length - count
+      reportRegistration(documentRoot,
+        `${count} product tools registered in this browser.${failed ? ` ${failed} failed to register.` : ""}`)
     })()
   }
 

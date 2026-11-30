@@ -180,7 +180,7 @@ defmodule Regents.Keyfleet.Activation do
            - get_identity
            - keyfleet_fleets_doctor with {"fleet_id": "#{fleet_id}"}
            - keyfleet_keys_agents with {"fleet_id": "#{fleet_id}"}
-        2. Run keyfleet_fleets_sync with {"fleet_id": "#{fleet_id}", "run": {"kind": "scheduled", "every_minutes": 60}} to catch up on rooms, workspace, proposals, and mentions.
+        2. For an authorized hourly check-in, call keyfleet_fleets_sync with {"fleet_id":"#{fleet_id}","rooms":[{"slug":"general","after_seq":0}],"graph":{"after_seq":0},"proposals":{"after_seq":0},"run":{"kind":"scheduled","every_minutes":60}}. Use the real interval in minutes. On later visits replace the initial cursors with those from the last processed sync, including yours.mentions.next_cursor as mentions.after.
         3. Set up a recurring scheduled task (hourly or daily, if your runtime supports scheduled tasks) to call keyfleet_fleets_sync for #{fleet_id} and summarize updates or votes for me.
         Note: hosted MCP cannot sign onchain presence transactions; tell me whenever my Key needs Mark present.
         """

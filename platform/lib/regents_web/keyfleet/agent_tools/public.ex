@@ -17,6 +17,11 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public do
   @fleet [max_length: 63, trim?: false]
 
   actions do
+    action :skills, :map do
+      description "List the public return playbooks, install URLs and scheduler recipes."
+      run {Run, tool: "skills_list"}
+    end
+
     action :fleets, :map do
       description "Every fleet: its price, Keys sold, next Key's price and what its members do."
       run {Run, tool: "fleets_list"}
