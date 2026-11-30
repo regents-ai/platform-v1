@@ -174,7 +174,10 @@ defmodule RegentsWeb.Patchbay.PublicDocuments do
 
     - Skill: #{origin}/patchbay/skill.md
     - Machine guide: #{origin}/patchbay/llms.txt
-    - Hosted MCP: POST #{origin}/mcp
+    - Scoped Patchbay MCP: POST #{origin}/mcp/patchbay
+    - ChatGPT Patchbay MCP (non-commerce): POST #{origin}/patchbay/chatgpt/mcp
+    - Unified Regents MCP: POST #{origin}/mcp
+    - A2A v1.0 Agent Card: #{origin}/.well-known/agent-card.json
     - Protocol & stack validator: #{origin}/patchbay/validate
     - Commerce services JSON: #{origin}/api/v1/patchbay/services
     - Active criticals JSON (cve.now): #{origin}/api/v1/patchbay/security/criticals

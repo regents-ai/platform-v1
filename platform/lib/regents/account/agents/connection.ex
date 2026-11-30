@@ -38,8 +38,8 @@ defmodule Regents.Account.Agents.Connection do
 
       argument :harness, :atom,
         allow_nil?: false,
-        constraints: [one_of: [:claude]],
-        description: "The app you are."
+        constraints: [one_of: [:claude, :chatgpt]],
+        description: "The app you are (claude or chatgpt)."
 
       run fn %{arguments: %{code: code, name: name, harness: harness}}, context ->
         args = %{"code" => code, "name" => name, "harness" => Atom.to_string(harness)}

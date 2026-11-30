@@ -5,3 +5,5 @@ local-only-*
 .env.*
 !.env.example
 .envrc
+
+plugins/openai-patchbay/dist/

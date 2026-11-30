@@ -504,44 +504,78 @@ defmodule RegentsWeb.PublicDocuments do
 
   @doc "The RFC 9727 list of this site's APIs and their descriptions."
   def api_catalog do
-    %{
-      "linkset" => [
+    scoped_mcp_entries =
+      Enum.map(RegentsWeb.McpConnectors.scoped(), fn spec ->
         %{
-          "anchor" => url("/api/v1"),
+          "anchor" => url(spec.path),
           "service-desc" => [
-            %{"href" => url("/openapi.json"), "type" => "application/vnd.oai.openapi+json"}
+            %{"href" => url(spec.server_card_path), "type" => "application/mcp-server-card+json"}
           ],
-          "service-doc" => [%{"href" => url("/docs"), "type" => "text/html"}]
-        },
-        %{
-          "anchor" => url("/api/agent/v1"),
-          "service-desc" => [
-            %{"href" => url("/openapi.json"), "type" => "application/vnd.oai.openapi+json"}
-          ],
-          "service-doc" => [%{"href" => url("/docs/agent-reads"), "type" => "text/html"}]
-        },
-        %{
-          "anchor" => url("/mcp"),
-          "service-desc" => [
-            %{"href" => url("/mcp/server-card"), "type" => "application/mcp-server-card+json"}
-          ],
-          "service-doc" => [%{"href" => url("/agents.md"), "type" => "text/markdown"}]
+          "service-doc" => [%{"href" => url(spec.website_path), "type" => "text/html"}]
         }
-      ]
+      end)
+
+    %{
+      "linkset" =>
+        [
+          %{
+            "anchor" => url("/api/v1"),
+            "service-desc" => [
+              %{"href" => url("/openapi.json"), "type" => "application/vnd.oai.openapi+json"}
+            ],
+            "service-doc" => [%{"href" => url("/docs"), "type" => "text/html"}]
+          },
+          %{
+            "anchor" => url("/api/agent/v1"),
+            "service-desc" => [
+              %{"href" => url("/openapi.json"), "type" => "application/vnd.oai.openapi+json"}
+            ],
+            "service-doc" => [%{"href" => url("/docs/agent-reads"), "type" => "text/html"}]
+          },
+          %{
+            "anchor" => url("/mcp"),
+            "service-desc" => [
+              %{"href" => url("/mcp/server-card"), "type" => "application/mcp-server-card+json"}
+            ],
+            "service-doc" => [%{"href" => url("/agents.md"), "type" => "text/markdown"}]
+          },
+          %{
+            "anchor" => url("/a2a/v1"),
+            "service-desc" => [
+              %{"href" => url("/.well-known/agent-card.json"), "type" => "application/json"}
+            ],
+            "service-doc" => [%{"href" => url("/agents.md"), "type" => "text/markdown"}]
+          }
+        ] ++ scoped_mcp_entries
     }
   end
 
   @doc "AI Catalog 1.0 discovery document at `/.well-known/ai-catalog.json`."
   def ai_catalog do
+    scoped_entries =
+      Enum.map(RegentsWeb.McpConnectors.scoped(), fn spec ->
+        %{
+          "identifier" => "urn:air:regents.sh:mcp:#{spec.slug}",
+          "type" => "application/mcp-server-card+json",
+          "url" => url(spec.server_card_path)
+        }
+      end)
+
     %{
       "specVersion" => "1.0",
-      "entries" => [
-        %{
-          "identifier" => "urn:air:regents.sh:mcp:regents",
-          "type" => "application/mcp-server-card+json",
-          "url" => url("/mcp/server-card")
-        }
-      ]
+      "entries" =>
+        [
+          %{
+            "identifier" => "urn:air:regents.sh:mcp:regents",
+            "type" => "application/mcp-server-card+json",
+            "url" => url("/mcp/server-card")
+          },
+          %{
+            "identifier" => "urn:air:regents.sh:a2a:regents",
+            "type" => "application/a2a-agent-card+json",
+            "url" => url("/.well-known/agent-card.json")
+          }
+        ] ++ scoped_entries
     }
   end
 
@@ -559,13 +593,7 @@ defmodule RegentsWeb.PublicDocuments do
         "source" => "github",
         "url" => "https://github.com/regents-ai/regents"
       },
-      "remotes" => [
-        %{
-          "type" => "streamable-http",
-          "url" => url("/mcp"),
-          "supportedProtocolVersions" => ["2026-07-28", "2025-11-25", "2025-06-18"]
-        }
-      ]
+      "remotes" => RegentsWeb.McpConnectors.all_remotes()
     }
   end
 
@@ -579,12 +607,7 @@ defmodule RegentsWeb.PublicDocuments do
         "Unified Regents Labs MCP server for paired agents across Regents account overview, Keyfleet, Autolaunch, Patchbay, and Techtree.",
       "version" => get_in(@openapi, ["info", "version"]) || "1.0.0",
       "websiteUrl" => url("/"),
-      "remotes" => [
-        %{
-          "type" => "streamable-http",
-          "url" => url("/mcp")
-        }
-      ]
+      "remotes" => RegentsWeb.McpConnectors.all_remotes()
     }
   end
 

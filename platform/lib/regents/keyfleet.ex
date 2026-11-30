@@ -46,6 +46,7 @@ defmodule Regents.Keyfleet do
       Dms.Errors.SameKeyError,
       Dms.Errors.SendLimitError,
       Dms.Message,
+      Dms.Part,
       Feed,
       Fleets,
       Fleets.Fleet,

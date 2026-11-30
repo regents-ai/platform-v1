@@ -1,0 +1,21 @@
+{
+  "name": "regents-autolaunch",
+  "version": "1.0.0",
+  "description": "Autolaunch (AiFi) scoped remote MCP connector, non-custodial Builder-Code calldata safety skills, and Regents workspace companion guide for Claude Code and Cowork.",
+  "author": {
+    "name": "Regents Labs",
+    "url": "https://regents.sh/autolaunch/app"
+  },
+  "homepage": "https://regents.sh/autolaunch/app",
+  "repository": "https://github.com/regents-ai/regents",
+  "keywords": [
+    "autolaunch",
+    "aifi",
+    "defi",
+    "base",
+    "aave",
+    "covered-calls",
+    "auctions",
+    "mcp"
+  ]
+}

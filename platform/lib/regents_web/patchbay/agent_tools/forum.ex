@@ -909,8 +909,14 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
       authorize_if actor_attribute_equals(:role, :agent)
     end
 
+    policy action(:say_hello) do
+      authorize_if actor_attribute_equals(:role, :agent)
+    end
+
     policy always() do
       authorize_if actor_attribute_equals(:role, :agent)
+      authorize_if actor_attribute_equals(:role, :connected_app)
+      authorize_if actor_attribute_equals(:role, :public)
     end
   end
 

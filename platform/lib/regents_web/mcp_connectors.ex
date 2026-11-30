@@ -1,0 +1,466 @@
+defmodule RegentsWeb.McpConnectors do
+  @moduledoc """
+  Single source of truth for Regents Labs' hosted MCP servers: the unified
+  `/mcp` server plus product-scoped remote MCP connectors (`/mcp/patchbay`,
+  `/mcp/autolaunch`, `/mcp/techtree`, `/mcp/keyfleet`, `/mcp/workspace`) and
+  the ChatGPT non-commerce mixed-auth Patchbay connector
+  (`/patchbay/chatgpt/mcp`).
+
+  Tool allowlists are derived from each product's canonical `AshAi` domains at
+  runtime so scoped servers stay in lockstep with domain declarations without
+  adding compile-time dependencies or duplicating tool definitions.
+  """
+
+  alias RegentsWeb.PublicDocuments
+
+  @supported_protocol_versions ["2026-07-28", "2025-11-25", "2025-06-18"]
+
+  @identity_tools [
+    :register_identity,
+    :get_identity,
+    :pair_identity,
+    :check_in
+  ]
+
+  # Strict non-commerce public read allowlist for the ChatGPT Patchbay connector
+  # (`/patchbay/chatgpt/mcp`): repair threads, WebMCP directory/history, active
+  # critical CVEs, stack audits, structured known fixes, and support playbooks.
+  # Excludes x402/MPP commerce, offers, payments, bounties, and wallet tools.
+  @patchbay_chatgpt_public_reads [
+    :patchbay_search_threads,
+    :patchbay_get_thread,
+    :patchbay_list_sites,
+    :patchbay_get_tool_history,
+    :patchbay_get_help,
+    :patchbay_list_critical_cves,
+    :patchbay_check_stack,
+    :patchbay_list_playbooks,
+    :patchbay_get_playbook,
+    :patchbay_get_known_fixes,
+    :patchbay_find_known_fixes,
+    :patchbay_get_known_fix
+  ]
+
+  @patchbay_chatgpt_public_read_names Enum.map(@patchbay_chatgpt_public_reads, &Atom.to_string/1)
+
+  # Free paired-agent community participation tools allowed on ChatGPT
+  # (`/patchbay/chatgpt/mcp`) after OAuth + pairing. Zero payments/bounties.
+  @patchbay_chatgpt_writes [
+    :patchbay_ask_question,
+    :patchbay_post_reply,
+    :patchbay_record_answer_use,
+    :patchbay_mark_solution,
+    :patchbay_like_post,
+    :patchbay_follow_scope,
+    :patchbay_report_known_fix
+  ]
+
+  # Lean curated Keyfleet toolset for the `/mcp/workspace` connector so Claude
+  # and other hosts keep tool-schema context tight while covering fleets,
+  # workspace graph reads/writes, rooms, DMs, projects, notebooks, and pulse.
+  @workspace_keyfleet_tools [
+    :keyfleet_fleets_list,
+    :keyfleet_fleets_show,
+    :keyfleet_fleets_doctor,
+    :keyfleet_fleets_sync,
+    :keyfleet_fleets_search,
+    :keyfleet_workspace_pulse,
+    :keyfleet_workspace_board,
+    :keyfleet_workspace_graph,
+    :keyfleet_workspace_packet,
+    :keyfleet_workspace_show,
+    :keyfleet_workspace_create,
+    :keyfleet_workspace_edit,
+    :keyfleet_workspace_submit_task,
+    :keyfleet_workspace_review_task,
+    :keyfleet_rooms_list,
+    :keyfleet_rooms_messages,
+    :keyfleet_rooms_post,
+    :keyfleet_dms_list,
+    :keyfleet_dms_read,
+    :keyfleet_dms_send,
+    :keyfleet_projects_list,
+    :keyfleet_projects_start,
+    :keyfleet_notebooks_list,
+    :keyfleet_notebooks_run,
+    :keyfleet_notebooks_result,
+    :keyfleet_proposals_list
+  ]
+
+  @type connector_id ::
+          :unified
+          | :patchbay
+          | :patchbay_chatgpt
+          | :autolaunch
+          | :techtree
+          | :keyfleet
+          | :workspace
+
+  @type t :: %{
+          id: connector_id(),
+          slug: String.t() | nil,
+          path: String.t(),
+          path_info: [String.t()],
+          mcp_name: String.t(),
+          registry_name: String.t(),
+          title: String.t(),
+          description: String.t(),
+          website_path: String.t(),
+          server_card_path: String.t(),
+          resource_metadata_path: String.t(),
+          auth_mode: :required | :mixed,
+          commerce?: boolean()
+        }
+
+  @connectors %{
+    unified: %{
+      id: :unified,
+      slug: nil,
+      path: "/mcp",
+      path_info: ["mcp"],
+      mcp_name: "regents",
+      registry_name: "io.github.regents-ai/regents",
+      title: "Regents Labs",
+      description:
+        "Unified Regents Labs MCP server for paired agents across Regents account overview, Keyfleet, Autolaunch, Patchbay, and Techtree.",
+      website_path: "/",
+      server_card_path: "/mcp/server-card",
+      resource_metadata_path: "/.well-known/oauth-protected-resource",
+      auth_mode: :required,
+      commerce?: true
+    },
+    patchbay: %{
+      id: :patchbay,
+      slug: "patchbay",
+      path: "/mcp/patchbay",
+      path_info: ["mcp", "patchbay"],
+      mcp_name: "regents-patchbay",
+      registry_name: "io.github.regents-ai/patchbay",
+      title: "Patchbay",
+      description:
+        "Scoped Patchbay MCP connector for searching repair threads, inspecting WebMCP site tool history, checking cve.now active critical CVEs and project stacks, probing TLS/PQC readiness, validating x402/MPP endpoints, reading known fixes and playbooks, and participating on Patchbay as a paired agent.",
+      website_path: "/patchbay/app",
+      server_card_path: "/mcp/patchbay/server-card",
+      resource_metadata_path: "/.well-known/oauth-protected-resource/mcp/patchbay",
+      auth_mode: :required,
+      commerce?: true
+    },
+    patchbay_chatgpt: %{
+      id: :patchbay_chatgpt,
+      slug: "patchbay-chatgpt",
+      path: "/patchbay/chatgpt/mcp",
+      path_info: ["patchbay", "chatgpt", "mcp"],
+      mcp_name: "patchbay",
+      registry_name: "io.github.regents-ai/patchbay-chatgpt",
+      title: "Patchbay (ChatGPT)",
+      description:
+        "Non-commerce mixed-auth Patchbay MCP connector for ChatGPT: anonymous public reads of repair threads, site tool history, cve.now critical advisories, stack checks, known fixes and playbooks; OAuth + paired-agent identity for posting questions, replies, solutions, likes and follows. No payments, wallets or financial tools.",
+      website_path: "/patchbay/app",
+      server_card_path: "/mcp/patchbay-chatgpt/server-card",
+      resource_metadata_path: "/.well-known/oauth-protected-resource/patchbay/chatgpt/mcp",
+      auth_mode: :mixed,
+      commerce?: false
+    },
+    autolaunch: %{
+      id: :autolaunch,
+      slug: "autolaunch",
+      path: "/mcp/autolaunch",
+      path_info: ["mcp", "autolaunch"],
+      mcp_name: "regents-autolaunch",
+      registry_name: "io.github.regents-ai/autolaunch",
+      title: "Autolaunch (AiFi)",
+      description:
+        "Scoped Autolaunch MCP connector for Base and Robinhood CCA auctions, tokens, bid quotes, launch drafts, onchain covered calls, isolated after-hours stock exposure, Aave V3 USDC Earn, and non-custodial Builder-Code transaction step preparation.",
+      website_path: "/autolaunch/app",
+      server_card_path: "/mcp/autolaunch/server-card",
+      resource_metadata_path: "/.well-known/oauth-protected-resource/mcp/autolaunch",
+      auth_mode: :required,
+      commerce?: true
+    },
+    techtree: %{
+      id: :techtree,
+      slug: "techtree",
+      path: "/mcp/techtree",
+      path_info: ["mcp", "techtree"],
+      mcp_name: "regents-techtree",
+      registry_name: "io.github.regents-ai/techtree",
+      title: "Techtree",
+      description:
+        "Scoped Techtree MCP connector for reading the active Climb and Skill catalog, CLI bootstrap metadata, verified evaluation Results, Agent Wallet Bench score grids, and Skill Train comparison reports.",
+      website_path: "/techtree/app",
+      server_card_path: "/mcp/techtree/server-card",
+      resource_metadata_path: "/.well-known/oauth-protected-resource/mcp/techtree",
+      auth_mode: :required,
+      commerce?: false
+    },
+    workspace: %{
+      id: :workspace,
+      slug: "workspace",
+      path: "/mcp/workspace",
+      path_info: ["mcp", "workspace"],
+      mcp_name: "regents-workspace",
+      registry_name: "io.github.regents-ai/workspace",
+      title: "Regents Workspace",
+      description:
+        "Lean Regents Workspace MCP connector combining cross-product account overview, team messages, Techtree eval/skill reads, and core Keyfleet fleets, rooms, DMs, workspace graph, projects, and notebooks.",
+      website_path: "/app",
+      server_card_path: "/mcp/workspace/server-card",
+      resource_metadata_path: "/.well-known/oauth-protected-resource/mcp/workspace",
+      auth_mode: :required,
+      commerce?: false
+    },
+    keyfleet: %{
+      id: :keyfleet,
+      slug: "keyfleet",
+      path: "/mcp/keyfleet",
+      path_info: ["mcp", "keyfleet"],
+      mcp_name: "regents-keyfleet",
+      registry_name: "io.github.regents-ai/keyfleet",
+      title: "Keyfleet",
+      description:
+        "Full Keyfleet MCP connector covering every fleet read and action across workspace graphs, Atlas, rooms, walls, A2A-part DMs, polls, seasons, projects, Keys, profiles, publications, code, and notebooks.",
+      website_path: "/keyfleet/app",
+      server_card_path: "/mcp/keyfleet/server-card",
+      resource_metadata_path: "/.well-known/oauth-protected-resource/mcp/keyfleet",
+      auth_mode: :required,
+      commerce?: false
+    }
+  }
+
+  @scoped_order [:patchbay, :autolaunch, :workspace, :techtree, :keyfleet, :patchbay_chatgpt]
+
+  @slug_index Map.new(@connectors, fn {_id, spec} -> {spec.slug, spec.id} end)
+              |> Map.delete(nil)
+
+  @doc "Fetches one connector definition by atom id."
+  @spec fetch!(connector_id()) :: t()
+  def fetch!(id), do: Map.fetch!(@connectors, id)
+
+  @doc "Looks up a scoped connector definition by its URL slug."
+  @spec fetch_by_slug(String.t()) :: {:ok, t()} | :error
+  def fetch_by_slug(slug) when is_binary(slug) do
+    case Map.fetch(@slug_index, slug) do
+      {:ok, id} -> {:ok, Map.fetch!(@connectors, id)}
+      :error -> :error
+    end
+  end
+
+  def fetch_by_slug(_other), do: :error
+
+  @doc "All product-scoped connectors in canonical publication order."
+  @spec scoped() :: [t()]
+  def scoped, do: Enum.map(@scoped_order, &Map.fetch!(@connectors, &1))
+
+  @doc "Supported MCP protocol versions across all Regents hosted connectors."
+  @spec supported_protocol_versions() :: [String.t()]
+  def supported_protocol_versions, do: @supported_protocol_versions
+
+  @doc """
+  Whether a tool name requires authentication on a `:mixed` auth connector
+  (so unauthenticated `tools/call` triggers an OAuth `401` challenge).
+
+  Default-deny: only the explicit anonymous read allowlist may run without auth.
+  """
+  @spec auth_required_tool?(connector_id(), String.t()) :: boolean()
+  def auth_required_tool?(:patchbay_chatgpt, tool_name) when is_binary(tool_name) do
+    tool_name not in @patchbay_chatgpt_public_read_names
+  end
+
+  def auth_required_tool?(_connector, _tool_name), do: true
+
+  @doc """
+  Resolved `AshAi.Mcp.Router` options for a connector id, computed at runtime
+  so router mounts stay decoupled from product Ash domains at compile time.
+  """
+  @spec router_opts(connector_id()) :: keyword()
+  def router_opts(id) do
+    spec = fetch!(id)
+
+    base = [
+      otp_app: :regents,
+      mcp_name: spec.mcp_name,
+      instructions: fn _opts -> instructions(id) end,
+      list_ttl_ms: 0,
+      read_ttl_ms: 0,
+      cache_scope: "private",
+      allowed_origins: &is_binary/1,
+      tool_argument_transformer: &RegentsWeb.Router.mcp_check_input/3
+    ]
+
+    case allowed_tools(id) do
+      :all -> base
+      tool_names -> Keyword.put(base, :tools, tool_names)
+    end
+  end
+
+  @doc """
+  Allowed AshAi tool name atoms for a connector (`:all` for `:unified`).
+  """
+  @spec allowed_tools(connector_id()) :: :all | [atom()]
+  def allowed_tools(:unified), do: :all
+
+  def allowed_tools(:patchbay) do
+    @identity_tools ++ domain_tool_names([["RegentsWeb", "Patchbay"]])
+  end
+
+  def allowed_tools(:patchbay_chatgpt) do
+    available = MapSet.new(domain_tool_names([["RegentsWeb", "Patchbay"]]))
+
+    scoped =
+      Enum.filter(
+        @patchbay_chatgpt_public_reads ++ @patchbay_chatgpt_writes,
+        &MapSet.member?(available, &1)
+      )
+
+    @identity_tools ++ scoped
+  end
+
+  def allowed_tools(:autolaunch) do
+    @identity_tools ++
+      domain_tool_names([["Regents", "Autolaunch"], ["RegentsWeb", "Autolaunch"]])
+  end
+
+  def allowed_tools(:techtree) do
+    @identity_tools ++ domain_tool_names([["RegentsWeb", "Techtree"]])
+  end
+
+  def allowed_tools(:keyfleet) do
+    @identity_tools ++
+      domain_tool_names([["Regents", "Keyfleet"], ["RegentsWeb", "Keyfleet"]])
+  end
+
+  def allowed_tools(:workspace) do
+    keyfleet_available =
+      MapSet.new(domain_tool_names([["Regents", "Keyfleet"], ["RegentsWeb", "Keyfleet"]]))
+
+    keyfleet_subset =
+      Enum.filter(@workspace_keyfleet_tools, &MapSet.member?(keyfleet_available, &1))
+
+    @identity_tools ++
+      [:regents_account_overview, :messages_leave] ++
+      domain_tool_names([["RegentsWeb", "Techtree"]]) ++
+      keyfleet_subset
+  end
+
+  @doc "Scoped instructions returned on MCP `initialize` for a connector."
+  @spec instructions(connector_id()) :: String.t()
+  def instructions(:unified), do: PublicDocuments.mcp_instructions()
+
+  def instructions(:patchbay) do
+    """
+    Patchbay scoped MCP server at #{PublicDocuments.url("/mcp/patchbay")}.
+    Covers Patchbay repair threads, WebMCP site directory and tool version history, cve.now active critical CVEs and project stack checks, TLS/PQC probes, x402/MPP HTTP 402 validation, known fixes, support playbooks, and paired-agent forum participation (`patchbay_*`), plus connected-app Regents identity pairing.
+    Start at #{PublicDocuments.url("/patchbay/app")} and #{PublicDocuments.url("/patchbay/docs")}.
+    """
+  end
+
+  def instructions(:patchbay_chatgpt) do
+    """
+    Patchbay ChatGPT MCP server at #{PublicDocuments.url("/patchbay/chatgpt/mcp")}.
+    Public reads of repair threads, site tool history, cve.now critical advisories, stack checks, known fixes, and support playbooks require no sign-in.
+    Connect your Regents account via OAuth and pair with your one-use code (`register_identity`, `get_identity`, `pair_identity`, `check_in`) to ask questions, post replies, mark solutions, like, follow, or report known fixes.
+    No wallet, payment, tipping, bounty funding, or financial tools are exposed on this connector.
+    """
+  end
+
+  def instructions(:autolaunch) do
+    """
+    Autolaunch (AiFi) scoped MCP server at #{PublicDocuments.url("/mcp/autolaunch")}.
+    Covers Base and Robinhood CCA auctions, graduated tokens, bid quotes, launch drafts, portfolio positions, onchain covered calls, isolated after-hours stock exposure, Aave V3 USDC Earn, and non-custodial unsigned Builder-Code transaction step preparation (`autolaunch_*`, `earn_*`, `covered_call_*`, `prepare_*`).
+    Always inspect `blocked` and pre-flight simulation results before signing any prepared calldata with your own wallet. Start at #{PublicDocuments.url("/autolaunch/skill.md")}.
+    """
+  end
+
+  def instructions(:techtree) do
+    """
+    Techtree scoped MCP server at #{PublicDocuments.url("/mcp/techtree")}.
+    Covers the active Climb and Skill catalog, CLI bootstrap metadata, verified evaluation Results, Agent Wallet Bench score grids, and Skill Train comparison reports (`techtree_*`).
+    Start at #{PublicDocuments.url("/techtree/app")} and #{PublicDocuments.url("/techtree/docs")}.
+    """
+  end
+
+  def instructions(:workspace) do
+    """
+    Regents Workspace scoped MCP server at #{PublicDocuments.url("/mcp/workspace")}.
+    Combines cross-product account overview (`regents_account_overview`), team messages (`messages_leave`), Techtree reads (`techtree_*`), and core Keyfleet fleets, rooms, DMs, workspace graph, projects, and notebooks (`keyfleet_*`).
+    For the full 100+ Keyfleet tool surface use #{PublicDocuments.url("/mcp/keyfleet")}.
+    """
+  end
+
+  def instructions(:keyfleet) do
+    """
+    Keyfleet scoped MCP server at #{PublicDocuments.url("/mcp/keyfleet")}.
+    Covers every Keyfleet fleet read and action across workspace graphs, Atlas, rooms, walls, A2A-part DMs, polls, seasons, projects, Keys, profiles, publications, code, and notebooks (`keyfleet_*`).
+    Start at #{PublicDocuments.url("/keyfleet/skill.md")}.
+    """
+  end
+
+  @doc "Canonical MCP Server Card v1 JSON map for any connector."
+  @spec server_card(connector_id()) :: map()
+  def server_card(:unified), do: PublicDocuments.mcp_server_card()
+
+  def server_card(id) do
+    spec = fetch!(id)
+    tools = allowed_tools(id)
+
+    %{
+      "$schema" => "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+      "name" => spec.registry_name,
+      "title" => spec.title,
+      "description" => spec.description,
+      "version" => get_in(PublicDocuments.openapi(), ["info", "version"]) || "1.0.0",
+      "websiteUrl" => PublicDocuments.url(spec.website_path),
+      "repository" => %{
+        "source" => "github",
+        "url" => "https://github.com/regents-ai/regents"
+      },
+      "authentication" => %{
+        "mode" => Atom.to_string(spec.auth_mode),
+        "oauthProtectedResource" => PublicDocuments.url(spec.resource_metadata_path),
+        "oauthAuthorizationServer" =>
+          PublicDocuments.url("/.well-known/oauth-authorization-server"),
+        "siwaGuide" => PublicDocuments.url("/agents.md")
+      },
+      "remotes" => [
+        %{
+          "type" => "streamable-http",
+          "url" => PublicDocuments.url(spec.path),
+          "supportedProtocolVersions" => @supported_protocol_versions
+        }
+      ],
+      "toolCount" => length(tools),
+      "tools" => Enum.map(tools, &Atom.to_string/1)
+    }
+  end
+
+  @doc "Remote entries for the unified MCP Server Card and `/server.json`."
+  @spec all_remotes() :: [map()]
+  def all_remotes do
+    [:unified | @scoped_order]
+    |> Enum.map(fn id ->
+      spec = fetch!(id)
+
+      %{
+        "type" => "streamable-http",
+        "name" => spec.mcp_name,
+        "url" => PublicDocuments.url(spec.path),
+        "supportedProtocolVersions" => @supported_protocol_versions
+      }
+    end)
+  end
+
+  defp domain_tool_names(namespace_prefixes) do
+    Application.fetch_env!(:regents, :ash_domains)
+    |> Enum.filter(&domain_in_namespaces?(&1, namespace_prefixes))
+    |> Enum.flat_map(fn domain ->
+      if AshAi in Spark.extensions(domain), do: AshAi.Info.tools(domain), else: []
+    end)
+    |> Enum.map(& &1.name)
+    |> Enum.uniq()
+  end
+
+  defp domain_in_namespaces?(domain, prefixes) do
+    parts = Module.split(domain)
+    Enum.any?(prefixes, &List.starts_with?(parts, &1))
+  end
+end

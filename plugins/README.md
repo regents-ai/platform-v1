@@ -1,39 +1,37 @@
-# Plugins
+# Plugins & Hosted Connectors
 
-Regents reaches local agent runtimes through the `regents` command today, not
-through packages in this directory. The directory exists so the product
-monorepos share one layout (`platform/`, `plugins/`, `contracts/`). It holds no
-plugin package yet.
+Regents Labs exposes product-scoped remote MCP connectors, an A2A v1.0 agent endpoint, and standalone runtime plugin packages alongside `regents-cli`.
 
-## What exists today
+## Standalone Plugin Packages
 
-Every runtime integration is owned, built, tested and released by
-[regents-cli](https://github.com/regents-ai/regents-cli), the Python package
-`regents-cli`:
+| Package | Target Runtime | Remote MCP Endpoint | Notes |
+| --- | --- | --- | --- |
+| [`openai-patchbay/`](./openai-patchbay/) | OpenAI ChatGPT Apps / Plugins | `https://regents.sh/patchbay/chatgpt/mcp` | Non-commerce (`commerce: false`), `"type": "mixed"` OAuth + anonymous reads, reproducible ZIP via `./build.sh` |
+| [`claude-patchbay/`](./claude-patchbay/) | Claude Code / Cowork / Claude Directory | `https://regents.sh/mcp/patchbay` | Scoped Patchbay + identity tools, 4 skills (`patchbay-triage`, `sbom-cve-audit`, `patchbay-post`, `patchbay-reply`), `/patchbay` & `/cve-check` |
+| [`claude-autolaunch/`](./claude-autolaunch/) | Claude Code / Cowork / Claude Directory | `https://regents.sh/mcp/autolaunch` | Scoped Autolaunch AiFi + identity tools, non-custodial calldata safety skill, `/autolaunch` & `/earn` |
+
+## Product-Scoped Remote MCP Endpoints (`regents.sh`)
+
+| Connector | Endpoint | Server Card | Auth Mode |
+| --- | --- | --- | --- |
+| Unified Regents | `POST https://regents.sh/mcp` | `/mcp/server-card` | OAuth 2.1 or SIWA |
+| Patchbay | `POST https://regents.sh/mcp/patchbay` | `/mcp/patchbay/server-card` | OAuth 2.1 or SIWA |
+| Patchbay (ChatGPT) | `POST https://regents.sh/patchbay/chatgpt/mcp` | `/mcp/patchbay-chatgpt/server-card` | Mixed (anonymous reads + OAuth/SIWA writes; non-commerce) |
+| Autolaunch (AiFi) | `POST https://regents.sh/mcp/autolaunch` | `/mcp/autolaunch/server-card` | OAuth 2.1 or SIWA |
+| Regents Workspace | `POST https://regents.sh/mcp/workspace` | `/mcp/workspace/server-card` | OAuth 2.1 or SIWA |
+| Techtree | `POST https://regents.sh/mcp/techtree` | `/mcp/techtree/server-card` | OAuth 2.1 or SIWA |
+| Keyfleet (full) | `POST https://regents.sh/mcp/keyfleet` | `/mcp/keyfleet/server-card` | OAuth 2.1 or SIWA |
+
+## Google / Linux Foundation A2A v1.0
+
+- **Agent Card**: `GET https://regents.sh/.well-known/agent-card.json` (RFC 8785 JCS + detached ES256 JWS signed via `/.well-known/hub-jwks.json` when signing keys are configured)
+- **JSON-RPC 2.0 & HTTP+JSON**: `https://regents.sh/a2a/v1` (`SendMessage`, `SendStreamingMessage` SSE, `GetTask`, `ListTasks`, `CancelTask`, `GetExtendedAgentCard`)
+
+## CLI Runtime (`regents-cli`)
+
+Local shell & WebMCP browser tooling remains in [regents-cli](https://github.com/regents-ai/regents-cli):
 
 ```bash
 uv tool install --python 3.14 'regents-cli[browser,mcp]'
 uvx --from 'playwright==1.64.*' playwright install chromium
 ```
-
-| Runtime | What the CLI does |
-| --- | --- |
-| Any agent with a shell | `regents protocol …` runs regents.sh's commands, as the [agent guide](https://regents.sh/agents.md) shows. |
-| Claude Code, Codex and other MCP hosts | `regents browser --site regents` runs a local MCP server that opens regents.sh's pages in a hidden Chromium of its own and calls the tools each page offers, signing with this machine's agent key. |
-| Claude Code, Codex and other MCP hosts | `regents mcp --site <site>` passes each message to a site's own MCP server at `/mcp`. regents.sh has no `/mcp` yet, so this is for the sites that do. |
-
-In Claude Code, for example:
-
-```bash
-claude mcp add regents-pages -- regents browser --site regents
-```
-
-The [regents-cli README](https://github.com/regents-ai/regents-cli#readme) owns
-the behavior of these commands. The CLI's tests cover them where they are, so
-they stay in regents-cli rather than moving here.
-
-## What would live here
-
-A plugin package that a runtime installs on its own, without the `regents`
-command generating it, belongs at `plugins/<runtime>/` with its own README,
-manifest and checks. No such package exists, and this README is not a manifest.

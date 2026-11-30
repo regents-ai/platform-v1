@@ -27,13 +27,14 @@
 		import perm_redir "https://regents.sh{uri}"
 	}
 
-	@mcp_path path /mcp /mcp/ /chatgpt/mcp /chatgpt/mcp/
+	@chatgpt_mcp_path path /chatgpt/mcp /chatgpt/mcp/
+	handle @chatgpt_mcp_path {
+		import perm_redir "https://regents.sh/patchbay/chatgpt/mcp"
+	}
+
+	@mcp_path path /mcp /mcp/
 	handle @mcp_path {
-		route {
-			uri strip_prefix /chatgpt
-			uri strip_suffix /
-			import perm_redir "https://regents.sh{uri}"
-		}
+		import perm_redir "https://regents.sh/mcp/patchbay"
 	}
 
 	@scoped path /patchbay /patchbay/* /api/v1/patchbay /api/v1/patchbay/* /api/agent/v1/patchbay /api/agent/v1/patchbay/*
@@ -45,7 +46,7 @@
 	}
 
 	handle /.well-known/oauth-protected-resource/chatgpt/mcp {
-		import perm_redir "https://regents.sh/.well-known/oauth-protected-resource/mcp"
+		import perm_redir "https://regents.sh/.well-known/oauth-protected-resource/patchbay/chatgpt/mcp"
 	}
 
 	handle /capabilities.json {

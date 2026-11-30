@@ -19,6 +19,7 @@ defmodule RegentsWeb do
   use Boundary,
     deps: [
       Regents,
+      Regents.A2A,
       Regents.Chain,
       Regents.Products,
       Regents.Stake,

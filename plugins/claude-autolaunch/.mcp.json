@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "autolaunch": {
+      "type": "http",
+      "url": "https://regents.sh/mcp/autolaunch"
+    }
+  }
+}

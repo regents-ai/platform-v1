@@ -7,6 +7,7 @@ defmodule Regents.Application do
     deps: [
       Regents,
       RegentsWeb,
+      Regents.A2A,
       Regents.Stake,
       Regents.Techtree,
       Regents.Keyfleet,
@@ -86,6 +87,8 @@ defmodule Regents.Application do
         # Techtree's Wallet Bench reading and web-side download registry.
         Regents.Techtree.Supervisor,
         techtree_web_child(),
+        # A2A v1.0 task lifecycle reaper (ETS-backed Ash resource).
+        Regents.A2A.Supervisor,
         # Start a worker by calling: Regents.Worker.start_link(arg)
         # {Regents.Worker, arg},
         # Start to serve requests, typically the last entry

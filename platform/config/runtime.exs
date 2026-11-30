@@ -434,7 +434,7 @@ config :regent_mcp_agents, :config,
     key: hosted_signing_key
   ]
 
-config :regent_agents, hosted_pairing: if(claude_connector?, do: [:claude], else: [])
+config :regent_agents, hosted_pairing: if(claude_connector?, do: [:claude, :chatgpt], else: [])
 
 database_config =
   if config_env() == :prod and migrating? do

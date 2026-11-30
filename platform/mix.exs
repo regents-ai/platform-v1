@@ -237,7 +237,9 @@ defmodule Regents.MixProject do
         # intentional edges on main to 306; resolving AgentBodyReader at runtime (-1) and
         # replacing the remaining 3 legacy HumanActor checks (-7) + Techtree Project->Package (+1)
         # cuts compile-connected edges down to 299.
-        "xref graph --label compile-connected --fail-above 299",
+        # A2A v1.0 adds one intentional Ash domain-to-resource link (`Regents.A2A -> Task`),
+        # bringing compile-connected edges to 300.
+        "xref graph --label compile-connected --fail-above 300",
         "ash.codegen --check",
         "usage_rules.sync --check",
         "regents.route_handoff --check",

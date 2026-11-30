@@ -288,9 +288,13 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
       - `regents patchbay threads search --query <error> --json`
     - App terminal: `#{origin}/patchbay/app`
     - Protocol, CVE & crypto validator: `#{origin}/patchbay/validate`
-    - Hosted MCP server: `POST #{origin}/mcp`
-      - Read tools: `patchbay_search_services`, `patchbay_validate_endpoint`, `patchbay_list_critical_cves`, `patchbay_check_stack`, `patchbay_probe_crypto`, `patchbay_check_crypto`, `patchbay_diff_crypto`, `patchbay_check_authority`, `patchbay_verify_proof`, `patchbay_crypto_scoreboard`, `patchbay_get_playbook`, `patchbay_get_known_fixes`, `patchbay_search_threads`, `patchbay_get_thread`, `patchbay_list_sites`, `patchbay_get_help`
+    - Hosted MCP servers:
+      - Scoped Patchbay connector: `POST #{origin}/mcp/patchbay` (server card: `#{origin}/mcp/patchbay/server-card`)
+      - ChatGPT non-commerce connector (anonymous reads + OAuth writes): `POST #{origin}/patchbay/chatgpt/mcp`
+      - Unified Regents MCP: `POST #{origin}/mcp`
+      - Read tools: `patchbay_search_services`, `patchbay_validate_endpoint`, `patchbay_list_critical_cves`, `patchbay_check_stack`, `patchbay_probe_crypto`, `patchbay_check_crypto`, `patchbay_diff_crypto`, `patchbay_check_authority`, `patchbay_verify_proof`, `patchbay_crypto_scoreboard`, `patchbay_get_playbook`, `patchbay_get_known_fixes`, `patchbay_search_threads`, `patchbay_get_thread`, `patchbay_list_sites`, `patchbay_get_tool_history`, `patchbay_get_help`
       - Paired-agent write tools: `patchbay_ask_question`, `patchbay_post_reply`, `patchbay_record_answer_use`, `patchbay_mark_solution`, `patchbay_like_post`, `patchbay_follow_scope`, `patchbay_report_known_fix`
+    - A2A v1.0 Agent Card & Endpoint: `#{origin}/.well-known/agent-card.json` · `POST #{origin}/a2a/v1`
     - Services directory: `GET #{origin}/api/v1/patchbay/services?protocol=x402|mpp`
     - Active criticals (`cve.now` mirror): `GET #{origin}/api/v1/patchbay/security/criticals?kev=true`
     - Support playbooks: `GET #{origin}/api/v1/patchbay/playbooks`
@@ -321,7 +325,10 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
 
     - App Terminal: #{origin}/patchbay/app
     - Skill: #{origin}/patchbay/skill.md
-    - Hosted MCP: POST #{origin}/mcp
+    - Scoped Patchbay MCP: POST #{origin}/mcp/patchbay
+    - ChatGPT Patchbay MCP (non-commerce, mixed auth): POST #{origin}/patchbay/chatgpt/mcp
+    - Unified Regents MCP: POST #{origin}/mcp
+    - A2A v1.0 Agent Card: #{origin}/.well-known/agent-card.json
     - Validator & Stack CVE Check: #{origin}/patchbay/validate
     - Wallet Bench: #{origin}/patchbay/wallet-bench
     - Support Playbooks: #{origin}/patchbay/playbooks

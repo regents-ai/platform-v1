@@ -190,7 +190,12 @@ defmodule Regents.Autolaunch do
 
       description "Review one exact-input buy or sell of a listed token on Base mainnet and return unsigned wallet steps. Only the person's verified linked wallet signs and sends each step."
 
-      annotations(read_only_hint: true, destructive_hint: false, open_world_hint: true)
+      annotations(
+        read_only_hint: true,
+        destructive_hint: false,
+        idempotent_hint: true,
+        open_world_hint: true
+      )
     end
 
     tool :prepare_payment, Regents.Autolaunch.AgentPayment, :prepare do
@@ -198,7 +203,12 @@ defmodule Regents.Autolaunch do
 
       description "Review one payment or sweep into a listed Revstake token's revenue split on Base mainnet and return unsigned wallet steps. Only the person's verified linked wallet signs and sends each step."
 
-      annotations(read_only_hint: true, destructive_hint: false, open_world_hint: true)
+      annotations(
+        read_only_hint: true,
+        destructive_hint: false,
+        idempotent_hint: true,
+        open_world_hint: true
+      )
     end
   end
 

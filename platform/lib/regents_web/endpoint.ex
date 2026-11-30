@@ -15,6 +15,14 @@ defmodule RegentsWeb.Endpoint do
     "referrer-policy" => "no-referrer"
   }
 
+  @video_static_headers %{
+    "content-security-policy" => "default-src 'none'; media-src 'self'; frame-ancestors 'none'",
+    "x-content-type-options" => "nosniff",
+    "x-frame-options" => "DENY",
+    "referrer-policy" => "no-referrer",
+    "access-control-allow-origin" => "*"
+  }
+
   # Chrome's WebMCP origin trial, issued to https://regents.sh and valid until
   # 30 Mar 2027. The token is public; Chrome ignores it on any other host.
   @webmcp_origin_trial "AmQTY8hPv9mTZTHeJKyu3FofvOMuRBSdSVDAUkj6+RB4Dds1KtJTsvi5WsbR6QTuinMfsJO5yngUcA+aq93BhAoAAABKeyJvcmlnaW4iOiJodHRwczovL3JlZ2VudHMuc2g6NDQzIiwiZmVhdHVyZSI6IldlYk1DUCIsImV4cGlyeSI6MTgwNjM2NDgwMH0="
@@ -39,6 +47,13 @@ defmodule RegentsWeb.Endpoint do
     only_matching: RegentsWeb.digested_static_prefixes(),
     raise_on_missing_only: code_reloading?,
     headers: @static_headers
+
+  plug Plug.Static,
+    at: "/patchbay/videos",
+    from: {:regents, "priv/patchbay/videos"},
+    gzip: false,
+    only: ~w(patchbay-chatgpt-review.mp4),
+    headers: @video_static_headers
 
   # Code reloading can be explicitly enabled under the
   # :code_reloader configuration of your endpoint.
@@ -112,7 +127,8 @@ defmodule RegentsWeb.Endpoint do
           [
             ~s(<#{origin}/.well-known/api-catalog>; rel="api-catalog"),
             ~s(<#{origin}/openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json"),
-            ~s(<#{origin}/llms.txt>; rel="describedby"; type="text/plain")
+            ~s(<#{origin}/llms.txt>; rel="describedby"; type="text/plain"),
+            ~s(<#{origin}/.well-known/agent-card.json>; rel="agent-card"; type="application/json")
           ],
           ", "
         )
@@ -153,8 +169,17 @@ defmodule RegentsWeb.Endpoint do
 
   defp limit_rate(%Plug.Conn{path_info: ["mcp", "server-card"]} = conn, _opts), do: conn
 
+  defp limit_rate(%Plug.Conn{path_info: ["mcp", _connector, "server-card"]} = conn, _opts),
+    do: conn
+
   defp limit_rate(%Plug.Conn{path_info: ["mcp" | _]} = conn, _opts),
     do: RegentsWeb.Plugs.McpAgent.limit_address(conn)
+
+  defp limit_rate(%Plug.Conn{path_info: ["patchbay", "chatgpt", "mcp"]} = conn, _opts),
+    do: RegentsWeb.Plugs.McpAgent.limit_address(conn)
+
+  defp limit_rate(%Plug.Conn{path_info: ["a2a", "v1" | _]} = conn, _opts),
+    do: RegentAgentAccess.RateLimit.call(conn, rate_limit("a2a", 120))
 
   defp limit_rate(%Plug.Conn{path_info: ["api" | _]} = conn, _opts),
     do: RegentAgentAccess.RateLimit.call(conn, rate_limit("default", 120))

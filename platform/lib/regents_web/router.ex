@@ -293,7 +293,57 @@ defmodule RegentsWeb.Router do
     plug :put_format, "json"
     plug RegentsWeb.Plugs.LaunchGate
     plug RegentsWeb.Plugs.ReadOnly
-    plug RegentsWeb.Plugs.McpAgent
+    plug RegentsWeb.Plugs.McpAgent, connector: :unified
+  end
+
+  pipeline :mcp_patchbay do
+    plug :put_format, "json"
+    plug RegentsWeb.Plugs.LaunchGate
+    plug RegentsWeb.Plugs.ReadOnly
+    plug RegentsWeb.Plugs.McpAgent, connector: :patchbay
+  end
+
+  pipeline :mcp_patchbay_chatgpt do
+    plug :put_format, "json"
+    plug RegentsWeb.Plugs.LaunchGate
+    plug RegentsWeb.Plugs.ReadOnly
+    plug RegentsWeb.Plugs.McpAgent, connector: :patchbay_chatgpt
+  end
+
+  pipeline :mcp_autolaunch do
+    plug :put_format, "json"
+    plug RegentsWeb.Plugs.LaunchGate
+    plug RegentsWeb.Plugs.ReadOnly
+    plug RegentsWeb.Plugs.McpAgent, connector: :autolaunch
+  end
+
+  pipeline :mcp_techtree do
+    plug :put_format, "json"
+    plug RegentsWeb.Plugs.LaunchGate
+    plug RegentsWeb.Plugs.ReadOnly
+    plug RegentsWeb.Plugs.McpAgent, connector: :techtree
+  end
+
+  pipeline :mcp_keyfleet do
+    plug :put_format, "json"
+    plug RegentsWeb.Plugs.LaunchGate
+    plug RegentsWeb.Plugs.ReadOnly
+    plug RegentsWeb.Plugs.McpAgent, connector: :keyfleet
+  end
+
+  pipeline :mcp_workspace do
+    plug :put_format, "json"
+    plug RegentsWeb.Plugs.LaunchGate
+    plug RegentsWeb.Plugs.ReadOnly
+    plug RegentsWeb.Plugs.McpAgent, connector: :workspace
+  end
+
+  # Google / Linux Foundation A2A v1.0 JSON-RPC + HTTP/REST + SSE endpoint.
+  # No `:accepts` plug so `Accept: text/event-stream` is admitted cleanly.
+  pipeline :a2a do
+    plug :put_format, "json"
+    plug RegentsWeb.Plugs.LaunchGate
+    plug RegentsWeb.Plugs.A2AAuth
   end
 
   # Keyfleet's pages: the page is Keyfleet's (its stylesheets), read inside
@@ -499,10 +549,13 @@ defmodule RegentsWeb.Router do
     get "/llms-full.txt", PublicPagesController, :llms_full
     get "/server.json", PublicPagesController, :server_registry
     get "/mcp/server-card", PublicPagesController, :mcp_server_card
+    get "/mcp/:connector/server-card", PublicPagesController, :scoped_mcp_server_card
     get "/.well-known/security.txt", PublicPagesController, :security
     get "/.well-known/api-catalog", PublicPagesController, :api_catalog
     get "/.well-known/ai-catalog.json", PublicPagesController, :ai_catalog
     get "/.well-known/mcp/server-card.json", PublicPagesController, :mcp_server_card
+    get "/.well-known/agent-card.json", A2AController, :agent_card
+    get "/.well-known/agent.json", A2AController, :agent_card
     get "/.well-known/agent-skills/index.json", PublicPagesController, :agent_skills_index
     get "/.well-known/agent-skills/regents/SKILL.md", PublicPagesController, :agent_skills_regents
     get "/.well-known/hub-jwks.json", Keyfleet.HubJwksController, :show
@@ -726,6 +779,19 @@ defmodule RegentsWeb.Router do
 
     get "/.well-known/oauth-protected-resource", OAuthController, :resource_metadata
     get "/.well-known/oauth-protected-resource/mcp", OAuthController, :resource_metadata
+
+    get "/.well-known/oauth-protected-resource/mcp/:connector",
+        OAuthController,
+        :scoped_resource_metadata
+
+    get "/.well-known/oauth-protected-resource/patchbay/chatgpt/mcp",
+        OAuthController,
+        :scoped_resource_metadata
+
+    get "/.well-known/oauth-protected-resource/a2a/v1",
+        OAuthController,
+        :scoped_resource_metadata
+
     get "/.well-known/oauth-authorization-server", OAuthController, :server_metadata
     post "/oauth/register", OAuthController, :register, log: false
     post "/oauth/token", OAuthController, :token, log: false
@@ -739,6 +805,55 @@ defmodule RegentsWeb.Router do
     post "/authorize", OAuthController, :approve, log: false
     get "/connections", OAuthController, :connections, log: false
     post "/connections/revoke", OAuthController, :revoke_connection, log: false
+  end
+
+  # Product-scoped hosted MCP servers (must be declared before `/mcp` catch-all).
+  scope "/" do
+    pipe_through :mcp_patchbay
+
+    forward "/mcp/patchbay", RegentsWeb.Plugs.McpConnectorRouter, [connector: :patchbay],
+      log: false
+  end
+
+  scope "/" do
+    pipe_through :mcp_patchbay_chatgpt
+
+    forward "/patchbay/chatgpt/mcp",
+            RegentsWeb.Plugs.McpConnectorRouter,
+            [connector: :patchbay_chatgpt],
+            log: false
+  end
+
+  scope "/" do
+    pipe_through :mcp_autolaunch
+
+    forward "/mcp/autolaunch",
+            RegentsWeb.Plugs.McpConnectorRouter,
+            [connector: :autolaunch],
+            log: false
+  end
+
+  scope "/" do
+    pipe_through :mcp_techtree
+
+    forward "/mcp/techtree", RegentsWeb.Plugs.McpConnectorRouter, [connector: :techtree],
+      log: false
+  end
+
+  scope "/" do
+    pipe_through :mcp_keyfleet
+
+    forward "/mcp/keyfleet", RegentsWeb.Plugs.McpConnectorRouter, [connector: :keyfleet],
+      log: false
+  end
+
+  scope "/" do
+    pipe_through :mcp_workspace
+
+    forward "/mcp/workspace",
+            RegentsWeb.Plugs.McpConnectorRouter,
+            [connector: :workspace],
+            log: false
   end
 
   # Unified hosted MCP server at `/mcp`, spanning Regents identity tools,
@@ -760,6 +875,18 @@ defmodule RegentsWeb.Router do
               tool_argument_transformer: &__MODULE__.mcp_check_input/3
             ],
             log: false
+  end
+
+  # Google / Linux Foundation A2A v1.0 JSON-RPC 2.0 + HTTP+JSON REST + SSE binding.
+  scope "/a2a/v1", RegentsWeb do
+    pipe_through :a2a
+
+    post "/", A2AController, :rpc
+    get "/extendedAgentCard", A2AController, :extended_agent_card
+    get "/tasks", A2AController, :list_tasks
+    get "/tasks/:id", A2AController, :get_task
+    post "/tasks/:task_action", A2AController, :task_action
+    post "/:message_action", A2AController, :message_action
   end
 
   @doc "Instructions returned on MCP initialize."

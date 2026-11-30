@@ -2,7 +2,7 @@ defmodule RegentsWeb.PublicPagesController do
   @moduledoc "Public documentation and discovery; no account or database reads."
   use RegentsWeb, :controller
   import RegentsWeb.PublicResponse, only: [send_cached: 3, send_cached: 4]
-  alias RegentsWeb.{AgentGuides, Docs, PublicDocuments}
+  alias RegentsWeb.{AgentGuides, Docs, McpConnectors, PublicDocuments}
 
   def show(conn, _params) do
     case PublicDocuments.document(conn.request_path) do
@@ -183,6 +183,29 @@ defmodule RegentsWeb.PublicPagesController do
       "application/mcp-server-card+json",
       Jason.encode!(PublicDocuments.mcp_server_card())
     )
+  end
+
+  def scoped_mcp_server_card(conn, %{"connector" => slug}) do
+    case McpConnectors.fetch_by_slug(slug) do
+      {:ok, spec} ->
+        conn
+        |> put_public_cors(mcp: true)
+        |> send_cached(
+          "application/mcp-server-card+json",
+          Jason.encode!(McpConnectors.server_card(spec.id))
+        )
+
+      :error ->
+        conn
+        |> put_status(404)
+        |> json(%{
+          error: %{
+            code: "connector_not_found",
+            message: "There is no MCP connector with that name.",
+            hint: "Use one of: #{Enum.map_join(McpConnectors.scoped(), ", ", & &1.slug)}."
+          }
+        })
+    end
   end
 
   def server_registry(conn, _params) do

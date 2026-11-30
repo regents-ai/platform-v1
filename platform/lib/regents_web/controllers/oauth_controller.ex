@@ -7,11 +7,28 @@ defmodule RegentsWeb.OAuthController do
   """
   use RegentsWeb, :controller
 
+  alias RegentsWeb.McpConnectors
+
   plug :rate_limit when action in [:register, :token, :revoke, :authorize, :approve]
 
   for action <- [:resource_metadata, :server_metadata, :register, :token, :revoke] do
     def unquote(action)(conn, _params), do: RegentOAuth.Protocol.call(conn, unquote(action))
   end
+
+  @doc """
+  RFC 9728 protected resource metadata for product-scoped MCP connectors
+  (`/.well-known/oauth-protected-resource/mcp/:connector`), the ChatGPT
+  Patchbay connector, and the A2A v1.0 endpoint.
+  """
+  def scoped_resource_metadata(conn, %{"connector" => slug}) do
+    case McpConnectors.fetch_by_slug(slug) do
+      {:ok, _spec} -> RegentOAuth.Protocol.call(conn, :resource_metadata)
+      :error -> RegentOAuth.Protocol.json(conn, 404, %{error: "not_found"})
+    end
+  end
+
+  def scoped_resource_metadata(conn, _params),
+    do: RegentOAuth.Protocol.call(conn, :resource_metadata)
 
   for action <- [:authorize, :approve, :connections, :revoke_connection] do
     def unquote(action)(conn, _params), do: apply(RegentOAuth.Consent, unquote(action), [conn])

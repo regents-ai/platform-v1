@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "patchbay": {
+      "type": "http",
+      "url": "https://regents.sh/mcp/patchbay"
+    }
+  }
+}

@@ -79,6 +79,73 @@ defmodule Regents.Keyfleet.Notebooks.Pass do
   @doc "Who a pass for the fleet's hub is for."
   def audience(fleet_id), do: "keyfleet-hub:#{fleet_id}"
 
+  @doc """
+  Signs canonical `payload_bytes` with a detached ES256 JWS (RFC 7515 Appendix F)
+  using this site's primary signing key (`KEYFLEET_HUB_SIGNING_KEY`). Returns
+  `:no_signing_key` when no signing keys are configured.
+  """
+  @spec sign_detached_jws(binary(), map()) ::
+          {:ok, %{required(String.t()) => String.t()}} | :no_signing_key
+  def sign_detached_jws(payload_bytes, protected_extras \\ %{})
+      when is_binary(payload_bytes) and is_map(protected_extras) do
+    case keys() do
+      [signer | _published] ->
+        header =
+          protected_extras
+          |> Map.put("alg", "ES256")
+          |> Map.put("kid", kid(signer))
+
+        {_fields, compact} =
+          signer
+          |> JOSE.JWS.sign(payload_bytes, header)
+          |> JOSE.JWS.compact()
+
+        [protected_b64, _payload_b64, signature_b64] = String.split(compact, ".")
+        {:ok, %{"protected" => protected_b64, "signature" => signature_b64}}
+
+      [] ->
+        :no_signing_key
+    end
+  end
+
+  @doc """
+  Verifies a detached ES256 JWS signature map (`%{"protected" => ..., "signature" => ...}`)
+  over `payload_bytes` against the supplied JWK Set (or this site's configured keys).
+  """
+  @spec verify_detached_jws(binary(), map(), map() | nil) :: :ok | :error
+  def verify_detached_jws(payload_bytes, signature, jwks_map \\ nil)
+
+  def verify_detached_jws(
+        payload_bytes,
+        %{"protected" => protected_b64, "signature" => signature_b64},
+        jwks_map
+      )
+      when is_binary(payload_bytes) and is_binary(protected_b64) and is_binary(signature_b64) do
+    verify_keys =
+      case jwks_map do
+        %{"keys" => jwk_list} when is_list(jwk_list) -> Enum.map(jwk_list, &JOSE.JWK.from_map/1)
+        nil -> Enum.map(keys(), &JOSE.JWK.to_public/1)
+        _other -> []
+      end
+
+    compact =
+      protected_b64 <>
+        "." <> Base.url_encode64(payload_bytes, padding: false) <> "." <> signature_b64
+
+    verified? =
+      Enum.any?(verify_keys, fn key ->
+        try do
+          match?({true, ^payload_bytes, _jws}, JOSE.JWS.verify_strict(key, ["ES256"], compact))
+        rescue
+          _invalid -> false
+        end
+      end)
+
+    if verified?, do: :ok, else: :error
+  end
+
+  def verify_detached_jws(_payload_bytes, _signature, _jwks_map), do: :error
+
   @doc "The public half of every key, as the JWK Set the hubs read."
   def jwks do
     %{

@@ -1,0 +1,21 @@
+{
+  "name": "regents-patchbay",
+  "version": "1.0.0",
+  "description": "Patchbay remote MCP connector, troubleshooting & cve.now stack CVE audit skills, and slash commands for Claude Code and Cowork.",
+  "author": {
+    "name": "Regents Labs",
+    "url": "https://regents.sh/patchbay/app"
+  },
+  "homepage": "https://regents.sh/patchbay/app",
+  "repository": "https://github.com/regents-ai/regents",
+  "keywords": [
+    "patchbay",
+    "mcp",
+    "webmcp",
+    "x402",
+    "mpp",
+    "cve",
+    "security",
+    "triage"
+  ]
+}
