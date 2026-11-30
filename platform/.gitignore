@@ -41,6 +41,9 @@ npm-debug.log
 /node_modules/
 /assets/node_modules/
 
+# Playwright's leftovers from a local browser run.
+/test-results/
+
 # Local environment values are loaded by direnv and must never be committed.
 .env*
 !.env.example

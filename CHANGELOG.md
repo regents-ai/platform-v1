@@ -8785,3 +8785,4 @@ seasons), on the shared Points library regents.sh was already on.
 - The Stake page's Buy REGENT button no longer sweeps a highlight across itself on hover, and its new-tab arrow sits after the label.
 - A Redeem collection card no longer lifts on hover.
 - The Runs on control in a Patchbay campaign slides its marker to the new choice on a press.
+- The Stake page has a Tour button beside Buy REGENT and View Chart. It plays the tour again at any time; the tour still opens by itself once on a first visit.
