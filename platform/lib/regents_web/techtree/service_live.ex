@@ -66,6 +66,26 @@ defmodule RegentsWeb.Techtree.ServiceLive do
 
   @doc "A service's page as Markdown: the same words, with the call and the email."
   @spec markdown(atom()) :: String.t()
+  def markdown(:forecasting) do
+    service = Services.forecasting()
+
+    """
+    # #{service.name}
+
+    #{service.promise}
+
+    ## Gate 0
+
+    #{service.gate0}
+
+    ## You receive
+
+    #{service.receive}
+
+    #{service.call} #{BookCall.markdown(mailto(service))}
+    """
+  end
+
   def markdown(:security) do
     service = Services.security()
 
@@ -255,6 +275,29 @@ defmodule RegentsWeb.Techtree.ServiceLive do
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
   @impl true
+  def render(%{live_action: :forecasting} = assigns) do
+    ~H"""
+    <Layouts.page wide flush>
+      <.opening
+        eyebrow="Services"
+        title={@service.name}
+        line={@service.promise}
+        service="forecasting"
+        icon={@service.icon}
+      />
+      <section id="gate-0" class="mk-section">
+        <h2>Gate 0</h2>
+        <p>{@service.gate0}</p>
+      </section>
+      <section id="receive" class="mk-section">
+        <h2>You receive</h2>
+        <p>{@service.receive}</p>
+      </section>
+      <.contact service={@service} mailto={@mailto} client_key={@client_key} />
+    </Layouts.page>
+    """
+  end
+
   def render(%{live_action: :security} = assigns) do
     ~H"""
     <Layouts.page wide flush>

@@ -22,6 +22,7 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
     "eval" => :evals,
     "environments" => :environments,
     "environment" => :environments,
+    "forecasting" => :forecasting,
     "models" => :models,
     "model" => :models
   }
@@ -64,7 +65,7 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
             422,
             :order_invalid,
             validation_message(error, "Order fields or materials failed validation."),
-            "Check lane (skills|evals|environments|models), title, success, runbook, and material_archive_base64 (<= 5 MiB .tar.gz)."
+            "Check lane (skills|evals|environments|models|forecasting), title, success, runbook, and material_archive_base64 (<= 5 MiB .tar.gz)."
           )
       end
     else
@@ -174,8 +175,9 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
   defp parse_lane(raw) do
     case Map.get(@lanes, to_string(raw || "")) do
       nil ->
-        {:error, :invalid_lane, "lane must be one of skills, evals, environments, or models.",
-         "Pass lane: \"skills\" | \"evals\" | \"environments\" | \"models\"."}
+        {:error, :invalid_lane,
+         "lane must be one of skills, evals, environments, models, or forecasting.",
+         "Pass lane: \"skills\" | \"evals\" | \"environments\" | \"models\" | \"forecasting\"."}
 
       lane ->
         {:ok, lane}

@@ -425,7 +425,8 @@ defmodule Mix.Tasks.Regents.VerifyContracts.TechtreeInvariants do
     pkg_bytes = build_sample_models_package()
     pkg_sha = Package.sha256(pkg_bytes)
 
-    check_package_assertions(pkg_bytes, pkg_sha) ++ check_package_bit_flips(pkg_bytes)
+    check_package_assertions(pkg_bytes, pkg_sha) ++
+      check_package_bit_flips(pkg_bytes) ++ check_forecasting_packages()
   end
 
   defp build_sample_models_package do
@@ -441,9 +442,44 @@ defmodule Mix.Tasks.Regents.VerifyContracts.TechtreeInvariants do
       "serve/vllm.sh" => "#!/usr/bin/env bash\n"
     }
 
+    service_package("models", files)
+  end
+
+  defp check_forecasting_packages do
+    for {license, expected_line, expected_result} <- [
+          {"Apache-2.0", :forecasting, :ok},
+          {"MIT", :forecasting, :ok},
+          {"BSD-3-Clause", :forecasting, :ok},
+          {"MIT", :models, "does not match the ordered lane"},
+          {"CC-BY-NC-4.0", :forecasting, "license"},
+          {"NonCommercial", :forecasting, "license"},
+          {nil, :forecasting, "license"}
+        ],
+        contract = if(license, do: %{"license" => license}, else: %{}),
+        receipt = %{"kind" => "forecasting", "signal_contract" => contract},
+        bytes =
+          service_package("forecasting", %{
+            "data/load.csv" => "load",
+            "report.md" => "report",
+            "rerun/README.md" => "rerun",
+            "rerun/test.json" => Jason.encode!(receipt)
+          }),
+        result = Package.read(bytes, expected_line: expected_line),
+        not expected_package_result?(result, expected_result),
+        do: "Unexpected forecasting package result for #{inspect(license)} on #{expected_line}."
+  end
+
+  defp expected_package_result?({:ok, %{line: :forecasting}}, :ok), do: true
+
+  defp expected_package_result?({:error, message}, substring) when is_binary(substring),
+    do: String.contains?(message, substring)
+
+  defp expected_package_result?(_, _), do: false
+
+  defp service_package(line, files) do
     manifest = %{
       "schema" => "uplift-package/2",
-      "line" => "models",
+      "line" => line,
       "title" => "Contract Check Specialist",
       "job_id" => "11111111-2222-3333-4444-555555555555",
       "created_at" => "2026-11-28T19:00:00Z",

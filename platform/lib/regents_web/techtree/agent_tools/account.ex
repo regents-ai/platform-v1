@@ -43,7 +43,7 @@ defmodule RegentsWeb.Techtree.AgentTools.Account do
     end
 
     action :account_project, :map do
-      description "Read one delivered Techtree project with its structured manifest, rerun_test receipt, report, and package metadata."
+      description "Read one delivered Techtree project with its structured manifest, rerun_test receipt, scoring, signal_contract, report, and package metadata."
 
       argument :id, :string, allow_nil?: false, constraints: [min_length: 36, max_length: 36]
 
@@ -263,7 +263,7 @@ defmodule RegentsWeb.Techtree.AgentTools.Account do
     end
 
     action :orders_create, :map do
-      description "Request a new Techtree Uplift Factory order in one of the four lanes (skills, evals, environments, models). Note: /mcp caps total JSON payloads at 512 KiB (~370 KiB raw archive); for larger <= 5 MiB intake archives use POST /api/v1/techtree/account/orders or `regents techtree orders create`."
+      description "Request a new Techtree Uplift Factory order in one of five lanes (skills, evals, environments, models, forecasting). Note: /mcp caps total JSON payloads at 512 KiB (~370 KiB raw archive); for larger <= 5 MiB intake archives use POST /api/v1/techtree/account/orders or `regents techtree orders create`."
 
       argument :lane, :string, allow_nil?: false
       argument :title, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 200]

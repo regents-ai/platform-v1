@@ -1,8 +1,8 @@
 defmodule Regents.Techtree.Projects.Manifest do
   @moduledoc """
   A package's `manifest.json`, written by the factory that ran it. Skills
-  packages use `uplift-package/1` with structured comparison evidence. Evals,
-  Environments and Models use `uplift-package/2` with a verdict, report and
+  packages with binary outcomes use `uplift-package/1`. Continuous Skills,
+  Evals, Environments, Models and Forecasting use `uplift-package/2` with a verdict, report and
   service-specific files (`rerun/test.json`, wheels, Harbor tasks, or PEFT LoRA
   adapters plus SFT/RL plans and optional `serve/` deployment scripts).
 
@@ -24,11 +24,15 @@ defmodule Regents.Techtree.Projects.Manifest do
   @required_files ["report.md", "rerun/README.md"]
   @service_files @required_files ++ ["rerun/test.json"]
   @service_folders %{
+    "forecasting" => ["data/", "model/", "plan/", "rerun/", "serve/"],
+    "skills" => @folders,
     "evals" => ["eval/", "rerun/"],
     "environments" => ["tasks/", "rerun/"],
     "models" => ["adapter/", "plan/", "cases/held-out/", "rerun/", "serve/"]
   }
   @service_verdicts %{
+    "forecasting" => ["improved", "inconclusive", "not_improved"],
+    "skills" => ["improved", "inconclusive", "not_improved"],
     "evals" => ["pass_bar_met", "pass_bar_not_met"],
     "environments" => ["completed", "insufficient_tasks"],
     "models" => ["improved", "inconclusive", "not_improved"]
@@ -132,8 +136,7 @@ defmodule Regents.Techtree.Projects.Manifest do
   @doc "The manifest as a map with string keys, or what is wrong with it."
   @spec parse(binary()) :: {:ok, map()} | {:error, String.t()}
   def parse(json) do
-    with {:ok, decoded} <- decode(json),
-         {:ok, manifest} <- plain(decoded),
+    with {:ok, manifest} <- decode_unique(json, "manifest.json"),
          :ok <- check(manifest, shape(manifest), []),
          :ok <- within_attempts(manifest),
          :ok <- files_in_layout(manifest) do
@@ -149,10 +152,11 @@ defmodule Regents.Techtree.Projects.Manifest do
   defp shape(_), do: @shape
 
   @doc "A checked manifest's service line, as a project keeps it."
-  @spec line(map()) :: :skills | :evals | :environments | :models
+  @spec line(map()) :: :skills | :evals | :environments | :models | :forecasting
   def line(%{"line" => "skills"}), do: :skills
   def line(%{"line" => "evals"}), do: :evals
   def line(%{"line" => "environments"}), do: :environments
+  def line(%{"line" => "forecasting"}), do: :forecasting
   def line(%{"line" => "models"}), do: :models
 
   @doc "A checked manifest's verdict, as a project keeps it."
@@ -172,28 +176,29 @@ defmodule Regents.Techtree.Projects.Manifest do
   def verdict(%{"verdict" => "completed"}), do: :completed
   def verdict(%{"verdict" => "insufficient_tasks"}), do: :insufficient_tasks
 
-  defp decode(json) do
+  @doc false
+  def decode_unique(json, filename) do
     case Jason.decode(json, objects: :ordered_objects) do
-      {:ok, decoded} -> {:ok, decoded}
-      {:error, _error} -> {:error, "manifest.json isn't valid JSON."}
+      {:ok, decoded} -> plain(decoded, filename)
+      {:error, _error} -> {:error, "#{filename} isn't valid JSON."}
     end
   end
 
-  defp plain(%Jason.OrderedObject{values: pairs}) do
+  defp plain(%Jason.OrderedObject{values: pairs}, filename) do
     Enum.reduce_while(pairs, {:ok, %{}}, fn {key, value}, {:ok, map} ->
       with false <- Map.has_key?(map, key),
-           {:ok, value} <- plain(value) do
+           {:ok, value} <- plain(value, filename) do
         {:cont, {:ok, Map.put(map, key, value)}}
       else
-        true -> {:halt, {:error, "manifest.json names #{key} twice in one object."}}
+        true -> {:halt, {:error, "#{filename} names #{key} twice in one object."}}
         error -> {:halt, error}
       end
     end)
   end
 
-  defp plain(list) when is_list(list) do
+  defp plain(list, filename) when is_list(list) do
     Enum.reduce_while(list, {:ok, []}, fn value, {:ok, values} ->
-      case plain(value) do
+      case plain(value, filename) do
         {:ok, value} -> {:cont, {:ok, [value | values]}}
         error -> {:halt, error}
       end
@@ -204,7 +209,7 @@ defmodule Regents.Techtree.Projects.Manifest do
     end
   end
 
-  defp plain(value), do: {:ok, value}
+  defp plain(value, _filename), do: {:ok, value}
 
   defp check(value, {:object, fields}, at) when is_map(value) do
     keys = Enum.map(fields, &elem(&1, 0))
@@ -324,10 +329,15 @@ defmodule Regents.Techtree.Projects.Manifest do
       else: {:error, "In manifest.json, #{place(at)} solved more than its repeats."}
   end
 
-  defp files_in_layout(%{"line" => line, "files" => files, "verdict" => verdict}) do
+  defp files_in_layout(%{
+         "schema" => schema,
+         "line" => line,
+         "files" => files,
+         "verdict" => verdict
+       }) do
     paths = Enum.map(files, & &1["path"])
     folders = Map.get(@service_folders, line, @folders)
-    required = required_files(line)
+    required = required_files(schema, line)
 
     cond do
       paths != Enum.sort(Enum.uniq(paths)) ->
@@ -345,9 +355,11 @@ defmodule Regents.Techtree.Projects.Manifest do
     end
   end
 
-  defp required_files("skills"), do: @required_files
-  defp required_files("models"), do: @service_files ++ @model_adapter_files
-  defp required_files(_), do: @service_files
+  defp required_files("uplift-package/1", "skills"), do: @required_files
+  defp required_files(_, "models"), do: @service_files ++ @model_adapter_files
+  defp required_files(_, _), do: @service_files
+
+  defp service_files("forecasting", _verdict, paths), do: need_files(paths, "data/")
 
   defp service_files("evals", _verdict, paths) do
     if Enum.count(paths, &(String.starts_with?(&1, "eval/") and String.ends_with?(&1, ".whl"))) ==

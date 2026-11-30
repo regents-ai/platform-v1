@@ -67,7 +67,7 @@ defmodule RegentsWeb.Techtree.PublicDocuments do
 
   @payment "Tests use the person's own model account. Using Techtree is free; " <>
              "paid hosted runs are planned. Skills, Evals, Environments, Models, " <>
-             "Security, Swarm Verify and Techtree Formal are paid custom projects from Regents Labs, " <>
+             "Forecasting, Security, Swarm Verify and Techtree Formal are paid custom projects from Regents Labs, " <>
              "scoped with each team."
 
   @doc "The page at `path` as `%{title: text, markdown: text}`, or nil for every other address."
@@ -127,7 +127,7 @@ defmodule RegentsWeb.Techtree.PublicDocuments do
     - [Published Results](#{origin}/techtree/results)
     - [Agent Wallet Bench](#{origin}/techtree/wallet-bench) ([Markdown](#{origin}/techtree/wallet-bench.md), [JSON](#{origin}/techtree/wallet-bench.json))
     - [Skill Comparisons](#{origin}/techtree/train.json)
-    - [Services](#{origin}/techtree/services/skills): [Skills](#{origin}/techtree/services/skills), [Evals](#{origin}/techtree/services/evals), [Environments](#{origin}/techtree/services/environments), [Models](#{origin}/techtree/services/models), [Security](#{origin}/techtree/services/security), [Swarm Verify](#{origin}/techtree/services/swarm-verify), [Formal](#{origin}/techtree/formal)
+    - [Services](#{origin}/techtree/services/skills): [Skills](#{origin}/techtree/services/skills), [Evals](#{origin}/techtree/services/evals), [Environments](#{origin}/techtree/services/environments), [Models](#{origin}/techtree/services/models), [Forecasting](#{origin}/techtree/services/forecasting), [Security](#{origin}/techtree/services/security), [Swarm Verify](#{origin}/techtree/services/swarm-verify), [Formal](#{origin}/techtree/formal)
     - [Docs](#{origin}/techtree/docs), [Blog](#{origin}/techtree/blog), [Changelog](#{origin}/techtree/changelog), [Agents](#{origin}/techtree/agents)
 
     ## Public API
@@ -145,8 +145,8 @@ defmodule RegentsWeb.Techtree.PublicDocuments do
     ## Paired-agent API (audience `regents`)
 
     - `POST #{origin}/api/v1/techtree/publications`: publish or withdraw a signed Result bundle
-    - `GET #{origin}/api/v1/techtree/account/projects`: list, inspect (`rerun_test`, `files`, Prompt Alignment), and download verified delivered projects
-    - `GET/POST #{origin}/api/v1/techtree/account/orders`: request, inspect, and cancel Uplift Factory orders across all four lanes (`skills`, `evals`, `environments`, `models`)
+    - `GET #{origin}/api/v1/techtree/account/projects`: list, inspect (`rerun_test`, `scoring`, `signal_contract`, `files`, Prompt Alignment), and download verified delivered projects
+    - `GET/POST #{origin}/api/v1/techtree/account/orders`: request, inspect, and cancel Uplift Factory orders across all five lanes (`skills`, `evals`, `environments`, `models`, `forecasting`)
     - `POST/GET #{origin}/api/v1/techtree/model-climb/reports`: submit and read private Model Climb proofs
     """
   end

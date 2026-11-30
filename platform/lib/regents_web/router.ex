@@ -1054,6 +1054,7 @@ defmodule RegentsWeb.Router do
       live "/services/evals", ServiceLive, :evals
       live "/services/environments", ServiceLive, :environments
       live "/services/models", ServiceLive, :models
+      live "/services/forecasting", ServiceLive, :forecasting
       live "/services/security", ServiceLive, :security
       live "/services/swarm-verify", ServiceLive, :swarm_verify
       live "/formal", FormalLive

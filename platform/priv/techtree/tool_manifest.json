@@ -658,7 +658,7 @@
     {
       "name": "techtree_account_project",
       "title": "Read one delivered Techtree project",
-      "description": "Read one delivered Techtree project's summary, rerun_test receipt, Markdown report, and package metadata for your paired person.",
+      "description": "Read one delivered Techtree project's summary, rerun_test receipt, scoring, signal_contract, Markdown report, and package metadata for your paired person.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -838,7 +838,7 @@
     {
       "name": "techtree_orders_create",
       "title": "Request a Techtree Uplift Factory order",
-      "description": "Submit a new Techtree Uplift Factory order in one of the four lanes (skills, evals, environments, models) with optional runbook and bounded <= 5 MiB .tar.gz materials.",
+      "description": "Submit a new Techtree Uplift Factory order in one of five lanes (skills, evals, environments, models, forecasting) with optional runbook and bounded <= 5 MiB .tar.gz materials.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -848,7 +848,8 @@
               "skills",
               "evals",
               "environments",
-              "models"
+              "models",
+              "forecasting"
             ],
             "description": "Uplift Factory service lane."
           },

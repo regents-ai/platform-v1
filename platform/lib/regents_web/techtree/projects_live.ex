@@ -253,6 +253,14 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
     </section>
 
     <.model_panel :if={@project.line == :models and is_map(@rerun_test)} test={@rerun_test} />
+    <.forecasting_panel
+      :if={@project.line == :forecasting and is_map(@rerun_test)}
+      test={@rerun_test}
+    />
+    <.scoring_panel
+      :if={@project.line == :skills and is_map(@rerun_test) and is_map(@rerun_test["scoring"])}
+      scoring={@rerun_test["scoring"]}
+    />
     <.eval_panel :if={@project.line == :evals and is_map(@rerun_test)} test={@rerun_test} />
     <.environment_panel
       :if={@project.line == :environments and is_map(@rerun_test)}
@@ -570,6 +578,141 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
 
   attr :test, :map, required: true
 
+  defp forecasting_panel(assigns) do
+    assigns =
+      assign(assigns,
+        contract: assigns.test["signal_contract"],
+        walk: assigns.test["walk_forward"]
+      )
+
+    ~H"""
+    <section id="project-forecasting" class="account-panel account-details">
+      <h2>Walk-forward forecast</h2>
+      <dl :if={is_map(@walk)}>
+        <div :if={is_integer(@walk["horizon"])}>
+          <dt>Forecast horizon</dt><dd>{@walk["horizon"]} periods</dd>
+        </div>
+        <div :if={is_integer(@walk["step_size"])}>
+          <dt>Step between origins</dt><dd>{@walk["step_size"]} periods</dd>
+        </div>
+      </dl>
+      <.scoring_panel :if={is_map(@test["scoring"])} scoring={@test["scoring"]} />
+    </section>
+    <section
+      :if={is_map(@contract)}
+      id="project-signal-contract"
+      class="account-panel account-details"
+    >
+      <h2>Signal contract</h2>
+      <Primitives.status :if={is_binary(@contract["license"])} tone="success">
+        Commercial license · {@contract["license"]}
+      </Primitives.status>
+      <dl>
+        <div
+          :for={
+            {key, label} <- [
+              {"schema", "Schema"},
+              {"as_of_semantics", "As-of semantics"},
+              {"model", "Model"},
+              {"baseline_model", "Baseline model"},
+              {"horizon", "Horizon"},
+              {"freq", "Frequency"},
+              {"quantiles", "Quantiles"},
+              {"cutoff_ts", "Data cutoff"},
+              {"weights_sha256", "Weights identifier (weights_sha256)"},
+              {"split_sha256", "Split checksum (split_sha256)"}
+            ]
+          }
+          :if={Map.has_key?(@contract, key)}
+        >
+          <dt>{label}</dt><dd><code>{receipt_value(@contract[key])}</code></dd>
+        </div>
+      </dl>
+    </section>
+    """
+  end
+
+  attr :scoring, :map, required: true
+
+  defp scoring_panel(assigns) do
+    scores = assigns.scoring
+    baseline = metric_scores(scores["baseline_metrics"], scores["rule"], scores["baseline_score"])
+
+    candidate =
+      metric_scores(scores["candidate_metrics"], scores["rule"], scores["candidate_score"])
+
+    metrics =
+      for metric <- ~w(brier crps wql mase),
+          is_number(baseline[metric]) or is_number(candidate[metric]),
+          do: {String.upcase(metric), baseline[metric], candidate[metric]}
+
+    assigns = assign(assigns, metrics: metrics)
+
+    ~H"""
+    <section id="project-scoring" class="account-details">
+      <h3>Proper scoring</h3>
+      <Primitives.status :if={is_binary(@scoring["direction"])} tone="neutral">
+        {@scoring["direction"]}
+      </Primitives.status>
+      <table :if={@metrics != []}>
+        <thead>
+          <tr>
+            <th scope="col">Metric</th><th scope="col">Baseline</th><th scope="col">Candidate</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr :for={{name, baseline, candidate} <- @metrics}>
+            <th scope="row">{name}</th><td>{baseline || "—"}</td><td>{candidate || "—"}</td>
+          </tr>
+        </tbody>
+      </table>
+      <dl>
+        <div :if={is_binary(@scoring["rule"])}>
+          <dt>Primary rule</dt><dd>{@scoring["rule"]}</dd>
+        </div>
+        <div :if={is_number(@scoring["delta"])}>
+          <dt>Score change</dt><dd>{@scoring["delta"]}</dd>
+        </div>
+        <div :if={is_number(@scoring["relative_improvement"])}>
+          <dt>Relative improvement</dt><dd>
+            {Float.round(@scoring["relative_improvement"] * 100.0, 2)}%
+          </dd>
+        </div>
+        <div :if={is_integer(@scoring["n_origins"])}>
+          <dt>Forecast origins</dt><dd>{@scoring["n_origins"]}</dd>
+        </div>
+        <div :if={is_binary(@scoring["paired_test"])}>
+          <dt>Paired test</dt><dd>
+            {if @scoring["paired_test"] == "diebold_mariano_hln_hac",
+              do: "Diebold–Mariano (DM-HLN, HAC)",
+              else: @scoring["paired_test"]}
+          </dd>
+        </div>
+        <div :if={is_number(@scoring["dm_stat"])}>
+          <dt>DM statistic</dt><dd>{@scoring["dm_stat"]}</dd>
+        </div>
+        <div :if={is_number(@scoring["p_value"])}>
+          <dt>p-value</dt><dd>{@scoring["p_value"]}</dd>
+        </div>
+      </dl>
+    </section>
+    """
+  end
+
+  defp metric_scores(metrics, rule, primary) do
+    metrics =
+      if is_map(metrics),
+        do: Map.filter(metrics, fn {_key, value} -> is_number(value) end),
+        else: %{}
+
+    if is_number(primary), do: Map.put_new(metrics, rule, primary), else: metrics
+  end
+
+  defp receipt_value(value) when is_binary(value), do: value
+  defp receipt_value(value), do: Jason.encode!(value)
+
+  attr :test, :map, required: true
+
   defp eval_panel(assigns) do
     cases = Map.get(assigns.test, "cases") || []
     models = Map.get(assigns.test, "models") || []
@@ -616,6 +759,15 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
           </dd>
         </div>
       </dl>
+      <.scoring_panel :if={is_map(@test["scoring"])} scoring={@test["scoring"]} />
+      <section :if={is_map(@test["conformance"])} id="project-conformance">
+        <h3>Trace conformance · everystate-conform</h3>
+        <dl>
+          <div :for={{key, value} <- Enum.sort(@test["conformance"])}>
+            <dt>{words(key)}</dt><dd>{receipt_value(value)}</dd>
+          </div>
+        </dl>
+      </section>
     </section>
     """
   end
@@ -1077,6 +1229,18 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
 
   defp verdict_line(:models, :not_improved),
     do: "The trained model fell short of the improvement bar."
+
+  defp verdict_line(:forecasting, :improved),
+    do: "The forecast beat the baseline on the held-out walk-forward test."
+
+  defp verdict_line(:forecasting, :inconclusive),
+    do: "The walk-forward test found no clear difference."
+
+  defp verdict_line(:forecasting, :not_improved),
+    do: "The forecast fell short of the agreed improvement bar."
+
+  defp package_contents(:forecasting),
+    do: "The forecast report, data, and instructions to rerun the walk-forward comparison."
 
   defp package_contents(:skills),
     do:

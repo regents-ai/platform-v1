@@ -3,7 +3,7 @@ defmodule Regents.Techtree.Factory.Order do
   One Uplift Factory job order in `techtree_app.job_orders`.
 
   A customer (signed-in human or paired SIWA agent) requests work in one of the
-  four lanes (`:skills`, `:evals`, `:environments`, `:models`) with a bounded
+  five lanes (`:skills`, `:evals`, `:environments`, `:models`, `:forecasting`) with a bounded
   material archive (`<= 5 MiB` `.tar.gz`) and optional `Runbook` policy.
 
   State transitions are enforced by `AshStateMachine`:
@@ -327,7 +327,7 @@ defmodule Regents.Techtree.Factory.Order do
     attribute :lane, :atom,
       allow_nil?: false,
       public?: true,
-      constraints: [one_of: [:skills, :evals, :environments, :models]]
+      constraints: [one_of: [:skills, :evals, :environments, :models, :forecasting]]
 
     attribute :title, :string, allow_nil?: false, public?: true, constraints: [max_length: 200]
     attribute :success, :string, allow_nil?: false, public?: true, constraints: [max_length: 2000]
@@ -387,6 +387,7 @@ defmodule Regents.Techtree.Factory.Order do
   def bridge_kind(:skills), do: "skill"
   def bridge_kind(:evals), do: "eval"
   def bridge_kind(:environments), do: "environment"
+  def bridge_kind(:forecasting), do: "forecasting"
   def bridge_kind(:models), do: "model"
 
   @doc "Converts USDC millionths (`quote_amount`) to positive integer cents for `OrderBridge`."

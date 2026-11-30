@@ -3,8 +3,8 @@ defmodule Regents.Techtree.Projects.Package do
   Hardened single-pass in-memory reader and verifier for Techtree project archives:
 
   - Delivery packages (`read/1`, `read/2`): one gzipped tar produced by Uplift
-    Factory (`uplift-package/1` for Skills, `uplift-package/2` for Evals,
-    Environments, and Models), up to 128 MiB compressed / 256 MiB unpacked, one
+    Factory (`uplift-package/1` for binary Skills or `uplift-package/2` for
+    continuous Skills, Evals, Environments, Models and Forecasting), up to 128 MiB compressed / 256 MiB unpacked, one
     gzip stream with verified CRC-32/length trailer, at most 2,000 entries,
     plain files and folders inside one top-level lowercase-hyphenated directory
     (no links, devices, root paths, `..`, or duplicate paths), strict
@@ -40,7 +40,7 @@ defmodule Regents.Techtree.Projects.Package do
             sha256: String.t(),
             size: pos_integer(),
             bytes: binary(),
-            line: :skills | :evals | :environments | :models
+            line: :skills | :evals | :environments | :models | :forecasting
           }
   end
 
@@ -110,7 +110,8 @@ defmodule Regents.Techtree.Projects.Package do
          :ok <- check_expected_line(line, expected_line),
          :ok <- listed(manifest["files"], Map.delete(files, "manifest.json")),
          {:ok, report} <- report(files["report.md"]),
-         {:ok, rerun_test} <- rerun_test(manifest, files) do
+         {:ok, rerun_test} <- rerun_test(manifest, files),
+         :ok <- check_receipt(line, rerun_test) do
       {:ok,
        %Verified{
          manifest: manifest,
@@ -594,7 +595,38 @@ defmodule Regents.Techtree.Projects.Package do
     if String.valid?(bytes), do: {:ok, bytes}, else: {:error, "report.md isn't UTF-8 text."}
   end
 
-  defp rerun_test(%{"schema" => "uplift-package/2"}, files) do
+  defp check_receipt(
+         :forecasting,
+         %{"kind" => "forecasting", "signal_contract" => %{"license" => license}}
+       )
+       when license in ["Apache-2.0", "MIT", "BSD-3-Clause"],
+       do: :ok
+
+  defp check_receipt(:forecasting, %{"signal_contract" => %{} = _contract}),
+    do: {:error, "Forecasting signal_contract.license must be Apache-2.0, MIT, or BSD-3-Clause."}
+
+  defp check_receipt(:forecasting, %{"signal_contract" => _other}),
+    do: {:error, "Forecasting signal_contract must be an object."}
+
+  defp check_receipt(:forecasting, %{"kind" => "forecasting"}),
+    do:
+      {:error,
+       "Forecasting rerun/test.json must include signal_contract.license (Apache-2.0, MIT, or BSD-3-Clause)."}
+
+  defp check_receipt(:forecasting, _),
+    do: {:error, "Forecasting rerun/test.json must have kind forecasting."}
+
+  defp check_receipt(:skills, nil), do: :ok
+
+  defp check_receipt(:skills, %{"scoring" => %{"rule" => rule}}) when rule in ["brier", "crps"],
+    do: :ok
+
+  defp check_receipt(:skills, _),
+    do: {:error, "Continuous Skills packages must use Brier or CRPS scoring."}
+
+  defp check_receipt(_, _), do: :ok
+
+  defp rerun_test(%{"schema" => "uplift-package/2", "line" => line}, files) do
     case Map.get(files, "rerun/test.json") do
       nil ->
         {:error, "The package has no rerun/test.json."}
@@ -603,7 +635,8 @@ defmodule Regents.Techtree.Projects.Package do
         {:error, "rerun/test.json is over 512 KB."}
 
       bytes ->
-        case Jason.decode(bytes) do
+        case decode_receipt(bytes, line) do
+          {:error, reason} when is_binary(reason) -> {:error, reason}
           {:ok, %{} = test_config} -> {:ok, test_config}
           _other -> {:error, "rerun/test.json isn't a valid JSON object."}
         end
@@ -611,4 +644,7 @@ defmodule Regents.Techtree.Projects.Package do
   end
 
   defp rerun_test(_manifest, _files), do: {:ok, nil}
+  # A duplicate license or enclosing contract has no unambiguous commercial terms.
+  defp decode_receipt(bytes, "forecasting"), do: Manifest.decode_unique(bytes, "rerun/test.json")
+  defp decode_receipt(bytes, _line), do: Jason.decode(bytes)
 end

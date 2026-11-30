@@ -88,6 +88,8 @@ defmodule RegentsWeb.Techtree.AgentAccountController do
       selection: manifest["selection"],
       setup: manifest["setup"],
       rerun_test: rerun_test,
+      scoring: if(is_map(rerun_test), do: rerun_test["scoring"]),
+      signal_contract: if(is_map(rerun_test), do: rerun_test["signal_contract"]),
       inference_prompt_mode: prompt_mode,
       serve_files: serve_files,
       files: manifest["files"],

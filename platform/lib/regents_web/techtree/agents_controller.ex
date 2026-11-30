@@ -291,7 +291,8 @@ defmodule RegentsWeb.Techtree.AgentsController do
     {{origin}}/techtree/services/security. Swarm Verify checks the
     coordination behind a large agent fleet, by methods tested on public
     models and a simulated run of 128 workers, and on no customer fleet yet:
-    {{origin}}/techtree/services/swarm-verify. Each page answers
+    {{origin}}/techtree/services/swarm-verify. Forecasting compares classical and zero-shot
+    baselines before fine-tuning at {{origin}}/techtree/services/forecasting. Each page answers
     Markdown. To ask for one, the person writes to build@regents.sh.
 
     To see what a company needs before its first run on Prime Intellect's
@@ -301,7 +302,7 @@ defmodule RegentsWeb.Techtree.AgentsController do
     ## Uplift Factory orders
 
     A paired agent can request, inspect, and cancel Uplift Factory orders in
-    any of the four lanes (`skills`, `evals`, `environments`, `models`) via
+    any of the five lanes (`skills`, `evals`, `environments`, `models`, `forecasting`) via
     `POST /api/v1/techtree/account/orders`, `GET /api/v1/techtree/account/orders`,
     `GET /api/v1/techtree/account/orders/{id}`, and
     `POST /api/v1/techtree/account/orders/{id}/cancel` — or through the hosted

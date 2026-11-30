@@ -199,7 +199,7 @@ defmodule RegentsWeb.Techtree.OrdersLive do
       or scope a Gate 0 diagnostic on a call.
       <:action>
         <ul class="project-services" aria-label="Next steps">
-          <li :for={service <- Services.all()}>
+          <li :for={service <- Services.all() ++ [Services.forecasting()]}>
             <.link navigate={Services.path(service.id)}>{service.name}</.link>
           </li>
           <li>

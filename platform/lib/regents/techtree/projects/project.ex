@@ -2,8 +2,8 @@ defmodule Regents.Techtree.Projects.Project do
   @moduledoc """
   One project Techtree delivered to a customer's account — either by the team
   or autonomously via Uplift Factory's `OrderBridge`: the verified package
-  kept whole (`uplift-package/1` for Skills, `uplift-package/2` for Evals,
-  Environments, and Models), plus the title, service line, verdict, checked
+  kept whole (`uplift-package/1` for binary Skills, `uplift-package/2` for continuous
+  Skills, Evals, Environments, Models and Forecasting), plus the title, service line, verdict, checked
   manifest (with `rerun_test` extracted from `rerun/test.json` for v2), and
   Markdown report.
 
@@ -85,7 +85,7 @@ defmodule Regents.Techtree.Projects.Project do
 
       argument :expected_line, :atom,
         allow_nil?: true,
-        constraints: [one_of: [:skills, :evals, :environments, :models]]
+        constraints: [one_of: [:skills, :evals, :environments, :models, :forecasting]]
 
       argument :verified_package, :struct,
         allow_nil?: true,
@@ -139,7 +139,7 @@ defmodule Regents.Techtree.Projects.Project do
     attribute :line, :atom,
       allow_nil?: false,
       public?: true,
-      constraints: [one_of: [:skills, :evals, :environments, :models]]
+      constraints: [one_of: [:skills, :evals, :environments, :models, :forecasting]]
 
     attribute :verdict, :atom,
       allow_nil?: false,

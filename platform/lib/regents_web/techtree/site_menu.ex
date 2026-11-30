@@ -3,7 +3,7 @@ defmodule RegentsWeb.Techtree.SiteMenu do
   The site's pages for Techtree's row and the footer (`RegentsWeb.Techtree.Layouts`).
 
   The row has one menu, Services: the four services (`RegentsWeb.Techtree.Services`)
-  with Security and Swarm Verify set apart beside them, each with a Lucide icon and
+  with Security, Swarm Verify and Forecasting set apart beside them, each with a Lucide icon and
   one short line. Results and Docs are plain links beside it. The footer lists the services
   (`RegentsWeb.Techtree.Services`), Techtree's Results, Docs, changelog, the site's
   blog, code on GitHub and About with the site's own pages, and the files to hand an
@@ -21,7 +21,7 @@ defmodule RegentsWeb.Techtree.SiteMenu do
   @type link :: %{name: String.t(), href: String.t()}
   @type column(entry) :: %{id: String.t(), title: String.t(), pages: [entry]}
 
-  @doc "The Services menu: the four services, then Security and Swarm Verify on their own."
+  @doc "The Services menu: the four services, then Security, Swarm Verify and Forecasting on their own."
   @spec services() :: [column(page())]
   def services do
     [

@@ -1,7 +1,7 @@
 defmodule RegentsWeb.Techtree.Services do
   @moduledoc """
   What Techtree sells: four services built around a customer's own workflows
-  (Skills, Evals, Environments and Models), and Security and Swarm Verify
+  (Skills, Evals, Environments and Models), and Security, Swarm Verify and Forecasting
   beside them (`others/0`). Each is a paid custom project from Regents Labs.
 
   Each service is one map: its name, a Lucide icon, a short line for the
@@ -12,7 +12,7 @@ defmodule RegentsWeb.Techtree.Services do
   listed once (`libraries/0`) with what it does in a Techtree job, for the home
   page's credits. Models also carries
   a second opening line and the two comparisons it reports; a page shows those
-  parts only where its service has them. Security and Swarm Verify have no
+  parts only where its service has them. The additional services have no
   price level, and each is a map of its own shape. The
   terms (`terms/0`) are the same for all four. The header's Services menu
   (`RegentsWeb.Techtree.SiteMenu`), the home page's cards and credits, each service's
@@ -84,6 +84,16 @@ defmodule RegentsWeb.Techtree.Services do
           call: String.t(),
           options: [option()],
           rules: [String.t()]
+        }
+  @type forecasting :: %{
+          id: :forecasting,
+          name: String.t(),
+          icon: String.t(),
+          line: String.t(),
+          promise: String.t(),
+          gate0: String.t(),
+          receive: String.t(),
+          call: String.t()
         }
   @type stage :: %{name: String.t(), line: String.t()}
   @type swarm_verify :: %{
@@ -804,12 +814,29 @@ defmodule RegentsWeb.Techtree.Services do
     }
   end
 
-  @doc "Security and Swarm Verify, offered beside the four, in the order every list shows them."
-  @spec others() :: [security() | swarm_verify()]
-  def others, do: [security(), swarm_verify()]
+  @doc "Walk-forward forecasting, offered alongside the four uplift services."
+  @spec forecasting() :: forecasting()
+  def forecasting do
+    %{
+      id: :forecasting,
+      name: "Forecasting",
+      icon: "chart-line",
+      line: "Compare forecasts on held-out time series.",
+      promise: "Measure how much a forecast improves on your current baseline.",
+      gate0:
+        "In Gate 0 we benchmark seasonal naive, StatsForecast AutoARIMA and AutoETS, and zero-shot Apache-2.0 Chronos-2 and IBM TTM checkpoints on the same walk-forward split. We recommend fine-tuning only when the baseline leaves a gap worth the cost.",
+      receive:
+        "Your report compares CRPS, WQL and MASE at the agreed horizon. The rerun package records forecast origins, uncertainty, and the chainagent-signal/1 contract with its data cutoff, model identity and license.",
+      call: "Discuss your time series, forecast horizon and baseline."
+    }
+  end
 
-  @doc "A service, Security or Swarm Verify, by its id."
-  @spec fetch!(atom()) :: service() | security() | swarm_verify()
+  @doc "The services offered beside the Agent Uplift Ladder."
+  @spec others() :: [security() | swarm_verify() | forecasting()]
+  def others, do: [security(), swarm_verify(), forecasting()]
+
+  @doc "A ladder or specialist service by its id."
+  @spec fetch!(atom()) :: service() | security() | swarm_verify() | forecasting()
   def fetch!(id), do: (all() ++ others()) |> Map.new(&{&1.id, &1}) |> Map.fetch!(id)
 
   @doc "A service's page, by its id."
@@ -818,6 +845,7 @@ defmodule RegentsWeb.Techtree.Services do
   def path(:evals), do: ~p"/techtree/services/evals"
   def path(:environments), do: ~p"/techtree/services/environments"
   def path(:models), do: ~p"/techtree/services/models"
+  def path(:forecasting), do: ~p"/techtree/services/forecasting"
   def path(:security), do: ~p"/techtree/services/security"
   def path(:swarm_verify), do: ~p"/techtree/services/swarm-verify"
 

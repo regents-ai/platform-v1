@@ -341,7 +341,7 @@ defmodule RegentsWeb.Techtree.AgentTools do
     tool :techtree_orders_create, RegentsWeb.Techtree.AgentTools.Account, :orders_create do
       title("Request a Techtree Uplift Factory order")
 
-      description "Submit a new Techtree Uplift Factory order in one of the four lanes (skills, evals, environments, models) with optional runbook and material archive (requires paired SIWA agent)."
+      description "Submit a new Techtree Uplift Factory order in one of five lanes (skills, evals, environments, models, forecasting) with optional runbook and material archive (requires paired SIWA agent)."
 
       annotations(
         read_only_hint: false,
