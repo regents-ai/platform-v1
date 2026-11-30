@@ -49,7 +49,7 @@ defmodule RegentsWeb.Autolaunch.EarnComponent do
   alias RegentChain.{Presses, Review}
   alias Regents.Account.Actors.Human
   alias Regents.Autolaunch.Earn
-  alias Regents.Autolaunch.Earn.{Amount, Answer, SharedTerms}
+  alias Regents.Autolaunch.Earn.{Amount, Answer, Catalog, SharedTerms}
   alias RegentsWeb.Autolaunch.{OnchainSteps, StakeComponent}
   alias RegentsWeb.Live.Session
 
@@ -145,10 +145,11 @@ defmodule RegentsWeb.Autolaunch.EarnComponent do
     case Presses.failed(params) do
       {:ok, _name, reason} ->
         RegentsWeb.Telemetry.wallet_failed(:earn, reason)
-        %{linked: linked, active: active} = socket.assigns
+        %{linked: linked, active: active, product: product} = socket.assigns
+        chain = Catalog.chain_name(product)
 
         {:noreply,
-         assign(socket, press_note: OnchainSteps.failure_note(reason, linked, active, "Base"))}
+         assign(socket, press_note: OnchainSteps.failure_note(reason, linked, active, chain))}
 
       :error ->
         {:noreply, socket}
@@ -311,7 +312,11 @@ defmodule RegentsWeb.Autolaunch.EarnComponent do
         assign(socket, notice: no_signer(socket.assigns))
 
       {_signer, {:error, entry}} ->
-        assign(socket, notice: entry_words(entry) || "Enter an amount above zero.")
+        assign(socket,
+          notice:
+            entry_words(entry, socket.assigns.product, socket.assigns.decimals) ||
+              "Enter an amount above zero."
+        )
 
       {signer, {:ok, request}} ->
         case prepare(socket.assigns.current_human_id, request, signer) do
@@ -333,18 +338,19 @@ defmodule RegentsWeb.Autolaunch.EarnComponent do
           {:ok, prepared} ->
             socket
             |> assign(quote: {request, signer, prepared})
-            |> assign(notice: blocked_words(prepared.blocked) <> ".")
+            |> assign(notice: blocked_words(prepared.blocked, socket.assigns.product) <> ".")
 
           {:error, reason} ->
-            assign(socket, notice: refusal_words(reason))
+            assign(socket, notice: refusal_words(reason, socket.assigns.product))
         end
     end
   end
 
   defp no_signer(%{linked: nil}), do: "Sign in to use your wallet here."
 
-  defp no_signer(%{linked: linked, active: active}),
-    do: OnchainSteps.failure_note("wallet_unavailable", linked, active, "Base")
+  defp no_signer(%{linked: linked, active: active, product: product}),
+    do:
+      OnchainSteps.failure_note("wallet_unavailable", linked, active, Catalog.chain_name(product))
 
   # A step landed: every open page of the product reads the market again, this
   # one included, and with it each panel its wallet and its preview (`reads`),
@@ -439,9 +445,9 @@ defmodule RegentsWeb.Autolaunch.EarnComponent do
 
     assigns =
       assign(assigns,
-        blocked: prepared && prepared.blocked && blocked_words(prepared.blocked),
-        refused: assigns.refusal && refusal_words(assigns.refusal),
-        entry_problem: entry_words(entry),
+        blocked: prepared && prepared.blocked && blocked_words(prepared.blocked, assigns.product),
+        refused: assigns.refusal && refusal_words(assigns.refusal, assigns.product),
+        entry_problem: entry_words(entry, assigns.product, assigns.decimals),
         steps: steps(assigns),
         next_step: next_step(assigns)
       )
@@ -662,18 +668,30 @@ defmodule RegentsWeb.Autolaunch.EarnComponent do
   # held when the review was built shows as done; a press on it still sends.
   # A step one of whose presses landed is done, whatever a later press of it
   # does.
-  defp steps(%{review: review, reviewed: prepared, presses: presses, landed: landed}) do
+  defp steps(%{
+         review: review,
+         reviewed: prepared,
+         presses: presses,
+         landed: landed,
+         product: product
+       }) do
     Enum.map(review.steps, fn %{step: name} ->
       entry = OnchainSteps.entry(presses, review, name)
 
       state =
         cond do
-          MapSet.member?(landed, name) -> :done
-          step_state(entry) == :ready and name == "usdc_approval" and prepared.approved -> :done
-          true -> step_state(entry)
+          MapSet.member?(landed, name) ->
+            :done
+
+          step_state(entry) == :ready and name in ["usdc_approval", "asset_approval"] and
+              prepared.approved ->
+            :done
+
+          true ->
+            step_state(entry)
         end
 
-      %{name: name, label: step_label(name), state: state, entry: entry}
+      %{name: name, label: step_label(name, product), state: state, entry: entry}
     end)
   end
 
@@ -691,9 +709,11 @@ defmodule RegentsWeb.Autolaunch.EarnComponent do
   defp step_state(%{outcome: :reverted}), do: :reverted
   defp step_state(_not_this_step), do: :other
 
-  defp step_label("usdc_approval"), do: "Approve USDC"
-  defp step_label("supply"), do: "Confirm deposit"
-  defp step_label("withdraw"), do: "Confirm withdrawal"
+  defp step_label(name, product) when name in ["usdc_approval", "asset_approval"],
+    do: "Approve #{product.asset}"
+
+  defp step_label("supply", _product), do: "Confirm deposit"
+  defp step_label("withdraw", _product), do: "Confirm withdrawal"
 
   defp action_label(:deposit), do: "Deposit"
   defp action_label(:withdraw), do: "Withdraw"
@@ -701,42 +721,54 @@ defmodule RegentsWeb.Autolaunch.EarnComponent do
   defp done_title(:deposit), do: "Deposited"
   defp done_title(:withdraw), do: "Withdrawn"
 
-  defp entry_words(:empty), do: nil
-  defp entry_words({:valid, _units}), do: nil
+  defp entry_words(:empty, _product, _decimals), do: nil
+  defp entry_words({:valid, _units}, _product, _decimals), do: nil
 
-  defp entry_words({:invalid, :not_a_number}),
+  defp entry_words({:invalid, :not_a_number}, _product, _decimals),
     do: "Enter a number, with a dot for decimals (1.5)."
 
-  defp entry_words({:invalid, :too_precise}), do: "USDC goes to six decimal places."
-  defp entry_words({:invalid, :zero}), do: "Enter an amount above zero."
-  defp entry_words({:invalid, :too_large}), do: "That amount is too large."
+  defp entry_words({:invalid, :too_precise}, product, decimals),
+    do: "#{product.asset} goes to #{decimals} decimal places."
 
-  defp blocked_words(:market_inactive), do: "This market is closed"
-  defp blocked_words(:market_paused), do: "This market is paused"
-  defp blocked_words(:market_frozen), do: "This market takes no deposits right now"
-  defp blocked_words(:not_enough_usdc), do: "Not enough USDC on Base"
-  defp blocked_words(:over_supply_cap), do: "More than the market takes right now"
-  defp blocked_words(:over_balance), do: "More than your balance"
-  defp blocked_words(:not_available_now), do: "Not that much is available to withdraw right now"
+  defp entry_words({:invalid, :zero}, _product, _decimals), do: "Enter an amount above zero."
+  defp entry_words({:invalid, :too_large}, _product, _decimals), do: "That amount is too large."
+
+  defp blocked_words(:market_inactive, _product), do: "This market is closed"
+  defp blocked_words(:market_paused, _product), do: "This market is paused"
+  defp blocked_words(:market_frozen, _product), do: "This market takes no deposits right now"
+
+  defp blocked_words(:not_enough_usdc, product),
+    do: "Not enough #{product.asset} on #{Catalog.chain_name(product)}"
+
+  defp blocked_words(:over_supply_cap, _product), do: "More than the market takes right now"
+  defp blocked_words(:over_balance, _product), do: "More than your balance"
+
+  defp blocked_words(:not_available_now, _product),
+    do: "Not that much is available to withdraw right now"
 
   # Each refusal a preview or review for a wallet of the panel's own can meet.
   # Its amount always reads within the bound, its product is the catalog's and
   # its signer is one of the account's wallets as the panel read them, a whole
   # address, so `invalid_request`, `unknown_product`, `invalid_amount` and
   # `wallet_required` cannot.
-  defp refusal_words(:wrong_signer), do: "Use one of your account's own wallets."
-  defp refusal_words(:authentication_required), do: "Sign in again to use your wallet here."
-  defp refusal_words(:earn_unavailable), do: "Earn is not available right now. Try again later."
+  defp refusal_words(:wrong_signer, _product), do: "Use one of your account's own wallets."
 
-  defp refusal_words(:chain_unavailable),
-    do: "We couldn't reach Base just now. Try again in a moment."
+  defp refusal_words(:authentication_required, _product),
+    do: "Sign in again to use your wallet here."
 
-  defp refusal_words(:invalid_chain_response),
-    do: "Base sent an answer we couldn't read. Try again in a moment."
+  defp refusal_words(:earn_unavailable, _product),
+    do: "Earn is not available right now. Try again later."
 
-  defp refusal_words(:invalid_block_header),
-    do: "Base sent a block we couldn't read. Try again in a moment."
+  defp refusal_words(:chain_unavailable, product),
+    do: "We couldn't reach #{Catalog.chain_name(product)} just now. Try again in a moment."
 
-  defp refusal_words(:wrong_chain),
-    do: "Our connection to Base answered for another network. Try again in a moment."
+  defp refusal_words(:invalid_chain_response, product),
+    do: "#{Catalog.chain_name(product)} sent an answer we couldn't read. Try again in a moment."
+
+  defp refusal_words(:invalid_block_header, product),
+    do: "#{Catalog.chain_name(product)} sent a block we couldn't read. Try again in a moment."
+
+  defp refusal_words(:wrong_chain, product),
+    do:
+      "Our connection to #{Catalog.chain_name(product)} answered for another network. Try again in a moment."
 end

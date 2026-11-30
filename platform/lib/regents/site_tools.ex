@@ -11,6 +11,7 @@ defmodule Regents.SiteTools do
     "priv/autolaunch/covered_calls_tools.json",
     "priv/autolaunch/exposure_tools.json",
     "priv/autolaunch/earn_tools.json",
+    "priv/autolaunch/trade_tools.json",
     "priv/autolaunch/agent_bids_tools.json",
     "priv/autolaunch/agent_robinhood_bids_tools.json",
     "priv/autolaunch/agent_launches_tools.json",

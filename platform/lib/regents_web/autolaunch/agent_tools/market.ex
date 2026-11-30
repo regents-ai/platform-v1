@@ -11,7 +11,7 @@ defmodule RegentsWeb.Autolaunch.AgentTools.Market do
     authorizers: [Ash.Policy.Authorizer]
 
   alias Regents.Autolaunch.Exposure
-  alias RegentsWeb.Autolaunch.{ApiError, ExposureAnswer, MarketAnswer, Refusal}
+  alias RegentsWeb.Autolaunch.{ApiError, ExposureAnswer, MarketAnswer, Refusal, TradeAnswer}
 
   actions do
     action :auctions_answer, :map do
@@ -139,6 +139,26 @@ defmodule RegentsWeb.Autolaunch.AgentTools.Market do
         Exposure.exposure_series(series, actor: nil)
         |> ExposureAnswer.answer(:series)
         |> ApiError.data()
+      end
+    end
+
+    action :trade_assets, :map do
+      argument :chain, :atom, constraints: [one_of: [:all, :base, :robinhood]]
+
+      run fn %{arguments: args}, _context ->
+        TradeAnswer.assets(args[:chain])
+      end
+    end
+
+    action :trade_quote, :map do
+      argument :chain, :atom, allow_nil?: false, constraints: [one_of: [:base, :robinhood]]
+      argument :sell, :string, allow_nil?: false, constraints: [trim?: false]
+      argument :buy, :string, allow_nil?: false, constraints: [trim?: false]
+      argument :amount, :string, allow_nil?: false, constraints: [trim?: false]
+      argument :slippage_bps, :integer, constraints: [min: 1, max: 1000]
+
+      run fn %{arguments: args}, _context ->
+        TradeAnswer.quote(args)
       end
     end
   end

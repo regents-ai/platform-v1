@@ -13,10 +13,9 @@ defmodule Regents.Autolaunch.Earn.Amount do
   so a figure the page fills in (Max) reads back as exactly what it was.
   """
 
-  # The most a step carries, the same bound the operations and the agent tools
-  # take (`Regents.Autolaunch.Earn.Product`, `priv/earn_tools.json`): the largest whole
-  # number a JSON reader holds exactly, far beyond any real amount.
-  @most 9_007_199_254_740_991
+  # Upper bound in smallest units (10^30), large enough for 18-decimal assets
+  # such as WETH as well as 6- and 8-decimal assets (USDC, USDG, EURC, cbBTC).
+  @most 1_000_000_000_000_000_000_000_000_000_000
   @most_digits @most |> Integer.to_string() |> byte_size()
 
   @type entry :: :empty | {:invalid, reason()} | {:valid, pos_integer()}

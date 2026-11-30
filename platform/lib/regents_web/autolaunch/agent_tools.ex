@@ -10,6 +10,7 @@ defmodule RegentsWeb.Autolaunch.AgentTools do
   @manifest_files [
     "priv/autolaunch/tool_manifest.json",
     "priv/autolaunch/exposure_tools.json",
+    "priv/autolaunch/trade_tools.json",
     "priv/autolaunch/agent_bids_tools.json",
     "priv/autolaunch/agent_robinhood_bids_tools.json",
     "priv/autolaunch/agent_launches_tools.json",
@@ -332,6 +333,42 @@ defmodule RegentsWeb.Autolaunch.AgentTools do
     tool :autolaunch_stake_prepare, RegentsWeb.Autolaunch.AgentTools.Account, :stake_prepare do
       title(@browser_tools["autolaunch_stake_prepare"]["title"])
       description @browser_tools["autolaunch_stake_prepare"]["description"]
+
+      annotations(
+        read_only_hint: true,
+        destructive_hint: false,
+        idempotent_hint: true,
+        open_world_hint: true
+      )
+    end
+
+    tool :autolaunch_trade_assets, RegentsWeb.Autolaunch.AgentTools.Market, :trade_assets do
+      title(@browser_tools["autolaunch_trade_assets"]["title"])
+      description @browser_tools["autolaunch_trade_assets"]["description"]
+
+      annotations(
+        read_only_hint: true,
+        destructive_hint: false,
+        idempotent_hint: true,
+        open_world_hint: false
+      )
+    end
+
+    tool :autolaunch_trade_quote, RegentsWeb.Autolaunch.AgentTools.Market, :trade_quote do
+      title(@browser_tools["autolaunch_trade_quote"]["title"])
+      description @browser_tools["autolaunch_trade_quote"]["description"]
+
+      annotations(
+        read_only_hint: true,
+        destructive_hint: false,
+        idempotent_hint: true,
+        open_world_hint: true
+      )
+    end
+
+    tool :autolaunch_trade_prepare, RegentsWeb.Autolaunch.AgentTools.Account, :trade_prepare do
+      title(@browser_tools["autolaunch_trade_prepare"]["title"])
+      description @browser_tools["autolaunch_trade_prepare"]["description"]
 
       annotations(
         read_only_hint: true,

@@ -7,9 +7,10 @@ defmodule RegentsWeb.Components.AppSidebar do
 
   @regents_paths ~w(/app /account /stake /redeem /pair /regents /docs /agents /start /admin)
   @autolaunch_paths ~w(/autolaunch/app /autolaunch/auctions /autolaunch/tokens
-    /autolaunch/portfolio /autolaunch/create /autolaunch/earn /autolaunch/agent-business
-    /autolaunch/stock /autolaunch/convert /autolaunch/stocks /autolaunch/upcoming
-    /autolaunch/regent /autolaunch/docs /autolaunch/agents /autolaunch/how-it-works)
+    /autolaunch/portfolio /autolaunch/create /autolaunch/earn /autolaunch/trade
+    /autolaunch/agent-business /autolaunch/stock /autolaunch/convert /autolaunch/stocks
+    /autolaunch/upcoming /autolaunch/regent /autolaunch/docs /autolaunch/agents
+    /autolaunch/how-it-works)
   @techtree_paths ~w(/techtree/app /techtree/results /techtree/wallet-bench /techtree/train
     /techtree/climbs /techtree/account/orders /techtree/account/projects /techtree/docs
     /techtree/agents /techtree/formal /techtree/examples /techtree/watchdog)
@@ -242,6 +243,7 @@ defmodule RegentsWeb.Components.AppSidebar do
       {"autolaunch", "Autolaunch", "rocket",
        [
          {"Explore", "/autolaunch/app"},
+         {"Trade", "/autolaunch/trade"},
          {"Auctions", "/autolaunch/auctions"},
          {"Tokens", "/autolaunch/tokens"},
          {"Stocks", "/autolaunch/stocks"},

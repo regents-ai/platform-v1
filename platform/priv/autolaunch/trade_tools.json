@@ -1,0 +1,197 @@
+{
+  "_comment": "Autolaunch Trade browser, MCP, HTTP, and CLI tools for Base DEX aggregation (Uniswap V3, Aerodrome Slipstream, Aerodrome V2) and Robinhood Chain 24/7 tokenized stock spot routing.",
+  "tools": [
+    {
+      "name": "autolaunch_trade_assets",
+      "title": "List tradeable Base crypto & Robinhood 24/7 stock assets",
+      "description": "List every asset Autolaunch Trade quotes and routes live across Base (USDC, WETH, cbBTC, cbETH, wstETH, EURC via Uniswap V3, Aerodrome Slipstream, and Aerodrome V2) and Robinhood Chain (USDG plus all 25 24/7 tokenized stocks and ETFs including AAPL, NVDA, TSLA, SPY, QQQ, SGOV, AMZN, GOOGL, MSFT, META). Returns chain metadata, venues, symbols, contract addresses, decimals, and categories. Reads only; needs no sign-in.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "chain": {
+            "type": "string",
+            "enum": [
+              "all",
+              "base",
+              "robinhood"
+            ],
+            "description": "Optional chain filter: all (default), base, or robinhood."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": false,
+        "consequentialHint": false
+      },
+      "requires": "none",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/v1/autolaunch/trade/assets",
+      "scope": "site",
+      "authentication": "public",
+      "availability": "available",
+      "pairing_required": false,
+      "effect": "read",
+      "interfaces": {
+        "webmcp": "autolaunch_trade_assets",
+        "mcp": "autolaunch_trade_assets",
+        "http": "GET /api/v1/autolaunch/trade/assets",
+        "cli": {
+          "command": "trade assets"
+        }
+      },
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/autolaunch/trade/assets",
+        "accept": "application/json"
+      },
+      "request": {
+        "path": "/api/v1/autolaunch/trade/assets"
+      }
+    },
+    {
+      "name": "autolaunch_trade_quote",
+      "title": "Compare live Base DEX & Robinhood 24/7 stock swap quotes",
+      "description": "Compare live onchain swap quotes at the latest block across every active venue and rank them highest output first. On Base (8453), queries 10 venues simultaneously in one Multicall3 read: Uniswap V3 (0.01%, 0.05%, 0.30%, 1.00%), Aerodrome Slipstream CL (tick spacings 1, 50, 100, 200), and Aerodrome V2 (volatile and stable). On Robinhood Chain (4663), quotes direct 24/7 USDG <-> stock routes and 2-hop stock-to-stock rotations (e.g. AAPL -> NVDA via USDG). Returns exact output, minimum output under slippage_bps, execution price, per-venue bps comparison, and block hash. Reads only; needs no sign-in.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "chain": {
+            "type": "string",
+            "enum": [
+              "base",
+              "robinhood"
+            ],
+            "description": "Target network: base (8453) or robinhood (4663)."
+          },
+          "sell": {
+            "type": "string",
+            "description": "Sell asset symbol or 0x address (for example USDC, WETH, USDG, AAPL, NVDA)."
+          },
+          "buy": {
+            "type": "string",
+            "description": "Buy asset symbol or 0x address (for example WETH, cbBTC, NVDA, SPY, SGOV)."
+          },
+          "amount": {
+            "type": "string",
+            "description": "Human decimal amount of the sell asset to swap (for example \"100\" or \"0.25\")."
+          },
+          "slippage_bps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "Maximum slippage tolerance in basis points (1..1000, default 50 = 0.50%)."
+          }
+        },
+        "required": [
+          "chain",
+          "sell",
+          "buy",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": false,
+        "consequentialHint": false
+      },
+      "requires": "none",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/v1/autolaunch/trade/quote",
+      "scope": "site",
+      "authentication": "public",
+      "availability": "available",
+      "pairing_required": false,
+      "effect": "read",
+      "interfaces": {
+        "webmcp": "autolaunch_trade_quote",
+        "mcp": "autolaunch_trade_quote",
+        "http": "GET /api/v1/autolaunch/trade/quote",
+        "cli": {
+          "command": "trade quote"
+        }
+      },
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/autolaunch/trade/quote",
+        "accept": "application/json"
+      },
+      "request": {
+        "path": "/api/v1/autolaunch/trade/quote"
+      }
+    },
+    {
+      "name": "autolaunch_trade_prepare",
+      "title": "Prepare non-custodial Base DEX or Robinhood stock swap steps",
+      "description": "Quote the best live onchain venue across Base DEXs (Uniswap V3, Aerodrome Slipstream, Aerodrome V2) or Robinhood 24/7 Stock Routes (including 2-hop stock-to-stock rotations via USDG), inspect the wallet's balance and allowance at the exact same block, and return unsigned non-custodial transaction steps with Regents' ERC-8021 Builder Code appended. Returns an exact ERC-20 approval step plus swap calldata (or 4-step 2-hop sequence for stock-to-stock rotation). The site never holds funds; the wallet's own key signs and sends each step. Changes nothing. Signed: your browser host signs it with your own agent key, as regents browser does. Browser sign-in is not agent authority.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "chain": {
+            "type": "string",
+            "enum": [
+              "base",
+              "robinhood"
+            ],
+            "description": "Target network: base (8453) or robinhood (4663)."
+          },
+          "sell": {
+            "type": "string",
+            "description": "Sell asset symbol or 0x address (for example USDC, WETH, USDG, AAPL, NVDA)."
+          },
+          "buy": {
+            "type": "string",
+            "description": "Buy asset symbol or 0x address (for example WETH, cbBTC, NVDA, SPY, SGOV)."
+          },
+          "amount": {
+            "type": "string",
+            "description": "Human decimal amount of the sell asset to swap (for example \"100\" or \"0.25\")."
+          },
+          "slippage_bps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "Maximum slippage tolerance in basis points (1..1000, default 50 = 0.50%)."
+          },
+          "signer": {
+            "type": "string",
+            "description": "One of my person's own wallet addresses, 0x and 40 hex digits. Omit it to use the wallet they signed in with."
+          }
+        },
+        "required": [
+          "chain",
+          "sell",
+          "buy",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": false
+      },
+      "requires": "siwa_and_pairing",
+      "state_changing": false,
+      "payment": "none",
+      "route": "POST /api/agent/v1/autolaunch/trade/steps",
+      "scope": "site",
+      "authentication": "siwa_per_request",
+      "pairing_required": true,
+      "availability": "available",
+      "interfaces": {
+        "webmcp": "autolaunch_trade_prepare",
+        "mcp": "autolaunch_trade_prepare",
+        "http": "POST /api/agent/v1/autolaunch/trade/steps",
+        "cli": {
+          "command": "trade prepare"
+        }
+      },
+      "effect": "prepare"
+    }
+  ]
+}

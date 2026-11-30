@@ -45,7 +45,17 @@ defmodule RegentsWeb.Autolaunch.EarnPortfolioComponent do
     |> assign(positions: AsyncResult.loading())
     |> cancel_async(:positions)
     |> start_async(:positions, fn ->
-      Enum.map(Catalog.products(), &{&1, Earn.read_earn_position(&1.id, %{}, actor: actor)})
+      Catalog.available_products()
+      |> Task.async_stream(
+        &{&1, Earn.read_earn_position(&1.id, %{}, actor: actor)},
+        max_concurrency: 8,
+        timeout: 15_000,
+        on_timeout: :kill_task
+      )
+      |> Enum.flat_map(fn
+        {:ok, item} -> [item]
+        {:exit, _reason} -> []
+      end)
     end)
   end
 
@@ -68,7 +78,7 @@ defmodule RegentsWeb.Autolaunch.EarnPortfolioComponent do
         >
           <div>
             <strong>{product.asset}</strong>
-            <p class="earn-portfolio__muted">{product.market}</p>
+            <p class="earn-portfolio__muted">{product.market} · {Catalog.chain_name(product)}</p>
           </div>
           <.held id={"#{@id}-#{product.id}"} product={product} read={read} />
         </li>

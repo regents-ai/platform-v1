@@ -74,7 +74,12 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
       {"Covered Calls", "Onchain covered calls on Base stock tokens."},
     "/autolaunch/stock/isolated-afters" =>
       {"Isolated Afters", "After-hours stock price exposure on Base."},
-    "/autolaunch/earn" => {"Earn", "Lend USDC on Base through Autolaunch."},
+    "/autolaunch/earn" =>
+      {"Earn",
+       "Compare live DeFi yield across Aave V3, Morpho, Spark, and Compound III on Base and Robinhood Chain."},
+    "/autolaunch/trade" =>
+      {"Trade",
+       "Aggregate live swap routes across Base DEXs (Uniswap V3, Aerodrome) and 24/7 tokenized stocks on Robinhood Chain."},
     "/autolaunch/blog" => {"Blog", "Articles and announcements from Autolaunch."},
     "/autolaunch/unavailable" =>
       {"Unavailable", "Autolaunch is not available in this jurisdiction."},
@@ -339,7 +344,7 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
       {"{{earn}}",
        docs_optional_section(
          Regents.Autolaunch.Earn.Catalog.enabled?(),
-         "### Earn\n\nUSDC lending on Base is available at `/autolaunch/earn` and `/api/agent/v1/autolaunch/earn/positions`."
+         "### Earn & Trade\n\nMulti-protocol yield aggregation across Base (Aave V3, Morpho, Spark, Compound III) and Robinhood Chain (Morpho USDG vaults) is live at `/autolaunch/earn` and `/api/v1/autolaunch/earn/products`. Multi-venue Base DEX aggregation (Uniswap V3, Aerodrome Slipstream, Aerodrome V2) and Robinhood 24/7 tokenized stock spot routing are live at `/autolaunch/trade` and `/api/v1/autolaunch/trade/quote`."
        )},
       {"{{agent_bids}}", ""},
       {"{{agent_robinhood_bids}}", ""},

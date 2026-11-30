@@ -19,7 +19,9 @@ defmodule RegentsWeb.Autolaunch.Prelaunch do
     RegentsWeb.Autolaunch.CoveredCallsLive =>
       ~w(refresh sell sell_expiry sell_strike sell_suggested bid bid_expiry bid_strike bid_suggested buy sale mode dismiss_done),
     RegentsWeb.Autolaunch.ExposureLive => ~w(refresh tab leg dismiss_done),
-    RegentsWeb.Autolaunch.EarnLive => ~w(refresh dismiss_done),
+    RegentsWeb.Autolaunch.EarnLive => ~w(refresh filter_chain filter_asset dismiss_done),
+    RegentsWeb.Autolaunch.TradeLive =>
+      ~w(select_chain select_sell select_buy swap_direction change_amount select_slippage refresh dismiss_done),
     RegentsWeb.Autolaunch.UpcomingLive => ~w(filter)
   }
 

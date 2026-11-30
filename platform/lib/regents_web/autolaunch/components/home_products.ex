@@ -139,9 +139,9 @@ defmodule RegentsWeb.Autolaunch.Components.HomeProducts do
           id: "earn",
           pattern: "rise",
           title: "Earn",
-          headline: "Lend your USDC.",
-          line: "Borrowers on Aave pay interest on it. Withdraw when you choose.",
-          action: "Deposit USDC",
+          headline: "Best yield across Base & Robinhood.",
+          line: "Compare Aave V3, Morpho, Spark, and Compound III vaults live. Non-custodial.",
+          action: "Compare yields",
           path: "/autolaunch/earn",
           launch: false
         }

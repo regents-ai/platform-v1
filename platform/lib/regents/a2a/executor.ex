@@ -11,7 +11,7 @@ defmodule Regents.A2A.Executor do
   """
 
   alias Regents.Account.Actors.Agent
-  alias Regents.Autolaunch.{AuctionStats, CoveredCalls, Earn}
+  alias Regents.Autolaunch.{AuctionStats, CoveredCalls, Earn, Trade}
   alias Regents.Keyfleet.{Dms, Fleets, Graph, WorkspacePulse}
   alias Regents.Patchbay.{Assist, Commerce, Forum, Playbooks, Probes, Security}
   alias Regents.Techtree.Catalog.Query, as: TechtreeCatalog
@@ -517,19 +517,69 @@ defmodule Regents.A2A.Executor do
 
     case op do
       "earn_products" -> execute_earn_products()
+      "trade_assets" -> execute_trade_assets(data["chain"] || "all")
+      "trade_quote" -> execute_trade_quote(data)
       "covered_calls" -> execute_covered_calls_read(data["symbol"] || "AMZNc", caller)
       _overview -> execute_autolaunch_overview()
     end
   end
 
+  defp execute_trade_assets(chain) do
+    case Trade.Answer.assets(chain) do
+      {:ok, result} ->
+        {:ok,
+         %{
+           skill_id: "autolaunch-market",
+           artifact_name: "autolaunch-trade-assets",
+           summary:
+             "Listed #{length(result.assets)} tradeable asset(s) across #{length(result.chains)} chain(s) on Autolaunch Trade.",
+           data: Map.merge(result, %{non_custodial: true, mcp_connector: "/mcp/autolaunch"})
+         }}
+
+      {:error, reason} ->
+        {_status, msg} = Trade.Answer.refusal(reason)
+        {:error, msg}
+    end
+  end
+
+  defp execute_trade_quote(data) do
+    req = %{
+      chain: data["chain"] || "base",
+      sell: data["sell"] || "USDC",
+      buy: data["buy"] || "WETH",
+      amount: to_string(data["amount"] || "100"),
+      slippage_bps: data["slippage_bps"]
+    }
+
+    case safe_call(fn -> Trade.Answer.quote(req) end) do
+      {:ok, {:ok, result}} ->
+        {:ok,
+         %{
+           skill_id: "autolaunch-market",
+           artifact_name: "autolaunch-trade-quote",
+           summary:
+             "Best route for #{result.sell.amount} #{result.sell.symbol} -> #{result.buy.amount} #{result.buy.symbol} on #{result.network.name}: #{result.best_route.label}.",
+           data: Map.merge(result, %{non_custodial: true, mcp_connector: "/mcp/autolaunch"})
+         }}
+
+      {:ok, {:error, reason}} ->
+        {_status, msg} = Trade.Answer.refusal(reason)
+        {:error, msg}
+
+      _unavailable ->
+        {:error, "Live trade quoting is temporarily unavailable."}
+    end
+  end
+
   defp execute_earn_products do
-    products = Earn.Catalog.products()
+    products = Earn.Catalog.available_products()
 
     {:ok,
      %{
        skill_id: "autolaunch-market",
        artifact_name: "autolaunch-earn-products",
-       summary: "Listed #{length(products)} Base Earn product(s) on Autolaunch.",
+       summary:
+         "Listed #{length(products)} aggregated Base & Robinhood Chain Earn vault(s) on Autolaunch.",
        data: %{
          enabled: Earn.Catalog.enabled?(),
          products: products,
@@ -594,6 +644,7 @@ defmodule Regents.A2A.Executor do
   defp run_autolaunch_prepare(data, %{actor: %Agent{pairing: %{}} = agent}) do
     case data["operation"] do
       "earn_prepare" -> prepare_earn_steps(data, agent)
+      "trade_prepare" -> prepare_trade_steps(data, agent)
       "covered_call_prepare" -> prepare_covered_call_steps(data, agent)
       _other -> autolaunch_prepare_guide()
     end
@@ -603,6 +654,36 @@ defmodule Regents.A2A.Executor do
     do:
       {:auth_required,
        "Autolaunch unsigned transaction preparation requires an OAuth or SIWA paired agent."}
+
+  defp prepare_trade_steps(data, agent) do
+    req = %{
+      chain: data["chain"] || "base",
+      sell: data["sell"] || "USDC",
+      buy: data["buy"] || "WETH",
+      amount: to_string(data["amount"] || "100"),
+      slippage_bps: data["slippage_bps"],
+      signer: data["signer"]
+    }
+
+    case safe_call(fn -> Trade.Answer.prepare_for_actor(req, agent) end) do
+      {:ok, {:ok, prepared}} ->
+        {:ok,
+         %{
+           skill_id: "autolaunch-prepare",
+           artifact_name: "autolaunch-trade-unsigned-steps",
+           summary:
+             "Prepared unsigned Builder-Code swap steps for #{prepared.sell.amount} #{prepared.sell.symbol} -> #{prepared.buy.amount} #{prepared.buy.symbol} via #{prepared.best_route.label}.",
+           data: %{non_custodial: true, prepared: prepared}
+         }}
+
+      {:ok, {:error, reason}} ->
+        {_status, msg} = Trade.Answer.refusal(reason)
+        {:error, "Trade step preparation refused: #{msg}"}
+
+      _unavailable ->
+        {:error, "Autolaunch Trade preparation is currently unavailable."}
+    end
+  end
 
   defp prepare_earn_steps(data, agent) do
     product = data["product"] || "aave-usdc"
@@ -660,9 +741,9 @@ defmodule Regents.A2A.Executor do
        skill_id: "autolaunch-prepare",
        artifact_name: "autolaunch-prepare-guide",
        summary:
-         "Specify operation `earn_prepare` or `covered_call_prepare` in a DataPart, or use /mcp/autolaunch for all 31 Autolaunch tools.",
+         "Specify operation `earn_prepare`, `trade_prepare`, or `covered_call_prepare` in a DataPart, or use /mcp/autolaunch for all Autolaunch tools.",
        data: %{
-         supported_operations: ["earn_prepare", "covered_call_prepare"],
+         supported_operations: ["earn_prepare", "trade_prepare", "covered_call_prepare"],
          non_custodial: true,
          mcp_connector: "/mcp/autolaunch"
        }
@@ -687,7 +768,14 @@ defmodule Regents.A2A.Executor do
       String.contains?(lower, [
         "autolaunch",
         "aave",
+        "morpho",
+        "compound",
+        "spark",
+        "aerodrome",
+        "uniswap",
+        "robinhood",
         "earn",
+        "swap",
         "covered call",
         "amznc",
         "auction",
@@ -740,9 +828,26 @@ defmodule Regents.A2A.Executor do
     lower = String.downcase(text)
 
     cond do
-      String.contains?(lower, ["earn", "aave", "usdc", "apy"]) -> "earn_products"
-      String.contains?(lower, ["covered call", "option", "amznc", "strike"]) -> "covered_calls"
-      true -> "overview"
+      String.contains?(lower, ["swap", "quote", "trade", "aerodrome", "uniswap", "nvda", "aapl"]) ->
+        "trade_quote"
+
+      String.contains?(lower, [
+        "earn",
+        "aave",
+        "morpho",
+        "spark",
+        "compound",
+        "usdc",
+        "usdg",
+        "apy"
+      ]) ->
+        "earn_products"
+
+      String.contains?(lower, ["covered call", "option", "amznc", "strike"]) ->
+        "covered_calls"
+
+      true ->
+        "overview"
     end
   end
 

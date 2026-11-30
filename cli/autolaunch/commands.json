@@ -1457,6 +1457,151 @@
           "description": "One of the person's wallets. Omit to use their sign-in wallet."
         }
       ]
+    },
+    {
+      "command": "trade assets",
+      "description": "List tradeable Base blue-chip DeFi tokens and all 25 live 24/7 tokenized stocks and ETFs on Robinhood Chain.",
+      "operation_id": "autolaunch_trade_assets",
+      "webmcp": "autolaunch_trade_assets",
+      "method": "GET",
+      "path": "/api/v1/autolaunch/trade/assets",
+      "authority": "public",
+      "effect": "read",
+      "flags": [
+        {
+          "name": "chain",
+          "type": "string",
+          "in": "query",
+          "field": "chain",
+          "enum": [
+            "all",
+            "base",
+            "robinhood"
+          ],
+          "description": "Optional chain filter: all (default), base, or robinhood."
+        }
+      ]
+    },
+    {
+      "command": "trade quote",
+      "description": "Compare live swap quotes across Base DEXs (Uniswap V3, Aerodrome Slipstream, Aerodrome V2) or Robinhood Chain 24/7 stock routes (including 2-hop stock-to-stock rotations via USDG).",
+      "operation_id": "autolaunch_trade_quote",
+      "webmcp": "autolaunch_trade_quote",
+      "method": "GET",
+      "path": "/api/v1/autolaunch/trade/quote",
+      "authority": "public",
+      "effect": "read",
+      "flags": [
+        {
+          "name": "chain",
+          "type": "string",
+          "in": "query",
+          "field": "chain",
+          "required": true,
+          "enum": [
+            "base",
+            "robinhood"
+          ],
+          "description": "Target chain: base or robinhood."
+        },
+        {
+          "name": "sell",
+          "type": "string",
+          "in": "query",
+          "field": "sell",
+          "required": true,
+          "description": "Sell asset symbol or 0x address (for example USDC, WETH, USDG, AAPL, NVDA)."
+        },
+        {
+          "name": "buy",
+          "type": "string",
+          "in": "query",
+          "field": "buy",
+          "required": true,
+          "description": "Buy asset symbol or 0x address (for example WETH, cbBTC, NVDA, SPY, SGOV)."
+        },
+        {
+          "name": "amount",
+          "type": "string",
+          "in": "query",
+          "field": "amount",
+          "required": true,
+          "description": "Human decimal amount of the sell asset to swap."
+        },
+        {
+          "name": "slippage-bps",
+          "type": "integer",
+          "in": "query",
+          "field": "slippage_bps",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum slippage tolerance in basis points (1..1000, default 50)."
+        }
+      ]
+    },
+    {
+      "command": "trade prepare",
+      "description": "Quote the best live Base DEX or Robinhood 24/7 stock route and prepare unsigned ERC-8021 Builder Code wallet steps.",
+      "operation_id": "autolaunch_trade_prepare",
+      "webmcp": "autolaunch_trade_prepare",
+      "method": "POST",
+      "path": "/api/agent/v1/autolaunch/trade/steps",
+      "authority": "paired_agent",
+      "effect": "prepare",
+      "flags": [
+        {
+          "name": "chain",
+          "type": "string",
+          "in": "body",
+          "field": "chain",
+          "required": true,
+          "enum": [
+            "base",
+            "robinhood"
+          ],
+          "description": "Target chain: base or robinhood."
+        },
+        {
+          "name": "sell",
+          "type": "string",
+          "in": "body",
+          "field": "sell",
+          "required": true,
+          "description": "Sell asset symbol or 0x address (for example USDC, WETH, USDG, AAPL, NVDA)."
+        },
+        {
+          "name": "buy",
+          "type": "string",
+          "in": "body",
+          "field": "buy",
+          "required": true,
+          "description": "Buy asset symbol or 0x address (for example WETH, cbBTC, NVDA, SPY, SGOV)."
+        },
+        {
+          "name": "amount",
+          "type": "string",
+          "in": "body",
+          "field": "amount",
+          "required": true,
+          "description": "Human decimal amount of the sell asset to swap."
+        },
+        {
+          "name": "slippage-bps",
+          "type": "integer",
+          "in": "body",
+          "field": "slippage_bps",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Maximum slippage tolerance in basis points (1..1000, default 50)."
+        },
+        {
+          "name": "signer",
+          "type": "address",
+          "in": "body",
+          "field": "signer",
+          "description": "One of the person's wallets. Omit to use their sign-in wallet."
+        }
+      ]
     }
   ]
 }

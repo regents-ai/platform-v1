@@ -1431,6 +1431,8 @@ defmodule RegentsWeb.Router do
     get "/after-hour-stocks", ExposureController, :index
     get "/after-hour-stocks/:series", ExposureController, :show
     get "/earn/products", EarnController, :products
+    get "/trade/assets", TradeController, :assets
+    get "/trade/quote", TradeController, :quote
     get "/covered-calls/:symbol", CoveredCallsController, :book
     post "/covered-calls/:symbol/quote", CoveredCallsController, :quote
   end
@@ -1457,6 +1459,7 @@ defmodule RegentsWeb.Router do
     post "/earn/quote", EarnAgentController, :quote
     get "/earn/positions", EarnAgentController, :positions
     post "/earn/steps", EarnAgentController, :prepare
+    post "/trade/steps", TradeAgentController, :prepare
     post "/bids/steps", AgentBidController, :prepare
     post "/bids/:bid/steps", AgentBidController, :settle
     post "/robinhood/bids/steps", AgentRobinhoodBidController, :prepare
@@ -1536,6 +1539,7 @@ defmodule RegentsWeb.Router do
       live "/stock/covered-call", CoveredCallsLive, :index
       live "/stock/isolated-afters", ExposureLive, :show
       live "/earn", EarnLive, :index
+      live "/trade", TradeLive, :index
     end
   end
 

@@ -248,9 +248,32 @@ export const PRODUCT_TOOLS: Record<string, ToolSpec[]> = {
     },
     {
       name: "autolaunch_earn_products",
-      title: "List Autolaunch Earn products",
-      description: "Read available USDC lending products on Autolaunch Earn.",
+      title: "Compare live DeFi yield vaults on Base and Robinhood Chain",
+      description:
+        "Compare live APY across Aave V3, Morpho, Spark Savings, and Compound III vaults on Base and Robinhood Chain.",
       path: () => "/api/v1/autolaunch/earn/products",
+    },
+    {
+      name: "autolaunch_trade_assets",
+      title: "List tradeable Base crypto & Robinhood 24/7 stock assets",
+      description:
+        "List supported Base DeFi tokens and all 25 Robinhood Chain 24/7 tokenized stocks and ETFs.",
+      path: manifestPathBuilder("/api/v1/autolaunch/trade/assets"),
+    },
+    {
+      name: "autolaunch_trade_quote",
+      title: "Compare live Base DEX & Robinhood 24/7 stock swap quotes",
+      description:
+        "Compare live swap quotes across Uniswap V3, Aerodrome Slipstream, Aerodrome V2 on Base, and 24/7 tokenized stock routes on Robinhood Chain.",
+      properties: {
+        chain: {type: "string", enum: ["base", "robinhood"], description: "Target chain"},
+        sell: {type: "string", description: "Sell symbol or 0x address"},
+        buy: {type: "string", description: "Buy symbol or 0x address"},
+        amount: {type: "string", description: "Decimal sell amount"},
+        slippage_bps: {type: "integer", description: "Slippage tolerance in bps (1..1000)"},
+      },
+      required: ["chain", "sell", "buy", "amount"],
+      path: manifestPathBuilder("/api/v1/autolaunch/trade/quote"),
     },
   ],
   patchbay: [

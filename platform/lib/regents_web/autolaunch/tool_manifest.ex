@@ -30,6 +30,10 @@ defmodule RegentsWeb.Autolaunch.ToolManifest do
   @external_resource @earn_path
   @earn @earn_path |> File.read!() |> Jason.decode!() |> Map.fetch!("tools")
 
+  @trade_path Application.app_dir(:regents, "priv/autolaunch/trade_tools.json")
+  @external_resource @trade_path
+  @trade @trade_path |> File.read!() |> Jason.decode!() |> Map.fetch!("tools")
+
   @agent_bids_path Application.app_dir(:regents, "priv/autolaunch/agent_bids_tools.json")
   @external_resource @agent_bids_path
   @agent_bids @agent_bids_path |> File.read!() |> Jason.decode!() |> Map.fetch!("tools")
@@ -62,6 +66,7 @@ defmodule RegentsWeb.Autolaunch.ToolManifest do
       {"covered_calls", Regents.Autolaunch.CoveredCalls.Deployment.enabled?()},
       {"exposure", Regents.Autolaunch.Exposure.Deployment.enabled?()},
       {"earn", Regents.Autolaunch.Earn.Catalog.enabled?()},
+      {"trade", Regents.Autolaunch.Trade.Catalog.enabled?()},
       {"agent_bids", Regents.Autolaunch.AgentBid.enabled?()},
       {"agent_robinhood_bids", Regents.Autolaunch.AgentRobinhoodBid.enabled?()},
       {"agent_launches", Regents.Autolaunch.AgentLaunch.enabled?()},
@@ -86,17 +91,24 @@ defmodule RegentsWeb.Autolaunch.ToolManifest do
   @doc "The tools offered now."
   def tools, do: current()["tools"]
 
+  @feature_tools [
+    {"covered_calls", @covered_calls},
+    {"exposure", @exposure},
+    {"earn", @earn},
+    {"trade", @trade},
+    {"agent_bids", @agent_bids},
+    {"agent_robinhood_bids", @agent_robinhood_bids},
+    {"agent_launches", @agent_launches},
+    {"agent_finish", @agent_finish},
+    {"agent_staking", @agent_stake}
+  ]
+
   @doc "The tools the page is handed beside the ones its script already knows: none while every feature is off."
   def page_tools do
-    on = features()
+    on = MapSet.new(features())
 
-    if("covered_calls" in on, do: @covered_calls, else: []) ++
-      if("exposure" in on, do: @exposure, else: []) ++
-      if("earn" in on, do: @earn, else: []) ++
-      if("agent_bids" in on, do: @agent_bids, else: []) ++
-      if("agent_robinhood_bids" in on, do: @agent_robinhood_bids, else: []) ++
-      if("agent_launches" in on, do: @agent_launches, else: []) ++
-      if("agent_finish" in on, do: @agent_finish, else: []) ++
-      if("agent_staking" in on, do: @agent_stake, else: [])
+    Enum.flat_map(@feature_tools, fn {name, tools} ->
+      if MapSet.member?(on, name), do: tools, else: []
+    end)
   end
 end

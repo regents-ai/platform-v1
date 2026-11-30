@@ -38,7 +38,7 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
 
   def mount(_params, _session, socket) do
     if Catalog.enabled?() do
-      products = Catalog.products()
+      products = Catalog.available_products()
       ids = Enum.map(products, & &1.id)
       if connected?(socket), do: Enum.each(ids, &SharedTerms.subscribe/1)
 
@@ -49,6 +49,8 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
          products: products,
          terms: Map.new(ids, &{&1, AsyncResult.loading()}),
          reads: Map.new(ids, &{&1, 0}),
+         chain_filter: "all",
+         asset_filter: "all",
          kind: :deposit,
          done: nil
        )
@@ -68,6 +70,13 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
     idle = for %{id: id} <- socket.assigns.products, !socket.assigns.terms[id].loading, do: id
     {:noreply, read(socket, idle)}
   end
+
+  def handle_event("filter_chain", %{"chain" => chain}, socket)
+      when chain in ["all", "base", "robinhood"],
+      do: {:noreply, assign(socket, chain_filter: chain)}
+
+  def handle_event("filter_asset", %{"asset" => asset}, socket) when is_binary(asset),
+    do: {:noreply, assign(socket, asset_filter: asset)}
 
   def handle_event("dismiss_done", _params, socket), do: {:noreply, assign(socket, done: nil)}
 
@@ -111,7 +120,22 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
       )
 
   def render(assigns) do
-    assigns = assign(assigns, human_id: current_human_id(assigns.access_context))
+    assets = assigns.products |> Enum.map(& &1.asset) |> Enum.uniq()
+
+    visible =
+      visible_products(
+        assigns.products,
+        assigns.terms,
+        assigns.chain_filter,
+        assigns.asset_filter
+      )
+
+    assigns =
+      assign(assigns,
+        human_id: current_human_id(assigns.access_context),
+        assets: assets,
+        visible_products: visible
+      )
 
     ~H"""
     <article class="earn">
@@ -119,18 +143,67 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
       <header class="earn__header">
         <div class="earn__intro">
           <h1>Earn</h1>
-          <p>Lend USDC on Base from your own wallet. Withdrawals depend on available liquidity.</p>
+          <p>
+            Compare live yield across Aave V3, Morpho, Spark, and Compound III on Base and Robinhood
+            Chain. Non-custodial from your own wallet, ranked highest APY first.
+          </p>
         </div>
         <P.last_read
           id="earn-read"
           at={read_at(@terms)}
           phx-click="refresh"
-          label="Read the market again"
+          label="Read all markets again"
         />
       </header>
 
+      <div class="earn__filters" role="region" aria-label="Filter yield markets">
+        <div class="earn__filter-group" role="group" aria-label="Network">
+          <button
+            :for={
+              {value, label} <- [
+                {"all", "All chains"},
+                {"base", "Base"},
+                {"robinhood", "Robinhood Chain"}
+              ]
+            }
+            type="button"
+            class="earn__pill"
+            aria-pressed={to_string(@chain_filter == value)}
+            phx-click="filter_chain"
+            phx-value-chain={value}
+          >
+            {label}
+          </button>
+        </div>
+        <div class="earn__filter-group" role="group" aria-label="Asset">
+          <button
+            type="button"
+            class="earn__pill"
+            aria-pressed={to_string(@asset_filter == "all")}
+            phx-click="filter_asset"
+            phx-value-asset="all"
+          >
+            All assets
+          </button>
+          <button
+            :for={asset <- @assets}
+            type="button"
+            class="earn__pill"
+            aria-pressed={to_string(@asset_filter == asset)}
+            phx-click="filter_asset"
+            phx-value-asset={asset}
+          >
+            {asset}
+          </button>
+        </div>
+      </div>
+
+      <p :if={@visible_products == []} class="earn__note">
+        No markets match that chain and asset combination.
+      </p>
+
       <section
-        :for={product <- @products}
+        :for={product <- @visible_products}
         id={"earn-#{product.id}"}
         class="earn__product"
         aria-labelledby={"earn-#{product.id}-title"}
@@ -139,6 +212,7 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
           <div class="earn__card-head">
             <h2 id={"earn-#{product.id}-title"}>{product.asset}</h2>
             <span class="earn__market">{product.market}</span>
+            <span class="earn__chain">{Catalog.chain_name(product)}</span>
             <span
               :if={@terms[product.id].ok?}
               class="earn__status"
@@ -167,7 +241,7 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
             terms={@terms[product.id].result}
           />
 
-          <p class="earn__line">Borrowers on {product.protocol} pay interest on the USDC you lend.</p>
+          <p class="earn__line">{protocol_line(product)}</p>
         </div>
 
         <div class="earn__act">
@@ -251,6 +325,40 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
   defp status_word(:frozen), do: "Frozen"
   defp status_word(:paused), do: "Paused"
   defp status_word(:inactive), do: "Closed"
+
+  defp visible_products(products, terms, chain_filter, asset_filter) do
+    products
+    |> Enum.filter(&(matches_chain?(&1, chain_filter) and matches_asset?(&1, asset_filter)))
+    |> Enum.with_index()
+    |> Enum.sort_by(fn {product, index} -> rank_product(terms[product.id], index) end)
+    |> Enum.map(&elem(&1, 0))
+  end
+
+  defp matches_chain?(_product, "all"), do: true
+  defp matches_chain?(%{chain_id: 4663}, "robinhood"), do: true
+  defp matches_chain?(%{chain_id: id}, "base") when id != 4663, do: true
+  defp matches_chain?(_product, _filter), do: false
+
+  defp matches_asset?(_product, "all"), do: true
+  defp matches_asset?(%{asset: asset}, asset), do: true
+  defp matches_asset?(_product, _asset), do: false
+
+  defp rank_product(%{ok?: true, result: %{status: :open, rate: rate}}, index),
+    do: {0, -rate, index}
+
+  defp rank_product(%{ok?: true, result: %{rate: rate}}, index),
+    do: {1, -rate, index}
+
+  defp rank_product(_loading_or_failed, index), do: {2, 0, index}
+
+  defp protocol_line(%{protocol: "Morpho", asset: asset}),
+    do: "Curated ERC-4626 vault on Morpho allocating #{asset} across isolated lending markets."
+
+  defp protocol_line(%{protocol: "Spark", asset: asset}),
+    do: "Sky Savings Rate ERC-4626 vault earning live yield on #{asset}."
+
+  defp protocol_line(%{protocol: protocol, asset: asset}),
+    do: "Borrowers on #{protocol} pay interest on the #{asset} you lend."
 
   # When the newest reading on the page was taken.
   defp read_at(terms) do

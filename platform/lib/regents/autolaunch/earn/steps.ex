@@ -1,22 +1,9 @@
 defmodule Regents.Autolaunch.Earn.Steps do
   @moduledoc """
-  The wallet steps for one Earn action, built on the server from the chain at
-  the latest block, for a signer the caller has already proved is one of the
-  acting account's own wallets (`Regents.Autolaunch.Earn.Product`):
-
-    * `:deposit` — an exact USDC approval of the amount to the pool, then the
-      pool's `supply(asset, amount, signer, 0)`, which credits the signer
-    * `:withdraw` — the pool's `withdraw(asset, amount, signer)`, which sends the
-      USDC to the signer; for everything the amount is `type(uint256).max`, so
-      the balance as it stands when the step lands comes out, interest included
-
-  Each step's calldata ends with the site's Builder Code (`RegentChain.Review.step/3`).
-  The approval is always a step of its own, so it stays pressable once done;
-  `approved` says whether the chain already holds it (`States.readiness/2`).
-  A step the chain's own state makes certain to fail comes back with `blocked`
-  naming the reason (`States.blocked/1`), and its steps are still built, so a
-  press the chain has since allowed reaches the wallet. An amount that is not a
-  whole number above zero, or everything for a deposit, is refused outright.
+  Non-custodial wallet steps for multi-protocol Earn deposits and withdrawals
+  across Aave V3, ERC-4626 vaults (Morpho / Spark on Base & Robinhood Chain),
+  and Compound III Comet, built at the latest block with Regents' ERC-8021
+  Builder Code appended to every step (`RegentChain.Review.step/3`).
   """
 
   alias RegentChain.{Call, Review}
@@ -55,8 +42,6 @@ defmodule Regents.Autolaunch.Earn.Steps do
     end
   end
 
-  # What the request asks for: an amount above zero to deposit, and to
-  # withdraw either an amount or everything, never both.
   defp asked(:deposit, %{amount: units} = request) when is_integer(units) and units > 0,
     do: if(request[:everything] == true, do: {:error, :invalid_amount}, else: {:ok, units})
 
@@ -87,23 +72,7 @@ defmodule Regents.Autolaunch.Earn.Steps do
       units: units,
       approved: States.readiness(units, holding.allowance) == :approved,
       blocked: reason(blocked),
-      steps: [
-        Review.step(
-          "usdc_approval",
-          product.asset_address,
-          Abi.encode_erc20("approve", [product.pool, units])
-        ),
-        Review.step(
-          "supply",
-          product.pool,
-          Call.encode("supply(address,uint256,address,uint16)", [
-            product.asset_address,
-            units,
-            holding.wallet,
-            0
-          ])
-        )
-      ]
+      steps: deposit_steps(Catalog.kind(product), product, units, holding.wallet)
     }
   end
 
@@ -122,18 +91,105 @@ defmodule Regents.Autolaunch.Earn.Steps do
       units: States.withdrawn(withdrawal, holding.balance),
       approved: true,
       blocked: reason(blocked),
-      steps: [
-        Review.step(
-          "withdraw",
-          product.pool,
-          Call.encode("withdraw(address,uint256,address)", [
-            product.asset_address,
-            States.withdraw_units(withdrawal),
-            holding.wallet
-          ])
-        )
-      ]
+      steps: withdraw_steps(Catalog.kind(product), product, withdrawal, holding)
     }
+  end
+
+  defp approval_step(product, units) do
+    step_name = if product.asset == "USDC", do: "usdc_approval", else: "asset_approval"
+
+    Review.step(
+      step_name,
+      product.asset_address,
+      Abi.encode_erc20("approve", [product.pool, units])
+    )
+  end
+
+  defp deposit_steps(:aave_v3, product, units, wallet) do
+    [
+      approval_step(product, units),
+      Review.step(
+        "supply",
+        product.pool,
+        Call.encode("supply(address,uint256,address,uint16)", [
+          product.asset_address,
+          units,
+          wallet,
+          0
+        ])
+      )
+    ]
+  end
+
+  defp deposit_steps(:erc4626, product, units, wallet) do
+    [
+      approval_step(product, units),
+      Review.step(
+        "supply",
+        product.pool,
+        Call.encode("deposit(uint256,address)", [units, wallet])
+      )
+    ]
+  end
+
+  defp deposit_steps(:compound_v3, product, units, _wallet) do
+    [
+      approval_step(product, units),
+      Review.step(
+        "supply",
+        product.pool,
+        Call.encode("supply(address,uint256)", [product.asset_address, units])
+      )
+    ]
+  end
+
+  defp withdraw_steps(:aave_v3, product, withdrawal, holding) do
+    [
+      Review.step(
+        "withdraw",
+        product.pool,
+        Call.encode("withdraw(address,uint256,address)", [
+          product.asset_address,
+          States.withdraw_units(withdrawal),
+          holding.wallet
+        ])
+      )
+    ]
+  end
+
+  defp withdraw_steps(:erc4626, product, :everything, holding) do
+    shares = Map.get(holding, :shares, 0)
+
+    [
+      Review.step(
+        "withdraw",
+        product.pool,
+        Call.encode("redeem(uint256,address,address)", [shares, holding.wallet, holding.wallet])
+      )
+    ]
+  end
+
+  defp withdraw_steps(:erc4626, product, {:amount, units}, holding) do
+    [
+      Review.step(
+        "withdraw",
+        product.pool,
+        Call.encode("withdraw(uint256,address,address)", [units, holding.wallet, holding.wallet])
+      )
+    ]
+  end
+
+  defp withdraw_steps(:compound_v3, product, withdrawal, _holding) do
+    [
+      Review.step(
+        "withdraw",
+        product.pool,
+        Call.encode("withdraw(address,uint256)", [
+          product.asset_address,
+          States.withdraw_units(withdrawal)
+        ])
+      )
+    ]
   end
 
   defp reason(:ok), do: nil

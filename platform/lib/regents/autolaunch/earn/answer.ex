@@ -23,35 +23,53 @@ defmodule Regents.Autolaunch.Earn.Answer do
       "This market is paused, so nothing can be deposited or withdrawn until it resumes.",
     market_frozen:
       "This market is frozen: it takes no new deposits, and every balance can still be withdrawn.",
-    not_enough_usdc: "This wallet holds less USDC than this deposit.",
+    not_enough_usdc: "This wallet holds less of this asset than this deposit.",
     over_supply_cap: "This deposit would take the market past its supply cap.",
     over_balance: "This is more than the wallet's balance in this market.",
     not_available_now:
-      "The market has less USDC available right now than this withdrawal; it frees up as borrowers repay."
+      "The market has less liquidity available right now than this withdrawal; it frees up as borrowers repay."
   }
 
-  @doc "Every product with its terms now and its risks, as every agent surface answers them."
+  @doc "Every product with its terms now and its risks, sorted open-first by live APY descending."
   def products(read) do
-    case Enum.find(read, &match?({:error, _}, &1)) do
-      nil -> {:ok, %{products: Enum.map(read, fn {:ok, read} -> product(read) end)}}
-      {:error, error} -> refused(error)
+    ok = for {:ok, entry} <- read, do: entry
+
+    case ok do
+      [] ->
+        case Enum.find(read, &match?({:error, _}, &1)) do
+          {:error, error} -> refused(error)
+          nil -> {:error, Refused.exception(reason: :earn_unavailable)}
+        end
+
+      entries ->
+        sorted =
+          entries
+          |> Enum.sort_by(fn %{terms: terms} ->
+            {if(terms.status == :open, do: 0, else: 1), -terms.rate}
+          end)
+          |> Enum.map(&product/1)
+
+        {:ok, %{products: sorted}}
     end
   end
 
   @doc "What a wallet holds in each product, as every agent surface answers it."
   def positions(read) do
-    case Enum.find(read, &match?({:error, _}, &1)) do
-      nil ->
-        held = Enum.map(read, fn {:ok, read} -> read end)
+    ok = for {:ok, entry} <- read, do: entry
 
+    case ok do
+      [] ->
+        case Enum.find(read, &match?({:error, _}, &1)) do
+          {:error, error} -> refused(error)
+          nil -> {:error, Refused.exception(reason: :earn_unavailable)}
+        end
+
+      held ->
         {:ok,
          %{
            wallet: held |> hd() |> get_in([:holding, :wallet]),
            positions: Enum.map(held, &position/1)
          }}
-
-      {:error, error} ->
-        refused(error)
     end
   end
 
@@ -103,6 +121,7 @@ defmodule Regents.Autolaunch.Earn.Answer do
       position: position_name(holding.position),
       balance: holding.balance,
       usdc: holding.usdc,
+      asset_balance: holding.usdc,
       allowance: holding.allowance,
       block: block(terms.block)
     }
@@ -121,6 +140,7 @@ defmodule Regents.Autolaunch.Earn.Answer do
         balance: holding.balance,
         position: position_name(holding.position),
         usdc: holding.usdc,
+        asset_balance: holding.usdc,
         allowance: holding.allowance
       },
       market: %{
@@ -132,11 +152,15 @@ defmodule Regents.Autolaunch.Earn.Answer do
     }
   end
 
-  defp identity(product, terms),
-    do:
-      product
-      |> Map.take([:id, :chain_id, :protocol, :market, :asset, :pool, :asset_address])
-      |> Map.put(:market_token, terms.a_token)
+  defp identity(product, terms) do
+    product
+    |> Map.take([:id, :chain_id, :protocol, :market, :asset, :pool, :asset_address])
+    |> Map.merge(%{
+      chain_name: Catalog.chain_name(product),
+      kind: Atom.to_string(Catalog.kind(product)),
+      market_token: terms.a_token
+    })
+  end
 
   defp capacity(:uncapped), do: nil
   defp capacity({:left, left}), do: left

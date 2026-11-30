@@ -1,0 +1,116 @@
+openapi: 3.1.0
+info:
+  title: Autolaunch Trade API
+  version: 1.0.0
+  description: >
+    Single-player multi-venue DeFi DEX aggregator on Base (Uniswap V3, Aerodrome
+    Slipstream, Aerodrome V2) and 24/7 tokenized stock spot router on Robinhood
+    Chain (USDG <-> 25 stocks/ETFs plus 2-hop stock-to-stock rotations). All
+    prepared steps are non-custodial unsigned transactions with Regents'
+    ERC-8021 Builder Code appended.
+paths:
+  /api/v1/autolaunch/trade/assets:
+    get:
+      operationId: autolaunch_trade_assets
+      summary: List tradeable Base crypto and Robinhood 24/7 stock assets
+      parameters:
+        - name: chain
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, base, robinhood]
+          description: Optional chain filter (all, base, or robinhood).
+      responses:
+        "200":
+          description: Supported chains, venues, and tradeable assets.
+          content:
+            application/json:
+              schema:
+                type: object
+  /api/v1/autolaunch/trade/quote:
+    get:
+      operationId: autolaunch_trade_quote
+      summary: Compare live Base DEX or Robinhood 24/7 stock swap quotes
+      parameters:
+        - name: chain
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [base, robinhood]
+          description: Target chain (base or robinhood).
+        - name: sell
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Sell asset symbol or 0x address.
+        - name: buy
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Buy asset symbol or 0x address.
+        - name: amount
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Human decimal amount of the sell asset to swap.
+        - name: slippage_bps
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+          description: Slippage tolerance in basis points (1..1000, default 50).
+      responses:
+        "200":
+          description: Ranked multi-venue swap quotes at the latest block.
+          content:
+            application/json:
+              schema:
+                type: object
+  /api/agent/v1/autolaunch/trade/steps:
+    post:
+      operationId: autolaunch_trade_prepare
+      summary: Prepare non-custodial Base DEX or Robinhood stock swap steps
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [chain, sell, buy, amount]
+              properties:
+                chain:
+                  type: string
+                  enum: [base, robinhood]
+                  description: Target chain (base or robinhood).
+                sell:
+                  type: string
+                  description: Sell asset symbol or 0x address.
+                buy:
+                  type: string
+                  description: Buy asset symbol or 0x address.
+                amount:
+                  type: string
+                  description: Human decimal amount of the sell asset to swap.
+                slippage_bps:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000
+                  description: Slippage tolerance in basis points (1..1000, default 50).
+                signer:
+                  type: string
+                  description: Optional linked wallet address of the acting account.
+      responses:
+        "200":
+          description: Best live route, wallet balance/allowance, and unsigned ERC-8021 steps.
+          content:
+            application/json:
+              schema:
+                type: object

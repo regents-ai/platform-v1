@@ -1,0 +1,50 @@
+@scope (:root[data-product="autolaunch"]:not([data-marketing])) to (.regents-frame) {
+.trade { display: grid; gap: var(--space-4, 1.5rem); width: min(100%, 64rem); min-width: 0; margin-inline: auto; }
+.trade__header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.trade__intro { display: grid; gap: var(--space-1); max-width: 44rem; }
+.trade__intro > * { margin: 0; }
+.trade__intro h1 { font-size: clamp(1.5rem, 2vw, 2rem); line-height: 1.2; letter-spacing: -.035em; }
+.trade__intro p { color: var(--color-fg-muted); line-height: 1.5; }
+
+.trade__chains, .trade__presets { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.trade__pill { min-block-size: 2rem; padding: .25rem .75rem; border: 1px solid var(--hairline); background: var(--color-surface); color: var(--color-fg-muted); font: inherit; font-size: .8125rem; cursor: pointer; }
+.trade__pill[aria-pressed="true"] { border-color: var(--color-fg); color: var(--color-fg); }
+
+.trade__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--space-4); align-items: start; }
+@media (max-width: 52rem) { .trade__grid { grid-template-columns: minmax(0, 1fr); } }
+
+.trade__card, .trade__agent { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-4); border: 1px solid var(--hairline); background: var(--color-surface); }
+.trade__card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.trade__card-head h2, .trade__agent h2 { margin: 0; font-size: 1.125rem; letter-spacing: -.015em; }
+.trade__badge { padding: .125rem .5rem; border: 1px solid var(--hairline); font-size: .75rem; color: var(--color-fg-muted); }
+
+.trade__selectors { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--space-2); align-items: end; }
+@media (max-width: 36rem) { .trade__selectors { grid-template-columns: minmax(0, 1fr); } }
+.trade__selectors select { width: 100%; min-block-size: 2.5rem; padding-inline: var(--space-2); border: 1px solid var(--hairline); background: var(--color-surface); color: var(--color-fg); font: inherit; }
+.trade__flip { min-block-size: 2.5rem; min-inline-size: 2.5rem; border: 1px solid var(--hairline); background: transparent; color: var(--color-fg); font-size: 1rem; cursor: pointer; }
+
+.trade__amount-row { display: grid; gap: var(--space-2); }
+.trade__amount-row input { width: 100%; font-variant-numeric: tabular-nums; }
+.trade__slippage { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.trade__label { color: var(--color-fg-muted); font-size: .8125rem; }
+.trade__waiting { min-block-size: 8rem; }
+.trade__error { margin: 0; color: var(--color-error); font-size: .875rem; }
+
+.trade__summary { display: grid; gap: var(--space-3); }
+.trade__best { display: grid; gap: .25rem; padding-bottom: var(--space-3); border-bottom: 1px solid var(--hairline); }
+.trade__best strong { font-size: clamp(1.5rem, 3vw, 2.25rem); line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.trade__best small { color: var(--color-fg-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+
+.trade__venues { display: grid; gap: var(--space-1); }
+.trade__venue { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); padding: .625rem var(--space-2); border: 1px solid var(--hairline); font-size: .875rem; }
+.trade__venue--best { border-color: var(--color-fg); }
+.trade__venue-out { display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
+.trade__venue-out small, .trade__muted, .trade__block { color: var(--color-fg-muted); font-size: .75rem; }
+.trade__block { margin: 0; font-variant-numeric: tabular-nums; }
+
+.trade-panel__cta { display: grid; gap: var(--space-2); }
+.trade-panel__cta[inert] { opacity: .45; }
+
+.trade__agent p { margin: 0; color: var(--color-fg-muted); font-size: .875rem; line-height: 1.5; }
+.trade__agent pre { margin: 0; padding: var(--space-2); border: 1px solid var(--hairline); overflow-x: auto; font-size: .8125rem; }
+}

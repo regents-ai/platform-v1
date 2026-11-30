@@ -19,7 +19,7 @@ defmodule RegentsWeb.Autolaunch.AgentTools.Account do
     Exposure
   }
 
-  alias RegentsWeb.Autolaunch.{AccountAnswer, ApiError, ExposureAnswer, Prelaunch}
+  alias RegentsWeb.Autolaunch.{AccountAnswer, ApiError, ExposureAnswer, Prelaunch, TradeAnswer}
 
   # Text goes to the draft as the route takes it: untrimmed, empty included.
   @text [allow_empty?: true, trim?: false]
@@ -202,6 +202,23 @@ defmodule RegentsWeb.Autolaunch.AgentTools.Account do
           fn -> Regents.Autolaunch.prepare_stake(drop_nils(args), actor: actor) end,
           AgentStake.Refused
         )
+      end
+    end
+
+    action :trade_prepare, :map do
+      argument :chain, :atom, allow_nil?: false, constraints: [one_of: [:base, :robinhood]]
+      argument :sell, :string, allow_nil?: false, constraints: [trim?: false]
+      argument :buy, :string, allow_nil?: false, constraints: [trim?: false]
+      argument :amount, :string, allow_nil?: false, constraints: [trim?: false]
+      argument :slippage_bps, :integer, constraints: [min: 1, max: 1000]
+      argument :signer, :string, constraints: [trim?: false]
+
+      run fn %{arguments: args}, %{actor: actor} ->
+        if Regents.Autolaunch.Prelaunch.read_only?() do
+          {:error, Prelaunch.refusal()}
+        else
+          TradeAnswer.prepare(args, actor)
+        end
       end
     end
   end
