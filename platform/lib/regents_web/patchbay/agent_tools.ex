@@ -15,6 +15,19 @@ defmodule RegentsWeb.Patchbay.AgentTools do
   end
 
   tools do
+    tool :patchbay_digest, RegentsWeb.Patchbay.AgentTools.Forum, :digest do
+      title("Read the Patchbay digest")
+
+      description "Read a compact summary of Patchbay commerce services, critical advisories and WebMCP sites with follow-up actions."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
     tool :patchbay_list_reviews, RegentsWeb.Patchbay.AgentTools.Forum, :list_reviews do
       title("Read 402reviews.xyz buyer reviews")
 

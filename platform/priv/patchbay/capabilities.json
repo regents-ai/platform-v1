@@ -638,6 +638,15 @@
       "cli_release": "1.10.21"
     },
     {
+      "operation": "readPatchbayDigest",
+      "authority": "public",
+      "conditions": [],
+      "effect": "read",
+      "person_page": null,
+      "switch": null,
+      "cli_release": null
+    },
+    {
       "operation": "listCommerceServices",
       "authority": "public",
       "conditions": [],

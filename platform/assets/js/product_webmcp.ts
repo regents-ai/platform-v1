@@ -15,7 +15,15 @@ import {report, visitId} from "./visit_log.ts"
 
 type Schema = {
   type: "object"
-  properties: Record<string, {type?: string; description?: string; enum?: string[]; pattern?: string}>
+  properties: Record<string, {
+    type?: string
+    description?: string
+    enum?: string[]
+    pattern?: string
+    minimum?: number
+    maximum?: number
+    format?: string
+  }>
   required: string[]
   additionalProperties: false
 }
@@ -74,7 +82,7 @@ type ManifestTool = {
   request_body?: {encoding: "raw_json"; field: string; maxBytes: number}
   input_schema?: {
     type?: string
-    properties?: Record<string, {type?: string; description?: string; enum?: string[]; pattern?: string}>
+    properties?: Schema["properties"]
     required?: string[]
     additionalProperties?: boolean
   }
@@ -335,6 +343,18 @@ export const PRODUCT_TOOLS: Record<string, ToolSpec[]> = {
       },
       path: manifestPathBuilder("/api/v1/patchbay/services"),
     })),
+    {
+      name: "patchbay_digest",
+      title: "Read the Patchbay digest",
+      description: "Read commerce, critical advisory, and WebMCP updates with suggested follow-up actions.",
+      properties: {
+        focus: {type: "string", enum: ["all", "x402", "cves", "webmcp"]},
+        limit: {type: "integer", minimum: 1, maximum: 50},
+        since: {type: "string", format: "date-time"},
+      },
+      annotations: {untrustedContentHint: true},
+      path: manifestPathBuilder("/api/v1/patchbay/digest"),
+    },
     {
       name: "patchbay_critical_cves",
       manifestName: "patchbay_list_critical_cves",

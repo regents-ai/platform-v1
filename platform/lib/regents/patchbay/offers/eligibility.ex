@@ -46,6 +46,7 @@ defmodule Regents.Patchbay.Offers.Eligibility do
           | :not_accepted
           | :not_in_pool
           | :not_approved
+          | :unsafe_offer
           | :pulled
 
   @type unqualified :: :not_for_task | :missing_evidence | :excluded
@@ -131,7 +132,21 @@ defmodule Regents.Patchbay.Offers.Eligibility do
          :ok <- runs_on(campaign, placement, terms.site_kinds[placement.source_origin]),
          :ok <- accepted(campaign.advertiser, terms.rules),
          :ok <- pooled(campaign, Map.get(terms.pools, placement.placement_id, [])),
-         do: reviewed(campaign.review)
+         :ok <- reviewed(campaign.review) do
+      check_creative(campaign)
+    end
+  end
+
+  defp check_creative(campaign) do
+    if is_struct(campaign, Offers.Campaign) or
+         Enum.any?([:title, :body, :link, "title", "body", "link"], &Map.has_key?(campaign, &1)) do
+      case Offers.Safety.check(campaign) do
+        :ok -> :ok
+        {:error, _reasons} -> {:error, :unsafe_offer}
+      end
+    else
+      :ok
+    end
   end
 
   @doc "`:ok`, or why `campaign` is not for `reader` on an answer about `task`."

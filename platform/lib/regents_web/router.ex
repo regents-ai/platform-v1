@@ -1781,6 +1781,13 @@ defmodule RegentsWeb.Router do
     get "/mpp-test", MppTestController, :show
   end
 
+  scope "/api/v1/patchbay", RegentsWeb.Patchbay do
+    pipe_through :patchbay_public
+
+    options "/digest", CommerceAPIController, :digest_preflight
+    get "/digest", CommerceAPIController, :digest
+  end
+
   # Patchbay public JSON APIs.
   scope "/api/v1/patchbay", RegentsWeb.Patchbay do
     pipe_through :patchbay_api

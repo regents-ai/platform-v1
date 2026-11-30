@@ -32,6 +32,18 @@ defmodule Regents.Patchbay.AgentReadToolsTest do
     end
   end
 
+  test "omitted, nil and empty review limits all return the first 25 results" do
+    rows = for index <- 1..30, do: %{"domain" => "rated-#{index}.example"}
+    {:ok, _} = Reviews402Store.put_snapshot(%{top: rows, recent: rows})
+    on_exit(&Reviews402Store.clear/0)
+
+    for filters <- [%{}, %{"limit" => ""}, %{"limit" => nil}] do
+      assert {:ok, result} = Reviews402Store.list(filters)
+      assert result.top == Enum.take(rows, 25)
+      assert result.recent == result.top
+    end
+  end
+
   test "unusable review filters are refused without raising" do
     for filters <- [
           %{limit: -1},
@@ -49,7 +61,7 @@ defmodule Regents.Patchbay.AgentReadToolsTest do
     recipes = Automations.all()
     assert Automations.filter(%{}) == recipes
 
-    for category <- ~w(x402 cves offers webmcp) do
+    for category <- ~w(x402 cves offers webmcp digest) do
       result = Automations.filter(%{"category" => category})
       assert result != []
       assert Enum.all?(result, &(&1.category == category))

@@ -9215,6 +9215,151 @@
         "security": []
       }
     },
+    "/api/v1/patchbay/digest": {
+      "get": {
+        "operationId": "readPatchbayDigest",
+        "summary": "Read the Patchbay digest",
+        "parameters": [
+          {
+            "name": "focus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "x402",
+                "cves",
+                "webmcp"
+              ],
+              "description": "Include detail for this topic, or all topics (default)."
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "description": "Maximum items per detail list, from 1 to 50 (default 5)."
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Show detail records updated after this ISO 8601 timestamp. Totals cover the full indexed sources."
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "md"
+              ]
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read a compact summary of Patchbay commerce services, critical advisories and WebMCP sites with follow-up actions.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "generated_at",
+                    "focus",
+                    "etag",
+                    "x402",
+                    "cves",
+                    "webmcp",
+                    "offers",
+                    "next_actions"
+                  ],
+                  "properties": {
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "focus": {
+                      "type": "string",
+                      "enum": [
+                        "all",
+                        "x402",
+                        "cves",
+                        "webmcp"
+                      ],
+                      "description": "Include detail for this topic, or all topics (default)."
+                    },
+                    "etag": {
+                      "type": "string"
+                    },
+                    "x402": {
+                      "type": "object"
+                    },
+                    "cves": {
+                      "type": "object"
+                    },
+                    "webmcp": {
+                      "type": "object"
+                    },
+                    "offers": {
+                      "type": "object"
+                    },
+                    "next_actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The digest is unchanged.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/api/v1/patchbay/services": {
       "get": {
         "operationId": "listCommerceServices",
@@ -10815,7 +10960,8 @@
                 "x402",
                 "cves",
                 "offers",
-                "webmcp"
+                "webmcp",
+                "digest"
               ]
             },
             "description": "Filter by automation category."
@@ -10859,7 +11005,7 @@
                 "properties": {
                   "manifest_json": {
                     "type": "string",
-                    "description": "Exact JSON text of the campaign manifest, including whitespace."
+                    "description": "Original campaign manifest text, including whitespace, up to 65,536 UTF-8 bytes."
                   },
                   "expected_campaign_id": {
                     "type": "string",
@@ -10875,6 +11021,12 @@
           }
         },
         "responses": {
+          "429": {
+            "description": "The shared diagnostic request limit was reached. Retry after the number of seconds in Retry-After.",
+            "headers": {
+              "Retry-After": {"schema": {"type": "integer"}}
+            }
+          },
           "200": {
             "description": "Verify an Agent Offer campaign",
             "content": {
@@ -11012,6 +11164,24 @@
             "type": "string",
             "format": "date-time",
             "description": "The end of the purchase."
+          },
+          "receipt": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]{64}$",
+            "description": "Patchbay's keyed Keccak-256 commitment to campaign_id, placement_id, slot, surface, context and delivered_date."
+          },
+          "surface": {
+            "type": "string",
+            "enum": ["page", "markdown", "json", "mcp"]
+          },
+          "context": {
+            "type": "string",
+            "description": "The page or answer on which this offer appeared."
+          },
+          "delivered_date": {
+            "type": "string",
+            "format": "date",
+            "description": "UTC date of the delivery."
           }
         }
       },

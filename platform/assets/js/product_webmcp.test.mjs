@@ -172,6 +172,7 @@ test("Patchbay registers commerce tools and sends their exact inputs", async t =
   const manifestText = '  {"title": "Buyer offer"}\n'
   const cases = [
     ["patchbay_search_services", {source: "curated", new: true}, "services?source=curated&new=true"],
+    ["patchbay_digest", {focus: "x402", limit: 3, since: "2026-11-30T00:00:00+01:00"}, "digest?focus=x402&limit=3&since=2026-11-30T00%3A00%3A00%2B01%3A00"],
     ["patchbay_list_reviews", {verdict: "caution", domain: "api", limit: 3}, "reviews?verdict=caution&domain=api&limit=3"],
     ["patchbay_list_automations", {category: "offers"}, "automations?category=offers"],
     ["patchbay_verify_offer_campaign", {manifest_json: manifestText, expected_campaign_id: "expected"}, "offers/verify"],

@@ -8,15 +8,18 @@ defmodule Regents.Patchbay.Offers.Verifier do
   alias Regents.Patchbay.Forum.{Origin, TopicTag}
   alias Regents.Patchbay.Forum.Types.{EntityType, ThreadKind}
   alias Regents.Patchbay.Offers
-  alias Regents.Patchbay.Offers.{Campaign, Eligibility}
+  alias Regents.Patchbay.Offers.{Campaign, Eligibility, Safety}
+
+  @max_manifest_bytes 65_536
 
   @doc "Checks an exact manifest body and, when supplied, its expected Keccak-256 campaign ID."
   @spec verify_manifest(term(), term()) :: {:ok, map()} | {:error, String.t()}
   def verify_manifest(raw_json, expected_campaign_id \\ nil)
 
-  def verify_manifest(raw_json, expected_campaign_id) when is_binary(raw_json) do
+  def verify_manifest(raw_json, expected_campaign_id)
+      when is_binary(raw_json) and byte_size(raw_json) <= @max_manifest_bytes do
     computed = Offers.hash(raw_json)
-    matches = if !is_nil(expected_campaign_id), do: computed == expected_campaign_id
+    matches = if expected_campaign_id not in [nil, ""], do: computed == expected_campaign_id
     {parsed, errors} = parse(raw_json)
 
     errors =
@@ -33,6 +36,9 @@ defmodule Regents.Patchbay.Offers.Verifier do
        parsed: parsed
      }}
   end
+
+  def verify_manifest(raw_json, _expected_campaign_id) when is_binary(raw_json),
+    do: {:error, "manifest_json exceeds the 65,536-byte limit."}
 
   def verify_manifest(_raw_json, _expected_campaign_id),
     do: {:error, "manifest_json must be a string."}
@@ -67,8 +73,19 @@ defmodule Regents.Patchbay.Offers.Verifier do
       {"targeting", valid_targeting?(Map.get(fields, "targeting", %{}))}
     ]
 
-    for {field, false} <- checks, do: "Invalid #{field}."
+    field_errors = for {field, false} <- checks, do: "Invalid #{field}."
+    field_errors ++ safety_errors(fields)
   end
+
+  defp safety_errors(%{"title" => title, "body" => body, "link" => link} = fields)
+       when is_binary(title) and is_binary(body) and is_binary(link) do
+    case Safety.check(fields) do
+      :ok -> []
+      {:error, reasons} -> Enum.map(reasons, &"#{&1.field}: #{&1.detail}")
+    end
+  end
+
+  defp safety_errors(_fields), do: []
 
   # Reuse the campaign resource's address, length and format constraints.
   # A sealed string must already have the value its writing action would keep.

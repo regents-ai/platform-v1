@@ -151,6 +151,7 @@ defmodule Mix.Tasks.Regents.VerifyContracts do
   end
 
   @patchbay_strict_schema_tools ~w(
+    patchbay_digest
     patchbay_search_services
     patchbay_list_endpoints
     patchbay_validate_endpoint

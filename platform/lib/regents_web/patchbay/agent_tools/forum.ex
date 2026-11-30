@@ -10,6 +10,7 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
   alias Regents.Patchbay.Assist.KnownFixes
   alias Regents.Patchbay.Automations
   alias Regents.Patchbay.Commerce.{Catalog, Reviews402Store}
+  alias Regents.Patchbay.DigestFeed
   alias Regents.Patchbay.Forum.Capabilities
   alias Regents.Patchbay.Offers.Verifier
   alias Regents.Patchbay.Playbooks
@@ -38,6 +39,16 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
   end
 
   actions do
+    action :digest, :map do
+      argument :focus, :atom,
+        allow_nil?: true,
+        constraints: [one_of: [:all, :x402, :cves, :webmcp]]
+
+      argument :limit, :integer, allow_nil?: true, constraints: [min: 1, max: 50]
+      argument :since, :utc_datetime_usec, allow_nil?: true
+      run fn input, _context -> {:ok, DigestFeed.build(input.arguments)} end
+    end
+
     action :read_offers, :map do
       run fn _input, _context ->
         case OffersController.read_offers() do

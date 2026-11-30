@@ -15,9 +15,8 @@ defmodule RegentsWeb.Patchbay.OffersLive do
   (`RegentsWeb.Patchbay.OffersLive.Claim`); those panels read Base at the latest block
   for their buttons.
 
-  The page exists only on patchbay.help and only while a market is set
-  (`RegentsWeb.Patchbay.OffersGate`). While no publisher key is set, buying is closed
-  and the page says so.
+  The campaign sandbox is public even before the market opens. It previews a
+  draft in memory. Purchasing and saving still require an active market.
   """
 
   use RegentsWeb, :live_view
@@ -27,7 +26,7 @@ defmodule RegentsWeb.Patchbay.OffersLive do
   alias Regent.Primitives
   alias Regents.Patchbay.Offers
   alias Regents.Patchbay.Offers.{Board, Campaign, Publisher, Source}
-  alias RegentsWeb.Patchbay.OffersLive.{Buy, Claim, Words}
+  alias RegentsWeb.Patchbay.OffersLive.{Buy, Claim, Sandbox, Words}
 
   @tick_ms 60_000
   @kinds Regents.Patchbay.Forum.Types.EntityType.values()
@@ -35,6 +34,8 @@ defmodule RegentsWeb.Patchbay.OffersLive do
 
   @impl true
   def mount(_params, _session, socket) do
+    socket = assign(socket, sandbox: evaluate_sandbox(Sandbox.example()))
+
     if Offers.enabled?() do
       if connected?(socket) do
         :ok = Phoenix.PubSub.subscribe(Regents.PubSub, Offers.topic())
@@ -131,6 +132,9 @@ defmodule RegentsWeb.Patchbay.OffersLive do
   def handle_info(_message, socket), do: {:noreply, socket}
 
   @impl true
+  def handle_event("sandbox_change", %{"sandbox" => params}, socket) when is_map(params),
+    do: {:noreply, assign(socket, sandbox: evaluate_sandbox(params))}
+
   def handle_event("change_campaign", _params, %{assigns: %{campaign_form: nil}} = socket),
     do: {:noreply, socket}
 
@@ -235,6 +239,14 @@ defmodule RegentsWeb.Patchbay.OffersLive do
 
   defp claim_id(wallet), do: "offers-claim-#{wallet}"
 
+  @doc "Evaluates a campaign draft and its sample delivery without saving either."
+  @spec evaluate_sandbox(map()) :: map()
+  defdelegate evaluate_sandbox(params), to: Sandbox, as: :evaluate
+
+  @doc "The interactive campaign form with its safety audit, manifest and delivery previews."
+  attr(:sandbox, :map, required: true)
+  def sandbox_preview(assigns), do: Sandbox.preview(assigns)
+
   @impl true
   def render(%{enabled?: false} = assigns) do
     ~H"""
@@ -246,23 +258,13 @@ defmodule RegentsWeb.Patchbay.OffersLive do
         </p>
       </header>
 
-      <Primitives.empty_state id="offers-unavailable" title="Agent Offers are not open here yet">
-        <p>
-          Placements will appear here when the marketplace opens. To check a campaign now,
-          send its original JSON in <code>manifest_json</code>
-          to <code>POST /api/v1/patchbay/offers/verify</code>. Include
-          <code>expected_campaign_id</code>
-          to compare it with the ID on a lease.
-        </p>
-        <:action>
-          <a class="rg-button rg-button--primary" href={~p"/patchbay/skill.md"}>
-            <span class="rg-button__label">Verification guide</span>
-          </a>
-          <a class="rg-button rg-button--secondary" href={~p"/patchbay/docs"}>
-            <span class="rg-button__label">Developer guide</span>
-          </a>
-        </:action>
-      </Primitives.empty_state>
+      <p id="offers-unavailable" class="pb-offers-lead">
+        Placements open when the market launches. To verify a campaign now, send its original JSON
+        in <code>manifest_json</code>
+        to <code>POST /api/v1/patchbay/offers/verify</code>.
+        <a href={~p"/patchbay/skill.md"}>Verification guide</a>
+      </p>
+      <.sandbox_preview sandbox={@sandbox} />
     </main>
     """
   end
@@ -386,6 +388,8 @@ defmodule RegentsWeb.Patchbay.OffersLive do
           </div>
         </section>
       </section>
+
+      <.sandbox_preview sandbox={@sandbox} />
 
       <section
         id="offers-campaigns"

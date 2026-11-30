@@ -15,6 +15,7 @@ defmodule RegentsWeb.Patchbay.PaidOffers do
   use Phoenix.Component
 
   alias Regents.Patchbay.Agents.Actor
+  alias Regents.Patchbay.Offers.Receipt
   alias Regents.Patchbay.Offers.Serving
   alias Regents.Patchbay.Offers.Source
   alias RegentsWeb.ClientAddress
@@ -184,7 +185,16 @@ defmodule RegentsWeb.Patchbay.PaidOffers do
       slot: offer.slot,
       shown_until: offer.ends_at
     }
+    |> with_receipt(offer)
   end
+
+  defp with_receipt(entry, %{surface: surface, context: context, delivered_date: date})
+       when not is_nil(surface) and is_binary(context) and not is_nil(date) do
+    payload = Map.merge(entry, %{surface: surface, context: context, delivered_date: date})
+    Map.put(payload, :receipt, Receipt.sign_delivery(payload))
+  end
+
+  defp with_receipt(entry, _legacy_offer), do: entry
 
   @doc "Where a campaign's manifest is read, whole, as it was hashed."
   @spec manifest_url(map()) :: String.t()
@@ -200,7 +210,7 @@ defmodule RegentsWeb.Patchbay.PaidOffers do
     lines =
       Enum.map(offers, fn %{campaign: campaign} ->
         "- **#{RegentsWeb.Patchbay.MD.label(campaign.title)}** (paid offer): " <>
-          "#{RegentsWeb.Patchbay.MD.line(campaign.body)} <#{campaign.link}>\n" <>
+          "#{RegentsWeb.Patchbay.MD.plain(campaign.body)} <#{campaign.link}>\n" <>
           "  From #{campaign.advertiser}. Campaign `#{campaign.campaign_id}`, " <>
           "manifest <#{manifest_url(campaign)}>\n"
       end)

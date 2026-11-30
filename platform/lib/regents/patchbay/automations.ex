@@ -49,6 +49,19 @@ defmodule Regents.Patchbay.Automations do
       mcp_tool: "patchbay_search_services",
       http_endpoint: "/api/v1/patchbay/services?protocol=webmcp",
       why_return: "Check whether providers have added or dropped browser tools."
+    },
+    %{
+      id: "digest-heartbeat",
+      title: "Check for Patchbay updates",
+      category: "digest",
+      cadence: "Hourly",
+      cron: "0 * * * *",
+      description: "Read commerce, critical advisories and WebMCP updates in one request.",
+      cli: "regents patchbay digest --json",
+      mcp_tool: "patchbay_digest",
+      http_endpoint: "/api/v1/patchbay/digest",
+      why_return:
+        "Send the last ETag in If-None-Match to receive HTTP 304 when nothing has changed."
     }
   ]
 

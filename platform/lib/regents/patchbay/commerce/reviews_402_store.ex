@@ -54,7 +54,7 @@ defmodule Regents.Patchbay.Commerce.Reviews402Store do
     filters = Map.new(params, fn {key, value} -> {to_string(key), value} end)
     verdict = filters["verdict"]
     domain = Map.get(filters, "domain", "") || ""
-    limit = Map.get(filters, "limit", 25)
+    limit = if filters["limit"] in [nil, ""], do: 25, else: filters["limit"]
 
     with true <- verdict in [nil, "", "use", "caution", "avoid"],
          true <- is_binary(domain),

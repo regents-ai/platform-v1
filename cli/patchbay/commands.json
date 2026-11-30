@@ -1400,6 +1400,47 @@
       "webmcp": "read_offer_campaign"
     },
     {
+      "command": "digest",
+      "description": "Read a compact summary of Patchbay commerce services, critical advisories and WebMCP sites with follow-up actions.",
+      "operation_id": "readPatchbayDigest",
+      "webmcp": "patchbay_digest",
+      "method": "GET",
+      "path": "/api/v1/patchbay/digest",
+      "authority": "public",
+      "effect": "read",
+      "flags": [
+        {
+          "name": "focus",
+          "type": "string",
+          "in": "query",
+          "field": "focus",
+          "enum": [
+            "all",
+            "x402",
+            "cves",
+            "webmcp"
+          ],
+          "description": "Include detail for this topic, or all topics (default)."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "in": "query",
+          "field": "limit",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "Maximum items per detail list, from 1 to 50 (default 5)."
+        },
+        {
+          "name": "since",
+          "type": "string",
+          "in": "query",
+          "field": "since",
+          "description": "Show detail records updated after this ISO 8601 timestamp. Totals cover the full indexed sources."
+        }
+      ]
+    },
+    {
       "command": "services list",
       "description": "Search curated and mirrored commerce services by protocol, payment rail, source, and listing age.",
       "operation_id": "listCommerceServices",
@@ -2077,7 +2118,8 @@
             "x402",
             "cves",
             "offers",
-            "webmcp"
+            "webmcp",
+            "digest"
           ]
         }
       ]
@@ -2097,7 +2139,7 @@
           "type": "string",
           "in": "body",
           "field": "manifest_json",
-          "description": "Exact JSON text of the campaign manifest, including whitespace.",
+          "description": "Original campaign manifest text, including whitespace, up to 65,536 UTF-8 bytes.",
           "required": true
         },
         {

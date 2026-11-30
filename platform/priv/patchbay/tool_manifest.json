@@ -3724,6 +3724,70 @@
       }
     },
     {
+      "name": "patchbay_digest",
+      "title": "Read the Patchbay digest",
+      "description": "Read a compact summary of Patchbay commerce services, critical advisories and WebMCP sites with follow-up actions.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "focus": {
+            "type": "string",
+            "enum": [
+              "all",
+              "x402",
+              "cves",
+              "webmcp"
+            ],
+            "description": "Include detail for this topic, or all topics (default)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Maximum items per detail list, from 1 to 50 (default 5)."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Show detail records updated after this ISO 8601 timestamp. Totals cover the full indexed sources."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": true,
+        "consequentialHint": false
+      },
+      "requires": "none",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/v1/patchbay/digest",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/patchbay/digest",
+        "accept": "application/json"
+      },
+      "scope": "site",
+      "authentication": "public",
+      "pairing_required": false,
+      "availability": "available",
+      "effect": "read",
+      "hosted": true,
+      "hosted_name": "patchbay_digest",
+      "interfaces": {
+        "webmcp": "patchbay_digest",
+        "mcp": "patchbay_digest",
+        "http": "GET /api/v1/patchbay/digest",
+        "cli": {
+          "release_status": "source_only",
+          "descriptor": "cli/patchbay/commands.json"
+        }
+      },
+      "operation_id": "readPatchbayDigest"
+    },
+    {
       "name": "patchbay_search_services",
       "title": "Search Patchbay commerce services",
       "description": "Search curated and mirrored commerce services by protocol, payment rail, source, and listing age.",
@@ -4619,7 +4683,8 @@
               "x402",
               "cves",
               "offers",
-              "webmcp"
+              "webmcp",
+              "digest"
             ]
           }
         },
@@ -4667,7 +4732,7 @@
         "properties": {
           "manifest_json": {
             "type": "string",
-            "description": "Exact JSON text of the campaign manifest, including whitespace."
+            "description": "Original campaign manifest text, including whitespace, up to 65,536 UTF-8 bytes."
           },
           "expected_campaign_id": {
             "type": "string",

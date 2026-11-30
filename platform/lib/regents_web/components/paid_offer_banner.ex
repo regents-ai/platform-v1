@@ -13,22 +13,24 @@ defmodule RegentsWeb.Components.PaidOfferBanner do
 
   def paid_offer_banner(assigns) do
     ~H"""
-    <aside id={@id} class={@class} aria-label="Paid offers">
-      <ul>
-        <li :for={offer <- @offers}>
-          <span>Paid offer</span>
-          <strong>{offer.title}</strong>
-          <p>{offer.body}</p>
-          <a
-            :if={Verifier.public_link?(offer[:link])}
-            href={offer.link}
-            rel="sponsored noopener noreferrer"
-          >Visit advertiser</a>
-          <a
-            :if={Verifier.public_link?(offer[:manifest_url])}
-            href={offer.manifest_url}
-            rel="noopener noreferrer"
-          >Check campaign manifest</a>
+    <aside id={@id} class={["rg-paid-offers", @class]} aria-label="Paid offers">
+      <ul class="rg-paid-offers__list">
+        <li :for={offer <- @offers} class="rg-paid-offers__item">
+          <span class="rg-paid-offers__badge">Paid offer</span>
+          <strong>{offer[:title] || offer["title"]}</strong>
+          <p>{offer[:body] || offer["body"]}</p>
+          <div class="rg-paid-offers__actions">
+            <a
+              :if={Verifier.public_link?(offer[:link] || offer["link"])}
+              href={offer[:link] || offer["link"]}
+              rel="sponsored noopener noreferrer"
+            >Visit advertiser</a>
+            <a
+              :if={Verifier.public_link?(offer[:manifest_url] || offer["manifest_url"])}
+              href={offer[:manifest_url] || offer["manifest_url"]}
+              rel="noopener noreferrer"
+            >Check campaign manifest</a>
+          </div>
         </li>
       </ul>
     </aside>
