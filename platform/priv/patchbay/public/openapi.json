@@ -9278,7 +9278,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Read a compact summary of Patchbay commerce services, critical advisories and WebMCP sites with follow-up actions.",
+            "description": "Read a compact summary of Patchbay commerce services, critical advisories and WebMCP sites with follow-up actions. Pass format=md or Accept: text/markdown for a plain Markdown summary.",
             "headers": {
               "ETag": {
                 "schema": {
@@ -9337,11 +9337,6 @@
                       }
                     }
                   }
-                }
-              },
-              "text/markdown": {
-                "schema": {
-                  "type": "string"
                 }
               }
             }
