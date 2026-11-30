@@ -36,12 +36,76 @@ defmodule Regents.Patchbay.Forum.SiteDirectory do
                do: Map.put(entry, "domain", domain)
   @by_domain Enum.group_by(@entries, & &1["domain"])
   @domains @entries |> Enum.map(& &1["domain"]) |> Enum.uniq()
+  @category_counts @entries
+                   |> Enum.frequencies_by(& &1["category"])
+                   |> Enum.map(fn {cat, count} -> %{category: cat, count: count} end)
+                   |> Enum.sort_by(&{-&1.count, &1.category})
+  @tracked_entries (@catalog["entries"] || [])
+                   |> Enum.sort_by(fn entry ->
+                     {entry["featured_rank"] || 999, String.downcase(entry["display_name"] || "")}
+                   end)
   @page_size 30
   @most_pages 20
 
   @doc "The catalog's featured surfaces, at the top of `/patchbay/sites`, each linked to its board."
   @spec featured_surfaces() :: [map()]
   def featured_surfaces, do: @featured_surfaces
+
+  @doc "Total number of indexed websites in the static WebMCP site directory."
+  @spec total_listed() :: non_neg_integer()
+  def total_listed, do: length(@entries)
+
+  @doc "Category counts across the indexed WebMCP site directory, descending by count."
+  @spec category_counts() :: [%{category: String.t(), count: pos_integer()}]
+  def category_counts, do: @category_counts
+
+  @doc "Tracked WebMCP ecosystem surfaces, browsers, and platforms ordered by featured rank."
+  @spec tracked_entries() :: [map()]
+  def tracked_entries, do: @tracked_entries
+
+  @doc "In-memory search over listed WebMCP websites (fallback when database reads are unavailable)."
+  @spec search_listed(map()) :: map()
+  def search_listed(params \\ %{}) do
+    q = text(params["q"], 100)
+    category = text(params["category"], 80)
+    words = q |> String.downcase() |> String.split()
+
+    matched =
+      Enum.filter(@entries, fn entry ->
+        haystack = String.downcase((entry["name"] || "") <> " " <> (entry["host"] || ""))
+
+        (category == "" or entry["category"] == category) and
+          Enum.all?(words, &String.contains?(haystack, &1))
+      end)
+
+    sites =
+      matched
+      |> Enum.take(@page_size)
+      |> Enum.map(fn seed ->
+        %{
+          host: seed["host"],
+          domain: seed["domain"],
+          name: seed["name"],
+          category: seed["category"],
+          page_url: seed["url"],
+          logo_path: Map.get(@logos, seed["domain"]),
+          tools: [],
+          tool_count: nil,
+          forum_posts: 0,
+          screenshot_path: nil,
+          checked_at: nil
+        }
+      end)
+
+    %{
+      sites: sites,
+      total: length(matched),
+      page: 1,
+      pages: max(1, ceil(length(matched) / @page_size)),
+      q: q,
+      category: category
+    }
+  end
 
   def domains, do: @domains
 

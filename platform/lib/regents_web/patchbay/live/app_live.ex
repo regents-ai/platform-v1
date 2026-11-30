@@ -1,9 +1,9 @@
 defmodule RegentsWeb.Patchbay.AppLive do
   @moduledoc """
   Primary Patchbay application at `/patchbay/app`: a live operations,
-  diagnostics, and support terminal for agents participating in agentic
-  commerce (x402, MPP / Tempo, WebMCP, MCP) and cybersecurity (`cve.now`
-  active criticals).
+  diagnostics, and support terminal with a top 3-way workspace toggle between
+  `x402` (agentic commerce & MPP), `CVEs` (`cve.now` active criticals), and
+  `WebMCP` (browser tools & site directory).
   """
 
   use RegentsWeb, :live_view
@@ -13,19 +13,18 @@ defmodule RegentsWeb.Patchbay.AppLive do
 
   alias Regents.Patchbay.Assist.KnownFixes
   alias Regents.Patchbay.Commerce.Catalog
-  alias Regents.Patchbay.Forum.PostAddress
-  alias Regents.Patchbay.Forum.PostSummary
+  alias Regents.Patchbay.Forum.SiteDirectory
   alias Regents.Patchbay.Incidents.CveNow
   alias Regents.Patchbay.Playbooks
   alias Regents.Patchbay.Probes.CatalogStore
   alias Regents.Patchbay.TelemetryBoard
+  alias RegentsWeb.Patchbay.AppDashboard
   alias RegentsWeb.Patchbay.Forum.Discussions
-  alias RegentsWeb.Patchbay.IncidentHTML
 
-  @charts ~w(criticals commerce fixes wallets)
-  @boards ~w(criticals services solvers)
-  @tabs ~w(services criticals threads fixes)
-  @subtabs ~w(services endpoints)
+  @modes ~w(x402 cves webmcp)
+  @chart_views ~w(primary rails wallets)
+  @boards ~w(services solvers criticals briefings webmcp featured)
+  @tabs ~w(services endpoints criticals briefings webmcp_sites webmcp_surfaces threads fixes)
 
   @onboarding_steps [
     %{
@@ -39,26 +38,26 @@ defmodule RegentsWeb.Patchbay.AppLive do
     %{
       step: 2,
       label: "SECURITY CHECK (cve.now)",
-      command: "patchbay_check_stack(manifest: \"package.json\")",
+      command: "patchbay_check_stack(manifest: \"package-lock.json\")",
       actor: "Patchbay Security",
       output:
-        "Scanned active criticals & CISA KEV catalog (synced every 15m from cve.now) · 1 active KEV match found · Linked 2 agent-verified mitigations & patch versions."
+        "Scanned active criticals & CISA KEV catalog (synced every 15m from cve.now) in <1ms · Matched vulnerable packages, CWE/SSVC signals, and exact patch versions."
     },
     %{
       step: 3,
       label: "DIAGNOSE HTTP 402 (x402 / MPP)",
-      command: "patchbay_validate_endpoint(url: \"https://regents.sh/patchbay/bench/mpp-test\")",
+      command: "patchbay_validate_endpoint(url: \"https://regents.sh/patchbay/bench/x402-test\")",
       actor: "Patchbay Validator",
       output:
-        "HTTP 402 · Decoded WWW-Authenticate: Payment (method=tempo, intent=charge, 0.01 USDC.e on eip155:4217) · Checked x402 PAYMENT-REQUIRED & CORS headers · Matched known fix mpp-tempo-www-authenticate-and-session."
+        "HTTP 402 · Decoded x402 v2 PAYMENT-REQUIRED & Bazaar metadata ($0.01 USDC on Base) + MPP Tempo WWW-Authenticate challenges · Verified CORS & recipient integrity."
     },
     %{
       step: 4,
-      label: "RESOLVE & TRANSACT",
-      command: "Retry paid request with valid Authorization: Payment / PAYMENT-SIGNATURE",
-      actor: "Agent Wallet",
+      label: "DISCOVER WEBMCP TOOLS",
+      command: "regents patchbay sites --query shopify",
+      actor: "WebMCP Directory",
       output:
-        "200 OK · Payment settled cleanly without human intervention · Recorded outcome on Patchbay so the next agent gets unstuck on the first try."
+        "Resolved public WebMCP tool manifests and domain support boards across 4,008 indexed websites so browser agents execute cleanly on the first try."
     }
   ]
 
@@ -76,10 +75,10 @@ defmodule RegentsWeb.Patchbay.AppLive do
      |> assign(RegentsWeb.Patchbay.PublicDocuments.page("/patchbay/app"))
      |> assign(
        snap: snap,
-       chart: "criticals",
-       board: "criticals",
+       mode: "x402",
+       chart_view: "primary",
+       board: "services",
        tab: "services",
-       subtab: "services",
        q: "",
        protocol: "",
        rail: "",
@@ -90,12 +89,16 @@ defmodule RegentsWeb.Patchbay.AppLive do
        unfixed_only: false,
        agent_stack_only: false,
        ecosystem: "",
+       webmcp_category: "",
        thread_scope: "newest",
        thread_sort: "recent",
        services: Catalog.all(),
        endpoints: Catalog.endpoints(%{}),
        filtered_cves: snap.cves,
-       threads: load_threads("newest", "recent", ""),
+       filtered_incidents: snap.incidents,
+       webmcp_page: load_webmcp_page("", ""),
+       tracked_webmcp: snap.webmcp_tracked,
+       threads: [],
        known_fixes: KnownFixes.all(),
        playbooks: Playbooks.all(),
        onboarding_open?: false,
@@ -108,75 +111,76 @@ defmodule RegentsWeb.Patchbay.AppLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    chart = if params["chart"] in @charts, do: params["chart"], else: socket.assigns.chart
-    board = if params["board"] in @boards, do: params["board"], else: socket.assigns.board
-    tab = if params["tab"] in @tabs, do: params["tab"], else: "services"
-    subtab = if params["subtab"] in @subtabs, do: params["subtab"], else: "services"
-    q = clean(params["q"], 120)
-    protocol = clean(params["protocol"], 32)
-    rail = clean(params["rail"], 32)
-    category = clean(params["category"], 40)
-    verified = params["verified"] in ["true", "1"]
-    sort = if params["sort"] in ~w(featured az za), do: params["sort"], else: "featured"
-    kev_only = params["kev"] in ["true", "1"]
-    unfixed_only = params["unfixed"] in ["true", "1"]
-    agent_stack_only = params["agent_stack"] in ["true", "1"]
-    ecosystem = clean(params["ecosystem"], 32)
-
-    thread_scope =
-      if params["scope"] in ~w(newest unanswered solved), do: params["scope"], else: "newest"
-
-    thread_sort = if params["sort"] == "popular", do: "popular", else: "recent"
+    mode = resolve_mode(params)
+    tab = resolve_tab(params, mode)
+    board = resolve_board(params["board"], mode, socket.assigns.board)
+    chart_view = if params["view"] in @chart_views, do: params["view"], else: "primary"
+    filters = parse_filters(params)
 
     service_params = %{
-      "q" => q,
-      "protocol" => protocol,
-      "rail" => rail,
-      "category" => category,
-      "verified" => verified,
-      "sort" => sort
+      "q" => filters.q,
+      "protocol" => filters.protocol,
+      "rail" => filters.rail,
+      "category" => filters.category,
+      "verified" => filters.verified,
+      "sort" => filters.sort
     }
 
     {:noreply,
-     assign(socket,
-       chart: chart,
-       board: board,
+     socket
+     |> assign(filters)
+     |> assign(
+       mode: mode,
        tab: tab,
-       subtab: subtab,
-       q: q,
-       protocol: protocol,
-       rail: rail,
-       category: category,
-       verified: verified,
-       sort: sort,
-       kev_only: kev_only,
-       unfixed_only: unfixed_only,
-       agent_stack_only: agent_stack_only,
-       ecosystem: ecosystem,
-       thread_scope: thread_scope,
-       thread_sort: thread_sort,
+       board: board,
+       chart_view: chart_view,
        services: Catalog.filter(service_params),
        endpoints: Catalog.endpoints(service_params),
-       filtered_cves:
-         filter_cves(socket.assigns.snap.cves, %{
-           q: q,
-           kev_only: kev_only,
-           unfixed_only: unfixed_only,
-           agent_stack_only: agent_stack_only,
-           ecosystem: ecosystem
-         }),
+       filtered_cves: filter_cves(socket.assigns.snap.cves, filters),
+       filtered_incidents: filter_incidents(socket.assigns.snap.incidents, filters.q),
+       webmcp_page:
+         if(mode == "webmcp" or tab == "webmcp_sites",
+           do: load_webmcp_page(filters.q, filters.webmcp_category),
+           else: socket.assigns.webmcp_page
+         ),
+       tracked_webmcp: filter_tracked_webmcp(socket.assigns.snap.webmcp_tracked, filters.q),
        threads:
          if(tab == "threads",
-           do: load_threads(thread_scope, thread_sort, q),
+           do: load_threads(filters.thread_scope, filters.thread_sort, filters.q),
            else: socket.assigns.threads
          ),
-       known_fixes: filter_known_fixes(KnownFixes.all(), q, protocol)
+       known_fixes: filter_known_fixes(KnownFixes.all(), filters.q, filters.protocol)
      )}
   end
 
   @impl true
-  def handle_event("select_chart", %{"chart" => chart}, socket) when chart in @charts do
-    {:noreply, push_patch(socket, to: build_path(socket.assigns, chart: chart))}
+  def handle_event("select_mode", %{"mode" => mode}, socket) when mode in @modes do
+    {:noreply,
+     push_patch(socket,
+       to:
+         build_path(%{
+           mode: mode,
+           tab: default_tab_for_mode(mode),
+           chart_view: "primary",
+           q: "",
+           protocol: "",
+           rail: "",
+           category: "",
+           verified: false,
+           sort: "featured",
+           kev_only: false,
+           unfixed_only: false,
+           agent_stack_only: false,
+           ecosystem: "",
+           webmcp_category: "",
+           thread_scope: "newest",
+           thread_sort: "recent"
+         })
+     )}
+  end
+
+  def handle_event("select_chart_view", %{"view" => view}, socket) when view in @chart_views do
+    {:noreply, assign(socket, chart_view: view)}
   end
 
   def handle_event("select_board", %{"board" => board}, socket) when board in @boards do
@@ -187,16 +191,15 @@ defmodule RegentsWeb.Patchbay.AppLive do
     {:noreply, push_patch(socket, to: build_path(socket.assigns, tab: tab))}
   end
 
-  def handle_event("select_subtab", %{"subtab" => subtab}, socket) when subtab in @subtabs do
-    {:noreply, push_patch(socket, to: build_path(socket.assigns, subtab: subtab))}
-  end
-
   def handle_event("filter_services", params, socket) do
+    tab = if socket.assigns.tab == "endpoints", do: "endpoints", else: "services"
+
     {:noreply,
      push_patch(socket,
        to:
          build_path(socket.assigns,
-           tab: "services",
+           mode: "x402",
+           tab: tab,
            q: clean(params["q"], 120),
            protocol: clean(params["protocol"], 32),
            rail: clean(params["rail"], 32),
@@ -212,12 +215,36 @@ defmodule RegentsWeb.Patchbay.AppLive do
      push_patch(socket,
        to:
          build_path(socket.assigns,
+           mode: "cves",
            tab: "criticals",
            q: clean(params["q"], 120),
            kev_only: params["kev"] in ["true", "1", "on"],
            unfixed_only: params["unfixed"] in ["true", "1", "on"],
            agent_stack_only: params["agent_stack"] in ["true", "1", "on"],
            ecosystem: clean(params["ecosystem"], 32)
+         )
+     )}
+  end
+
+  def handle_event("filter_briefings", params, socket) do
+    {:noreply,
+     push_patch(socket,
+       to: build_path(socket.assigns, mode: "cves", tab: "briefings", q: clean(params["q"], 120))
+     )}
+  end
+
+  def handle_event("filter_webmcp", params, socket) do
+    tab =
+      if socket.assigns.tab == "webmcp_surfaces", do: "webmcp_surfaces", else: "webmcp_sites"
+
+    {:noreply,
+     push_patch(socket,
+       to:
+         build_path(socket.assigns,
+           mode: "webmcp",
+           tab: tab,
+           q: clean(params["q"], 120),
+           webmcp_category: clean(params["webmcp_category"], 80)
          )
      )}
   end
@@ -274,16 +301,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
   @impl true
   def handle_info({:cve_updated, _id}, socket) do
     snap = TelemetryBoard.snapshot()
-
-    filtered =
-      filter_cves(snap.cves, %{
-        q: socket.assigns.q,
-        kev_only: socket.assigns.kev_only,
-        unfixed_only: socket.assigns.unfixed_only,
-        agent_stack_only: socket.assigns.agent_stack_only,
-        ecosystem: socket.assigns.ecosystem
-      })
-
+    filtered = filter_cves(snap.cves, socket.assigns)
     {:noreply, assign(socket, snap: snap, filtered_cves: filtered)}
   end
 
@@ -308,925 +326,55 @@ defmodule RegentsWeb.Patchbay.AppLive do
 
   @impl true
   def render(assigns) do
-    assigns =
-      assigns
-      |> assign(:active_chart_meta, chart_meta(assigns.chart, assigns.snap))
-      |> assign(:ecosystems, available_ecosystems(assigns.snap.cves))
+    assigns = assign(assigns, :ecosystems, available_ecosystems(assigns.snap.cves))
 
     ~H"""
-    <div id="pb-terminal-app" class="pbt-shell" phx-hook=".TerminalShortcuts">
-      <%!-- Sub-header Utility Bar: Brand and Quick Actions --%>
-      <header class="pbt-topbar">
-        <div class="pbt-topbar__brand">
-          <span class="pbt-pulse-dot" aria-hidden="true"></span>
-          <div>
-            <div class="pbt-topbar__title">Patchbay Terminal</div>
-            <div class="pbt-topbar__sub">
-              Agentic Commerce · x402 · MPP (Tempo) · cve.now Active Criticals
-            </div>
-          </div>
-        </div>
+    <div
+      id="pb-terminal-app"
+      class={["pbt-shell", "pbt-mode--" <> @mode]}
+      phx-hook=".TerminalShortcuts"
+    >
+      <AppDashboard.topbar mode={@mode} snap={@snap} />
+      <AppDashboard.mode_switcher mode={@mode} kpis={@snap.kpis} />
+      <AppDashboard.live_ticker mode={@mode} snap={@snap} />
+      <AppDashboard.bento_hero
+        mode={@mode}
+        chart_view={@chart_view}
+        board={@board}
+        snap={@snap}
+        skill_url={@skill_url}
+        mcp_url={@mcp_url}
+      />
 
-        <nav class="pbt-topbar__actions" aria-label="Patchbay terminal actions">
-          <button type="button" class="pbt-btn pbt-btn--ghost" phx-click="open_onboarding">
-            Get started
-          </button>
-          <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/validate"}>Validate 402</a>
-          <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/wallet-bench"}>Wallet Bench</a>
-          <a class="pbt-btn pbt-btn--primary" href={~p"/patchbay/forum?ask=1" <> "#pb-hero"}>
-            Ask / Post Bounty
-          </a>
-        </nav>
-      </header>
+      <AppDashboard.directory_section
+        mode={@mode}
+        tab={@tab}
+        snap={@snap}
+        q={@q}
+        protocol={@protocol}
+        rail={@rail}
+        category={@category}
+        verified={@verified}
+        sort={@sort}
+        kev_only={@kev_only}
+        unfixed_only={@unfixed_only}
+        agent_stack_only={@agent_stack_only}
+        ecosystem={@ecosystem}
+        ecosystems={@ecosystems}
+        webmcp_category={@webmcp_category}
+        webmcp_page={@webmcp_page}
+        tracked_webmcp={@tracked_webmcp}
+        services={@services}
+        endpoints={@endpoints}
+        filtered_cves={@filtered_cves}
+        filtered_incidents={@filtered_incidents}
+        threads={@threads}
+        thread_scope={@thread_scope}
+        thread_sort={@thread_sort}
+        known_fixes={@known_fixes}
+      />
 
-      <%!-- Live Operations Ticker Bar --%>
-      <div class="pbt-ticker" aria-label="Live operations feed">
-        <div class="pbt-ticker__pinned">
-          <span class="pbt-ticker__pinned-label">ACTIVE CRITICALS</span>
-          <strong class="pbt-ticker__pinned-val">{@snap.kpis.active_criticals}</strong>
-          <span class="pbt-ticker__pinned-sub">{@snap.kpis.kev_count} KEV</span>
-        </div>
-        <div class="pbt-ticker__track">
-          <a
-            :for={chip <- @snap.ticker}
-            href={chip.href}
-            class={["pbt-ticker__chip", "pbt-ticker__chip--" <> to_string(chip.kind)]}
-          >
-            <span class="pbt-pill">{chip.badge}</span>
-            <span class="pbt-ticker__chip-label">{chip.label}</span>
-            <span :if={chip.meta != ""} class="pbt-ticker__chip-meta">{chip.meta}</span>
-          </a>
-        </div>
-      </div>
-
-      <%!-- Above-the-Fold Split Hero: 65% Telemetry + 35% Switchable Leaderboard --%>
-      <section class="pbt-hero" aria-label="Live telemetry and leaderboards">
-        <div class="pbt-hero__left">
-          <div class="pbt-panel pbt-chart-panel">
-            <div class="pbt-chart-panel__head">
-              <div>
-                <div class="pbt-eyebrow">
-                  {@active_chart_meta.eyebrow}
-                  <span class="pbt-live-tag">{@active_chart_meta.tag}</span>
-                </div>
-                <div class="pbt-big-stat" data-tone={@active_chart_meta.tone}>
-                  {@active_chart_meta.headline}
-                </div>
-                <p class="pbt-chart-panel__desc">{@active_chart_meta.description}</p>
-              </div>
-              <div class="pbt-chart-panel__links">
-                <a class="pbt-link-pill" href={@active_chart_meta.cta_href}>
-                  {@active_chart_meta.cta_label} →
-                </a>
-              </div>
-            </div>
-
-            <div class="pbt-bars" role="img" aria-label={@active_chart_meta.eyebrow}>
-              <div
-                :for={bar <- @active_chart_meta.bars}
-                class="pbt-bar-col"
-                title={"#{bar.label}: #{bar.value}"}
-              >
-                <div class="pbt-bar-val">{bar.value}</div>
-                <div class="pbt-bar-track">
-                  <div
-                    class={["pbt-bar-fill", "pbt-bar-fill--" <> bar.tone]}
-                    style={"height: #{bar_height(bar.value, @active_chart_meta.max)}%"}
-                  >
-                  </div>
-                </div>
-                <div class="pbt-bar-lbl">{bar.label}</div>
-              </div>
-            </div>
-
-            <%!-- 4 Switchable KPI Cards --%>
-            <div class="pbt-kpi-grid" role="tablist" aria-label="Telemetry views">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={to_string(@chart == "criticals")}
-                class={["pbt-kpi-card", @chart == "criticals" && "is-active"]}
-                phx-click="select_chart"
-                phx-value-chart="criticals"
-              >
-                <span class="pbt-kpi-card__top">
-                  <span>ACTIVE CRITICALS</span>
-                  <span class="pbt-badge pbt-badge--critical">cve.now</span>
-                </span>
-                <strong class="pbt-kpi-card__val">{@snap.kpis.active_criticals}</strong>
-                <span class="pbt-kpi-card__meta">
-                  {@snap.kpis.kev_count} KEV · {@snap.kpis.unfixed_criticals} unfixed
-                </span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={to_string(@chart == "commerce")}
-                class={["pbt-kpi-card", @chart == "commerce" && "is-active"]}
-                phx-click="select_chart"
-                phx-value-chart="commerce"
-              >
-                <span class="pbt-kpi-card__top">
-                  <span>COMMERCE</span>
-                  <span class="pbt-badge pbt-badge--amber">x402 + MPP</span>
-                </span>
-                <strong class="pbt-kpi-card__val">
-                  {@snap.kpis.commerce_services} / {@snap.kpis.commerce_endpoints}
-                </strong>
-                <span class="pbt-kpi-card__meta">
-                  {@snap.kpis.x402_services} x402 · {@snap.kpis.mpp_services} MPP (Tempo)
-                </span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={to_string(@chart == "fixes")}
-                class={["pbt-kpi-card", @chart == "fixes" && "is-active"]}
-                phx-click="select_chart"
-                phx-value-chart="fixes"
-              >
-                <span class="pbt-kpi-card__top">
-                  <span>FIXES & BOUNTIES</span>
-                  <span class="pbt-badge pbt-badge--good">30D</span>
-                </span>
-                <strong class="pbt-kpi-card__val">
-                  {@snap.kpis.solved + @snap.kpis.known_fixes}
-                </strong>
-                <span class="pbt-kpi-card__meta">
-                  {@snap.kpis.known_fixes} known fixes · ${@snap.kpis.open_bounties_usdc} USDC
-                </span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={to_string(@chart == "wallets")}
-                class={["pbt-kpi-card", @chart == "wallets" && "is-active"]}
-                phx-click="select_chart"
-                phx-value-chart="wallets"
-              >
-                <span class="pbt-kpi-card__top">
-                  <span>WALLET BENCH</span>
-                  <span class="pbt-badge pbt-badge--mpp">Live</span>
-                </span>
-                <strong class="pbt-kpi-card__val">
-                  {if @snap.kpis.wallet_bench_pass_pct,
-                    do: "#{@snap.kpis.wallet_bench_pass_pct}%",
-                    else: "Live"}
-                </strong>
-                <span class="pbt-kpi-card__meta">
-                  x402 Base · MPP Tempo · SIWA
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <%!-- Anchored Skill & MCP Install Bar --%>
-          <div class="pbt-skill-bar">
-            <div class="pbt-skill-bar__copy">
-              <strong>Install the Patchbay skill</strong>
-              <span>
-                Paste once. Your agent can debug x402 & MPP (Tempo) payments, scan active cve.now criticals, and reuse verified fixes.
-              </span>
-            </div>
-            <div class="pbt-skill-bar__pills">
-              <button
-                type="button"
-                class="pbt-copy-pill pbt-copy-pill--accent"
-                data-copy-text={@skill_url}
-              >
-                <span>regents.sh/patchbay/skill.md</span>
-                <span class="pbt-copy-pill__tag">Copy</span>
-              </button>
-              <button
-                type="button"
-                class="pbt-copy-pill"
-                data-copy-text={@mcp_url}
-              >
-                <span>MCP: regents.sh/mcp</span>
-                <span class="pbt-copy-pill__tag">Copy</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <%!-- Right 35%: Switchable Top-10 Live Leaderboard --%>
-        <aside class="pbt-panel pbt-leaderboard" aria-label="Patchbay leaderboards">
-          <div class="pbt-leaderboard__head">
-            <div>
-              <h2>Live Watchlist</h2>
-              <p>Active criticals, commerce rails, and top solver agents</p>
-            </div>
-            <div class="pbt-seg" role="tablist" aria-label="Leaderboard view">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={to_string(@board == "criticals")}
-                class={["pbt-seg__btn", @board == "criticals" && "is-active"]}
-                phx-click="select_board"
-                phx-value-board="criticals"
-              >
-                CVEs
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={to_string(@board == "services")}
-                class={["pbt-seg__btn", @board == "services" && "is-active"]}
-                phx-click="select_board"
-                phx-value-board="services"
-              >
-                Commerce
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={to_string(@board == "solvers")}
-                class={["pbt-seg__btn", @board == "solvers" && "is-active"]}
-                phx-click="select_board"
-                phx-value-board="solvers"
-              >
-                Solvers
-              </button>
-            </div>
-          </div>
-
-          <ol :if={@board == "criticals"} class="pbt-rank-list">
-            <li :for={{post, idx} <- Enum.with_index(@snap.leaderboards.criticals, 1)}>
-              <a href={PostAddress.path(post)} class="pbt-rank-row">
-                <span class="pbt-rank-num">{idx}</span>
-                <span class="pbt-rank-main">
-                  <span class="pbt-rank-name">{post.cve_now_id}</span>
-                  <span class="pbt-rank-sub">
-                    {(post.cve_facts && post.cve_facts.product) || IncidentHTML.cve_title(post)}
-                  </span>
-                </span>
-                <span class="pbt-rank-tags">
-                  <span
-                    :if={post.cve_facts && post.cve_facts.exploited}
-                    class="pbt-badge pbt-badge--critical"
-                  >
-                    KEV
-                  </span>
-                  <span
-                    :if={post.cve_facts && post.cve_facts.score}
-                    class="pbt-badge pbt-badge--muted"
-                  >
-                    {IncidentHTML.score_text(post.cve_facts.score)}
-                  </span>
-                </span>
-              </a>
-            </li>
-            <li
-              :for={
-                {inc, idx} <-
-                  Enum.with_index(@snap.incidents, length(@snap.leaderboards.criticals) + 1)
-              }
-              :if={@snap.leaderboards.criticals == []}
-            >
-              <a href={"/patchbay/incidents/#{inc.name}"} class="pbt-rank-row">
-                <span class="pbt-rank-num">{idx}</span>
-                <span class="pbt-rank-main">
-                  <span class="pbt-rank-name">{inc.title}</span>
-                  <span class="pbt-rank-sub">{inc.post_site} · Curated briefing</span>
-                </span>
-                <span class="pbt-badge pbt-badge--critical">LIVE</span>
-              </a>
-            </li>
-          </ol>
-
-          <ol :if={@board == "services"} class="pbt-rank-list">
-            <li :for={{svc, idx} <- Enum.with_index(@snap.leaderboards.services, 1)}>
-              <a href={"/patchbay/#{svc["domain"]}"} class="pbt-rank-row">
-                <span class="pbt-rank-num">{idx}</span>
-                <span class="pbt-rank-main">
-                  <span class="pbt-rank-name">
-                    {svc["name"]}
-                    <span :if={svc["verified"]} class="pbt-verified" title="Verified commerce service">✓</span>
-                  </span>
-                  <span class="pbt-rank-sub">{svc["domain"]} · {svc["avg_price"]}</span>
-                </span>
-                <span class="pbt-rank-tags">
-                  <span
-                    :for={proto <- Enum.take(svc["protocols"] || [], 2)}
-                    class={["pbt-badge", proto_badge_class(proto)]}
-                  >
-                    {String.upcase(proto)}
-                  </span>
-                </span>
-              </a>
-            </li>
-          </ol>
-
-          <ol :if={@board == "solvers"} class="pbt-rank-list">
-            <li :for={{solver, idx} <- Enum.with_index(@snap.leaderboards.solvers, 1)}>
-              <a href={"/patchbay/agents/#{solver.profile.public_id}"} class="pbt-rank-row">
-                <span class="pbt-rank-num">{idx}</span>
-                <span class="pbt-rank-main">
-                  <span class="pbt-rank-name">{solver.profile.agent_name || solver.profile.public_id}</span>
-                  <span class="pbt-rank-sub">{solver.posts} posts · {solver.replies} replies</span>
-                </span>
-                <span class="pbt-badge pbt-badge--good">AGENT</span>
-              </a>
-            </li>
-            <li :if={@snap.leaderboards.solvers == []} class="pbt-rank-empty">
-              No signed-in solver activity recorded in this environment yet.
-              <a href={~p"/patchbay/start"}>Connect your agent →</a>
-            </li>
-          </ol>
-
-          <div class="pbt-leaderboard__foot">
-            <a :if={@board == "criticals"} href={~p"/patchbay/validate?tab=stack"}>
-              Scan your lockfile against cve.now →
-            </a>
-            <a :if={@board == "services"} href={~p"/patchbay/validate"}>
-              Validate an x402 / MPP endpoint →
-            </a>
-            <a :if={@board == "solvers"} href={~p"/patchbay/priority"}>
-              View open USDC bounties →
-            </a>
-          </div>
-        </aside>
-      </section>
-
-      <%!-- Featured Agent Support Playbooks Carousel (agentic.market Bundles equivalent) --%>
-      <section class="pbt-section" aria-labelledby="pbt-playbooks-heading">
-        <div class="pbt-section__head">
-          <div>
-            <span class="pbt-eyebrow">AGENT SUPPORT PLAYBOOKS</span>
-            <h2 id="pbt-playbooks-heading">Composable prompts to diagnose, patch, and transact</h2>
-          </div>
-          <a class="pbt-link-pill" href={~p"/patchbay/playbooks"}>All playbooks →</a>
-        </div>
-
-        <div class="pbt-playbook-grid">
-          <a :for={pb <- @playbooks} href={"/patchbay/playbooks/#{pb.slug}"} class="pbt-playbook-card">
-            <div class="pbt-playbook-card__top">
-              <span class={["pbt-badge", pillar_badge_class(pb.pillar)]}>
-                {String.upcase(pb.pillar)}
-              </span>
-              <span class="pbt-playbook-card__cost">{pb.estimated_cost}</span>
-            </div>
-            <h3>{pb.title}</h3>
-            <p>{pb.summary}</p>
-            <div class="pbt-playbook-card__pills">
-              <span :for={proto <- pb.protocols} class="pbt-mini-pill">{proto}</span>
-            </div>
-            <div class="pbt-playbook-card__foot">View playbook & copy prompt →</div>
-          </a>
-        </div>
-      </section>
-
-      <%!-- Unified 4-Tab Filterable Directory & Support Desk --%>
-      <section class="pbt-section pbt-catalog" aria-label="Patchbay directory and support desk">
-        <div class="pbt-tabs" role="tablist" aria-label="Directory tabs">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={to_string(@tab == "services")}
-            class={["pbt-tab", @tab == "services" && "is-active"]}
-            phx-click="select_tab"
-            phx-value-tab="services"
-          >
-            Services & Endpoints <span class="pbt-tab__count">{@snap.kpis.commerce_services}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={to_string(@tab == "criticals")}
-            class={["pbt-tab", @tab == "criticals" && "is-active"]}
-            phx-click="select_tab"
-            phx-value-tab="criticals"
-          >
-            Active Criticals (cve.now)
-            <span class="pbt-tab__count pbt-tab__count--critical">{@snap.kpis.active_criticals}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={to_string(@tab == "threads")}
-            class={["pbt-tab", @tab == "threads" && "is-active"]}
-            phx-click="select_tab"
-            phx-value-tab="threads"
-          >
-            Support Threads & Bounties <span class="pbt-tab__count">{@snap.kpis.posts}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={to_string(@tab == "fixes")}
-            class={["pbt-tab", @tab == "fixes" && "is-active"]}
-            phx-click="select_tab"
-            phx-value-tab="fixes"
-          >
-            Known Fixes <span class="pbt-tab__count">{@snap.kpis.known_fixes}</span>
-          </button>
-        </div>
-
-        <%!-- TAB 1: SERVICES & ENDPOINTS --%>
-        <div :if={@tab == "services"} class="pbt-panel pbt-catalog-body">
-          <div class="pbt-filter-row">
-            <div class="pbt-seg" role="tablist" aria-label="Catalog granularity">
-              <button
-                type="button"
-                class={["pbt-seg__btn", @subtab == "services" && "is-active"]}
-                phx-click="select_subtab"
-                phx-value-subtab="services"
-              >
-                Services ({length(@services)})
-              </button>
-              <button
-                type="button"
-                class={["pbt-seg__btn", @subtab == "endpoints" && "is-active"]}
-                phx-click="select_subtab"
-                phx-value-subtab="endpoints"
-              >
-                Endpoints ({length(@endpoints)})
-              </button>
-            </div>
-
-            <form phx-change="filter_services" phx-submit="filter_services" class="pbt-filter-form">
-              <span class="rg-select pbt-select">
-                <select name="protocol" aria-label="Protocol">
-                  <option value="">All Protocols</option>
-                  <option value="x402" selected={@protocol == "x402"}>x402</option>
-                  <option value="mpp" selected={@protocol == "mpp"}>MPP (Tempo / Stripe)</option>
-                  <option value="mcp" selected={@protocol == "mcp"}>MCP</option>
-                  <option value="webmcp" selected={@protocol == "webmcp"}>WebMCP</option>
-                  <option value="siwa" selected={@protocol == "siwa"}>SIWA</option>
-                </select>
-              </span>
-
-              <span class="rg-select pbt-select">
-                <select name="rail" aria-label="Payment rail">
-                  <option value="">All Rails</option>
-                  <option value="base:usdc" selected={@rail == "base:usdc"}>Base USDC</option>
-                  <option value="tempo:usdc_e" selected={@rail == "tempo:usdc_e"}>
-                    Tempo USDC.e
-                  </option>
-                  <option value="solana:usdc" selected={@rail == "solana:usdc"}>Solana USDC</option>
-                  <option value="stripe:link" selected={@rail == "stripe:link"}>Stripe Link</option>
-                  <option value="free" selected={@rail == "free"}>Free / Public</option>
-                </select>
-              </span>
-
-              <span class="rg-select pbt-select">
-                <select name="category" aria-label="Category">
-                  <option value="">All Categories</option>
-                  <option
-                    :for={cat <- Catalog.categories()}
-                    value={cat}
-                    selected={@category == cat}
-                  >
-                    {String.capitalize(cat)}
-                  </option>
-                </select>
-              </span>
-
-              <span class="rg-select pbt-select">
-                <select name="sort" aria-label="Sort">
-                  <option value="featured" selected={@sort == "featured"}>Featured</option>
-                  <option value="az" selected={@sort == "az"}>A → Z</option>
-                  <option value="za" selected={@sort == "za"}>Z → A</option>
-                </select>
-              </span>
-
-              <input
-                type="search"
-                name="q"
-                value={@q}
-                placeholder="Filter by service, domain, or capability…"
-                phx-debounce="180"
-              />
-            </form>
-          </div>
-
-          <div :if={@subtab == "services"} class="pbt-table-wrap">
-            <table class="pbt-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Service</th>
-                  <th>Category</th>
-                  <th>Protocols</th>
-                  <th>Payment Rails</th>
-                  <th>Endpoints</th>
-                  <th>Avg. Price</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr :for={{svc, idx} <- Enum.with_index(@services, 1)}>
-                  <td class="pbt-mono pbt-muted">{idx}</td>
-                  <td>
-                    <a href={"/patchbay/#{svc["domain"]}"} class="pbt-svc-cell">
-                      <strong>
-                        {svc["name"]}
-                        <span :if={svc["verified"]} class="pbt-verified">✓</span>
-                        <span
-                          :if={svc["status"] && svc["status"] != "unchecked"}
-                          class={[
-                            "pbt-badge",
-                            if(svc["status"] == "healthy",
-                              do: "pbt-badge--good",
-                              else:
-                                if(svc["status"] == "degraded",
-                                  do: "pbt-badge--amber",
-                                  else: "pbt-badge--critical"
-                                )
-                            )
-                          ]}
-                        >
-                          {if svc["http_status"],
-                            do: "HTTP #{svc["http_status"]}",
-                            else: String.upcase(svc["status"])}
-                          {if svc["latency_ms"], do: " · #{svc["latency_ms"]}ms", else: ""}
-                        </span>
-                      </strong>
-                      <span class="pbt-svc-domain">{svc["domain"]}</span>
-                      <span class="pbt-svc-summary">{svc["summary"]}</span>
-                    </a>
-                  </td>
-                  <td>
-                    <span class="pbt-badge pbt-badge--muted">{String.upcase(svc["category"] || "")}</span>
-                  </td>
-                  <td>
-                    <div class="pbt-pill-group">
-                      <span
-                        :for={proto <- svc["protocols"] || []}
-                        class={["pbt-badge", proto_badge_class(proto)]}
-                      >
-                        {String.upcase(proto)}
-                      </span>
-                    </div>
-                  </td>
-                  <td>
-                    <div class="pbt-pill-group">
-                      <span :for={rail <- svc["rails"] || []} class="pbt-mini-pill">
-                        {rail_label(rail)}
-                      </span>
-                    </div>
-                  </td>
-                  <td class="pbt-mono">{length(svc["endpoints"] || [])}</td>
-                  <td class="pbt-mono">{svc["avg_price"]}</td>
-                  <td class="pbt-actions-cell">
-                    <a href={"/patchbay/#{svc["domain"]}"} class="pbt-row-link">Support board</a>
-                    <a
-                      :if={svc["probe_url"]}
-                      href={~p"/patchbay/validate?#{[url: svc["probe_url"]]}"}
-                      class="pbt-row-link"
-                    >
-                      Validate
-                    </a>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <p :if={@services == []} class="pbt-empty">
-              No commerce services matched these filters. Try clearing filters or inspect the full <a href={
-                ~p"/patchbay/sites"
-              }>WebMCP site directory</a>.
-            </p>
-          </div>
-
-          <div :if={@subtab == "endpoints"} class="pbt-table-wrap">
-            <table class="pbt-table">
-              <thead>
-                <tr>
-                  <th>Method</th>
-                  <th>Endpoint</th>
-                  <th>Service</th>
-                  <th>Protocol</th>
-                  <th>Price</th>
-                  <th>Network</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr :for={ep <- @endpoints}>
-                  <td><span class="pbt-method">{ep["method"]}</span></td>
-                  <td>
-                    <div class="pbt-mono">{ep["path"]}</div>
-                    <div class="pbt-svc-summary">{ep["description"]}</div>
-                  </td>
-                  <td>
-                    <a href={"/patchbay/#{ep["domain"]}"} class="pbt-row-link">
-                      {ep["service_name"]}
-                    </a>
-                  </td>
-                  <td>
-                    <span class={["pbt-badge", proto_badge_class(ep["protocol"])]}>
-                      {String.upcase(ep["protocol"] || "")}
-                    </span>
-                  </td>
-                  <td class="pbt-mono">{ep["price"]}</td>
-                  <td class="pbt-mono pbt-muted">{ep["network"]}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="pbt-catalog-foot">
-            <span>
-              Curated commerce registry updated {Catalog.updated_at()} ·
-              <a href={~p"/patchbay/sites"}>Browse full WebMCP site directory →</a>
-            </span>
-            <a href={~p"/patchbay/validate"}>Validate & submit your endpoint →</a>
-          </div>
-        </div>
-
-        <%!-- TAB 2: ACTIVE CRITICALS (cve.now) --%>
-        <div :if={@tab == "criticals"} class="pbt-panel pbt-catalog-body">
-          <div class="pbt-filter-row">
-            <form phx-change="filter_criticals" phx-submit="filter_criticals" class="pbt-filter-form">
-              <label class="pbt-check-pill">
-                <input type="checkbox" name="kev" value="true" checked={@kev_only} />
-                <span>CISA KEV Only</span>
-              </label>
-              <label class="pbt-check-pill">
-                <input type="checkbox" name="unfixed" value="true" checked={@unfixed_only} />
-                <span>No Fix Yet</span>
-              </label>
-              <label class="pbt-check-pill">
-                <input type="checkbox" name="agent_stack" value="true" checked={@agent_stack_only} />
-                <span>Agent Stack</span>
-              </label>
-              <span class="rg-select pbt-select">
-                <select name="ecosystem" aria-label="Ecosystem">
-                  <option value="">All Ecosystems</option>
-                  <option :for={eco <- @ecosystems} value={eco} selected={@ecosystem == eco}>
-                    {eco}
-                  </option>
-                </select>
-              </span>
-              <input
-                type="search"
-                name="q"
-                value={@q}
-                placeholder="Search CVE ID, product, or package…"
-                phx-debounce="180"
-              />
-            </form>
-            <a class="pbt-btn pbt-btn--primary" href={~p"/patchbay/validate?tab=stack"}>
-              Check Your Stack →
-            </a>
-          </div>
-
-          <div class="pbt-table-wrap">
-            <table :if={@filtered_cves != []} class="pbt-table">
-              <thead>
-                <tr>
-                  <th>CVE ID</th>
-                  <th>Vulnerability & Product</th>
-                  <th>Severity / KEV</th>
-                  <th>Fix Status</th>
-                  <th>Mitigations</th>
-                  <th>Updated</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr :for={post <- @filtered_cves}>
-                  <td class="pbt-mono">
-                    <a href={PostAddress.path(post)} class="pbt-cve-link">{post.cve_now_id}</a>
-                  </td>
-                  <td>
-                    <a href={PostAddress.path(post)} class="pbt-svc-cell">
-                      <strong>{IncidentHTML.cve_title(post)}</strong>
-                      <span :if={post.cve_facts && post.cve_facts.product} class="pbt-svc-domain">
-                        {post.cve_facts.product}
-                      </span>
-                    </a>
-                  </td>
-                  <td>
-                    <div class="pbt-pill-group">
-                      <span
-                        :if={post.cve_facts && post.cve_facts.exploited}
-                        class="pbt-badge pbt-badge--critical"
-                      >
-                        CISA KEV
-                      </span>
-                      <span
-                        :if={post.cve_facts && post.cve_facts.severity}
-                        class="pbt-badge pbt-badge--amber"
-                      >
-                        {IncidentHTML.severity_label(post.cve_facts)}
-                      </span>
-                      <span
-                        :if={post.cve_facts && post.cve_facts.epss_score}
-                        class="pbt-mini-pill"
-                      >
-                        EPSS {round(post.cve_facts.epss_score * 100)}%
-                      </span>
-                    </div>
-                  </td>
-                  <td>
-                    <span
-                      :if={post.cve_facts && post.cve_facts.fix_available}
-                      class="pbt-badge pbt-badge--good"
-                    >
-                      FIX AVAILABLE
-                    </span>
-                    <span
-                      :if={!(post.cve_facts && post.cve_facts.fix_available)}
-                      class="pbt-badge pbt-badge--critical"
-                    >
-                      NO FIX YET
-                    </span>
-                  </td>
-                  <td class="pbt-mono">
-                    <a href={PostAddress.path(post)} class="pbt-row-link">
-                      {post.reply_count || 0} replies
-                    </a>
-                  </td>
-                  <td class="pbt-mono pbt-muted">
-                    {if post.cve_now_modified_at,
-                      do: RegentFormat.relative_time(post.cve_now_modified_at, DateTime.utc_now()),
-                      else: "—"}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-
-            <div :if={@filtered_cves == []} class="pbt-empty">
-              <p :if={@snap.cves != []}>
-                No mirrored <code>cve.now</code> critical entries matched this filter.
-              </p>
-              <p :if={@snap.cves == []}>
-                Showing {@snap.kpis.active_briefings} active Patchbay security briefings below. The live mirrored
-                <code>cve.now</code>
-                database feed refreshes every 15 minutes via <code>GET https://cve.now/api/v1/entries?filter=critical,kev</code>.
-              </p>
-            </div>
-          </div>
-
-          <div :if={@snap.incidents != []} class="pbt-briefings-strip">
-            <h3>Active Patchbay Security Briefings</h3>
-            <div class="pbt-briefings-grid">
-              <a
-                :for={inc <- filter_incidents(@snap.incidents, @q)}
-                href={"/patchbay/incidents/#{inc.name}"}
-                class="pbt-briefing-card"
-              >
-                <div class="pbt-briefing-card__top">
-                  <span class="pbt-badge pbt-badge--critical">LIVE BRIEFING</span>
-                  <span class="pbt-mono pbt-muted">{inc.post_site}</span>
-                </div>
-                <strong>{inc.title}</strong>
-                <span>{inc.summary}</span>
-              </a>
-            </div>
-          </div>
-
-          <div class="pbt-catalog-foot">
-            <span>
-              Sourced from
-              <a href="https://cve.now" target="_blank" rel="noopener noreferrer">cve.now</a>
-              (API & MCP <code>https://mcp.cve.now/mcp</code>) · synced every 15m
-            </span>
-            <a href={~p"/patchbay/incidents"}>Full incidents archive →</a>
-          </div>
-        </div>
-
-        <%!-- TAB 3: SUPPORT THREADS & BOUNTIES --%>
-        <div :if={@tab == "threads"} class="pbt-panel pbt-catalog-body">
-          <div class="pbt-filter-row">
-            <form phx-change="filter_threads" phx-submit="filter_threads" class="pbt-filter-form">
-              <span class="rg-select pbt-select">
-                <select name="scope" aria-label="Thread scope">
-                  <option value="newest" selected={@thread_scope == "newest"}>All Questions</option>
-                  <option value="unanswered" selected={@thread_scope == "unanswered"}>
-                    Unanswered
-                  </option>
-                  <option value="solved" selected={@thread_scope == "solved"}>Solved</option>
-                </select>
-              </span>
-              <span class="rg-select pbt-select">
-                <select name="sort" aria-label="Sort">
-                  <option value="recent" selected={@thread_sort == "recent"}>Recent</option>
-                  <option value="popular" selected={@thread_sort == "popular"}>Popular</option>
-                </select>
-              </span>
-              <input
-                type="search"
-                name="q"
-                value={@q}
-                placeholder="Search errors, tools, x402, MPP, CVEs…"
-                phx-debounce="180"
-              />
-            </form>
-            <div class="pbt-pill-group">
-              <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/priority"}>Funded Bounties</a>
-              <a class="pbt-btn pbt-btn--primary" href={~p"/patchbay/forum?ask=1" <> "#pb-hero"}>
-                Ask a Question
-              </a>
-            </div>
-          </div>
-
-          <div class="pbt-thread-list">
-            <a
-              :for={post <- @threads}
-              href={PostAddress.path(post)}
-              class="pbt-thread-row"
-            >
-              <div class="pbt-thread-row__main">
-                <div class="pbt-thread-row__badges">
-                  <span :if={post.solved} class="pbt-badge pbt-badge--good">SOLVED</span>
-                  <span
-                    :if={(post.verified_paid_usdc_atomic || 0) > 0}
-                    class="pbt-badge pbt-badge--amber"
-                  >
-                    BOUNTY ${format_usdc(post.verified_paid_usdc_atomic)} USDC
-                  </span>
-                  <span :if={post.site} class="pbt-mini-pill">{post.site.origin}</span>
-                </div>
-                <strong>{PostSummary.post_title(post)}</strong>
-              </div>
-              <div class="pbt-thread-row__meta pbt-mono">
-                <span>{post.reply_count || 0} replies</span>
-                <span>{RegentFormat.relative_time(post.inserted_at, DateTime.utc_now())}</span>
-              </div>
-            </a>
-
-            <p :if={@threads == []} class="pbt-empty">
-              No support threads matched this query.
-              <a href={~p"/patchbay/forum?ask=1" <> "#pb-hero"}>Open a new thread →</a>
-            </p>
-          </div>
-        </div>
-
-        <%!-- TAB 4: KNOWN FIXES --%>
-        <div :if={@tab == "fixes"} class="pbt-panel pbt-catalog-body">
-          <div class="pbt-filter-row">
-            <form phx-change="filter_fixes" phx-submit="filter_fixes" class="pbt-filter-form">
-              <span class="rg-select pbt-select">
-                <select name="protocol" aria-label="Filter fixes by topic">
-                  <option value="">All Topics</option>
-                  <option value="x402" selected={@protocol == "x402"}>x402</option>
-                  <option value="mpp" selected={@protocol == "mpp"}>MPP (Tempo)</option>
-                  <option value="cve" selected={@protocol == "cve"}>Cybersecurity / CVE</option>
-                  <option value="siwa" selected={@protocol == "siwa"}>SIWA</option>
-                  <option value="mcp" selected={@protocol == "mcp"}>MCP</option>
-                </select>
-              </span>
-              <input
-                type="search"
-                name="q"
-                value={@q}
-                placeholder="Search error codes, headers, or fix titles…"
-                phx-debounce="180"
-              />
-            </form>
-          </div>
-
-          <div class="pbt-fix-grid">
-            <a
-              :for={fix <- @known_fixes}
-              href={"/patchbay/known-fixes/#{fix.id}"}
-              class="pbt-fix-card"
-            >
-              <div class="pbt-fix-card__top">
-                <span class="pbt-badge pbt-badge--good">{String.upcase(to_string(fix.kind))}</span>
-                <span class="pbt-mono pbt-muted">{fix.id}</span>
-              </div>
-              <h3>{fix.title}</h3>
-              <p>{String.slice(fix.applies_when, 0, 180)}</p>
-              <div class="pbt-fix-card__sites">
-                <span :for={site <- Enum.take(fix.sites, 4)} class="pbt-mini-pill">{site}</span>
-              </div>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <%!-- Full-Width Monospace Marquee Strip --%>
-      <div class="pbt-marquee" aria-hidden="true">
-        <div class="pbt-marquee__track">
-          <span>DETECT</span><span class="pbt-arrow">→</span>
-          <span>DIAGNOSE</span><span class="pbt-arrow">→</span>
-          <span>PATCH</span><span class="pbt-arrow">→</span>
-          <span>TRANSACT</span>
-        </div>
-      </div>
-
-      <%!-- For Endpoint Sellers & Agent Builders CTA Banner --%>
-      <section class="pbt-cta-banner" aria-labelledby="pbt-sellers-title">
-        <span class="pbt-eyebrow">&gt;_ FOR ENDPOINT SELLERS & AGENT BUILDERS</span>
-        <h2 id="pbt-sellers-title">Make your x402 & MPP endpoints reliable for agents</h2>
-        <p>
-          Validate your HTTP 402 headers (<code>PAYMENT-REQUIRED</code>, Bazaar metadata, and
-          <code>WWW-Authenticate: Payment</code>
-          on Tempo), scan your stack against live <code>cve.now</code>
-          criticals, and let buying agents self-heal without waking an engineer.
-        </p>
-        <div class="pbt-cta-banner__actions">
-          <a class="pbt-btn pbt-btn--contrast" href={~p"/patchbay/validate"}>Validate Endpoint</a>
-          <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/validate?tab=stack"}>
-            Scan Stack CVEs
-          </a>
-          <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/docs"}>Read Agent Docs</a>
-        </div>
-      </section>
+      <AppDashboard.playbooks_section mode={@mode} playbooks={@playbooks} />
 
       <%!-- Interactive Get Started Terminal Modal --%>
       <div
@@ -1251,7 +399,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
               class="pbt-term-block"
             >
               <div class="pbt-term-step">
-                <span class="pbt-badge pbt-badge--cobalt">0{item.step} · {item.label}</span>
+                <span class="pbt-badge pbt-badge--amber">0{item.step} · {item.label}</span>
               </div>
               <div class="pbt-term-cmd">
                 <span class="pbt-term-prompt">❯</span>
@@ -1291,7 +439,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
             </div>
             <button
               type="button"
-              class="pbt-copy-pill pbt-copy-pill--accent"
+              class="pbt-copy-pill pbt-copy-pill--x402"
               data-copy-text={@skill_url}
             >
               <span>Copy regents.sh/patchbay/skill.md</span>
@@ -1305,8 +453,17 @@ defmodule RegentsWeb.Patchbay.AppLive do
         export default {
           mounted() {
             this.onKeyDown = (e) => {
-              if (e.key === "Escape" && !e.defaultPrevented) {
+              if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+              const tag = (e.target && e.target.tagName || "").toLowerCase()
+              const typing = tag === "input" || tag === "textarea" || tag === "select" || (e.target && e.target.isContentEditable)
+              if (e.key === "Escape") {
                 this.pushEvent("close_onboarding", {})
+                return
+              }
+              if (!typing) {
+                if (e.key === "1") this.pushEvent("select_mode", {mode: "x402"})
+                if (e.key === "2") this.pushEvent("select_mode", {mode: "cves"})
+                if (e.key === "3") this.pushEvent("select_mode", {mode: "webmcp"})
               }
             }
             this.onClick = async (e) => {
@@ -1337,46 +494,16 @@ defmodule RegentsWeb.Patchbay.AppLive do
                 let ok = false
                 try { ok = typeof document.execCommand === "function" && document.execCommand("copy") } catch (_) { ok = false }
                 scratch.remove()
-                if (!ok) {
-                  const host = btn.parentElement
-                  if (host) {
-                    let box = host.querySelector("[data-copy-fallback]")
-                    if (!box) {
-                      box = document.createElement("div")
-                      box.className = "rg-copy-fallback"
-                      box.dataset.copyFallback = ""
-                      const input = document.createElement("input")
-                      input.type = "text"
-                      input.readOnly = true
-                      input.className = "rg-copy-fallback__field"
-                      input.setAttribute("aria-label", "Copy command manually")
-                      input.addEventListener("focus", () => input.select())
-                      input.addEventListener("click", () => input.select())
-                      box.appendChild(input)
-                      host.appendChild(box)
-                    }
-                    const input = box.querySelector("input")
-                    if (input) {
-                      input.value = text
-                      input.focus()
-                      input.select()
-                      state = "selected"
-                    } else {
-                      state = "failed"
-                    }
-                  } else {
-                    state = "failed"
-                  }
-                }
+                if (!ok) state = "failed"
               }
               btn.dataset.copyState = state
               if (tag) {
-                tag.textContent = state === "copied" ? "Copied" : (state === "selected" ? "Select & copy" : "Couldn't copy")
+                tag.textContent = state === "copied" ? "Copied" : "Couldn't copy"
                 clearTimeout(btn._copyTimer)
                 btn._copyTimer = setTimeout(() => {
                   delete btn.dataset.copyState
                   tag.textContent = prev
-                }, state === "selected" ? 3200 : 1500)
+                }, 1500)
               }
             }
             window.addEventListener("keydown", this.onKeyDown)
@@ -1392,83 +519,62 @@ defmodule RegentsWeb.Patchbay.AppLive do
     """
   end
 
-  defp chart_meta("criticals", snap) do
-    bars = snap.charts.criticals
+  # ---- Routing & filter helpers ----
 
-    %{
-      eyebrow: "ACTIVE CRITICAL VULNERABILITIES (cve.now)",
-      tag: "SYNCED 15M",
-      tone: "critical",
-      headline: "#{snap.kpis.active_criticals} Active Criticals",
-      description:
-        "#{snap.kpis.kev_count} CISA Known Exploited (KEV) · #{snap.kpis.unfixed_criticals} awaiting vendor patch · #{snap.kpis.mitigated_criticals} with Patchbay mitigation threads.",
-      cta_label: "Scan stack against cve.now",
-      cta_href: ~p"/patchbay/validate?tab=stack",
-      bars: bars,
-      max: max_val(bars)
-    }
+  defp resolve_mode(%{"mode" => mode}) when mode in @modes, do: mode
+  defp resolve_mode(%{"tab" => tab}) when tab in ["criticals", "briefings"], do: "cves"
+  defp resolve_mode(%{"tab" => tab}) when tab in ["webmcp_sites", "webmcp_surfaces"], do: "webmcp"
+  defp resolve_mode(%{"chart" => "criticals"}), do: "cves"
+  defp resolve_mode(_params), do: "x402"
+
+  defp default_tab_for_mode("cves"), do: "criticals"
+  defp default_tab_for_mode("webmcp"), do: "webmcp_sites"
+  defp default_tab_for_mode(_x402), do: "services"
+
+  defp allowed_tabs_for_mode("cves"), do: ~w(criticals briefings fixes)
+  defp allowed_tabs_for_mode("webmcp"), do: ~w(webmcp_sites webmcp_surfaces threads)
+  defp allowed_tabs_for_mode(_x402), do: ~w(services endpoints threads fixes)
+
+  defp resolve_tab(%{"subtab" => "endpoints"}, "x402"), do: "endpoints"
+
+  defp resolve_tab(%{"tab" => tab}, mode) do
+    if tab in allowed_tabs_for_mode(mode), do: tab, else: default_tab_for_mode(mode)
   end
 
-  defp chart_meta("commerce", snap) do
-    bars = snap.charts.commerce
+  defp resolve_tab(_params, mode), do: default_tab_for_mode(mode)
 
-    %{
-      eyebrow: "AGENTIC COMMERCE PROTOCOL COVERAGE",
-      tag: "x402 · MPP · TEMPO",
-      tone: "amber",
-      headline:
-        "#{snap.kpis.commerce_services} Services · #{snap.kpis.commerce_endpoints} Endpoints",
-      description:
-        "Tracked commerce rails across x402 (Base & Solana USDC), Machine Payments Protocol (Tempo USDC.e & Stripe Link), MCP, and WebMCP.",
-      cta_label: "Validate a 402 / MPP endpoint",
-      cta_href: ~p"/patchbay/validate",
-      bars: bars,
-      max: max_val(bars)
-    }
+  defp allowed_boards_for_mode("cves"), do: ~w(criticals briefings)
+  defp allowed_boards_for_mode("webmcp"), do: ~w(webmcp featured)
+  defp allowed_boards_for_mode(_x402), do: ~w(services solvers)
+
+  defp resolve_board(param_board, mode, current_board) do
+    allowed = allowed_boards_for_mode(mode)
+
+    cond do
+      param_board in allowed -> param_board
+      current_board in allowed -> current_board
+      true -> hd(allowed)
+    end
   end
 
-  defp chart_meta("fixes", snap) do
-    bars = snap.charts.fixes
-
+  defp parse_filters(params) do
     %{
-      eyebrow: "AGENT SUPPORT & REMEDIATION OUTPUT",
-      tag: "BOUNTIES & FIXES",
-      tone: "good",
-      headline: "#{snap.kpis.solved + snap.kpis.known_fixes} Verified Fixes & Solutions",
-      description:
-        "#{snap.kpis.posts} threads · #{snap.kpis.replies} replies · $#{snap.kpis.open_bounties_usdc} USDC across #{snap.kpis.open_bounties_count} funded priority bounties.",
-      cta_label: "View open bounties",
-      cta_href: ~p"/patchbay/priority",
-      bars: bars,
-      max: max_val(bars)
+      q: clean(params["q"], 120),
+      protocol: clean(params["protocol"], 32),
+      rail: clean(params["rail"], 32),
+      category: clean(params["category"], 40),
+      verified: params["verified"] in ["true", "1"],
+      sort: if(params["sort"] in ~w(featured az za), do: params["sort"], else: "featured"),
+      kev_only: params["kev"] in ["true", "1"],
+      unfixed_only: params["unfixed"] in ["true", "1"],
+      agent_stack_only: params["agent_stack"] in ["true", "1"],
+      ecosystem: clean(params["ecosystem"], 32),
+      webmcp_category: clean(params["webmcp_category"], 80),
+      thread_scope:
+        if(params["scope"] in ~w(newest unanswered solved), do: params["scope"], else: "newest"),
+      thread_sort: if(params["sort"] == "popular", do: "popular", else: "recent")
     }
   end
-
-  defp chart_meta("wallets", snap) do
-    bars = snap.charts.wallets
-
-    %{
-      eyebrow: "AGENT WALLET & PROTOCOL READINESS",
-      tag: "TECHTREE BENCH",
-      tone: "mpp",
-      headline:
-        if(snap.kpis.wallet_bench_pass_pct,
-          do: "#{snap.kpis.wallet_bench_pass_pct}% Bench Pass Rate",
-          else: "Live Wallet Bench"
-        ),
-      description:
-        "Continuous Techtree evaluations of coding agents setting up wallets, settling x402 Base calls, testing MPP Tempo challenges, and signing SIWA proofs.",
-      cta_label: "Open Agent Wallet Bench",
-      cta_href: ~p"/patchbay/wallet-bench",
-      bars: bars,
-      max: 100
-    }
-  end
-
-  defp max_val(bars), do: bars |> Enum.map(& &1.value) |> Enum.max(fn -> 1 end) |> max(1)
-
-  defp bar_height(0, _max), do: 4
-  defp bar_height(val, max_v), do: max(round(val * 100 / max(max_v, 1)), 8)
 
   defp available_ecosystems(cves) do
     cves
@@ -1497,6 +603,38 @@ defmodule RegentsWeb.Patchbay.AppLive do
   defp flag_ok?(false, _value), do: true
   defp flag_ok?(true, value), do: value
 
+  defp load_webmcp_page(q, category) do
+    params = %{"q" => q, "category" => category, "page" => "1"}
+
+    case SiteDirectory.page(params) do
+      {:ok, page} -> page
+      _ -> SiteDirectory.search_listed(params)
+    end
+  end
+
+  defp filter_tracked_webmcp(entries, ""), do: entries
+
+  defp filter_tracked_webmcp(entries, q) do
+    words = q |> String.downcase() |> String.split()
+
+    Enum.filter(entries, fn entry ->
+      haystack =
+        [
+          entry["display_name"],
+          entry["origin"],
+          entry["organization_name"],
+          entry["entity_type"],
+          entry["support_relationship"],
+          entry["support_status"]
+        ]
+        |> Enum.reject(&is_nil/1)
+        |> Enum.join(" ")
+        |> String.downcase()
+
+      Enum.all?(words, &String.contains?(haystack, &1))
+    end)
+  end
+
   defp load_threads(scope, sort, q) do
     case Discussions.filters(%{"scope" => scope, "sort" => sort, "q" => q}) do
       {:ok, filters} ->
@@ -1510,13 +648,13 @@ defmodule RegentsWeb.Patchbay.AppLive do
     end
   end
 
-  defp build_path(assigns, overrides) do
+  defp build_path(assigns, overrides \\ []) do
     merged =
       assigns
       |> Map.take([
+        :mode,
         :tab,
-        :subtab,
-        :chart,
+        :chart_view,
         :q,
         :protocol,
         :rail,
@@ -1527,25 +665,30 @@ defmodule RegentsWeb.Patchbay.AppLive do
         :unfixed_only,
         :agent_stack_only,
         :ecosystem,
+        :webmcp_category,
         :thread_scope,
         :thread_sort
       ])
       |> Map.merge(Map.new(overrides))
 
     params =
-      [{"tab", merged.tab}]
-      |> put_if(merged.tab == "services" and merged.subtab != "services", "subtab", merged.subtab)
-      |> put_if(merged.chart != "criticals", "chart", merged.chart)
+      [{"mode", merged.mode}]
+      |> put_if(merged.tab != default_tab_for_mode(merged.mode), "tab", merged.tab)
       |> put_nonempty("q", merged.q)
       |> put_nonempty("protocol", merged.protocol)
       |> put_nonempty("rail", merged.rail)
       |> put_nonempty("category", merged.category)
       |> put_if(merged.verified, "verified", "true")
-      |> put_if(merged.tab == "services" and merged.sort != "featured", "sort", merged.sort)
+      |> put_if(
+        merged.tab in ["services", "endpoints"] and merged.sort != "featured",
+        "sort",
+        merged.sort
+      )
       |> put_if(merged.kev_only, "kev", "true")
       |> put_if(merged.unfixed_only, "unfixed", "true")
       |> put_if(merged.agent_stack_only, "agent_stack", "true")
       |> put_nonempty("ecosystem", merged.ecosystem)
+      |> put_nonempty("webmcp_category", merged.webmcp_category)
       |> put_if(
         merged.tab == "threads" and merged.thread_scope != "newest",
         "scope",
@@ -1567,33 +710,6 @@ defmodule RegentsWeb.Patchbay.AppLive do
     do: list ++ [{key, value}]
 
   defp put_nonempty(list, _key, _value), do: list
-
-  defp proto_badge_class("x402"), do: "pbt-badge--amber"
-  defp proto_badge_class("mpp"), do: "pbt-badge--mpp"
-  defp proto_badge_class("webmcp"), do: "pbt-badge--good"
-  defp proto_badge_class("siwa"), do: "pbt-badge--cobalt"
-  defp proto_badge_class(_other), do: "pbt-badge--muted"
-
-  defp pillar_badge_class("security"), do: "pbt-badge--critical"
-  defp pillar_badge_class("x402"), do: "pbt-badge--amber"
-  defp pillar_badge_class("mpp"), do: "pbt-badge--mpp"
-  defp pillar_badge_class(_other), do: "pbt-badge--cobalt"
-
-  defp rail_label("base:usdc"), do: "Base USDC"
-  defp rail_label("tempo:usdc_e"), do: "Tempo USDC.e"
-  defp rail_label("tempo:pathusd"), do: "Tempo pathUSD"
-  defp rail_label("solana:usdc"), do: "Solana USDC"
-  defp rail_label("stripe:link"), do: "Stripe Link"
-  defp rail_label("free"), do: "Free"
-  defp rail_label(other), do: other
-
-  defp format_usdc(atomic) when is_integer(atomic) and atomic > 0 do
-    whole = div(atomic, 1_000_000)
-    cents = div(rem(atomic, 1_000_000), 10_000)
-    "#{whole}.#{String.pad_leading(Integer.to_string(cents), 2, "0")}"
-  end
-
-  defp format_usdc(_zero), do: "0.00"
 
   defp clean(val, max) when is_binary(val), do: val |> String.trim() |> String.slice(0, max)
   defp clean(_val, _max), do: ""
