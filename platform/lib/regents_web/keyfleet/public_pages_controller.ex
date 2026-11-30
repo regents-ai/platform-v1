@@ -3,8 +3,8 @@ defmodule RegentsWeb.Keyfleet.PublicPagesController do
   Keyfleet's public discovery and contract endpoints: `/keyfleet/llms.txt`,
   `/keyfleet/agents.md`, `/keyfleet/help`, `/keyfleet/capabilities.json`,
   `/keyfleet/openapi.json`, `/keyfleet/api-contract.openapiv3.yaml`, and legacy
-  `/keyfleet/mcp` / `/keyfleet/oauth/*` cutover redirects; no account or
-  database reads.
+  `/keyfleet/oauth/*` cutover redirects (`/keyfleet/mcp` is handled by
+  `RegentsWeb.CutoverRedirectController`); no account or database reads.
   """
   use RegentsWeb, :controller
 
@@ -65,13 +65,6 @@ defmodule RegentsWeb.Keyfleet.PublicPagesController do
     conn |> cached(body) |> put_resp_content_type("application/json") |> send_resp(200, body)
   end
 
-  @doc "Permanent redirect for legacy `keyfleet.ai/mcp` cutover requests."
-  def redirect_mcp(conn, _params) do
-    conn
-    |> put_status(308)
-    |> redirect(to: ~p"/mcp")
-  end
-
   @doc "Permanent redirect for legacy `keyfleet.ai/oauth/*` cutover requests."
   def redirect_oauth(conn, %{"rest" => segments}) when is_list(segments) do
     target =
@@ -85,9 +78,11 @@ defmodule RegentsWeb.Keyfleet.PublicPagesController do
         _other -> ~p"/oauth/authorize"
       end
 
+    location = if conn.query_string == "", do: target, else: target <> "?" <> conn.query_string
+
     conn
-    |> put_status(308)
-    |> redirect(to: target)
+    |> put_resp_header("location", location)
+    |> send_resp(308, "")
   end
 
   # These documents change only with a release: a sha256 ETag of the body and a

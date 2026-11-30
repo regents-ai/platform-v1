@@ -882,9 +882,10 @@ defmodule RegentsWeb.Cloak.CloakLive do
   attr :subscribe_error, :string, default: nil
   attr :subscribe_email, :string, default: ""
   attr :release_tag, :string, default: nil
+  attr :checksums, :map, default: nil
 
   def download(assigns) do
-    checksums = Cloak.release_checksums()
+    checksums = assigns.checksums || Cloak.release_checksums()
     assigns = assign(assigns, checksums: checksums, download_url: Cloak.download_url(checksums))
 
     ~H"""

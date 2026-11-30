@@ -657,6 +657,13 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
                       >
                         {probe_status_text(svc)}
                       </span>
+                      <span
+                        :if={svc["status"] != "stale" and svc["browser_ready"] == false}
+                        class="pbt-probe-pill is-amber"
+                        title="Protocol check completed, but browser CORS OPTIONS preflight failed"
+                      >
+                        CORS BLOCKED
+                      </span>
                     </strong>
                     <span class="pbt-svc-domain">{svc["domain"]}</span>
                   </span>
@@ -1640,7 +1647,10 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
 
   defp probe_pill_class("healthy"), do: "is-good"
   defp probe_pill_class("degraded"), do: "is-amber"
+  defp probe_pill_class("stale"), do: "is-muted"
   defp probe_pill_class(_other), do: "is-critical"
+
+  defp probe_status_text(%{"status" => "stale"}), do: "STALE"
 
   defp probe_status_text(svc) do
     code =

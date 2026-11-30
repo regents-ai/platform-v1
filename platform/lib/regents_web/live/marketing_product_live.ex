@@ -17,6 +17,7 @@ defmodule RegentsWeb.MarketingProductLive do
   def mount(_params, session, socket) do
     product = socket.assigns.live_action
     cloak_route? = product in [:cloak, :cloak_download, :cloak_install]
+    cloak_checksums = if cloak_route?, do: Cloak.release_checksums(), else: nil
 
     socket =
       socket
@@ -28,10 +29,12 @@ defmodule RegentsWeb.MarketingProductLive do
         subscribe_error: nil,
         subscribe_email: "",
         cloak_github_stars: if(cloak_route?, do: Cloak.github_stars(), else: 0),
-        cloak_release_tag: if(cloak_route?, do: Cloak.latest_release().tag, else: nil)
+        cloak_checksums: cloak_checksums,
+        cloak_release_tag: cloak_checksums && cloak_checksums.tag
       )
       |> assign(PublicDocuments.page(product_path(product)))
-      |> maybe_refresh_cloak(cloak_route?)
+      |> maybe_refresh_cloak_stars(cloak_route?)
+      |> maybe_refresh_cloak_release(product)
 
     {:ok, socket}
   end
@@ -40,21 +43,32 @@ defmodule RegentsWeb.MarketingProductLive do
   defp product_path(:cloak_install), do: "/cloak/install"
   defp product_path(other), do: "/#{other}"
 
-  defp maybe_refresh_cloak(socket, false), do: socket
+  defp maybe_refresh_cloak_stars(socket, false), do: socket
 
-  defp maybe_refresh_cloak(socket, true) do
+  defp maybe_refresh_cloak_stars(socket, true) do
     if connected?(socket) do
-      socket
-      |> maybe_start_async(:cloak_github_stars, not Cloak.github_stars_fresh?(), fn ->
+      maybe_start_async(socket, :cloak_github_stars, not Cloak.github_stars_fresh?(), fn ->
         Cloak.refresh_github_stars()
       end)
-      |> maybe_start_async(:cloak_latest_release, not Cloak.latest_release_fresh?(), fn ->
+    else
+      socket
+    end
+  end
+
+  # Keep a single frozen release snapshot on `:cloak_download` so the displayed
+  # DMG filename, checksum, and `shasum` command always match the exact file
+  # `.AutoDownload` started downloading at mount.
+  defp maybe_refresh_cloak_release(socket, product) when product in [:cloak, :cloak_install] do
+    if connected?(socket) do
+      maybe_start_async(socket, :cloak_latest_release, not Cloak.latest_release_fresh?(), fn ->
         Cloak.refresh_latest_release()
       end)
     else
       socket
     end
   end
+
+  defp maybe_refresh_cloak_release(socket, _product), do: socket
 
   defp maybe_start_async(socket, _key, false, _fun), do: socket
   defp maybe_start_async(socket, key, true, fun), do: start_async(socket, key, fun)
@@ -64,8 +78,17 @@ defmodule RegentsWeb.MarketingProductLive do
     {:noreply, assign(socket, :cloak_github_stars, count)}
   end
 
+  def handle_async(
+        :cloak_latest_release,
+        {:ok, {:ok, _release}},
+        %{assigns: %{product: :cloak_download}} = socket
+      ) do
+    {:noreply, socket}
+  end
+
   def handle_async(:cloak_latest_release, {:ok, {:ok, release}}, socket) do
-    {:noreply, assign(socket, :cloak_release_tag, release.tag)}
+    checksums = Cloak.release_checksums()
+    {:noreply, assign(socket, cloak_checksums: checksums, cloak_release_tag: release.tag)}
   end
 
   def handle_async(_name, _result, socket) do
@@ -1960,6 +1983,7 @@ defmodule RegentsWeb.MarketingProductLive do
           subscribe_error={@subscribe_error}
           subscribe_email={@subscribe_email}
           release_tag={@cloak_release_tag}
+          checksums={@cloak_checksums}
         />
         <div class="frame cloak-marketing-footer">
           <Marketing.footer current="cloak" huge="Cloak" />

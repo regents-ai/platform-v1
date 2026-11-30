@@ -317,7 +317,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
 
     {:noreply,
      assign(socket,
-       snap: TelemetryBoard.snapshot(),
+       snap: TelemetryBoard.refresh_commerce(socket.assigns.snap),
        services: Catalog.filter(service_params)
      )}
   end

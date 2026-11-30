@@ -56,9 +56,11 @@ defmodule RegentsWeb.Techtree.PublicPagesController do
         _other -> ~p"/oauth/authorize"
       end
 
+    location = if conn.query_string == "", do: target, else: target <> "?" <> conn.query_string
+
     conn
-    |> put_status(308)
-    |> redirect(to: target)
+    |> put_resp_header("location", location)
+    |> send_resp(308, "")
   end
 
   defp send_markdown(conn, body) do

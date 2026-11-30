@@ -43,7 +43,7 @@ defmodule RegentsWeb.Plugs.LaunchGate do
   defp public_read?([]), do: true
 
   defp public_read?([page])
-       when page in ~w(privacy terms articles blog literature about agents changelog start paper-pro-daily cloak siwa autolaunch keyfleet patchbay techtree),
+       when page in ~w(privacy terms articles blog literature about contact agents changelog start paper-pro-daily cloak siwa autolaunch keyfleet patchbay techtree),
        do: true
 
   defp public_read?([collection, _entry])
@@ -52,6 +52,7 @@ defmodule RegentsWeb.Plugs.LaunchGate do
 
   defp public_read?(["docs" | _]), do: true
   defp public_read?(["cloak", "install"]), do: true
+  defp public_read?(["cloak", "download", "mac"]), do: true
   defp public_read?(["auth", "csrf"]), do: true
   defp public_read?(["api", "v1", resource]) when resource in ~w(health docs site-tools), do: true
   defp public_read?(["api", "v1", "site-tools", _site]), do: true

@@ -139,6 +139,51 @@ defmodule Regents.Patchbay.TelemetryBoard do
     }
   end
 
+  @doc """
+  Refreshes only the ETS-backed commerce fields of an existing telemetry
+  snapshot (`kpis`, `charts.commerce`, `charts.x402`, `leaderboards.services`,
+  `leaderboards.x402`, and `tickers.x402`) without re-querying Postgres for
+  CVEs, bounties, board activity, or Wallet Bench.
+  """
+  @spec refresh_commerce(map()) :: map()
+  def refresh_commerce(snap) when is_map(snap) do
+    commerce = Catalog.summary()
+    all_services = Catalog.all()
+
+    x402_ranked =
+      all_services
+      |> Enum.filter(fn svc ->
+        protos = svc["protocols"] || []
+        "x402" in protos or "mpp" in protos
+      end)
+      |> Enum.take(10)
+
+    snap =
+      snap
+      |> update_in([:kpis], fn kpis ->
+        Map.merge(kpis, %{
+          commerce_services: commerce.services,
+          commerce_endpoints: commerce.endpoints,
+          x402_services: commerce.x402_services,
+          mpp_services: commerce.mpp_services,
+          tempo_services: commerce.tempo_services,
+          base_services: commerce.base_services,
+          probed_services: commerce.probed_services,
+          healthy_services: commerce.healthy_services
+        })
+      end)
+      |> put_in([:charts, :commerce], commerce_bars(commerce))
+      |> put_in([:charts, :x402], x402_category_bars(all_services))
+      |> put_in([:leaderboards, :services], Enum.take(all_services, 10))
+      |> put_in([:leaderboards, :x402], x402_ranked)
+
+    if is_map(snap[:tickers]) do
+      put_in(snap, [:tickers, :x402], build_x402_ticker(x402_ranked, snap[:bounties] || []))
+    else
+      snap
+    end
+  end
+
   defp read_activity do
     case BoardActivity.reading() do
       {:ok, reading} -> reading

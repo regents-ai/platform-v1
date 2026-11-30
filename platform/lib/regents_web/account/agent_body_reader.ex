@@ -8,6 +8,8 @@ defmodule RegentsWeb.Account.AgentBodyReader do
 
   # Ordinary signed bodies use the same limit as RegentIdentity.BodyReader.
   @limit 8192
+  # Keyfleet notebook creation advertises up to 20,480 bytes of Python code plus JSON metadata.
+  @notebook_create_limit 64 * 1024
   # These routes accept a 64 KiB field and additional JSON and signature data.
   @patchbay_limit 128 * 1024
   # Lockfile/SBOM scans accept up to 2 MiB manifests (or before+after for diff-crypto) plus JSON escaping.
@@ -145,6 +147,23 @@ defmodule RegentsWeb.Account.AgentBodyReader do
   defp patchbay_scan_post?(_conn), do: false
 
   defp signed_limit(%{method: "POST", path_info: ["mcp"]}), do: @mcp_limit
+
+  defp signed_limit(%{
+         method: "POST",
+         path_info: [
+           "api",
+           "v1",
+           "keyfleet",
+           "agent",
+           "fleets",
+           _,
+           "projects",
+           _,
+           "notebooks",
+           "create"
+         ]
+       }),
+       do: @notebook_create_limit
 
   defp signed_limit(%{
          method: "POST",

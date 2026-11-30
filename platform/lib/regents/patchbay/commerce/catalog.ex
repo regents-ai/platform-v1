@@ -136,6 +136,9 @@ defmodule Regents.Patchbay.Commerce.Catalog do
       healthy_services: Enum.count(probes, &(&1[:status] == "healthy")),
       degraded_services: Enum.count(probes, &(&1[:status] == "degraded")),
       failing_services: Enum.count(probes, &(&1[:status] == "failing")),
+      stale_services: Enum.count(probes, &(&1[:status] == "stale")),
+      browser_ready_services: Enum.count(probes, &(&1[:browser_ready] == true)),
+      browser_blocked_services: Enum.count(probes, &(&1[:browser_ready] == false)),
       last_probe_at: last_probe_at
     }
   end
@@ -145,6 +148,9 @@ defmodule Regents.Patchbay.Commerce.Catalog do
       nil ->
         Map.merge(service, %{
           "status" => "unchecked",
+          "protocol_status" => nil,
+          "browser_ready" => nil,
+          "stale" => false,
           "http_status" => nil,
           "latency_ms" => nil,
           "last_checked_at" => nil,
@@ -154,6 +160,9 @@ defmodule Regents.Patchbay.Commerce.Catalog do
       snap ->
         Map.merge(service, %{
           "status" => snap.status,
+          "protocol_status" => Map.get(snap, :protocol_status, snap[:verdict]),
+          "browser_ready" => Map.get(snap, :browser_ready, snap[:cors_preflight_ok]),
+          "stale" => Map.get(snap, :stale?, false),
           "http_status" => snap.http_status,
           "latency_ms" => snap.latency_ms,
           "last_checked_at" => snap.checked_at,

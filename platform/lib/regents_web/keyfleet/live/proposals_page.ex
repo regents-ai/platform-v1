@@ -300,6 +300,7 @@ defmodule RegentsWeb.Keyfleet.ProposalsPage do
       fleet_name: fleet.name,
       deployed?: deployed?,
       chain_id: fleet.chain_id,
+      votes_address: fleet.votes_address,
       catching_up?: deployed? and not Chain.fresh?(fleet.id)
     }
   end

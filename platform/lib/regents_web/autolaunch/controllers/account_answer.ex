@@ -114,8 +114,8 @@ defmodule RegentsWeb.Autolaunch.AccountAnswer do
 
   @doc """
   The bids and holdings of a signed-in person's one signed-in wallet, read now
-  from the site's records and the chain; a read that fails refuses the whole
-  answer rather than leave part of it out.
+  from the site's records and each chain independently so a slow or failing
+  Robinhood read never discards successful Base results.
   """
   def positions(%Human{} = actor, account), do: wallet_positions(actor, account)
 
@@ -141,7 +141,7 @@ defmodule RegentsWeb.Autolaunch.AccountAnswer do
       fn -> TokenHoldings.read_wallet(actor, wallet) end
     ]
 
-    results =
+    [base_res, robinhood_res, holdings_res] =
       Regents.Autolaunch.TaskSupervisor
       |> Task.Supervisor.async_stream_nolink(reads, & &1.(),
         timeout: @read_ms,
@@ -149,27 +149,57 @@ defmodule RegentsWeb.Autolaunch.AccountAnswer do
       )
       |> Enum.to_list()
 
-    case results do
-      [{:ok, {:ok, base}}, {:ok, {:ok, robinhood}}, {:ok, {:ok, holdings}}] ->
-        books = books(base)
+    combine_wallet_positions(base_res, robinhood_res, holdings_res)
+  end
 
-        {:ok,
-         %{
-           data: %{
-             bids: Enum.map(base, &base_bid(&1, books)) ++ Enum.map(robinhood, &robinhood_bid/1),
-             tokens: Enum.map(holdings, &token/1)
-           }
-         }}
+  @doc false
+  @spec combine_wallet_positions(term(), term(), term()) ::
+          {:ok, map()} | {:error, Refusal.t()}
+  def combine_wallet_positions(base_res, robinhood_res, holdings_res) do
+    base_state = unpack_read_result(base_res)
+    robinhood_state = unpack_read_result(robinhood_res)
+    holdings_state = unpack_read_result(holdings_res)
 
-      _unavailable ->
-        {:error,
-         Refusal.new(
-           :service_unavailable,
-           "chain_unavailable",
-           "Your bids and tokens could not be read just now."
-         )}
+    if base_state == :unavailable and robinhood_state == :unavailable and
+         holdings_state == :unavailable do
+      {:error,
+       Refusal.new(
+         :service_unavailable,
+         "chain_unavailable",
+         "Your bids and tokens could not be read just now."
+       )}
+    else
+      base = ok_list(base_state)
+      robinhood = ok_list(robinhood_state)
+      holdings = ok_list(holdings_state)
+      books = if base == [], do: %{}, else: books(base)
+
+      chain_status = %{
+        base: status_label(base_state),
+        robinhood: status_label(robinhood_state),
+        tokens: status_label(holdings_state)
+      }
+
+      {:ok,
+       %{
+         data: %{
+           bids: Enum.map(base, &base_bid(&1, books)) ++ Enum.map(robinhood, &robinhood_bid/1),
+           tokens: Enum.map(holdings, &token/1),
+           chain_status: chain_status,
+           partial: Enum.any?(Map.values(chain_status), &(&1 != "ok"))
+         }
+       }}
     end
   end
+
+  defp unpack_read_result({:ok, {:ok, list}}) when is_list(list), do: {:ok, list}
+  defp unpack_read_result(_failed), do: :unavailable
+
+  defp ok_list({:ok, list}), do: list
+  defp ok_list(:unavailable), do: []
+
+  defp status_label({:ok, _list}), do: "ok"
+  defp status_label(:unavailable), do: "unavailable"
 
   defp account_unavailable,
     do:
@@ -180,11 +210,8 @@ defmodule RegentsWeb.Autolaunch.AccountAnswer do
          "Account data is unavailable; nothing was changed."
        )}
 
-  defp read_bids(%Agent{} = actor, wallet) do
-    Regents.Autolaunch.Bid
-    |> Ash.Query.for_read(:agent_mine_by_wallet, %{wallet_address: wallet}, actor: actor)
-    |> Ash.read()
-  end
+  defp read_bids(%Agent{} = actor, wallet),
+    do: Regents.Autolaunch.list_agent_wallet_bid_positions(wallet, actor: actor)
 
   defp read_bids(actor, wallet),
     do: Regents.Autolaunch.list_wallet_bid_positions([wallet], actor: actor)

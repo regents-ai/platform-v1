@@ -1249,9 +1249,15 @@ defmodule RegentsWeb.Keyfleet.ShellLive do
     |> Map.update(:atlas, nil, &expire_atlas/1)
     |> Map.update(:key, nil, &expire_key/1)
     |> Map.update(:key_profile, nil, &expire_key_profile/1)
+    |> Map.update(:search, nil, &expire_search/1)
   end
 
   defp expire_private_assigns(assigns), do: assigns
+
+  defp expire_search(%{fleet_id: fleet_id}),
+    do: %{fleet_id: fleet_id, query: "", state: :idle, matches: [], cursor: nil}
+
+  defp expire_search(_search), do: nil
 
   defp expire_fleet(%{coming_soon?: false} = fleet),
     do: %{fleet | held: nil, signed_in?: false, polls?: false}

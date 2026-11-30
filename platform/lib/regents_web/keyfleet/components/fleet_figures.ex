@@ -24,7 +24,7 @@ defmodule RegentsWeb.Keyfleet.Components.FleetFigures do
         <dt>
           <Regent.Primitives.tip id={"#{@id}-present-tip"}>
             <:figure>Present</:figure>
-            Active seats counted when a new proposal opens. Stay present by voting, proposing, or checking in every 48 hours.
+            Active seats counted when a new proposal opens. Stay present by marking present, voting, or proposing every 48 hours.
           </Regent.Primitives.tip>
         </dt>
         <dd id={"#{@id}-present"}>{figure(@present)}</dd>
@@ -33,7 +33,7 @@ defmodule RegentsWeb.Keyfleet.Components.FleetFigures do
         <dt>
           <Regent.Primitives.tip id={"#{@id}-expiring-tip"}>
             <:figure>Expiring</:figure>
-            Present seats dropping out within 24 hours unless they check in, vote, or propose.
+            Present seats dropping out within 24 hours unless they mark present, vote, or propose.
           </Regent.Primitives.tip>
         </dt>
         <dd id={"#{@id}-expiring"}>{figure(@expiring)}</dd>

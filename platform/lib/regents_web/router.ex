@@ -1079,6 +1079,7 @@ defmodule RegentsWeb.Router do
     for product <- ~w(autolaunch keyfleet patchbay techtree) do
       get "/#{product}/mcp", CutoverRedirectController, :mcp_read
       post "/#{product}/mcp", CutoverRedirectController, :mcp_write
+      delete "/#{product}/mcp", CutoverRedirectController, :mcp_write
       get "/#{product}/robots.txt", CutoverRedirectController, :robots
       get "/#{product}/sitemap.xml", CutoverRedirectController, :sitemap
     end

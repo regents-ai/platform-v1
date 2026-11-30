@@ -36,6 +36,7 @@ defmodule RegentsWeb.PublicPagesController do
     "docs-claims" => "/docs/claims",
     "docs-staking" => "/docs/staking",
     "docs-contracts" => "/docs/contracts",
+    "docs-cutover" => "/docs/cutover",
     "docs-changes" => "/docs/changes",
     "start" => "/start",
     "privacy" => "/privacy",

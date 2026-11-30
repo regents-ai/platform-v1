@@ -111,8 +111,13 @@ defmodule RegentsWeb.Keyfleet.ProposalsLive do
           Every proposal <.approval_rule id="proposals-rule" />
         </h2>
 
+        <.voting_contract address={@page.votes_address} />
+
         <Regent.Primitives.empty_state
-          :if={@page.proposals == [] and @page.first_page? and @page.deployed?}
+          :if={
+            @page.proposals == [] and @page.first_page? and @page.deployed? and
+              not @page.catching_up?
+          }
           id="proposals-empty"
           class="kf-empty"
           title="No proposals yet."
@@ -240,10 +245,11 @@ defmodule RegentsWeb.Keyfleet.ProposalsLive do
     ~H"""
     <article id="proposal-page" class="proposals-page">
       <.detail_heading page={@page} />
+      <.catching_up :if={@page.catching_up?} />
       <section id="proposal-missing" class="proposals-panel">
         <Regent.Primitives.empty_state
           class="kf-empty"
-          title={"There is no proposal #{@page.number} in this fleet yet."}
+          title={"Proposal #{@page.number} is missing from the site’s index."}
         >
           <:action>
             <.link
@@ -1433,15 +1439,26 @@ defmodule RegentsWeb.Keyfleet.ProposalsLive do
         </.link>
       </p>
       <h1 tabindex="-1">Proposal {@page.number}</h1>
+      <.voting_contract address={@page.votes_address} />
     </header>
     """
   end
 
-  @doc "Said while the fleet's votes are still being read from the chain."
+  attr :address, :string, default: nil
+
+  defp voting_contract(assigns) do
+    ~H"""
+    <p :if={@address} class="proposals-detail">
+      Voting contract <Regent.Primitives.address id="proposal-voting-contract" address={@address} />
+    </p>
+    """
+  end
+
+  @doc "Said while the fleet's proposal history is still being read from the chain."
   def catching_up(assigns) do
     ~H"""
     <p id="proposals-catching-up" class="proposals-notice" role="status">
-      Vote counts are catching up.
+      The proposal index is catching up. Check the voting contract for the latest proposals and votes.
     </p>
     """
   end
