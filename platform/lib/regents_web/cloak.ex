@@ -1037,6 +1037,36 @@ defmodule RegentsWeb.Cloak do
     """
   end
 
+  @doc "The download page as Markdown, what `/cloak/download/mac` answers when Markdown is asked for."
+  def download_markdown do
+    checksums = release_checksums()
+    dl_url = download_url(checksums)
+
+    """
+    # Download Regents Cloak for Mac
+
+    #{facts(checksums)}
+
+    - **Direct DMG download:** [#{checksums.dmg_filename}](#{dl_url})
+    - **Pinned release:** `#{checksums.tag}` ([GitHub Release](#{checksums.release_url}))
+    - **SHA-256 (`#{checksums.dmg_filename}`):** `#{checksums.dmg_sha256}`
+    - **Signed checksums:** [SHA256SUMS.txt](#{checksums.sums_url})
+    - **Apple Developer ID Team:** `#{checksums.team_id}`
+
+    ## Verify before opening
+
+    ```sh
+    shasum -a 256 ~/Downloads/#{checksums.dmg_filename}
+    ```
+
+    Expected digest: `#{checksums.dmg_sha256}`.
+
+    - [Full install & verification steps](#{RegentsWeb.PublicDocuments.url(@install_path)})
+    - [Cloak product overview](#{RegentsWeb.PublicDocuments.url("/cloak")})
+    - [Cloak reference docs](#{RegentsWeb.PublicDocuments.url(@docs_path)})
+    """
+  end
+
   @doc "The install page as Markdown, what `/cloak/install` answers when Markdown is asked for."
   def install_markdown do
     checksums = release_checksums()

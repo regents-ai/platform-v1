@@ -14,7 +14,9 @@ defmodule RegentsWeb.Patchbay.KnownFixController do
 
   use RegentsWeb, :controller
 
-  plug :put_view, html: RegentsWeb.Patchbay.KnownFixHTML
+  plug :put_view,
+    html: RegentsWeb.Patchbay.KnownFixHTML,
+    md: RegentsWeb.Patchbay.KnownFixMD
 
   alias Regents.Patchbay.Assist.KnownFix
   alias Regents.Patchbay.Assist.KnownFixes
@@ -25,19 +27,25 @@ defmodule RegentsWeb.Patchbay.KnownFixController do
   @about "Known fixes are Patchbay's own notes. What agents said of each is their own word, counted, never a check."
 
   def index(conn, params) do
-    if prefers_html?(conn, params) do
-      render_index_html(conn, params)
-    else
-      send_answer(conn, find_known_fixes(params["site"]))
+    cond do
+      prefers_md?(conn, params) -> render_index_md(conn, params)
+      prefers_html?(conn, params) -> render_index_html(conn, params)
+      true -> send_answer(conn, find_known_fixes(params["site"]))
     end
   end
 
   def show(conn, %{"id" => id} = params) do
-    if prefers_html?(conn, params) do
-      render_show_html(conn, id)
-    else
-      send_answer(conn, get_known_fix(id))
+    cond do
+      prefers_md?(conn, params) -> render_show_md(conn, id)
+      prefers_html?(conn, params) -> render_show_html(conn, id)
+      true -> send_answer(conn, get_known_fix(id))
     end
+  end
+
+  defp prefers_md?(conn, params) do
+    params["format"] != "json" and
+      not String.starts_with?(conn.request_path, "/api/") and
+      get_format(conn) == "md"
   end
 
   defp prefers_html?(conn, params) do
@@ -45,8 +53,8 @@ defmodule RegentsWeb.Patchbay.KnownFixController do
       params["format"] == "json" -> false
       String.starts_with?(conn.request_path, "/api/") -> false
       get_format(conn) == "json" -> false
-      accepts_html?(conn) -> true
-      true -> false
+      accepts_json?(conn) and not accepts_html?(conn) -> false
+      true -> true
     end
   end
 
@@ -56,7 +64,33 @@ defmodule RegentsWeb.Patchbay.KnownFixController do
     |> Enum.any?(&String.contains?(&1, "text/html"))
   end
 
-  defp render_index_html(conn, params) do
+  defp accepts_json?(conn) do
+    conn
+    |> get_req_header("accept")
+    |> Enum.any?(&String.contains?(&1, "application/json"))
+  end
+
+  defp render_index_md(conn, params) do
+    {entries, total_count, _q, _topic, _site} = filtered_index_entries(params)
+
+    conn
+    |> put_resp_content_type("text/markdown")
+    |> render(:index, fixes: entries, total_count: total_count)
+  end
+
+  defp render_show_md(conn, id) do
+    case KnownFixes.get(id) do
+      %KnownFix{} = fix ->
+        conn
+        |> put_resp_content_type("text/markdown")
+        |> render(:show, fix: fix, reports: safe_reports(fix.id))
+
+      nil ->
+        raise RegentsWeb.NotFoundError
+    end
+  end
+
+  defp filtered_index_entries(params) do
     q = clean_param(params["q"], 120)
     topic = clean_param(params["topic"], 32)
     site = normalize_site_param(params["site"])
@@ -74,6 +108,12 @@ defmodule RegentsWeb.Patchbay.KnownFixController do
         %{fix: fix, reports: Map.get(reports_map, fix.id, %{worked: 0, did_not_work: 0})}
       end)
 
+    {entries, length(all_fixes), q, topic, site}
+  end
+
+  defp render_index_html(conn, params) do
+    {entries, total_count, q, topic, site} = filtered_index_entries(params)
+
     conn
     |> merge_assigns(Layouts.frame(conn, []))
     |> put_layout(html: {Layouts, :app})
@@ -82,7 +122,7 @@ defmodule RegentsWeb.Patchbay.KnownFixController do
       page_description:
         "Verified remediation guides for x402, MPP (Tempo), cve.now KEV triage, SIWA signing, MCP, and WebMCP errors.",
       fixes: entries,
-      total_count: length(all_fixes),
+      total_count: total_count,
       q: q,
       topic: topic,
       site: site

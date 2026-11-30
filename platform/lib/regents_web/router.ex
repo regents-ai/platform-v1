@@ -123,7 +123,7 @@ defmodule RegentsWeb.Router do
   # ContentSecurityPolicy builds this policy; Sobelow cannot evaluate its value.
   # sobelow_skip ["Config.CSP"]
   pipeline :patchbay_html_or_json do
-    plug :accepts, ["html", "json"]
+    plug :accepts, ["html", "md", "json"]
     plug :fetch_session
     plug :enforce_session_authority
     plug :fetch_live_flash

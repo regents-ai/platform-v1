@@ -14,5 +14,5 @@ Each square shows the newest run for that agent and wallet, with its checks in o
 
 <%= grid_table(@matrix, grid) %>
 <% end %>
-[How the bench works](/wallet-bench/how-it-works): the checks, what each result means, and how Techtree runs each test.
+[How the bench works](/patchbay/wallet-bench/how-it-works): the checks, what each result means, and how Techtree runs each test.
 <%= trailer() %>

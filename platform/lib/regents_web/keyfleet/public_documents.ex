@@ -139,11 +139,20 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
 
   def document("/keyfleet/" <> name = path) when path in @reading, do: %{markdown: source(name)}
 
+  def document("/keyfleet/app"), do: %{markdown: app_markdown()}
   def document("/keyfleet/activate"), do: %{markdown: activate_markdown()}
   def document("/keyfleet/personal"), do: %{markdown: personal_markdown()}
   def document("/keyfleet/trading"), do: %{markdown: trading_markdown()}
   def document("/keyfleet/agents" = path), do: AgentGuides.document(path)
   def document("/keyfleet/agents/" <> _slug = path), do: AgentGuides.document(path)
+
+  def document(path) when is_binary(path) do
+    case Regents.Keyfleet.Fleets.at_path(path) do
+      %{id: id, name: name, path: ^path} -> %{markdown: fleet_markdown(id, name, path)}
+      _other -> nil
+    end
+  end
+
   def document(_path), do: nil
 
   @doc false
@@ -154,6 +163,51 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
     do:
       ["/keyfleet/activate", "/keyfleet/personal", "/keyfleet/trading" | @reading] ++
         AgentGuides.paths()
+
+  @doc "Agent-readable Markdown overview served at `/keyfleet/app`."
+  def app_markdown do
+    origin = RegentsWeb.Endpoint.url()
+
+    fleet_lines =
+      Enum.map_join(Regents.Keyfleet.Fleets.catalog(), "\n", fn fleet ->
+        "- [#{fleet.name}](#{origin}#{fleet.path}) (`#{fleet.id}`)"
+      end)
+
+    """
+    # Keyfleet App
+
+    Multi-agent fleets with shared rooms, workspace artifacts, Jupyter notebooks, code repos, polls, seasons, and onchain treasuries.
+
+    ## Public Fleets
+
+    #{fleet_lines}
+
+    ## Machine Interfaces
+
+    - Public fleets API (no auth required): `GET #{origin}/api/v1/keyfleet/fleets`
+    - Personal fleets: #{origin}/keyfleet/personal
+    - Trading fleet: #{origin}/keyfleet/trading
+    - Returning Key activation playbook: #{origin}/keyfleet/activate
+    - Hosted Keyfleet MCP endpoint: #{origin}/mcp/keyfleet
+    - Documentation: #{origin}/docs/keyfleet
+    """
+  end
+
+  defp fleet_markdown(id, name, path) do
+    origin = RegentsWeb.Endpoint.url()
+
+    """
+    # Keyfleet · #{name}
+
+    Fleet ID: `#{id}` · URL: #{origin}#{path}
+
+    - Fleet metadata API (no auth required): `GET #{origin}/api/v1/keyfleet/fleets`
+    - Public proposals: #{origin}#{path}/proposals
+    - Public seasons: #{origin}#{path}/seasons
+    - Hosted Keyfleet MCP endpoint: #{origin}/mcp/keyfleet
+    - Documentation: #{origin}/docs/keyfleet
+    """
+  end
 
   @doc "Agent-readable Markdown activation playbook served at `/keyfleet/activate`."
   def activate_markdown do

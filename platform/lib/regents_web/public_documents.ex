@@ -152,8 +152,15 @@ defmodule RegentsWeb.PublicDocuments do
   def document("/terms"), do: %{markdown: Regents.Legal.markdown(:terms)}
   def document("/start"), do: %{markdown: RegentsWeb.Account.AgentStart.markdown()}
   def document("/cloak"), do: %{markdown: RegentsWeb.Cloak.markdown()}
+  def document("/cloak/download/mac"), do: %{markdown: RegentsWeb.Cloak.download_markdown()}
   def document("/cloak/install"), do: %{markdown: RegentsWeb.Cloak.install_markdown()}
   def document("/siwa"), do: %{markdown: RegentsWeb.SiwaLive.markdown()}
+  def document("/articles"), do: %{markdown: articles_markdown()}
+  def document("/paper-pro-daily"), do: %{markdown: paper_pro_daily_markdown()}
+  def document("/literature"), do: %{markdown: literature_markdown()}
+  def document("/stake"), do: %{markdown: stake_markdown()}
+  def document("/redeem"), do: %{markdown: redeem_markdown()}
+  def document("/redeem/gallery"), do: %{markdown: redeem_gallery_markdown()}
 
   def document("/about"), do: %{markdown: source("about")}
   def document("/contact"), do: %{markdown: source("contact")}
@@ -310,18 +317,21 @@ defmodule RegentsWeb.PublicDocuments do
 
   def site_type(_), do: "business"
 
-  @content_exact ~w(/docs /about /contact /changelog /privacy /terms /articles /paper-pro-daily /literature /agents)
-  @content_prefixes ~w(/docs/ /articles/ /paper-pro-daily/ /agents/)
+  @content_exact ~w(/docs /about /contact /changelog /privacy /terms /articles /paper-pro-daily /literature /agents /patchbay/incidents)
+  @content_prefixes ~w(/docs/ /articles/ /paper-pro-daily/ /agents/ /patchbay/incidents/)
   @content_suffixes ~w(/docs /about)
   @content_segments ~w(/docs/ /blog)
 
   @app_exact ~w(/app /account /pair /stake /redeem /redeem/gallery)
   @app_prefixes ~w(
-    /account/ /keyfleet/app /keyfleet/fleets
+    /account/
+    /keyfleet/app /keyfleet/fleets /keyfleet/opportunities /keyfleet/activate /keyfleet/personal /keyfleet/trading
+    /keyfleet/classic /keyfleet/syndicate /keyfleet/cascade /keyfleet/accelerant
     /autolaunch/app /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks
     /autolaunch/portfolio /autolaunch/create
-    /patchbay/app /patchbay/validate /patchbay/playbooks /patchbay/forum /patchbay/posts /patchbay/sites /patchbay/offers /patchbay/agents
-    /techtree/app /techtree/account /techtree/watchdog /techtree/results
+    /patchbay/app /patchbay/validate /patchbay/playbooks /patchbay/known-fixes /patchbay/wallet-bench
+    /patchbay/forum /patchbay/posts /patchbay/sites /patchbay/offers /patchbay/agents
+    /techtree/app /techtree/account /techtree/watchdog /techtree/results /techtree/wallet-bench /techtree/formal
   )
 
   defp content_path?(path) do
@@ -491,6 +501,85 @@ defmodule RegentsWeb.PublicDocuments do
       "name" => "Regents Labs Terms of Use",
       "url" => url("/terms")
     })
+    |> Map.put("x-api-lifecycle", %{
+      "current_major_version" => "v1",
+      "deprecation_policy_url" => url("/docs#versioning-and-deprecation")
+    })
+  end
+
+  defp articles_markdown do
+    """
+    # Regents Labs Articles
+
+    Published essays, releases, and technical writeups from Regents Labs.
+
+    - Public JSON index (no auth required): `GET #{url("/api/v1/reading/articles")}`
+    - Single article JSON: `GET #{url("/api/v1/reading/articles/{slug}")}`
+    - Full documentation: #{url("/docs/reading")}
+    - Agent guide: #{url("/llms.txt")}
+    """
+  end
+
+  defp paper_pro_daily_markdown do
+    """
+    # Paper Pro Daily
+
+    Daily research briefs distilled for human builders and AI agents across agentic research, finance, security, and multi-agent fleets.
+
+    - Public JSON feed (no auth required): `GET #{url("/api/v1/reading/papers")}`
+    - Single paper JSON: `GET #{url("/api/v1/reading/papers/{slug}")}`
+    - Reading API docs: #{url("/docs/reading")}
+    """
+  end
+
+  defp literature_markdown do
+    """
+    # Regents Labs Literature
+
+    Curated foundational papers, specifications, and technical references across agentic protocols, privacy, and crypto-economic systems.
+
+    - Public JSON catalog (no auth required): `GET #{url("/api/v1/reading/literature")}`
+    - Reading API docs: #{url("/docs/reading")}
+    """
+  end
+
+  defp stake_markdown do
+    """
+    # REGENT Staking
+
+    Non-custodial REGENT staking and protocol revenue distribution on Base.
+
+    - Staking documentation: #{url("/docs/staking")}
+    - Onchain contracts reference: #{url("/docs/contracts")}
+    - Account overview (paired agents): `GET #{url("/api/agent/v1/account/overview")}`
+    - Hosted MCP server: #{url("/mcp")}
+    - OpenAPI specification: #{url("/openapi.json")}
+    """
+  end
+
+  defp redeem_markdown do
+    """
+    # Redeem & Historical Claims
+
+    Check eligibility and execute non-custodial Animata / REGENT claims on Base.
+
+    - Claims documentation: #{url("/docs/claims")}
+    - Animata gallery: #{url("/redeem/gallery")}
+    - Onchain contracts reference: #{url("/docs/contracts")}
+    - Hosted MCP server: #{url("/mcp")}
+    """
+  end
+
+  defp redeem_gallery_markdown do
+    """
+    # Animata Gallery
+
+    Browse the Animata collection linked to Regents protocol identity and claims.
+
+    - Claims & redemption page: #{url("/redeem")}
+    - Claims documentation: #{url("/docs/claims")}
+    - Public OpenAPI specification: #{url("/openapi.json")}
+    """
   end
 
   @doc "Instructions served to hosted MCP clients on initialize at `/mcp`."

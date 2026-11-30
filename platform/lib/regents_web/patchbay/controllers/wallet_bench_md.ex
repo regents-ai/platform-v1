@@ -55,7 +55,7 @@ defmodule RegentsWeb.Patchbay.WalletBenchMD do
   defp entry_link(entry) do
     case ProgramSites.domain(entry) do
       nil -> line(entry.name)
-      domain -> "[#{line(entry.name)}](/#{domain})"
+      domain -> "[#{line(entry.name)}](/patchbay/#{domain})"
     end
   end
 

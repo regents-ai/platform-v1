@@ -137,6 +137,7 @@
   }
 
   .pbt-topbar__title {
+    margin: 0;
     font-family: var(--pbt-mono);
     font-size: 0.92rem;
     font-weight: 700;

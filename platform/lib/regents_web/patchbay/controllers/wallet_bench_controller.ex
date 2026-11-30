@@ -19,6 +19,9 @@ defmodule RegentsWeb.Patchbay.WalletBenchController do
   alias RegentsWeb.NotFoundError
   alias RegentsWeb.Patchbay.WalletBenchHTML
   alias RegentsWeb.Patchbay.WalletBenchJSON
+  alias RegentsWeb.Patchbay.WalletBenchMD
+
+  plug :put_view, html: WalletBenchHTML, md: WalletBenchMD, json: WalletBenchJSON
 
   def index(conn, params) do
     case WalletBench.board_page(params, get_format(conn) == "md") do

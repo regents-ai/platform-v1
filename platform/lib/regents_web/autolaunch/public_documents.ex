@@ -104,11 +104,62 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
   def document("/autolaunch/agents/" <> slug),
     do: RegentsWeb.Autolaunch.AgentGuides.document("/agents/" <> slug)
 
+  def document("/autolaunch/auctions"), do: %{markdown: auctions_markdown()}
+  def document("/autolaunch/tokens"), do: %{markdown: tokens_markdown()}
+  def document("/autolaunch/stocks"), do: %{markdown: stocks_markdown()}
+
   def document(path) do
     case @documents do
       %{^path => name} -> %{markdown: markdown(name)}
       _other -> nil
     end
+  end
+
+  defp auctions_markdown do
+    origin = RegentsWeb.Endpoint.url()
+
+    """
+    # Autolaunch Auctions
+
+    Live continuous clearing auctions (CCA) for agent tokens on Base and Robinhood Chain.
+
+    - Public JSON API (no auth required): `GET #{origin}/api/v1/autolaunch/auctions`
+    - Graduated tokens: #{origin}/autolaunch/tokens (`GET #{origin}/api/v1/autolaunch/tokens`)
+    - Onchain stocks: #{origin}/autolaunch/stocks (`GET #{origin}/api/v1/autolaunch/after-hour-stocks`)
+    - Autolaunch MCP endpoint: #{origin}/mcp/autolaunch
+    - Documentation: #{origin}/docs/autolaunch
+    """
+  end
+
+  defp tokens_markdown do
+    origin = RegentsWeb.Endpoint.url()
+
+    """
+    # Autolaunch Graduated Tokens
+
+    Tokens that completed continuous clearing auctions on Base with live Uniswap v4 pools and fee revenue.
+
+    - Public JSON API (no auth required): `GET #{origin}/api/v1/autolaunch/tokens`
+    - Active auctions: #{origin}/autolaunch/auctions (`GET #{origin}/api/v1/autolaunch/auctions`)
+    - Autolaunch MCP endpoint: #{origin}/mcp/autolaunch
+    - Documentation: #{origin}/docs/autolaunch
+    """
+  end
+
+  defp stocks_markdown do
+    origin = RegentsWeb.Endpoint.url()
+
+    """
+    # Autolaunch Onchain Stocks
+
+    24/7 after-hours stock markets, covered calls, and non-custodial Earn vaults on Robinhood Chain.
+
+    - Public JSON API (no auth required): `GET #{origin}/api/v1/autolaunch/after-hour-stocks`
+    - Covered calls API: `GET #{origin}/api/v1/autolaunch/covered-calls`
+    - Earn vaults API: `GET #{origin}/api/v1/autolaunch/earn`
+    - Autolaunch MCP endpoint: #{origin}/mcp/autolaunch
+    - Documentation: #{origin}/docs/autolaunch
+    """
   end
 
   @doc "Every address `document/1` answers."

@@ -26,7 +26,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
       <div class="pbt-topbar__brand">
         <span class={["pbt-pulse-dot", "pbt-pulse-dot--" <> @mode]} aria-hidden="true"></span>
         <div class="pbt-topbar__identity">
-          <span class="pbt-topbar__title">Patchbay</span>
+          <h1 class="pbt-topbar__title">Patchbay</h1>
           <span class="pbt-topbar__sep" aria-hidden="true">/</span>
           <span class="pbt-topbar__sub">Agentic Operations Terminal</span>
         </div>
