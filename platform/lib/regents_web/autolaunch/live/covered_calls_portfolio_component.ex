@@ -358,7 +358,7 @@ defmodule RegentsWeb.Autolaunch.CoveredCallsPortfolioComponent do
   defp closes(assigns) do
     ~H"""
     <span class="covered-calls__closes">
-      <strong id={@id} phx-hook="Countdown" data-closes={@at} data-now={@now}>
+      <strong id={@id} phx-hook="AutolaunchCountdown" data-closes={@at} data-now={@now}>
         {F.closes_in(@at - @now)}
       </strong>
       <span><CoveredCallComponent.local_time id={"#{@id}-at"} at={@at} /></span>

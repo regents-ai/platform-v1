@@ -45,7 +45,7 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
   alias Regents.Autolaunch.{AuctionBook, ChainHead}
   alias Regents.Autolaunch.Robinhood.Lab, as: RobinhoodLab
   alias Regents.Autolaunch.Robinhood.Positions, as: RobinhoodPositions
-  alias Regents.Autolaunch.{Token, TokenHoldings}
+  alias Regents.Autolaunch.{StoredImage, Token, TokenHoldings}
   alias RegentsWeb.Autolaunch.Components.AuctionBook, as: AuctionBookComponent
   alias RegentsWeb.Autolaunch.Components.ShareLaunch
 
@@ -277,32 +277,63 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
       >
         <h2 id="portfolio-launches-title" class="portfolio__title">Your launches &amp; drafts</h2>
         <div :if={@created_auctions != []} class="market-list__scroll">
-          <table class="market-list__table portfolio__table">
+          <table class="market-list__table portfolio__table portfolio__table--launches">
             <caption class="visually-hidden">Your launches</caption>
             <thead>
               <tr>
                 <th scope="col">Launch</th>
                 <th scope="col">Kind</th>
-                <th scope="col">State</th>
+                <th scope="col">Status</th>
               </tr>
             </thead>
             <tbody>
-              <tr :for={auction <- @created_auctions}>
+              <tr :for={auction <- @created_auctions} class="market-list__row">
+                <.list_token
+                  name={launch_name(auction)}
+                  symbol={launch_symbol(auction)}
+                  unit={present_or_nil(auction.quote_token_symbol)}
+                  image={auction.image}
+                  chain={launch_chain(auction)}
+                  path={launch_path(auction)}
+                />
+                <td>{launch_kind_label(auction.kind)}</td>
                 <td>
-                  <.link navigate={Paths.auction(auction)}>
-                    {if auction.token_symbol != "", do: auction.token_symbol, else: auction.title}
-                  </.link>
+                  <.auction_status id={"portfolio-launch-status-#{auction.id}"} auction={auction} />
                 </td>
-                <td>{auction.kind}</td>
-                <td>{auction.state}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p :if={@launch_drafts != []} class="portfolio__hint">
-          {length(@launch_drafts)} saved launch draft(s).
-          <.link navigate="/autolaunch/create">Continue creating</.link>
-        </p>
+        <div :if={@launch_drafts != []} class="portfolio__drafts">
+          <p class="portfolio__hint">{draft_count_label(@launch_drafts)}</p>
+          <ul class="portfolio__draft-list">
+            <li :for={draft <- @launch_drafts} class="portfolio__draft-item">
+              <% entry = draft_entry(draft) %>
+              <span class="portfolio__draft-meta">
+                <span class="market-list__art portfolio__draft-art">
+                  <img
+                    :if={entry.image}
+                    src={StoredImage.sized(entry.image, 96)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    width="32"
+                    height="32"
+                  />
+                  <span :if={!entry.image} aria-hidden="true">{String.first(entry.name)}</span>
+                </span>
+                <span class="portfolio__draft-label">
+                  <strong>{entry.name}</strong>
+                  <small :if={entry.symbol}>{entry.symbol} · {entry.kind}</small>
+                  <small :if={!entry.symbol}>{entry.kind}</small>
+                </span>
+              </span>
+              <.link navigate={entry.path} class="rg-button rg-button--quiet">
+                Continue creating
+              </.link>
+            </li>
+          </ul>
+        </div>
       </section>
 
       <section
@@ -1034,6 +1065,59 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
         |> read_chain(actor, signed_in_wallet(context))
     end
   end
+
+  defp launch_name(auction) do
+    present_or_nil(auction.title) || present_or_nil(auction.token_symbol) || "Untitled launch"
+  end
+
+  defp launch_symbol(auction), do: present_or_nil(auction.token_symbol) || ""
+
+  defp launch_chain(auction) do
+    if RobinhoodLab.chain?(auction.chain_id), do: "Robinhood", else: "Base"
+  end
+
+  defp launch_path(%{state: :graduated} = auction), do: Paths.token(auction)
+  defp launch_path(auction), do: Paths.auction(auction)
+
+  defp launch_kind_label(:stocks), do: "Memestock"
+  defp launch_kind_label(:agent), do: "Revstake"
+
+  defp launch_kind_label(kind) when is_atom(kind),
+    do: kind |> Atom.to_string() |> String.capitalize()
+
+  defp launch_kind_label(kind) when is_binary(kind), do: String.capitalize(kind)
+  defp launch_kind_label(_), do: "Launch"
+
+  defp draft_count_label([_single]), do: "1 saved launch draft"
+  defp draft_count_label(drafts), do: "#{length(drafts)} saved launch drafts"
+
+  defp draft_entry(draft) do
+    stocks? =
+      match?(%Regents.Autolaunch.Stocks.LaunchDraft{}, draft) or
+        Map.has_key?(draft, :stock_address)
+
+    kind = if stocks?, do: "Memestock draft", else: "Revstake draft"
+    path = if stocks?, do: "/autolaunch/create", else: "/autolaunch/agent-business"
+    name = present_or_nil(Map.get(draft, :name))
+    symbol = present_or_nil(Map.get(draft, :symbol))
+
+    %{
+      name: name || symbol || "Untitled #{kind}",
+      symbol: if(name && symbol, do: symbol, else: nil),
+      kind: kind,
+      image: present_or_nil(Map.get(draft, :image)),
+      path: path
+    }
+  end
+
+  defp present_or_nil(value) when is_binary(value) do
+    case String.trim(value) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  defp present_or_nil(_), do: nil
 
   defp read_launches(socket, actor) do
     auctions =

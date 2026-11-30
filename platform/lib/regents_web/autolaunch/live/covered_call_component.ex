@@ -672,7 +672,7 @@ defmodule RegentsWeb.Autolaunch.CoveredCallComponent do
       id={@id}
       class="covered-calls__local"
       datetime={F.iso(@at)}
-      phx-hook="LocalTime"
+      phx-hook="AutolaunchLocalTime"
       phx-mounted={JS.ignore_attributes(["data-local"])}
     >{F.expiry(@at)}</time><small class="covered-calls__utc">{F.utc_time(@at)}</small>
     """

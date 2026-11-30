@@ -205,6 +205,8 @@
 #home-explore .home-values h2 { margin: 0 0 14px; font-size: 1.125rem; }
 #home-explore .home-values .value-card__face { color: inherit; text-decoration: none; }
 #home-explore .home-next__row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+/* A card that just dropped out takes no room, yet the list's motion can still show it fading while the others close up. Not `hidden`: base.css makes that win over every style, so the card would vanish at once. */
+#home-explore .home-next__row > [data-gone] { display: none; }
 #home-explore .home-next__card { display: grid; gap: 4px; min-width: 0; height: 100%; padding: var(--space-2); border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--color-surface); color: inherit; text-decoration: none; }
 @media (hover: hover) and (pointer: fine) { #home-explore .home-next__card:hover { border-color: var(--hairline-strong); } }
 #home-explore .home-next__card:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
@@ -213,6 +215,46 @@
 /* A dashed outline, with no fill, so the empty line never reads as a card to press. */
 #home-explore .home-next__empty { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px dashed var(--hairline-strong); border-radius: var(--radius); }
 #home-explore .home-next__mark { flex: none; width: 20px; height: 20px; color: var(--color-fg-muted); }
+#home-explore .home-next__empty > div { display: grid; gap: 2px; min-width: 0; }
 #home-explore .home-next__empty p { margin: 0; color: var(--color-fg-muted); font-size: .875rem; line-height: 1.45; }
 #home-explore .home-next__empty strong { color: var(--color-fg); font-size: .9375rem; }
+/* When the calls for sale were read from Base: the list can be a few minutes old. */
+.home-calls__read { margin: 0 0 var(--space-2); color: var(--color-fg-muted); font-size: .8125rem; }
+
+.creator-connections { display: grid; gap: var(--space-3); }
+.creator-connections > header { margin-bottom: 0; }
+.creator-connections > p { margin: 0; font-size: .875rem; color: var(--color-fg-muted); }
+.creator-connections > p:empty { display: none; }
+
+body:has(.market-ticker) { padding-bottom: var(--market-ticker-height); }
+.market-ticker {
+  position: fixed; inset: auto 0 0; z-index: var(--rg-layer-card); display: flex; height: var(--market-ticker-height); padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); border-top: 1px solid var(--hairline-strong); background: var(--color-surface); color: var(--color-fg);
+}
+.market-ticker__pause { flex: none; min-width: 56px; min-height: 44px; padding: 0 10px; border: 0; border-right: 1px solid var(--hairline); background: var(--color-surface); color: var(--color-fg-muted); font: inherit; font-size: .8125rem; cursor: pointer; }
+.market-ticker__window { overflow: hidden; min-width: 0; }
+.market-ticker__track { display: flex; width: max-content; height: 100%; animation: market-ticker-slide 80s linear infinite; }
+.market-ticker__group { display: flex; align-items: center; gap: 12px; padding: 0 12px; }
+/* Each entry is a press as tall as the bar's Pause, with its pill drawn behind it at the middle. */
+.market-ticker__entry { position: relative; isolation: isolate; display: flex; align-items: center; gap: 8px; flex: none; --pill-h: 32px; min-height: 44px; padding: 0 12px 0 14px; font-size: .875rem; text-decoration: none; color: inherit; }
+.market-ticker__entry::before { content: ""; position: absolute; inset: 0; z-index: -1; height: var(--pill-h); margin-block: auto; border-radius: calc(var(--pill-h) / 2); }
+.market-ticker__entry:focus-visible { outline: none; }
+.market-ticker__entry:focus-visible::before { outline: 2px solid var(--color-focus); outline-offset: 4px; }
+.market-ticker__entry strong { font-variant-numeric: tabular-nums; }
+.market-ticker__entry--bid::before { background: color-mix(in srgb, var(--product-autolaunch) 12%, transparent); }
+.market-ticker__entry--bid strong { color: var(--product-autolaunch); }
+/* Buys run bright orange into white, sells blue into black, in either theme. The pill's
+   1px edge sits inside the entry, so their text keeps its place one pixel further in. */
+.market-ticker__entry--buy, .market-ticker__entry--sell { padding: 0 13px 0 15px; }
+.market-ticker__entry--buy { color: #1A1208; }
+.market-ticker__entry--buy::before { border: 1px solid #FF8A00; background: linear-gradient(90deg in oklch, #FF8A00, #FFFFFF); }
+.market-ticker__entry--sell { color: #FFFFFF; }
+.market-ticker__entry--sell::before { border: 1px solid #1F5BFF; background: linear-gradient(90deg in oklch, #1F5BFF, #000000); }
+.market-ticker__entry img { border-radius: 50%; object-fit: cover; }
+.market-ticker:hover .market-ticker__track, .market-ticker:focus-within .market-ticker__track, .market-ticker--paused .market-ticker__track { animation-play-state: paused; }
+@keyframes market-ticker-slide { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .market-ticker__track { animation: none; }
+  .market-ticker__window { overflow-x: auto; }
+  .market-ticker__group[aria-hidden="true"] { display: none; }
+}
 }

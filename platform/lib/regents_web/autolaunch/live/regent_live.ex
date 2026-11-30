@@ -68,9 +68,7 @@ defmodule RegentsWeb.Autolaunch.RegentLive do
         <.link
           class="rg-button rg-button--secondary"
           id="regent-next-stake"
-          href="https://regents.sh/stake"
-          target="_blank"
-          rel="noopener noreferrer"
+          navigate="/stake"
         >
           Stake REGENT
         </.link>
@@ -86,9 +84,7 @@ defmodule RegentsWeb.Autolaunch.RegentLive do
         <.link
           class="rg-button rg-button--secondary"
           id="regent-next-redeem"
-          href="https://regents.sh/redeem"
-          target="_blank"
-          rel="noopener noreferrer"
+          navigate="/redeem"
         >
           Redeem
         </.link>
@@ -128,8 +124,8 @@ defmodule RegentsWeb.Autolaunch.RegentLive do
           <p class="regent-next-muted">
             Your USDC and REGENT rewards are not shown here. They are on the staking page.
           </p>
-          <.link class="regent-next-link" href="https://regents.sh/stake">
-            See your rewards on regents.sh
+          <.link class="regent-next-link" navigate="/stake">
+            See your rewards on Stake
           </.link>
         </section>
       </div>

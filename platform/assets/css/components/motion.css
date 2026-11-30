@@ -44,6 +44,7 @@ details:not([open]) > [data-panel="list"][data-leaving] { pointer-events: none; 
 /* A tick the motion kit can draw in (`MotionTick`, `drawTick`): its path is one
    unit long (`pathLength="1"`) and one dash as long covers it, so it shows whole
    until the kit slides that dash in along it. */
+.motion-tick { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .motion-tick path { stroke-dasharray: 1; }
 
 /* Review panel entrance used by Autolaunch swap and launch confirmation sheets. */

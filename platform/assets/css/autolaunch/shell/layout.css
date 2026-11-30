@@ -34,6 +34,8 @@
   margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0; padding: var(--space-2);
 }
 .regent-footer__buttons .regent-social-links { gap: 0; }
+/* The developer guide opens the same list above its text. */
+.document-page > .agent-tools-button { justify-self: start; margin-bottom: var(--space-3); }
 .regent-footer p { margin: 0; }
 .regent-footer__links, .regent-footer__legal { display: flex; flex-wrap: wrap; column-gap: var(--space-1); }
 .regent-footer__links { margin-inline-start: calc(-1 * var(--space-1)); }

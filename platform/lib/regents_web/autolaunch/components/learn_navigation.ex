@@ -3,15 +3,15 @@ defmodule RegentsWeb.Autolaunch.Components.LearnNavigation do
   use RegentsWeb, :html
 
   @pages [
-    {"How it works", "/how-it-works"},
-    {"REGENT", "/regent"},
-    {"Fees", "/convert"},
-    {"Docs", "/docs"},
-    {"About", "/about"},
-    {"Blog", "/blog"},
-    {"Changelog", "/changelog"},
-    {"Privacy", "/privacy"},
-    {"Terms", "/terms"}
+    {"How it works", "/autolaunch/how-it-works"},
+    {"REGENT", "/autolaunch/regent"},
+    {"Fees", "/autolaunch/convert"},
+    {"Docs", "/autolaunch/docs"},
+    {"About", "/autolaunch/about"},
+    {"Blog", "/autolaunch/blog"},
+    {"Changelog", "/autolaunch/changelog"},
+    {"Privacy", "/autolaunch/privacy"},
+    {"Terms", "/autolaunch/terms"}
   ]
 
   def paths, do: Enum.map(@pages, &elem(&1, 1))

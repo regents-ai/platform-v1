@@ -365,7 +365,9 @@ defmodule RegentsWeb.Autolaunch.StakeComponent do
                 </span>
               </li>
             </ul>
-            <p :if={!is_map(@position)} class="token-claim__note">{missing(@position)}</p>
+            <p :if={!is_map(@position)} class="token-claim__note">
+              {missing(@position, @authenticated)}
+            </p>
 
             <Regent.Primitives.button
               :if={action(assigns) == :act}
@@ -792,8 +794,9 @@ defmodule RegentsWeb.Autolaunch.StakeComponent do
   defp nothing_to_stake?(%{balance: %{atomic: 0}}), do: true
   defp nothing_to_stake?(_position), do: false
 
-  defp missing(:unread), do: "Your rewards can't be read right now."
-  defp missing(_signed_out), do: "Sign in to see your rewards."
+  defp missing(:unread, _authenticated), do: "Your rewards can't be read right now."
+  defp missing(_no_wallet, true), do: "Link a wallet on your account to see your rewards."
+  defp missing(_signed_out, _authenticated), do: "Sign in to see your rewards."
 
   # One row for each asset this launch's staking pays, and for any other
   # asset the wallet happens to have to claim.

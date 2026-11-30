@@ -1,19 +1,25 @@
 @scope (:root[data-product="autolaunch"]:not([data-marketing])) to (.regents-frame) {
 /* The token page, in the manner of a trading site: the heading across the
-   top; then the price and the market figures, with the revenue, the creator
-   and the contracts under them. One column on every screen, no wider than
-   autolaunch.sh's main column beside its trade panel at its widest (901
-   pixels), so its lines keep that measure. The trade panel's side column and
-   its rules come with the trade panel (slice 3). */
-.token-page { max-width: 56.25rem; }
+   top; then the price, the chart and the market figures, with the creator and
+   the contracts under them, beside the trade widget and Claim Rewards, which
+   stay in view while the page scrolls. On a phone the price, chart and
+   figures come first, then the widget, then the creator and contracts. */
 .token-page__head { display: grid; gap: var(--space-2); min-width: 0; }
-.token-page__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-items: start; min-width: 0; }
-.token-page__overview { display: grid; gap: var(--space-5); min-width: 0; }
-.token-page__details { display: grid; gap: var(--space-5); min-width: 0; }
+.token-page__note { margin: 0; color: var(--color-fg-muted); font-size: .875rem; }
+.token-page__layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "overview" "side" "details"; gap: var(--space-5); align-items: start; min-width: 0; }
+.token-page__overview { grid-area: overview; display: grid; gap: var(--space-5); min-width: 0; }
+.token-page__side { grid-area: side; display: grid; gap: var(--space-3); justify-items: stretch; min-width: 0; }
+.token-page__details { grid-area: details; display: grid; gap: var(--space-5); min-width: 0; }
 .token-page__title { margin: 0 0 var(--space-2); font-size: 1.25rem; font-weight: 400; }
 /* While the token is first read, the page holds a screen's height, so the
    footer does not sit under the reading card and jump when the token arrives. */
 .token-page__reading { min-height: 100svh; }
+@container shell-page (min-width: 60rem) {
+  .token-page__layout { grid-template-columns: minmax(0, 1fr) minmax(21rem, 24rem); grid-template-areas: "overview side" "details side"; }
+  /* In a window too short to hold them, they scroll with the page instead,
+     so their lower part is never out of reach. */
+  @media (min-height: 56rem) { .token-page__side { position: sticky; top: var(--space-4); } }
+}
 
 /* The price, large, with its move since the pool opened, and the price in
    the currency under it. The number is never broken: a price too long for its
@@ -28,6 +34,15 @@
 .token-figures__move--up { color: var(--color-success); background: color-mix(in srgb, var(--color-success) 12%, transparent); }
 .token-figures__move--down { color: var(--color-error); background: color-mix(in srgb, var(--color-error) 12%, transparent); }
 .token-figures__unit { color: var(--color-fg-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+
+/* The chart in its sheet: what the line is and the Trades or Time choice
+   above, the low, the high and the trades in a footer. */
+.token-page__chart .price-chart { gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 0; background: none; }
+.token-page__chart .price-chart__caption { align-items: center; font-size: .8125rem; }
+.token-page__chart .price-chart__line { height: 280px; }
+.token-page__chart .price-chart__facts { gap: var(--space-1) var(--space-5); padding-top: var(--space-2); border-top: 1px solid var(--hairline); color: var(--color-fg-muted); }
+.token-page__chart .price-chart__facts dd { color: var(--color-fg); }
+@media (max-width: 40rem) { .token-page__chart .price-chart__line { height: 200px; } }
 
 /* The market figures, three to a row on a wide screen and two on a phone. A
    figure is never broken: one too long to share its row takes a row to itself. */
@@ -52,6 +67,62 @@
   .token-facts .launch-trust__rows > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .token-facts__list > li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+
+/* The trade widget: a sliding selector over one view at a time. */
+.token-trade { position: relative; display: grid; gap: var(--space-2); width: 100%; min-width: 0; }
+.token-trade__tabs { position: relative; display: inline-flex; justify-self: start; padding: 3px; border: 1px solid var(--hairline-strong); background: var(--color-surface); }
+.token-trade__tabs [role="tab"] { position: relative; z-index: 1; min-width: 5.5rem; min-height: 2.75rem; padding: 0 var(--space-2); border: 0; background: none; color: var(--color-fg-muted); font: .9375rem/1 var(--font-family-ui); cursor: pointer; transition: color var(--duration-fast) var(--ease-out); }
+.token-trade__tabs [role="tab"][aria-selected="true"] { color: var(--color-bg); }
+.token-trade__tabs [role="tab"]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.token-trade__ink { position: absolute; top: 3px; bottom: 3px; left: 0; width: 100px; background: var(--color-fg); transform-origin: 0 50%; pointer-events: none; }
+/* Until the script places the ink, the chosen tab fills itself. */
+.token-trade__ink:not([style]) { visibility: hidden; }
+.token-trade__tabs:has(.token-trade__ink:not([style])) [aria-selected="true"] { background: var(--color-fg); }
+.token-trade__panes { min-width: 0; }
+.token-trade__views { min-width: 0; }
+/* While the widget eases to another view's height, what does not fit yet is clipped. */
+.token-trade__views[data-resizing] { overflow: clip; }
+.token-trade__pane { min-width: 0; }
+.token-trade .token-swap { max-width: none; }
+/* Refresh balances ends the selector's row, with the swap's settings before it. */
+.token-trade__refresh { position: absolute; top: 2px; right: 0; min-width: 44px; min-height: 44px; padding: .5rem; color: var(--color-fg-muted); }
+@media (hover: hover) and (pointer: fine) { .token-trade__refresh:hover { color: var(--color-fg); } }
+.token-trade__refresh svg { width: 20px; height: 20px; }
+.token-trade__refresh--turn svg { animation: token-trade-turn 600ms var(--ease-out); }
+@keyframes token-trade-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .token-trade__refresh--turn svg { animation: none; } }
+.token-trade .token-swap__bar { position: absolute; top: 2px; right: 44px; margin: 0; }
+.token-trade .token-swap__mode { display: none; }
+.token-trade__label { color: var(--color-fg-muted); font-size: 1rem; }
+.token-trade__figure[data-empty] { color: var(--color-fg-muted); }
+.token-trade__reason { margin: 0; color: var(--color-fg-muted); font-size: .875rem; }
+.token-trade__status { display: grid; justify-items: start; gap: var(--space-2); margin: 0; color: var(--color-fg-muted); }
+.token-trade__status p { margin: 0; }
+
+/* Claim Rewards, and the copy of the token's details above it. */
+.token-claim { display: grid; gap: var(--space-2); min-width: 0; }
+.token-claim__copy { width: 100%; }
+.token-claim__card { min-width: 0; }
+.token-claim__body { display: grid; gap: var(--space-2); min-width: 0; }
+.token-claim__body[inert] { opacity: .45; }
+.token-claim__title { margin: 0; font-size: 1.25rem; }
+.token-claim__rows { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.token-claim__rows > li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px var(--space-2); min-width: 0; padding-block: var(--space-1); border-bottom: 1px solid var(--hairline); }
+.token-claim__what { color: var(--color-fg-muted); font-size: .9375rem; }
+.token-claim__amount { font-size: 1.25rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.token-claim__amount--missing { color: var(--color-fg-muted); font-size: .9375rem; font-weight: var(--font-weight-regular); }
+.token-claim__note { margin: 0; color: var(--color-fg-muted); font-size: .875rem; }
+.token-claim__more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.token-claim__settle { display: inline-flex; align-items: center; gap: 2px; }
+.token-claim .token-swap__submit { margin-top: 0; }
+.token-trade .token-swap__leg-head label { white-space: nowrap; }
+/* After a claim: why to stake, under the Stake button. */
+.token-trade__fee-note { margin: 0; color: var(--color-fg); font-size: .9375rem; }
+
+/* Claim Rewards' place while the pool is first read: the copy button, then the
+   card, about as tall as the signed-out card that replaces it. */
+.token-claim--reading { grid-template-rows: auto 1fr; min-height: 22rem; }
+.token-claim--reading .token-claim__copy { min-height: 2.75rem; }
 
 /* A Revstake token's revenue history: each payment's amount, day and
    transaction, newest first. */

@@ -15,22 +15,46 @@
   }
 }
 
-/* Cards. The padded ones hold words; the others hold a table or a picture that
-   reaches their edges. */
+/* Cards. The padded ones hold words and figures; the others hold a table, a
+   chart or a picture that reaches their edges. */
 :where(
+  .auction-next-card,
+  .regent-next-card,
+  .create-next__card,
+  .launch-trust__block,
+  .token-claim__card,
+  .token-trade__status,
+  .auction-finished,
+  .market-identity--tinted,
+  .auction-next-figure,
+  .price-chart,
+  .auction-layout__bid,
   .market-list__scroll,
   .home-coin,
   .autolaunch-empty,
   .home-empty,
   .market-list__empty,
-  .loading-card
+  .loading-card,
+  .loading-figures__figure
 ) {
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
   background: var(--color-surface);
 }
 
-:where(.autolaunch-empty, .loading-card) {
+:where(
+  .auction-next-card,
+  .regent-next-card,
+  .create-next__card,
+  .launch-trust__block,
+  .token-claim__card,
+  .token-trade__status,
+  .auction-finished,
+  .market-identity--tinted,
+  .autolaunch-empty,
+  .loading-card,
+  .loading-figures__figure
+) {
   padding: var(--card-padding);
 }
 
@@ -63,7 +87,7 @@
 
 /* A link on a line of its own is a full 44px press; a link inside a sentence
    stays part of the sentence. */
-:where(.market-back, .launch-trust__rows dd > a) {
+:where(.standalone-link, .shell-wordmark, .market-back, .auction-next-link, .fact-table th > a, .regent-contracts dd > a, .launch-trust__rows dd > a, .auction-history__table td > a, .auction-finished .launchpad-card__socials a) {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -100,7 +124,7 @@
   }
 }
 
-/* `RegentsWeb.Autolaunch.Components.Loading.placeholder/1`: a card of lines. */
+/* `RegentsWeb.Autolaunch.Components.Loading.placeholder/1`: a card of lines, or a row of figures. */
 .loading-card {
   display: grid;
   gap: var(--space-1);
@@ -119,4 +143,55 @@
 .loading-card__line:last-child {
   width: 60%;
 }
+
+.loading-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-2);
+}
+
+.loading-figures__figure {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.loading-figures__label {
+  width: 50%;
+  height: 0.75rem;
+}
+
+.loading-figures__value {
+  width: 70%;
+  height: 1.5rem;
+}
+
+/* On a phone a page's main action stays in reach: a bid's wallet button, or
+   its countdown until bidding opens, and Launch (or what it still needs, or
+   Sign in) under the create form, ride at the foot of the screen, above the
+   market ticker, on a band of the card's surface, while their form is on
+   screen. */
+@media (max-width: 47.99rem) {
+  .bid-entry > .bid-actions,
+  .create-page__side:has(> .create-page__launch > .create-page__launch-button),
+  .create-page__launch:has(> .create-page__launch-button) {
+    display: contents;
+  }
+
+  .bid-actions > :is(.token-swap__wallet-step, .bid-opens),
+  .create-page__launch > .create-page__launch-button {
+    position: sticky;
+    bottom: var(--space-2);
+    z-index: 5;
+    box-shadow: 0 0 0 var(--space-2) var(--color-surface);
+  }
+
+  body:has(.market-ticker) :is(.bid-actions > :is(.token-swap__wallet-step, .bid-opens), .create-page__launch > .create-page__launch-button) {
+    bottom: calc(var(--market-ticker-height) + var(--space-2));
+  }
+}
+
+/* The close mark of a review panel (Close) and of the note after a trade
+   (Dismiss), from the shared icon set. */
+svg.close-icon { width: 20px; height: 20px; }
+svg.dismiss-icon { width: 18px; height: 18px; }
 }

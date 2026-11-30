@@ -116,7 +116,7 @@ defmodule RegentsWeb.Autolaunch.ShareCard.Draw do
   end
 
   @doc """
-  A stock's mark as the site shows it (`priv/static/images/stocks`), on a light
+  A stock's mark as the site shows it (`priv/static/images/autolaunch/stocks`), on a light
   disc, as a square PNG `size` wide, or nil when the site has no mark for
   `ticker`.
   """
