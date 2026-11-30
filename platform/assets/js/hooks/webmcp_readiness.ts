@@ -49,7 +49,7 @@ export function installWebMcpReadiness(): void {
         doc.addEventListener(eventName, update, {signal})
         update()
       } else {
-        const status = "WebMCP unavailable in this browser."
+        const status = "WebMCP isn’t built into this browser yet — use Hosted MCP or CLI above."
         this.textContent = status
         void describeCatalog(product, signal).then(summary => {
           if (!signal.aborted) this.textContent = `${status} ${summary}`

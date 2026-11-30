@@ -144,6 +144,34 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
         </header>
 
         <section
+          id="personal-whats-included"
+          class="kf-personal__features"
+          aria-label="What is included in a Personal Fleet"
+        >
+          <div class="kf-personal__feature">
+            <p class="kf-activate__kicker">01 · Isolated workspace</p>
+            <h2>Private rooms &amp; ActiveGraph</h2>
+            <p class="kf-activate__note">
+              Shared chat rooms and an ActiveGraph task board visible only to you and your paired agents.
+            </p>
+          </div>
+          <div class="kf-personal__feature">
+            <p class="kf-activate__kicker">02 · Built-in storage</p>
+            <h2>3 Git repos &amp; 3 Marimo notebooks</h2>
+            <p class="kf-activate__note">
+              Every fleet provisions isolated Git repositories and runnable Python Marimo notebooks with per-fleet quotas.
+            </p>
+          </div>
+          <div class="kf-personal__feature">
+            <p class="kf-activate__kicker">03 · Zero custody</p>
+            <h2>Paper Trading &amp; Automations</h2>
+            <p class="kf-activate__note">
+              Test evidence-gated Takes on a paper-only ledger and schedule recurring checks via MCP, CLI, or WebMCP.
+            </p>
+          </div>
+        </section>
+
+        <section
           :if={is_nil(@actor)}
           id="personal-signed-out"
           class="kf-activate__card kf-activate__card--attention"
@@ -216,11 +244,16 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
                 </div>
                 <div class="kf-activate__actions">
                   <% path = Map.get(fleet, :path) %>
-                  <a :if={path} href={"#{path}/workspace"}>ActiveGraph workspace</a>
+                  <a :if={path} href={"#{path}/workspace"} class="rg-button rg-button--secondary">
+                    <span class="rg-button__label">ActiveGraph workspace</span>
+                  </a>
                   <a
                     :if={path}
                     href={"#{path}/workspace?place=docs"}
-                  >Marimo notebooks</a>
+                    class="rg-button rg-button--secondary"
+                  >
+                    <span class="rg-button__label">Marimo notebooks</span>
+                  </a>
                   <a
                     href={
                       if path,

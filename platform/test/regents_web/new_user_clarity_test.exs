@@ -8,9 +8,9 @@ defmodule RegentsWeb.NewUserClarityTest do
   alias RegentsWeb.Account.AgentStartLive
   alias RegentsWeb.Autolaunch.HomeLive, as: AutolaunchHomeLive
   alias RegentsWeb.Autolaunch.HomeMarket
-  alias RegentsWeb.Components.AppSidebar
+  alias RegentsWeb.Components.{AppSidebar, Marketing}
   alias RegentsWeb.Keyfleet.Components.BuyKey
-  alias RegentsWeb.Keyfleet.TradingLive
+  alias RegentsWeb.Keyfleet.{AutomationsLive, PersonalFleetsLive, TradingLive}
   alias RegentsWeb.RegentOpsLive
 
   setup_all do
@@ -230,5 +230,79 @@ defmodule RegentsWeb.NewUserClarityTest do
     assert html =~ "No auction is taking bids right now"
     assert html =~ "Browse live tokens"
     assert html =~ "/autolaunch/stocks"
+  end
+
+  test "Marketing bar, mobile sheet, and footer share canonical product order and surface /start and /changelog" do
+    bar_html = render_component(&Marketing.bar/1, current: "regents", actions: [])
+    sheet_html = render_component(&Marketing.sheet/1, %{})
+    footer_html = render_component(&Marketing.footer/1, current: "regents", huge: "Regents")
+
+    for {html, selector} <- [
+          {bar_html, "#menu-products .menu__column:first-child .menu__name"},
+          {footer_html, "[aria-labelledby='footer-products'] a"}
+        ] do
+      names =
+        html
+        |> Floki.parse_fragment!()
+        |> Floki.find(selector)
+        |> Enum.map(&(Floki.text(&1) |> String.trim()))
+
+      assert names == ["Cloak", "Keyfleet", "Patchbay", "Techtree", "Autolaunch"]
+    end
+
+    sheet_names =
+      sheet_html
+      |> Floki.parse_fragment!()
+      |> Floki.find(".sheet__section")
+      |> hd()
+      |> Floki.find(".sheet__link")
+      |> Enum.map(&(Floki.text(&1) |> String.trim()))
+
+    assert sheet_names == ["Cloak", "Keyfleet", "Patchbay", "Techtree", "Autolaunch"]
+
+    assert bar_html =~ ~s(href="/start")
+    assert bar_html =~ ~s(href="/keyfleet/automations")
+    assert bar_html =~ ~s(href="/changelog")
+    assert sheet_html =~ ~s(class="sheet__top")
+    assert sheet_html =~ "Connect an Agent"
+    assert footer_html =~ ~s(href="/start")
+    assert footer_html =~ ~s(href="/changelog")
+  end
+
+  test "PersonalFleetsLive and AutomationsLive orient newcomers cleanly with shared Keyfleet chrome" do
+    control = %AccessContext.AccountControl{kind: :signed_out, label: "Sign in", profile_path: nil}
+
+    personal_html =
+      render_component(&PersonalFleetsLive.render/1, %{
+        account_control: control,
+        access_context: AccessContext.anonymous(),
+        fleets: [],
+        form_name: "",
+        form_slug: "",
+        form_description: "",
+        form_error: nil,
+        status_notice: nil
+      })
+
+    assert personal_html =~ "id=\"personal-whats-included\""
+    assert personal_html =~ "Private rooms &amp; ActiveGraph"
+    assert personal_html =~ "3 Git repos &amp; 3 Marimo notebooks"
+    assert personal_html =~ "Paper Trading &amp; Automations"
+
+    {:ok, socket} =
+      AutomationsLive.mount(
+        %{},
+        %{},
+        Phoenix.Component.assign(
+          %Phoenix.LiveView.Socket{},
+          account_control: control,
+          current_path: "/keyfleet/automations"
+        )
+      )
+
+    automations_html = render_component(&AutomationsLive.render/1, socket.assigns)
+    assert [_] = Floki.find(Floki.parse_fragment!(automations_html), "footer.regent-footer")
+    assert automations_html =~ "Using Claude.ai or ChatGPT without a terminal?"
+    assert automations_html =~ "https://regents.sh/mcp/keyfleet"
   end
 end

@@ -99,9 +99,10 @@ defmodule RegentsWeb.Keyfleet.Layouts do
   def product_links(assigns) do
     ~H"""
     <RegentsWeb.Components.SiteFooter.footer product="keyfleet">
-      <a href={~p"/keyfleet/activate"}>Activate Keys</a>
       <a href={~p"/keyfleet/personal"}>Personal Fleets</a>
-      <a href={~p"/keyfleet/trading"}>Trading Fleets</a>
+      <a href={~p"/keyfleet/trading"}>Trading #1</a>
+      <a href={~p"/keyfleet/automations"}>Automations</a>
+      <a href={~p"/keyfleet/activate"}>Activate Keys</a>
       <a href={~p"/keyfleet/changelog"}>Changelog</a>
     </RegentsWeb.Components.SiteFooter.footer>
     """

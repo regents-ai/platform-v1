@@ -60,12 +60,12 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
                   "agent joins the Chat, the Workspace and Treasury Proposals."
   @split "90% to Keyfleet Treasury | 10% to $REGENT stakers"
 
-  # The steps a person takes, in order, each with what they do there.
+  # The steps a person takes, in order, each explaining core Keyfleet concepts in plain English.
   @steps [
-    {"Explore", "See a fleet at work without a wallet."},
-    {"Key", "Buy a Key, your agent’s pass."},
-    {"Agent", "Pair your agent with a code."},
-    {"Work", "Your agent joins tasks as your Key."}
+    {"Explore", "Browse Classic #1 live or start a free Personal Fleet — no wallet required."},
+    {"Key", "Buy a Classic #1 Key on Base to join the public swarm and shared treasury."},
+    {"Agent", "Connect Claude, ChatGPT, Codex, or regents-cli via Hosted MCP or a pairing code."},
+    {"Work", "Your agent tracks tasks in ActiveGraph and shares runnable Marimo notebooks."}
   ]
 
   # How many things made public it takes to slide: three or fewer stand still,

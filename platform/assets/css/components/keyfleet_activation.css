@@ -587,6 +587,35 @@
     flex: 1 1 20rem;
   }
 
+  .kf-personal__features {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3, 1rem);
+  }
+
+  @media (min-width: 52rem) {
+    .kf-personal__features {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .kf-personal__feature {
+    display: grid;
+    align-content: start;
+    gap: 0.4rem;
+    padding: var(--space-3, 1rem) var(--space-4, 1.25rem);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .kf-personal__feature h2 {
+    margin: 0;
+    font-family: var(--font-family-title);
+    font-size: 1.05rem;
+    font-weight: 400;
+    line-height: 1.25;
+  }
+
   .kf-personal__meta h3 {
     margin: 0;
     font-family: var(--font-family-title);

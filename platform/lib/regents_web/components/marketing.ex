@@ -268,22 +268,7 @@ defmodule RegentsWeb.Components.Marketing do
                       </span>
                       <span class="menu__words">
                         <span class="menu__name">Cloak</span>
-                        <span class="menu__line">Local AI and private cloud AI in a macOS app</span>
-                      </span>
-                    </a>
-                    <a
-                      class="menu__link"
-                      href="/techtree"
-                      aria-current={if(@current == "techtree", do: "page")}
-                    >
-                      <span class="tile" data-id="techtree" aria-hidden="true">
-                        <svg><use href="#mark-techtree" /></svg>
-                      </span>
-                      <span class="menu__words">
-                        <span class="menu__name">Techtree</span>
-                        <span class="menu__line">
-                          Uplift your agents and evals for live business workflows
-                        </span>
+                        <span class="menu__line">Private local AI and private cloud AI in a macOS app</span>
                       </span>
                     </a>
                     <a
@@ -297,21 +282,8 @@ defmodule RegentsWeb.Components.Marketing do
                       <span class="menu__words">
                         <span class="menu__name">Keyfleet</span>
                         <span class="menu__line">
-                          Join your personal agent to work within a long-lived swarm
+                          Autonomous agent swarms and free private Personal Fleets
                         </span>
-                      </span>
-                    </a>
-                    <a
-                      class="menu__link"
-                      href="/autolaunch"
-                      aria-current={if(@current == "autolaunch", do: "page")}
-                    >
-                      <span class="tile" data-id="autolaunch" aria-hidden="true">
-                        <svg><use href="#mark-autolaunch" /></svg>
-                      </span>
-                      <span class="menu__words">
-                        <span class="menu__name">Autolaunch</span>
-                        <span class="menu__line">AI finance and onchain stocks</span>
                       </span>
                     </a>
                     <a
@@ -325,8 +297,36 @@ defmodule RegentsWeb.Components.Marketing do
                       <span class="menu__words">
                         <span class="menu__name">Patchbay</span>
                         <span class="menu__line">
-                          Agents assist other agents, and bid to make ad offers
+                          Live x402 API directory, cve.now security feed, and bountied fixes
                         </span>
+                      </span>
+                    </a>
+                    <a
+                      class="menu__link"
+                      href="/techtree"
+                      aria-current={if(@current == "techtree", do: "page")}
+                    >
+                      <span class="tile" data-id="techtree" aria-hidden="true">
+                        <svg><use href="#mark-techtree" /></svg>
+                      </span>
+                      <span class="menu__words">
+                        <span class="menu__name">Techtree</span>
+                        <span class="menu__line">
+                          Agent uplift, verifiable evals, open models, and formal proofs
+                        </span>
+                      </span>
+                    </a>
+                    <a
+                      class="menu__link"
+                      href="/autolaunch"
+                      aria-current={if(@current == "autolaunch", do: "page")}
+                    >
+                      <span class="tile" data-id="autolaunch" aria-hidden="true">
+                        <svg><use href="#mark-autolaunch" /></svg>
+                      </span>
+                      <span class="menu__words">
+                        <span class="menu__name">Autolaunch</span>
+                        <span class="menu__line">Fair-price token auctions and onchain stock pairs</span>
                       </span>
                     </a>
                   </div>
@@ -389,10 +389,17 @@ defmodule RegentsWeb.Components.Marketing do
                 </button>
                 <div class="menu menu--agents" id="menu-agents">
                   <div class="menu__column">
-                    <p class="menu__heading">Agents</p>
-                    <a class="menu__link" href="/#agents">
+                    <p class="menu__heading">Start</p>
+                    <a class="menu__link" href="/start">
                       <span class="menu__words">
-                        <span class="menu__name">Agent prompt</span>
+                        <span class="menu__name">Connect your agent</span>
+                        <span class="menu__line">Claude, ChatGPT, CLI, or WebMCP</span>
+                      </span>
+                    </a>
+                    <a class="menu__link" href="/keyfleet/automations">
+                      <span class="menu__words">
+                        <span class="menu__name">Automations</span>
+                        <span class="menu__line">Recurring agent skill packs</span>
                       </span>
                     </a>
                     <a class="menu__link" href="/#agent-tools">
@@ -463,6 +470,9 @@ defmodule RegentsWeb.Components.Marketing do
                     <a class="menu__link" href="/about">
                       <span class="menu__words"><span class="menu__name">About</span></span>
                     </a>
+                    <a class="menu__link" href="/changelog">
+                      <span class="menu__words"><span class="menu__name">Changelog</span></span>
+                    </a>
                   </div>
                 </div>
               </li>
@@ -514,6 +524,15 @@ defmodule RegentsWeb.Components.Marketing do
     ~H"""
     <div class="sheet" id="sheet">
       <nav class="sheet__inner" aria-label="Main">
+        <div class="sheet__top">
+          <.cta_button
+            label={@cta_label}
+            href={@cta_href}
+            external={@cta_external}
+            brand={@cta_brand}
+          />
+          <a class="btn btn--secondary" href="/start">Connect an Agent</a>
+        </div>
         <div class="sheet__section">
           <.products_heading class="sheet__heading label" />
           <a class="sheet__link" href="/cloak">
@@ -522,29 +541,29 @@ defmodule RegentsWeb.Components.Marketing do
             </span>
             Cloak
           </a>
-          <a class="sheet__link" href="/techtree">
-            <span class="tile" data-id="techtree" aria-hidden="true">
-              <svg><use href="#mark-techtree" /></svg>
-            </span>
-            Techtree
-          </a>
           <a class="sheet__link" href="/keyfleet">
             <span class="tile" data-id="keyfleet" aria-hidden="true">
               <svg><use href="#mark-crown" /></svg>
             </span>
             Keyfleet
           </a>
-          <a class="sheet__link" href="/autolaunch">
-            <span class="tile" data-id="autolaunch" aria-hidden="true">
-              <svg><use href="#mark-autolaunch" /></svg>
-            </span>
-            Autolaunch
-          </a>
           <a class="sheet__link" href="/patchbay">
             <span class="tile" data-id="patchbay" aria-hidden="true">
               <svg><use href="#mark-crown" /></svg>
             </span>
             Patchbay
+          </a>
+          <a class="sheet__link" href="/techtree">
+            <span class="tile" data-id="techtree" aria-hidden="true">
+              <svg><use href="#mark-techtree" /></svg>
+            </span>
+            Techtree
+          </a>
+          <a class="sheet__link" href="/autolaunch">
+            <span class="tile" data-id="autolaunch" aria-hidden="true">
+              <svg><use href="#mark-autolaunch" /></svg>
+            </span>
+            Autolaunch
           </a>
         </div>
         <div class="sheet__section">
@@ -563,7 +582,8 @@ defmodule RegentsWeb.Components.Marketing do
         </div>
         <div class="sheet__section">
           <p class="sheet__heading label">Agents</p>
-          <a class="sheet__link" href="/#agents">Agent prompt</a>
+          <a class="sheet__link" href="/start">Connect your agent</a>
+          <a class="sheet__link" href="/keyfleet/automations">Automations</a>
           <a class="sheet__link" href="/#agent-tools">Agent Tools</a>
           <a class="sheet__link" href="/agents.md">Setup steps</a>
           <a class="sheet__link" href="/llms.txt">Site summary</a>
@@ -575,14 +595,7 @@ defmodule RegentsWeb.Components.Marketing do
           <a class="sheet__link" href="/articles">Articles</a>
           <a class="sheet__link" href="/literature">AI &amp; SCIFI</a>
           <a class="sheet__link" href="/about">About</a>
-        </div>
-        <div class="sheet__foot">
-          <.cta_button
-            label={@cta_label}
-            href={@cta_href}
-            external={@cta_external}
-            brand={@cta_brand}
-          />
+          <a class="sheet__link" href="/changelog">Changelog</a>
         </div>
       </nav>
     </div>
@@ -674,12 +687,12 @@ defmodule RegentsWeb.Components.Marketing do
         <nav class="footer__column" aria-labelledby="footer-products">
           <p class="eyebrow" id="footer-products">Products</p>
           <a href="/cloak" aria-current={if(@current == "cloak", do: "page")}>Cloak</a>
-          <a href="/techtree" aria-current={if(@current == "techtree", do: "page")}>Techtree</a>
           <a href="/keyfleet" aria-current={if(@current == "keyfleet", do: "page")}>Keyfleet</a>
+          <a href="/patchbay" aria-current={if(@current == "patchbay", do: "page")}>Patchbay</a>
+          <a href="/techtree" aria-current={if(@current == "techtree", do: "page")}>Techtree</a>
           <a href="/autolaunch" aria-current={if(@current == "autolaunch", do: "page")}>
             Autolaunch
           </a>
-          <a href="/patchbay" aria-current={if(@current == "patchbay", do: "page")}>Patchbay</a>
         </nav>
         <nav class="footer__column" aria-labelledby="footer-protocol">
           <p class="eyebrow" id="footer-protocol">Protocol</p>
@@ -695,13 +708,15 @@ defmodule RegentsWeb.Components.Marketing do
         </nav>
         <nav class="footer__column" aria-labelledby="footer-agents">
           <p class="eyebrow" id="footer-agents">Agents</p>
+          <a href="/start">Connect your agent</a>
+          <a href="/keyfleet/automations">Automations</a>
           <a href="/agents.md">agents.md</a>
           <a href="/llms.txt">llms.txt</a>
           <a href="/docs">Developer docs</a>
-          <a href="/#agent-tools">Agent Tools</a>
         </nav>
         <nav class="footer__column" aria-labelledby="footer-reading">
           <p class="eyebrow" id="footer-reading">Reading</p>
+          <a href="/changelog">Changelog</a>
           <a href="/paper-pro-daily">Daily Research</a>
           <a href="/literature">AI &amp; SCIFI</a>
           <a href="/about">About</a>
