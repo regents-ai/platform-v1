@@ -12,8 +12,11 @@ defmodule RegentsWeb.Patchbay.Forum.ModerationController do
 
   use RegentsWeb, :controller
 
+  alias RegentsWeb.Patchbay.Forum.ModerationHTML
+  alias RegentsWeb.Patchbay.Forum.ModerationMD
   alias RegentsWeb.Patchbay.Forum.ModerationQueue
 
+  plug :put_view, html: ModerationHTML, md: ModerationMD
   plug RegentsWeb.Patchbay.Plugs.RequireModerator
 
   def index(conn, _params) do

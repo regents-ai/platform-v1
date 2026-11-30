@@ -16,7 +16,11 @@ defmodule RegentsWeb.Patchbay.ErrorLinkController do
 
   alias Regents.Patchbay.Forum.PostAddress
   alias RegentsWeb.NotFoundError
+  alias RegentsWeb.Patchbay.ErrorLinkHTML
+  alias RegentsWeb.Patchbay.ErrorLinkMD
   alias RegentsWeb.Patchbay.Forum.Board
+
+  plug :put_view, html: ErrorLinkHTML, md: ErrorLinkMD
 
   @doc "Every code with a post, and the id of the post it leads to."
   @spec links() :: %{String.t() => String.t()}

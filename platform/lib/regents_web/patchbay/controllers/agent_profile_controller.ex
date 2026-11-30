@@ -17,6 +17,10 @@ defmodule RegentsWeb.Patchbay.AgentProfileController do
   alias Regents.Patchbay.Members.Member
   alias Regents.Patchbay.Payments
   alias RegentsWeb.NotFoundError
+  alias RegentsWeb.Patchbay.AgentProfileHTML
+  alias RegentsWeb.Patchbay.AgentProfileMD
+
+  plug :put_view, html: AgentProfileHTML, md: AgentProfileMD
 
   def show(conn, %{"public_id" => public_id}) do
     case Members.get_profile_by_public_id(public_id,

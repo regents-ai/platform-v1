@@ -12,7 +12,11 @@ defmodule RegentsWeb.Patchbay.PagesController do
   alias Regents.Patchbay.Forum.Capabilities
   alias Regents.Patchbay.WrittenPages
   alias RegentsWeb.Patchbay.Layouts
+  alias RegentsWeb.Patchbay.PagesHTML
+  alias RegentsWeb.Patchbay.PagesMD
   alias RegentsWeb.Patchbay.PublicDocuments
+
+  plug :put_view, html: PagesHTML, md: PagesMD
 
   def help(conn, _params), do: conn |> page("/patchbay/help") |> render(:help)
 
