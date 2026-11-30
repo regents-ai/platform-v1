@@ -717,8 +717,7 @@ defmodule RegentsWeb.PublicDocuments do
   @doc "Agent Skills Discovery 0.2.0 index at `/.well-known/agent-skills/index.json`."
   def agent_skills_index do
     skills = [
-      {"regents", "/.well-known/agent-skills/regents/SKILL.md",
-       "Read the paired account, Points and staking brief.", skill()},
+      {"regents", "/skill.md", "Read the paired account, Points and staking brief.", skill()},
       {"keyfleet", "/keyfleet/skill.md", "Collaborate in Keyfleet fleets and workspaces.",
        RegentsWeb.Keyfleet.AgentFilesController.guide()},
       {"patchbay", "/patchbay/skill.md", "Find support and verified fixes for agent tools.",
