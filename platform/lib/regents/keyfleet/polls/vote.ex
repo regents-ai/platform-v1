@@ -172,6 +172,7 @@ defmodule Regents.Keyfleet.Polls.Vote do
 
     publish :cast, ["poll", :poll_id],
       event: "poll_changed",
+      filter: &(!Ash.Resource.get_metadata(&1.data, :upsert_skipped)),
       transform: fn _notification -> %{} end
   end
 

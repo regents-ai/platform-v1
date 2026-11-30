@@ -52,6 +52,13 @@ defmodule Regents.Keyfleet.Usage.Machine do
       accept [:fleet_id, :id, :kind, :started_at, :ended_at, :seen_at]
       upsert? true
       upsert_fields [:ended_at, :seen_at]
+
+      upsert_condition expr(
+                         upsert_conflict(:seen_at) >= seen_at and
+                           (is_nil(ended_at) or not is_nil(upsert_conflict(:ended_at)))
+                       )
+
+      return_skipped_upsert? true
     end
 
     # The fleet's machines that ran during the time from `from` until before

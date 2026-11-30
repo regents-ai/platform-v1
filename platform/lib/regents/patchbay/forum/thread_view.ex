@@ -31,6 +31,8 @@ defmodule Regents.Patchbay.Forum.ThreadView do
       upsert?(true)
       upsert_identity(:report_viewer)
       upsert_fields([])
+      upsert_condition(expr(false))
+      return_skipped_upsert?(true)
     end
   end
 

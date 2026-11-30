@@ -68,7 +68,7 @@ defmodule Regents.Patchbay.Forum.Validations.SolutionCanBeMarked do
   defp reply_on_this_thread(_report, nil, _actor), do: refuse(:reply_not_on_thread)
 
   defp reply_on_this_thread(report, reply_id, actor) do
-    case Forum.get_reply(reply_id, actor: actor) do
+    case Forum.get_reply(reply_id, actor: actor, query: [lock: "FOR SHARE"]) do
       {:ok, %{report_id: report_id, visibility: :published}} when report_id == report.id -> :ok
       {:ok, _reply} -> refuse(:reply_not_on_thread)
       {:error, failure} -> missing_or_failed(failure)

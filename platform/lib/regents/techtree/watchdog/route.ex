@@ -54,7 +54,8 @@ defmodule Regents.Techtree.Watchdog.Route do
 
     update :resume do
       require_atomic? false
-      validate attribute_equals(:state, :paused)
+      change get_and_lock_for_update()
+      validate attribute_equals(:state, :paused), before_action?: true
       change Regents.Techtree.Watchdog.Route.Resume
     end
 

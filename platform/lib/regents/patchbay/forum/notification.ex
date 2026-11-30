@@ -30,6 +30,8 @@ defmodule Regents.Patchbay.Forum.Notification do
       upsert?(true)
       upsert_identity(:event_recipient)
       upsert_fields([])
+      upsert_condition(expr(false))
+      return_skipped_upsert?(true)
     end
 
     read :inbox do

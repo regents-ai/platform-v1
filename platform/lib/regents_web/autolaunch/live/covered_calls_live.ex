@@ -471,7 +471,10 @@ defmodule RegentsWeb.Autolaunch.CoveredCallsLive do
   # exactly that order.
   defp ticket(fields, book, quote) do
     expiries = Terms.expiries(book.now)
-    expiry = Enum.find(expiries, hd(expiries), &(Integer.to_string(&1) == fields["expiry"]))
+
+    expiry =
+      Enum.find(expiries, List.first(expiries), &(Integer.to_string(&1) == fields["expiry"]))
+
     presets = quoted_presets(quote)
     amount = F.parse_tokens(fields["amount"], book.unit)
     {strike, suggested} = strike(fields, presets, priced(quote, expiry))

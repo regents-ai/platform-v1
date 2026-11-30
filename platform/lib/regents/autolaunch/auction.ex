@@ -371,14 +371,25 @@ defmodule Regents.Autolaunch.Auction do
         :token_supply
       ]
 
-      change fn changeset, _context ->
-        observed = Ash.Changeset.get_attribute(changeset, :state)
+      change fn changeset, context ->
+        Ash.Changeset.before_action(changeset, fn changeset ->
+          case Regents.Autolaunch.get_lab_market_auction_for_update(
+                 changeset.data.id,
+                 actor: context.actor
+               ) do
+            {:ok, current} ->
+              observed = Ash.Changeset.get_attribute(changeset, :state)
 
-        Ash.Changeset.force_change_attribute(
-          changeset,
-          :state,
-          Regents.Autolaunch.Auction.MarketState.join(changeset.data.state, observed)
-        )
+              %{changeset | data: current}
+              |> Ash.Changeset.force_change_attribute(
+                :state,
+                Regents.Autolaunch.Auction.MarketState.join(current.state, observed)
+              )
+
+            {:error, reason} ->
+              Ash.Changeset.add_error(changeset, reason)
+          end
+        end)
       end
     end
 
@@ -492,7 +503,8 @@ defmodule Regents.Autolaunch.Auction do
     name Regents.PubSub
     transform fn notification -> {:autolaunch_listings_changed, notification.data.id} end
 
-    publish_all :create, "listings"
+    publish_all :create, "listings",
+      filter: &(!Ash.Resource.get_metadata(&1.data, :upsert_skipped))
 
     # A bid-activity pass saves its place after every read. The lists hear of
     # it only when it changed an event or a figure; a pass that moved nothing

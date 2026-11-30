@@ -1418,11 +1418,11 @@ defmodule Regents.Patchbay.Forum.Report do
       argument(:reply_id, :uuid, allow_nil?: false)
       argument(:browser_session_id, :string, allow_nil?: true)
 
-      validate(Regents.Patchbay.Forum.Validations.SolutionCanBeMarked)
-
-      # The row is read again under a lock before anything is written, so a
-      # repeated or racing mark compares against the solution actually saved.
+      # The row is read again under a lock before anything is validated or
+      # written, so a repeated or racing mark compares against the report and
+      # reply actually saved.
       change(get_and_lock_for_update())
+      validate(Regents.Patchbay.Forum.Validations.SolutionCanBeMarked, before_action?: true)
       change(set_attribute(:solution_reply_id, arg(:reply_id)))
       change(Regents.Patchbay.Forum.Changes.DeriveSolutionCard)
     end
@@ -1485,7 +1485,7 @@ defmodule Regents.Patchbay.Forum.Report do
 
       argument(:reply_id, :uuid, allow_nil?: false)
 
-      validate(Regents.Patchbay.Forum.Validations.ReplyCanBeAccepted)
+      validate(Regents.Patchbay.Forum.Validations.ReplyCanBeAccepted, before_action?: true)
 
       change(set_attribute(:accepted_reply_id, arg(:reply_id)))
       change(set_attribute(:accepted_at, &DateTime.utc_now/0))

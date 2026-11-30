@@ -31,6 +31,7 @@ defmodule Regents.Patchbay.Offers.Lease do
   pub_sub do
     module(Phoenix.PubSub)
     name(Regents.PubSub)
+    filter(&(!Ash.Resource.get_metadata(&1.data, :upsert_skipped)))
     publish(:record, ["offers"], transform: fn _notification -> :offers_changed end)
   end
 

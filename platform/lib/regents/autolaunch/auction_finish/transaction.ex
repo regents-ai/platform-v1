@@ -65,8 +65,6 @@ defmodule Regents.Autolaunch.AuctionFinish.Transaction do
     end
 
     update :settle do
-      require_atomic? false
-
       argument :outcome, :atom,
         allow_nil?: false,
         constraints: [one_of: [:mined, :reverted, :dropped]]

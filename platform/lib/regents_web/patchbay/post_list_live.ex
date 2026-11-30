@@ -59,14 +59,7 @@ defmodule RegentsWeb.Patchbay.PostListLive do
     %{list: list, ids: ids} = socket.assigns
 
     if fits?(list, row) and row.id not in ids do
-      follow(row.id)
-      {kept, dropped} = Enum.split([row.id | ids], list.size)
-      Enum.each(dropped, &unfollow/1)
-
-      {:noreply,
-       socket
-       |> assign(ids: kept, empty: false)
-       |> stream_insert(:posts, row, at: 0, limit: list.size)}
+      {:noreply, insert_or_refresh_posted(socket, list, ids, row)}
     else
       {:noreply, socket}
     end
@@ -87,6 +80,37 @@ defmodule RegentsWeb.Patchbay.PostListLive do
          socket
          |> assign(ids: List.delete(socket.assigns.ids, row.id))
          |> stream_delete(:posts, row)}
+    end
+  end
+
+  # Home is strictly newest-first, so a new post belongs at the top. Site and
+  # tool boards use composite ranked ordering (open bounties first, then
+  # worked-for-others count, then recency), so inserting at 0 would invert the
+  # board order; re-reading keeps ranked placement authoritative.
+  defp insert_or_refresh_posted(socket, %{kind: :home} = list, ids, row) do
+    follow(row.id)
+    {kept, dropped} = Enum.split([row.id | ids], list.size)
+    Enum.each(dropped, &unfollow/1)
+
+    socket
+    |> assign(ids: kept, empty: false)
+    |> stream_insert(:posts, row, at: 0, limit: list.size)
+  end
+
+  defp insert_or_refresh_posted(socket, list, ids, _row) do
+    case board_posts(list) do
+      :unavailable ->
+        socket
+
+      posts ->
+        rows = Enum.map(posts, &LivePost.row/1)
+        next_ids = Enum.map(rows, & &1.id)
+        Enum.each(ids -- next_ids, &unfollow/1)
+        Enum.each(next_ids -- ids, &follow/1)
+
+        socket
+        |> assign(ids: next_ids, empty: rows == [])
+        |> stream(:posts, rows, reset: true, limit: list.size)
     end
   end
 

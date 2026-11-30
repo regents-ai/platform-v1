@@ -6,14 +6,20 @@ defmodule Regents.Techtree.Watchdog.Route.Resume do
 
   use Ash.Resource.Change
 
+  alias Regents.Techtree.Watchdog
+
   @impl true
   def change(changeset, _opts, _context) do
     Ash.Changeset.before_action(changeset, fn changeset ->
       # The update policy has already proven the actor owns this route, and so
-      # its host; loading the host only to read its own proof state is not a
-      # second access decision, so it is read without re-authorizing.
-      case Ash.load(changeset.data, :host, authorize?: false) do
-        {:ok, %{host: %{ownership_state: :verified}}} ->
+      # its host; locking the host FOR SHARE only to read its proof state is not
+      # a second access decision, so it is read without re-authorizing while
+      # blocking a concurrent ownership revocation under READ COMMITTED.
+      case Watchdog.get_host(changeset.data.host_id,
+             authorize?: false,
+             query: [lock: "FOR SHARE"]
+           ) do
+        {:ok, %{ownership_state: :verified}} ->
           Ash.Changeset.force_change_attribute(changeset, :state, :active)
 
         _unverified_host ->

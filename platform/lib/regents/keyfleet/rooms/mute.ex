@@ -82,7 +82,10 @@ defmodule Regents.Keyfleet.Rooms.Mute do
     broadcast_type :phoenix_broadcast
     transform &%{fleet_id: &1.data.fleet_id}
 
-    publish :mute, [:muter], event: "mutes_changed"
+    publish :mute, [:muter],
+      event: "mutes_changed",
+      filter: &(!Ash.Resource.get_metadata(&1.data, :upsert_skipped))
+
     publish :unmute, [:muter], event: "mutes_changed"
   end
 

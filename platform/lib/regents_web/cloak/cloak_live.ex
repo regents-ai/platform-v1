@@ -49,7 +49,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
         </picture>
         <p class="cloak-pill">{Cloak.pill()}</p>
         <h1 id="cloak-heading" tabindex="-1">
-          <span class="cloak-hero__first">{hd(Cloak.heading())}</span>
+          <span class="cloak-hero__first">{List.first(Cloak.heading())}</span>
           <span :if={length(Cloak.heading()) > 1} class="cloak-hero__second">
             {List.last(Cloak.heading())}
           </span>

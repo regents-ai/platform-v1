@@ -14,13 +14,19 @@ defmodule RegentsWeb.Autolaunch.ShareVideo.Render do
   """
   use Ash.Resource.Change
 
+  require Ash.Expr
+
   alias Ash.Error.Unknown.UnknownError
   alias Regents.Account.Actors.System
   alias RegentsWeb.Autolaunch.Paths
   alias RegentsWeb.Autolaunch.ShareVideo.{Film, MarketFilm, MarketStory, Story}
 
   @impl true
-  def change(changeset, _opts, _context), do: Ash.Changeset.before_action(changeset, &render/1)
+  def change(changeset, _opts, _context) do
+    changeset
+    |> Ash.Changeset.filter(Ash.Expr.expr(state == :queued))
+    |> Ash.Changeset.before_action(&render/1)
+  end
 
   defp render(%{data: request} = changeset) do
     with {:ok, story} <- story(request),

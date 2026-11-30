@@ -210,7 +210,13 @@ defmodule RegentsWeb.PaperProDailyLive do
       id={"#{@id}-picks"}
       class={["paper-daily__picks", "paper-daily__picks--#{min(length(@papers), 4)}"]}
       role="group"
-      aria-label={"Papers for " <> Calendar.strftime(hd(@papers).date, "%B %-d, %Y")}
+      aria-label={
+        Enum.find_value(
+          @papers,
+          "Papers",
+          &("Papers for " <> Calendar.strftime(&1.date, "%B %-d, %Y"))
+        )
+      }
       phx-hook="PaperPicks"
       data-variant={RegentsWeb.Motion.standard("tabs")}
     >

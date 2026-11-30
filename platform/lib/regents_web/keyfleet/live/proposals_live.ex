@@ -669,7 +669,11 @@ defmodule RegentsWeb.Keyfleet.ProposalsLive do
             "kind" => "decision",
             "key" => "",
             "text" => "",
-            "asset" => hd(@page.propose.assets).address,
+            "asset" =>
+              case @page.propose.assets do
+                [first | _] -> first.address
+                [] -> ""
+              end,
             "share" => "",
             "recipient" => "",
             "rate" => "",

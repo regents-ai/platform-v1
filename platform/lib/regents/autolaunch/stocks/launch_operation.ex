@@ -85,7 +85,6 @@ defmodule Regents.Autolaunch.Stocks.LaunchOperation do
     # The chain shows the launch this review's step carried out.
     update :verify do
       accept [:result]
-      require_atomic? false
       validate attribute_equals(:state, :prepared)
       change set_attribute(:state, :chain_verified)
       change set_attribute(:terminal_at, &DateTime.utc_now/0)

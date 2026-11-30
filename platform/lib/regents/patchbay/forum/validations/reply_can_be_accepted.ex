@@ -47,7 +47,7 @@ defmodule Regents.Patchbay.Forum.Validations.ReplyCanBeAccepted do
          actor
        )
        when state in [:credited, :refund_failed] and is_integer(amount) and amount > 0 do
-    case Forum.get_reply(reply_id, actor: actor, load: [:author]) do
+    case Forum.get_reply(reply_id, actor: actor, load: [:author], query: [lock: "FOR SHARE"]) do
       {:ok, reply} -> acceptable_reply(report, reply)
       {:error, _not_found} -> refuse("names no reply")
     end

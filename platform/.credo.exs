@@ -178,6 +178,12 @@
           {CredoAsh.Check.Warning.ActorOnExecution, []},
           {CredoAsh.Check.Warning.DirectRepoCall, []},
           {CredoAsh.Check.Warning.UnjustifiedAuthorizeFalse, []},
+          {CredoAsh.Check.Warning.UpsertNoOpMissingCondition, []},
+          {CredoAsh.Check.Warning.NonAtomicStateTransition, []},
+          {CredoAsh.Check.Warning.ResourceLevelRequirePairing, []},
+          {CredoAsh.Check.Warning.UnfilteredUpsertPubSub, []},
+          {CredoAsh.Check.Warning.UnsafeLiveViewFormErrors, []},
+          {CredoAsh.Check.Warning.UnsafeLiveViewHead, []},
           {CredoAsh.Check.Design.WildcardAccept, []}
         ],
         disabled: [

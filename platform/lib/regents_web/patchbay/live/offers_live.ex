@@ -642,7 +642,7 @@ defmodule RegentsWeb.Patchbay.OffersLive do
         :if={length(@wallets) == 1}
         type="hidden"
         name={@form[:advertiser].name}
-        value={hd(@wallets)}
+        value={List.first(@wallets)}
       />
 
       <Primitives.field id="campaign-title" label="Title" errors={errors(@form, :title)}>

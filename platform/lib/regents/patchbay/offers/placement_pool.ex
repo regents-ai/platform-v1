@@ -32,6 +32,7 @@ defmodule Regents.Patchbay.Offers.PlacementPool do
   pub_sub do
     module(Phoenix.PubSub)
     name(Regents.PubSub)
+    filter(&(!Ash.Resource.get_metadata(&1.data, :upsert_skipped)))
     publish_all(:create, ["offers"], transform: fn _notification -> :offers_changed end)
     publish_all(:destroy, ["offers"], transform: fn _notification -> :offers_changed end)
   end

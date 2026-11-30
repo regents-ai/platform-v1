@@ -1,12 +1,12 @@
 .DEFAULT_GOAL := help
-.PHONY: help check check-platform platform-precommit platform-web check-required-fixes check-alignment check-cli check-siwa-latest check-contracts release deploy
+.PHONY: help check check-platform platform-precommit platform-web check-required-fixes check-alignment check-cli check-siwa-latest check-contracts check-concurrency release deploy
 
 help:
 	@echo "make check runs every component gate side by side, each writing its output to"
 	@echo "platform/_build/check/<gate>.log, then prints one line per gate and the log of"
 	@echo "any that failed. A gate slower than its budget (CHECK_BUDGETS) gets a SLOW line;"
 	@echo "that warns and never fails. Run check-platform, check-required-fixes, check-cli,"
-	@echo "check-siwa-latest or check-contracts for one component. make release checks,"
+	@echo "check-siwa-latest, check-contracts or check-concurrency for one component. make release checks,"
 	@echo "then builds and smoke-checks the committed tree. make deploy does the same and"
 	@echo "then puts the committed HEAD on regents.sh."
 # The gates share nothing they write, so they run at once. The two platform gates
@@ -71,6 +71,10 @@ check-siwa-latest:
 # beside the platform gates in make check, it gives way to them.
 check-contracts:
 	cd contracts && nice mise exec -- bin/gate.sh
+# Runs real-commit PostgreSQL concurrency proofs against a fresh throwaway local database.
+check-concurrency:
+	scripts/check-concurrency.sh
+
 # The release checks and builds exactly the committed tree, so every change must
 # be committed first. A failing gate stops it before anything is built.
 release:

@@ -167,7 +167,11 @@ defmodule RegentsWeb.Techtree.WalletBenchLive.Show do
         >
           <h2 id="funding">Funding</h2>
           <p>
-            Sent to {@attempt.agent_address} on Base from the bench's wallet {hd(@attempt.payments).from}.
+            Sent to {@attempt.agent_address} on Base from the bench's wallet {Enum.find_value(
+              @attempt.payments,
+              "",
+              & &1.from
+            )}.
           </p>
           <table class="results-ledger">
             <thead>

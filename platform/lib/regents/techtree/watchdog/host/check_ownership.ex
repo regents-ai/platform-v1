@@ -14,11 +14,17 @@ defmodule Regents.Techtree.Watchdog.Host.CheckOwnership do
 
   use Ash.Resource.Change
 
+  require Ash.Expr
+
   alias Regents.Techtree.Watchdog.Ownership
 
   @impl true
   def change(changeset, _opts, _context) do
-    Ash.Changeset.before_action(changeset, fn changeset ->
+    starting_state = changeset.data.ownership_state
+
+    changeset
+    |> Ash.Changeset.filter(Ash.Expr.expr(ownership_state == ^starting_state))
+    |> Ash.Changeset.before_action(fn changeset ->
       now = DateTime.utc_now(:second)
 
       case Ownership.verify(changeset.data) do

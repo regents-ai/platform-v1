@@ -592,7 +592,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
     cond do
       param_board in allowed -> param_board
       current_board in allowed -> current_board
-      true -> hd(allowed)
+      true -> List.first(allowed)
     end
   end
 

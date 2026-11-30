@@ -40,6 +40,8 @@ defmodule Regents.Autolaunch.Stocks.AdmissionScan do
       upsert? true
       upsert_identity :one_per_launchpad
       upsert_fields [:next_block, :unread]
+      upsert_condition expr(upsert_conflict(:next_block) >= next_block)
+      return_skipped_upsert? true
     end
   end
 

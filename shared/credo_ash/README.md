@@ -23,6 +23,12 @@ in a calculation — stay with a reviewer.
 | `Warning.ActorOnExecution` | `actor:` passed to the executing call instead of `for_read/3` or `for_action/4` |
 | `Warning.DirectRepoCall` | `Repo` calls that bypass policies, changes and notifications (raw SQL is exempt; a comment explaining the bypass clears it) |
 | `Warning.UnjustifiedAuthorizeFalse` | `authorize?: false` with no comment saying why |
+| `Warning.UpsertNoOpMissingCondition` | `upsert? true` with `upsert_fields []` missing `upsert_condition` or `return_skipped_upsert? true` |
+| `Warning.NonAtomicStateTransition` | `transition_state(...)` inside a `require_atomic? false` update without `always_atomic?: true` |
+| `Warning.ResourceLevelRequirePairing` | `RequirePairing` attached in a resource-level `changes do` block instead of explicit actions |
+| `Warning.UnfilteredUpsertPubSub` | `pub_sub` publications for skippable upsert creates missing a `filter:` option |
+| `Warning.UnsafeLiveViewFormErrors` | Bare non-empty list match on `FormErrors.details/1` that crashes on `[]` |
+| `Warning.UnsafeLiveViewHead` | Dynamic `hd/1` calls in LiveViews (including `~H` templates) that crash on empty lists |
 | `Design.WildcardAccept` | `accept :*` |
 
 ## Installation
