@@ -155,7 +155,7 @@ defmodule RegentsWeb.Plugs.McpAgent do
 
       %{conn | assigns: assigns}
       |> Ash.PlugHelpers.set_actor(actor)
-      |> Ash.PlugHelpers.set_context(%{waiter: ClientAddress.key(conn)})
+      |> merge_context(%{waiter: ClientAddress.key(conn)})
       |> spend(@budget)
       |> counted(spec.id, :siwa_request)
     end
@@ -195,7 +195,7 @@ defmodule RegentsWeb.Plugs.McpAgent do
            }) do
       conn
       |> Ash.PlugHelpers.set_actor(agent)
-      |> Ash.PlugHelpers.set_context(%{waiter: {:mcp, subject}})
+      |> merge_context(%{waiter: {:mcp, subject}})
       |> PairedAgent.recheck_before_response(agent)
     else
       false ->
@@ -217,9 +217,14 @@ defmodule RegentsWeb.Plugs.McpAgent do
     else
       conn
       |> Ash.PlugHelpers.set_actor(%{role: :public})
-      |> Ash.PlugHelpers.set_context(%{waiter: ClientAddress.key(conn)})
+      |> merge_context(%{waiter: ClientAddress.key(conn)})
       |> counted(spec.id, :public_mixed)
     end
+  end
+
+  defp merge_context(conn, extra) do
+    existing = Ash.PlugHelpers.get_context(conn) || %{}
+    Ash.PlugHelpers.set_context(conn, Map.merge(existing, extra))
   end
 
   defp no_one(conn, spec) do

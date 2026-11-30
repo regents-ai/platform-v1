@@ -921,7 +921,10 @@ defmodule RegentsWeb.Patchbay.AgentTools.Forum do
   end
 
   defp spend(context, policy) do
-    key = context.source_context[:patchbay_limit_key] || context.actor.wallet_address
+    key =
+      context.source_context[:patchbay_limit_key] ||
+        (is_map(context.actor) && Map.get(context.actor, :wallet_address)) ||
+        "public"
 
     case Limits.spend(policy, key) do
       :ok ->
