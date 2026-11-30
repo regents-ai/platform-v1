@@ -13,13 +13,23 @@ defmodule RegentsWeb.Account.PairedAgent do
   def call(conn, _opts) do
     conn = put_resp_header(conn, "cache-control", "no-store")
 
-    conn =
-      Siwa.AgentAuthPlug.call(conn,
-        client: Broker,
-        hooks: RegentAgents.HTTP.Hooks,
-        audience: Broker.audience()
-      )
+    case conn.private[:paired_siwa_options] do
+      nil ->
+        conn
+        |> Siwa.AgentAuthPlug.call(
+          client: Broker,
+          hooks: RegentAgents.HTTP.Hooks,
+          audience: Broker.audience()
+        )
+        |> admit_verified()
 
+      options ->
+        # Product hooks perform their own actor admission and pairing recheck.
+        Siwa.AgentAuthPlug.call(conn, options)
+    end
+  end
+
+  defp admit_verified(conn) do
     with %{regent_agent: %RegentAgents.Agent{} = verified} <- conn.assigns,
          {:ok, credential_ref} <- credential_ref(conn) do
       resolve(conn, verified, credential_ref)

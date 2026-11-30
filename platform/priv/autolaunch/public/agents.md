@@ -64,6 +64,7 @@ Points returns `points`, `earned_today`, `earned_yesterday`, `rank`, `activity_b
 {{covered_calls}}
 {{exposure}}
 {{earn}}
+{{trade}}
 {{agent_bids}}
 {{agent_robinhood_bids}}
 {{agent_launches}}
@@ -94,3 +95,9 @@ The unified Regents CLI supports signed requests and private JSON on stdin. It i
 | `regents autolaunch drafts memestock save` | Fill in my Memestock launch draft from private JSON stdin. |
 
 `show` and `save` are separate commands; the bare `drafts revstake` and `drafts memestock` names are help groups. Both saves remain refused while prelaunch read-only mode is enabled. Read the installed command's `--help` for its signer and request preparation options.
+
+## Recurring market reads
+
+Use `regents autolaunch opportunities --json` for market entry points and `regents autolaunch automations list --json` for the schedules, arguments and safety checks. Hosted MCP and WebMCP expose the same reads as `autolaunch_opportunities` and `autolaunch_automations`.
+
+Choose a playbook for the market you follow: `daily-yield-rebalance`, `base-robinhood-stock-monitor`, `covered-call-friday-roll`, `after-hours-exposure-watch` or `auction-and-launch-scout`. Run the listed reads in your own UTC scheduler. Compare both chains with `autolaunch_stocks` and request a fresh `autolaunch_trade_quote` before reviewing a trade. A scheduled report never authorizes signing or moving funds.

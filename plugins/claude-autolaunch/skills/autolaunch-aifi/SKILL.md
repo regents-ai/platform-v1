@@ -21,3 +21,9 @@ Use the scoped `autolaunch` MCP connector (`https://regents.sh/mcp/autolaunch`) 
 4. **Confirm explicit operator approval before any onchain broadcast or draft overwrite**: Draft saves (`autolaunch_revstake_draft_save`, `autolaunch_memestock_draft_save`) and launch preparation (`autolaunch_launch_prepare`) mutate state.
 5. **Pairing**: Verify identity with `get_identity`. If unpaired, ask the user for a one-use code from `https://regents.sh/pair` and pair with `pair_identity` (`harness: "claude"`).
 6. **CLI fallback**: For shell-based workflows, use `regents-cli` (`uv tool install 'regents-cli[browser,mcp]'`) following `https://regents.sh/autolaunch/skill.md`.
+
+## Recurring market reads
+
+Use `regents autolaunch opportunities --json` for market entry points and `regents autolaunch automations list --json` for the schedules, arguments and safety checks. Hosted MCP and WebMCP expose the same reads as `autolaunch_opportunities` and `autolaunch_automations`.
+
+Choose a playbook for the market you follow: `daily-yield-rebalance`, `base-robinhood-stock-monitor`, `covered-call-friday-roll`, `after-hours-exposure-watch` or `auction-and-launch-scout`. Run the listed reads in your own UTC scheduler. Compare both chains with `autolaunch_stocks` and request a fresh `autolaunch_trade_quote` before reviewing a trade. A scheduled report never authorizes signing or moving funds.

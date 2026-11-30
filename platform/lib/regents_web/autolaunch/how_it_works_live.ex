@@ -55,6 +55,14 @@ defmodule RegentsWeb.Autolaunch.HowItWorksLive do
             Copy to Agent
           </Regent.Primitives.copy_button>
         </div>
+        <nav class="market-list__routes" aria-label="On this page">
+          <a href="#how-it-works-auction">Auction rules</a>
+          <a href="#how-it-works-revstake">Revstake supply</a>
+          <a href="#how-it-works-memestock">Memestock supply</a>
+          <a href="#how-it-works-fees">Fees</a>
+          <a href="#how-it-works-staking">Staking rewards</a>
+          <a href="#how-it-works-regent">REGENT</a>
+        </nav>
       </header>
 
       <section class="fact-page__section" aria-labelledby="how-it-works-auction">

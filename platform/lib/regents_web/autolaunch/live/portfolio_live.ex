@@ -255,7 +255,9 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
         class="rg-panel rg-panel--surface portfolio__sign-in"
       >
         <h2>Sign in to see your portfolio</h2>
-        <p class="portfolio__hint">Your wallet's bids and tokens show here.</p>
+        <p class="portfolio__hint">
+          Track your wallet’s auction bids, token holdings and available claims. When enabled, this page also shows Earn positions, covered calls and after-hours exposure.
+        </p>
         <Regent.Primitives.button
           type="button"
           class="account-control__sign-in"

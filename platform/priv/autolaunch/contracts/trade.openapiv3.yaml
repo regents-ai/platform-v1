@@ -12,7 +12,7 @@ paths:
   /api/v1/autolaunch/trade/assets:
     get:
       operationId: autolaunch_trade_assets
-      summary: List tradeable Base crypto and Robinhood 24/7 stock assets
+      summary: List Base crypto and tokenized stocks and Robinhood 24/7 stock assets
       parameters:
         - name: chain
           in: query
@@ -77,6 +77,9 @@ paths:
     post:
       operationId: autolaunch_trade_prepare
       summary: Prepare non-custodial Base DEX or Robinhood stock swap steps
+      description: Requires a per-request signature from an agent paired with the wallet owner.
+      security:
+        - SiwaProof: []
       requestBody:
         required: true
         content:
@@ -114,3 +117,10 @@ paths:
             application/json:
               schema:
                 type: object
+components:
+  securitySchemes:
+    SiwaProof:
+      type: apiKey
+      in: header
+      name: x-siwa-signature
+      description: Complete per-request SIWA proof headers; exact URL, method and body. Audience autolaunch.

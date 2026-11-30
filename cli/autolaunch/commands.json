@@ -1460,7 +1460,7 @@
     },
     {
       "command": "trade assets",
-      "description": "List tradeable Base blue-chip DeFi tokens and all 25 live 24/7 tokenized stocks and ETFs on Robinhood Chain.",
+      "description": "List Base crypto and tokenized stocks and Robinhood Chain stocks and ETFs. Availability of a swap depends on a live quote.",
       "operation_id": "autolaunch_trade_assets",
       "webmcp": "autolaunch_trade_assets",
       "method": "GET",
@@ -1602,6 +1602,89 @@
           "description": "One of the person's wallets. Omit to use their sign-in wallet."
         }
       ]
+    },
+    {
+      "command": "stocks list",
+      "description": "Search the Base and Robinhood stock directory by name, chain or launch availability. Records include token and feed addresses, pool evidence, trade and covered-call availability, cross-chain siblings and action links.",
+      "operation_id": "autolaunch_stocks",
+      "webmcp": "autolaunch_stocks",
+      "method": "GET",
+      "path": "/api/v1/autolaunch/stocks",
+      "authority": "public",
+      "effect": "read",
+      "flags": [
+        {
+          "name": "chain",
+          "type": "string",
+          "enum": [
+            "all",
+            "base",
+            "robinhood"
+          ],
+          "description": "Chain to search. Defaults to all.",
+          "in": "query",
+          "field": "chain"
+        },
+        {
+          "name": "availability",
+          "type": "string",
+          "enum": [
+            "all",
+            "available",
+            "soon",
+            "feed_required"
+          ],
+          "description": "Launch admission status. Stocks with a swap route can trade before launch admission.",
+          "in": "query",
+          "field": "availability"
+        },
+        {
+          "name": "q",
+          "type": "string",
+          "description": "Search by stock symbol or name.",
+          "in": "query",
+          "field": "q"
+        }
+      ]
+    },
+    {
+      "command": "stocks show <symbol>",
+      "description": "Look up a stock token by symbol for its chain, contract, pool evidence, sibling and supported actions.",
+      "operation_id": "autolaunch_stock",
+      "webmcp": "autolaunch_stock",
+      "method": "GET",
+      "path": "/api/v1/autolaunch/stocks/{symbol}",
+      "authority": "public",
+      "effect": "read",
+      "arguments": [
+        {
+          "name": "symbol",
+          "type": "string",
+          "description": "Stock token symbol, such as NVDAc on Base or NVDA on Robinhood Chain.",
+          "in": "path",
+          "field": "symbol"
+        }
+      ]
+    },
+    {
+      "command": "opportunities",
+      "description": "Find entry points for Earn, stock trading, cross-chain stock pairs, covered calls, after-hours exposure and auctions. Follow the listed read commands for current availability and prices.",
+      "operation_id": "autolaunch_opportunities",
+      "webmcp": "autolaunch_opportunities",
+      "method": "GET",
+      "path": "/api/v1/autolaunch/opportunities",
+      "authority": "public",
+      "effect": "read"
+    },
+    {
+      "command": "automations list",
+      "description": "Read UTC cron schedules, CLI commands, hosted MCP and WebMCP calls, and wallet safety checks for recurring market reviews.",
+      "operation_id": "autolaunch_automations",
+      "webmcp": "autolaunch_automations",
+      "method": "GET",
+      "path": "/api/v1/autolaunch/automations",
+      "authority": "public",
+      "effect": "read"
     }
   ]
 }

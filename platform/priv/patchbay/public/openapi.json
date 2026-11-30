@@ -8954,6 +8954,18 @@
       "get": {
         "operationId": "getOfferCampaign",
         "summary": "Read one Agent Offer campaign manifest",
+        "parameters": [
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "description": "The campaign_id a paid offer carries.",
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]{64}$"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Campaign manifest",

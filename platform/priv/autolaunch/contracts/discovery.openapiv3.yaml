@@ -1,0 +1,450 @@
+openapi: 3.1.0
+info:
+  title: Autolaunch stock and opportunity discovery
+  version: 1.0.0
+paths:
+  /api/v1/autolaunch/stocks:
+    get:
+      operationId: autolaunch_stocks
+      summary: Search onchain stocks
+      description: Search the Base and Robinhood stock directory by name, chain or launch availability.
+        Records include token and feed addresses, pool evidence, trade and covered-call availability,
+        cross-chain siblings and action links.
+      security: []
+      parameters:
+        - name: chain
+          in: query
+          required: false
+          description: Chain to search. Defaults to all.
+          schema:
+            type: string
+            enum:
+              - all
+              - base
+              - robinhood
+        - name: availability
+          in: query
+          required: false
+          description: Launch admission status. Stocks with a swap route can trade before launch admission.
+          schema:
+            type: string
+            enum:
+              - all
+              - available
+              - soon
+              - feed_required
+        - name: q
+          in: query
+          required: false
+          description: Search by stock symbol or name.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Search onchain stocks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockDirectory'
+        '400':
+          description: Unknown query parameter or invalid filter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoveryError'
+  /api/v1/autolaunch/stocks/{symbol}:
+    get:
+      operationId: autolaunch_stock
+      summary: Read one onchain stock
+      description: Look up a stock token by symbol for its chain, contract, pool evidence, sibling and
+        supported actions.
+      security: []
+      parameters:
+        - name: symbol
+          in: path
+          required: true
+          description: Stock token symbol, such as NVDAc on Base or NVDA on Robinhood Chain.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Read one onchain stock
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnchainStock'
+        '400':
+          description: Unknown query parameter or invalid filter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoveryError'
+        '404':
+          description: Unknown stock symbol.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoveryError'
+  /api/v1/autolaunch/opportunities:
+    get:
+      operationId: autolaunch_opportunities
+      summary: Find AiFi opportunities
+      description: Find entry points for Earn, stock trading, cross-chain stock pairs, covered calls,
+        after-hours exposure and auctions. Follow the listed read commands for current availability
+        and prices.
+      security: []
+      responses:
+        '200':
+          description: Find AiFi opportunities
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpportunityDirectory'
+        '400':
+          description: Unknown query parameter or invalid filter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoveryError'
+  /api/v1/autolaunch/automations:
+    get:
+      operationId: autolaunch_automations
+      summary: List recurring agent playbooks
+      description: Read UTC cron schedules, CLI commands, hosted MCP and WebMCP calls, and wallet safety
+        checks for recurring market reviews.
+      security: []
+      responses:
+        '200':
+          description: List recurring agent playbooks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybookDirectory'
+        '400':
+          description: Unknown query parameter or invalid filter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoveryError'
+components:
+  schemas:
+    PoolObservation:
+      type: object
+      required:
+        - identifier
+        - kind
+        - venue
+        - manager
+        - liquidity_usd
+        - volume_24h_usd
+        - observed_at
+        - historical
+        - buy_url
+        - quote
+        - quote_address
+        - source
+      properties:
+        identifier:
+          type:
+            - string
+            - 'null'
+        kind:
+          type: string
+        venue:
+          type:
+            - string
+            - 'null'
+        manager:
+          type:
+            - string
+            - 'null'
+        liquidity_usd:
+          type:
+            - string
+            - 'null'
+        volume_24h_usd:
+          type:
+            - string
+            - 'null'
+        observed_at:
+          type:
+            - string
+            - 'null'
+          description: UTC observation time as recorded by the source, when known.
+        historical:
+          type: boolean
+        buy_url:
+          type:
+            - string
+            - 'null'
+          format: uri-reference
+        quote:
+          type:
+            - string
+            - 'null'
+        quote_address:
+          type:
+            - string
+            - 'null'
+        source:
+          type:
+            - string
+            - 'null'
+    StockSibling:
+      type: object
+      required:
+        - chain
+        - symbol
+        - url
+      properties:
+        chain:
+          type: string
+          enum:
+            - base
+            - robinhood
+        symbol:
+          type: string
+        url:
+          type: string
+          format: uri-reference
+    OnchainStock:
+      type: object
+      required:
+        - symbol
+        - ticker
+        - name
+        - chain
+        - chain_id
+        - availability
+        - token_address
+        - decimals
+        - feed_address
+        - feed_status
+        - status
+        - blocker
+        - company_url
+        - view_url
+        - pools
+        - tradeable_now
+        - covered_calls_available
+        - sibling
+        - url
+        - trade_url
+        - launch_url
+      properties:
+        symbol:
+          type: string
+        ticker:
+          type: string
+        name:
+          type: string
+        chain:
+          type: string
+          enum:
+            - base
+            - robinhood
+        chain_id:
+          type: integer
+        availability:
+          type: string
+          enum:
+            - available
+            - soon
+            - feed_required
+        token_address:
+          type:
+            - string
+            - 'null'
+        decimals:
+          type:
+            - integer
+            - 'null'
+        feed_address:
+          type:
+            - string
+            - 'null'
+        feed_status:
+          type: string
+        status:
+          type: [string, "null"]
+        blocker:
+          type:
+            - string
+            - 'null'
+        company_url:
+          type: string
+          format: uri-reference
+        view_url:
+          type: string
+          format: uri-reference
+        pools:
+          type: array
+          items:
+            $ref: '#/components/schemas/PoolObservation'
+        tradeable_now:
+          type: boolean
+          description: A spot route is configured; execution still needs a fresh amount-specific quote.
+        covered_calls_available:
+          type: boolean
+        sibling:
+          oneOf:
+            - $ref: '#/components/schemas/StockSibling'
+            - type: 'null'
+        url:
+          type: string
+          format: uri-reference
+        trade_url:
+          type:
+            - string
+            - 'null'
+          format: uri-reference
+        launch_url:
+          type:
+            - string
+            - 'null'
+          format: uri-reference
+    StockDirectory:
+      type: object
+      required:
+        - count
+        - snapshot_date
+        - stocks
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        snapshot_date:
+          type: string
+          format: date
+        stocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/OnchainStock'
+    AgentToolCall:
+      type: object
+      required:
+        - name
+        - arguments
+      properties:
+        name:
+          type: string
+        arguments:
+          type: object
+          additionalProperties: true
+    Opportunity:
+      type: object
+      required:
+        - category
+        - url
+        - entries
+        - status
+        - cli
+        - mcp
+      properties:
+        category:
+          type: string
+        url:
+          type: string
+          format: uri-reference
+        entries:
+          type:
+            - array
+            - 'null'
+          items:
+            oneOf:
+              - type: object
+              - type: string
+          description: Listed items for this category. Null indicates an unavailable source; an empty
+            list is a successful read with no items.
+        status:
+          type: string
+          enum:
+            - available
+            - empty
+            - unavailable
+            - disabled
+        cli:
+          type: string
+        mcp:
+          $ref: '#/components/schemas/AgentToolCall'
+    OpportunityDirectory:
+      type: object
+      required:
+        - generated_at
+        - stock_snapshot_date
+        - opportunities
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+          description: Directory generation time, not a price timestamp.
+        stock_snapshot_date:
+          type: string
+          format: date
+        opportunities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Opportunity'
+    RecurringPlaybook:
+      type: object
+      required:
+        - id
+        - cadence
+        - cron
+        - task
+        - cli
+        - mcp
+        - webmcp
+        - safety_checklist
+      properties:
+        id:
+          type: string
+        cadence:
+          type: string
+        cron:
+          type: string
+          description: Five-field cron schedule in the catalog timezone.
+        task:
+          type: string
+        cli:
+          type: string
+        mcp:
+          $ref: '#/components/schemas/AgentToolCall'
+        webmcp:
+          $ref: '#/components/schemas/AgentToolCall'
+        safety_checklist:
+          type: array
+          items:
+            type: string
+    PlaybookDirectory:
+      type: object
+      required:
+        - timezone
+        - automations
+      properties:
+        timezone:
+          type: string
+          enum:
+            - UTC
+        automations:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecurringPlaybook'
+    DiscoveryError:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+            - hint
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            hint:
+              type: string

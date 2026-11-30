@@ -612,6 +612,11 @@ defmodule RegentsWeb.Autolaunch.CoveredCallsLive do
       <header class="covered-calls__header">
         <div class="covered-calls__intro">
           <h1>Covered calls</h1>
+          <p>List stock you own at a strike price and expiry you choose. If a buyer takes the call,
+            you receive a premium. If they exercise, you sell the stock at the strike price.</p>
+          <.link navigate={~p"/autolaunch/stocks/#{@market.symbol}"} class="standalone-link">
+            Review {@market.symbol} before writing a call
+          </.link>
           <p id="covered-calls-eligibility" class="covered-calls__eligibility">
             Available to
             <a href="https://www.coinbase.com/tokenize" target="_blank" rel="noopener">
@@ -686,7 +691,7 @@ defmodule RegentsWeb.Autolaunch.CoveredCallsLive do
       <p :if={@book.failed} class="covered-calls__note" role="alert">
         The order book couldn't be refreshed.
         <%= if @reading do %>
-          Showing the last reading from {Calendar.strftime(@reading.read_at, "%-d %b, %H:%M UTC")}.
+          Showing the last reading from <time datetime={DateTime.to_iso8601(@reading.read_at)}>{Calendar.strftime(@reading.read_at, "%-d %b, %H:%M UTC")}</time>.
         <% else %>
           Try again in a moment.
         <% end %>

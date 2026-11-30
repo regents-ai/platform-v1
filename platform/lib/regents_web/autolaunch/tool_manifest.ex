@@ -1,17 +1,7 @@
 defmodule RegentsWeb.Autolaunch.ToolManifest do
   @moduledoc """
-  The WebMCP tools this site offers right now. `priv/tool_manifest.json` is the
-  site's own set, the one the pages' script is built with
-  (`assets/js/public_tools.ts`). While covered calls, Exposure, Earn, agent
-  bids, agent Robinhood bids, agent launches, agent finishes or agent staking
-  are on, the tools in `priv/covered_calls_tools.json`,
-  `priv/exposure_tools.json`, `priv/earn_tools.json`,
-  `priv/agent_bids_tools.json`, `priv/agent_robinhood_bids_tools.json`,
-  `priv/agent_launches_tools.json`, `priv/agent_finish_tools.json` or
-  `priv/agent_stake_tools.json` join it, and the root layout hands the page
-  those tools (`page_tools/0`), so the page registers exactly the tools
-  `/capabilities.json`, the agent guides and the tools dialog list. Off, nothing
-  about them reaches a page, the script or any document.
+  Autolaunch browser tool definitions. Discovery is always available; feature
+  manifests join the base catalog while the corresponding service is enabled.
   """
 
   @path Application.app_dir(:regents, "priv/autolaunch/tool_manifest.json")
@@ -60,6 +50,14 @@ defmodule RegentsWeb.Autolaunch.ToolManifest do
   @external_resource @agent_stake_path
   @agent_stake @agent_stake_path |> File.read!() |> Jason.decode!() |> Map.fetch!("tools")
 
+  @agent_swap_path Application.app_dir(:regents, "priv/autolaunch/agent_swap_tools.json")
+  @external_resource @agent_swap_path
+  @agent_swap @agent_swap_path |> File.read!() |> Jason.decode!() |> Map.fetch!("tools")
+
+  @agent_payment_path Application.app_dir(:regents, "priv/autolaunch/agent_payment_tools.json")
+  @external_resource @agent_payment_path
+  @agent_payment @agent_payment_path |> File.read!() |> Jason.decode!() |> Map.fetch!("tools")
+
   @doc "The features that are on, by name."
   def features do
     [
@@ -71,7 +69,9 @@ defmodule RegentsWeb.Autolaunch.ToolManifest do
       {"agent_robinhood_bids", Regents.Autolaunch.AgentRobinhoodBid.enabled?()},
       {"agent_launches", Regents.Autolaunch.AgentLaunch.enabled?()},
       {"agent_finish", Regents.Autolaunch.AgentFinish.enabled?()},
-      {"agent_staking", Regents.Autolaunch.AgentStake.enabled?()}
+      {"agent_staking", Regents.Autolaunch.AgentStake.enabled?()},
+      {"agent_swaps", Regents.Autolaunch.AgentSwap.enabled?()},
+      {"agent_payments", Regents.Autolaunch.AgentPayment.enabled?()}
     ]
     |> Enum.filter(&elem(&1, 1))
     |> Enum.map(&elem(&1, 0))
@@ -100,8 +100,24 @@ defmodule RegentsWeb.Autolaunch.ToolManifest do
     {"agent_robinhood_bids", @agent_robinhood_bids},
     {"agent_launches", @agent_launches},
     {"agent_finish", @agent_finish},
-    {"agent_staking", @agent_stake}
+    {"agent_staking", @agent_stake},
+    {"agent_swaps", @agent_swap},
+    {"agent_payments", @agent_payment}
   ]
+
+  @doc "All product tools, including disabled features and their current availability."
+  def catalog do
+    enabled = MapSet.new(features())
+
+    features =
+      Enum.flat_map(@feature_tools, fn {name, tools} ->
+        if MapSet.member?(enabled, name),
+          do: tools,
+          else: Enum.map(tools, &Map.put(&1, "availability", "unavailable"))
+      end)
+
+    %{@manifest | "tools" => @manifest["tools"] ++ features}
+  end
 
   @doc "The tools the page is handed beside the ones its script already knows: none while every feature is off."
   def page_tools do

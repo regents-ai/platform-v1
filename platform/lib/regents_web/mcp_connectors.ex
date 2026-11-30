@@ -170,7 +170,7 @@ defmodule RegentsWeb.McpConnectors do
       registry_name: "io.github.regents-ai/autolaunch",
       title: "Autolaunch (AiFi)",
       description:
-        "Scoped Autolaunch MCP connector for Base and Robinhood CCA auctions, tokens, bid quotes, launch drafts, onchain covered calls, isolated after-hours stock exposure, Aave V3 USDC Earn, and non-custodial Builder-Code transaction step preparation.",
+        "Scoped Autolaunch MCP connector for Base and Robinhood CCA auctions, tokens, bid quotes, launch drafts, onchain covered calls, isolated after-hours stock exposure, multi-protocol Earn, Base and Robinhood stock trading, opportunities, recurring playbooks, and non-custodial Builder-Code transaction step preparation.",
       website_path: "/autolaunch/app",
       server_card_path: "/mcp/autolaunch/server-card",
       resource_metadata_path: "/.well-known/oauth-protected-resource/mcp/autolaunch",
@@ -317,6 +317,7 @@ defmodule RegentsWeb.McpConnectors do
 
   def allowed_tools(:autolaunch) do
     @identity_tools ++
+      [:regents_agent_whoami, :regents_agent_status, :account_points] ++
       domain_tool_names([["Regents", "Autolaunch"], ["RegentsWeb", "Autolaunch"]])
   end
 
@@ -366,7 +367,12 @@ defmodule RegentsWeb.McpConnectors do
   def instructions(:autolaunch) do
     """
     Autolaunch (AiFi) scoped MCP server at #{PublicDocuments.url("/mcp/autolaunch")}.
-    Covers Base and Robinhood CCA auctions, graduated tokens, bid quotes, launch drafts, portfolio positions, onchain covered calls, isolated after-hours stock exposure, Aave V3 USDC Earn, and non-custodial unsigned Builder-Code transaction step preparation (`autolaunch_*`, `earn_*`, `covered_call_*`, `prepare_*`).
+    Connect with OAuth or a paired SIWA agent to use this server. For anonymous discovery, read GET /api/v1/autolaunch/opportunities. For a SIWA identity check before pairing, use GET /api/agents/v1/whoami.
+    Start with `autolaunch_opportunities` for public entry points and `autolaunch_automations` for recurring, read-only playbooks.
+    `autolaunch_stocks` lists Base tokenized stocks and Robinhood Chain stocks. `autolaunch_stock` shows one symbol, its cross-chain sibling and available actions.
+    Trade compares Uniswap V3, Aerodrome Slipstream and Aerodrome V2 on Base and supports 24/7 stock routes on Robinhood Chain. Get a fresh `autolaunch_trade_quote` for the intended size.
+    Earn compares Aave V3, Morpho, Spark and Compound III vaults on Base and Morpho vaults on Robinhood Chain. Read current products with `earn_products`.
+    Other tools cover CCA auctions, graduated tokens, bid quotes, launch drafts, portfolio positions, covered calls and isolated after-hours stock exposure.
     Always inspect `blocked` and pre-flight simulation results before signing any prepared calldata with your own wallet. Start at #{PublicDocuments.url("/autolaunch/skill.md")}.
     """
   end

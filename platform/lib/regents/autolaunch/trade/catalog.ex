@@ -1,6 +1,6 @@
 defmodule Regents.Autolaunch.Trade.Catalog do
   @moduledoc """
-  Supported chains, tradeable blue-chip DeFi assets on Base (8453), and all 25
+  Supported chains, tradeable DeFi assets and tokenized stocks on Base (8453), and all 25
   live 24/7 tokenized stocks and ETFs on Robinhood Chain (4663) for single-player
   multi-venue swap aggregation (`Regents.Autolaunch.Trade`).
   """
@@ -19,6 +19,8 @@ defmodule Regents.Autolaunch.Trade.Catalog do
     uniswap_v3_router: "0x2626664c2603336e57b271c5c0b26f421741e481",
     aerodrome_cl_quoter: "0x254cf9e1e6e233aa1ac962cb9b05b2cfeaae15b0",
     aerodrome_cl_router: "0xbe6d8f0d05cc4be24d5167a3ef062215be6d18a5",
+    aerodrome_cl_v3_quoter: "0x514c8b5f54112481e28028f1166bd78501089259",
+    aerodrome_cl_v3_router: "0x698cb2b6dd822994581fea6ea4fc755d1363a92f",
     aerodrome_v2_router: "0xcf77a3ba9a5ca399b7c97c74d54e5b1beb874e43",
     aerodrome_v2_factory: "0x420dd381b31aef6683db6b902084cb0ffece40da"
   }
@@ -86,6 +88,33 @@ defmodule Regents.Autolaunch.Trade.Catalog do
     }
   ]
 
+  # Pool observations select quote candidates. Quote reads current liquidity at a
+  # fresh block before publishing a price or preparing a swap.
+  @stocks_path Application.app_dir(:regents, "priv/autolaunch/stocks/upcoming-2026-10-14.json")
+  @external_resource @stocks_path
+  @stock_rows @stocks_path |> File.read!() |> Jason.decode!() |> Map.fetch!("stocks")
+
+  @routed_stocks for row <- @stock_rows,
+                     pools = Regents.Autolaunch.Trade.StockPool.verified(row),
+                     pools != [],
+                     do: {row, pools}
+  @stock_pools Map.new(Enum.flat_map(@routed_stocks, fn {_row, pools} -> pools end))
+
+  @base_stocks (for {row, _pools} <- @routed_stocks do
+                  %{
+                    chain: :base,
+                    chain_id: 8453,
+                    symbol: row["symbol"],
+                    name: row["name"],
+                    address: String.downcase(row["token_address"]),
+                    decimals: 8,
+                    category: "stock",
+                    route: nil
+                  }
+                end)
+
+  @base_assets @base_assets ++ @base_stocks
+
   @usdg_asset %{
     chain: :robinhood,
     chain_id: 4663,
@@ -133,6 +162,9 @@ defmodule Regents.Autolaunch.Trade.Catalog do
   @doc "Pinned Base DEX router and quoter addresses."
   @spec base_routers() :: map()
   def base_routers, do: @base_routers
+
+  @doc "Add verified pool identity to a Base observation while preserving its date and quantities."
+  def stock_pool(pool), do: Map.merge(pool, Map.get(@stock_pools, pool["identifier"], %{}))
 
   @doc "The Robinhood Chain USDG settlement asset."
   @spec usdg() :: asset()

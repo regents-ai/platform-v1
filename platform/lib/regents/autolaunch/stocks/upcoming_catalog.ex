@@ -8,7 +8,9 @@ defmodule Regents.Autolaunch.Stocks.UpcomingCatalog do
 
   @source Application.app_dir(:regents, "priv/autolaunch/stocks/upcoming-2026-10-14.json")
   @external_resource @source
-  @stocks @source |> File.read!() |> Jason.decode!() |> Map.fetch!("stocks")
+  @snapshot @source |> File.read!() |> Jason.decode!()
+  @stocks Map.fetch!(@snapshot, "stocks")
+  @snapshot_date Map.fetch!(@snapshot, "snapshot_date")
   @chains [base: "Base", robinhood: "Robinhood"]
 
   alias Regents.Autolaunch.Search
@@ -24,6 +26,9 @@ defmodule Regents.Autolaunch.Stocks.UpcomingCatalog do
   end
 
   defp choice(value, allowed), do: if(value in allowed, do: value, else: "")
+
+  @doc "Date of the published stock and pool research."
+  def snapshot_date, do: @snapshot_date
 
   @doc "The catalog's identities and dated observations."
   def stocks, do: @stocks

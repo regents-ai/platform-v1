@@ -45,7 +45,7 @@ defmodule RegentsWeb.Keyfleet.AgentFilesController do
   @commands File.read!(@commands_path)
 
   @doc "The joining guide as it is served, with this site's addresses in it."
-  def guide, do: fill(@guide)
+  def guide, do: fill(@guide) <> "\n" <> RegentsWeb.PublicDocuments.product_playbook("keyfleet")
 
   defp fill(markdown) do
     notebooks_suffix = Application.fetch_env!(:regents, :keyfleet_notebooks_host_suffix)

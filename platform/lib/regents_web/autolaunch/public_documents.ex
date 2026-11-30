@@ -91,7 +91,7 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
   def url(path), do: RegentsWeb.Endpoint.url() <> path
 
   @doc "Whether `path` has a public Markdown representation."
-  def markdown?(path), do: Map.has_key?(@documents, path)
+  def markdown?(path), do: path in paths()
 
   @doc "Site-wide schema.org structured data."
   def structured_data, do: RegentsWeb.PublicDocuments.structured_data()
@@ -113,6 +113,24 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
   def document("/autolaunch/tokens"), do: %{markdown: tokens_markdown()}
   def document("/autolaunch/stocks"), do: %{markdown: stocks_markdown()}
 
+  def document("/autolaunch/trade") do
+    if Regents.Autolaunch.Trade.Catalog.enabled?() do
+      %{
+        markdown:
+          "# Trade\n\nCompare Base DEX quotes and Robinhood stock routes. List assets with `regents autolaunch trade assets --json` or `GET /api/v1/autolaunch/trade/assets`.\n"
+      }
+    end
+  end
+
+  def document("/autolaunch/earn") do
+    if Regents.Autolaunch.Earn.Catalog.enabled?() do
+      %{
+        markdown:
+          "# Earn\n\nCompare vault rates and available liquidity. Read current terms with `regents autolaunch earn list --json` or `GET /api/v1/autolaunch/earn/products`.\n"
+      }
+    end
+  end
+
   def document(path) do
     case @documents do
       %{^path => name} -> %{markdown: markdown(name)}
@@ -130,7 +148,7 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
 
     - Public JSON API (no auth required): `GET #{origin}/api/v1/autolaunch/auctions`
     - Graduated tokens: #{origin}/autolaunch/tokens (`GET #{origin}/api/v1/autolaunch/tokens`)
-    - Onchain stocks: #{origin}/autolaunch/stocks (`GET #{origin}/api/v1/autolaunch/after-hour-stocks`)
+    - Onchain stocks: #{origin}/autolaunch/stocks (`GET #{origin}/api/v1/autolaunch/stocks`)
     - Autolaunch MCP endpoint: #{origin}/mcp/autolaunch
     - Documentation: #{origin}/docs/autolaunch
     """
@@ -157,18 +175,30 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
     """
     # Autolaunch Onchain Stocks
 
-    24/7 after-hours stock markets, covered calls, and non-custodial Earn vaults on Robinhood Chain.
+    Search stock tokens on Base and Robinhood Chain. Each record includes dated pool observations, availability and supported actions.
 
-    - Public JSON API (no auth required): `GET #{origin}/api/v1/autolaunch/after-hour-stocks`
-    - Covered calls API: `GET #{origin}/api/v1/autolaunch/covered-calls`
-    - Earn vaults API: `GET #{origin}/api/v1/autolaunch/earn`
+    - Public JSON API (no auth required): `GET #{origin}/api/v1/autolaunch/stocks`
+    - Covered calls API: `GET #{origin}/api/v1/autolaunch/covered-calls/{symbol}`
+    - Earn vaults API: `GET #{origin}/api/v1/autolaunch/earn/products`
     - Autolaunch MCP endpoint: #{origin}/mcp/autolaunch
     - Documentation: #{origin}/docs/autolaunch
     """
   end
 
   @doc "Every address `document/1` answers."
-  def paths, do: Map.keys(@documents)
+  def paths,
+    do:
+      Map.keys(@documents) ++
+        ~w(/autolaunch/auctions /autolaunch/tokens /autolaunch/stocks) ++ market_paths()
+
+  @doc "Market pages with a deployment on this site, for discovery and the sitemap."
+  def market_paths do
+    for {path, true} <- [
+          {"/autolaunch/trade", Regents.Autolaunch.Trade.Catalog.enabled?()},
+          {"/autolaunch/earn", Regents.Autolaunch.Earn.Catalog.enabled?()}
+        ],
+        do: path
+  end
 
   @doc """
   The `page_title` and `page_description` assigns the site's root document reads.
@@ -344,7 +374,12 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
       {"{{earn}}",
        docs_optional_section(
          Regents.Autolaunch.Earn.Catalog.enabled?(),
-         "### Earn & Trade\n\nMulti-protocol yield aggregation across Base (Aave V3, Morpho, Spark, Compound III) and Robinhood Chain (Morpho USDG vaults) is live at `/autolaunch/earn` and `/api/v1/autolaunch/earn/products`. Multi-venue Base DEX aggregation (Uniswap V3, Aerodrome Slipstream, Aerodrome V2) and Robinhood 24/7 tokenized stock spot routing are live at `/autolaunch/trade` and `/api/v1/autolaunch/trade/quote`."
+         "### Earn\n\nCompare Base vaults on Aave V3, Morpho, Spark and Compound III, and Morpho USDG vaults on Robinhood Chain at `/autolaunch/earn`. Check available products with `GET /api/v1/autolaunch/earn/products`."
+       )},
+      {"{{trade}}",
+       docs_optional_section(
+         Regents.Autolaunch.Trade.Catalog.enabled?(),
+         "### Trade\n\nOpen `/autolaunch/trade` to compare Base quotes from Uniswap V3, Aerodrome Slipstream and Aerodrome V2 or trade tokenized stocks on Robinhood Chain. Check the available chains and assets with `GET /api/v1/autolaunch/trade/assets`."
        )},
       {"{{agent_bids}}", ""},
       {"{{agent_robinhood_bids}}", ""},
@@ -399,6 +434,7 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
     | Action | Browser | Hosted MCP | API | CLI |
     | --- | --- | --- | --- | --- |
     | List auctions & tokens | Yes | Paired agent | Yes | Yes |
+    | Find stocks, opportunities & recurring playbooks | Yes | Paired agent | Yes | Yes |
     | Estimate a bid | Yes | Paired agent | Yes | Yes |
     | Read positions & drafts | Signed in | Paired agent | Paired agent | Paired agent |
     | Save launch drafts | Signed in | Paired agent | Paired agent | Paired agent |
@@ -414,6 +450,9 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
     | `autolaunch_auction` | Public / Paired agent | Read one auction's terms, clearing price, and treasury report. |
     | `autolaunch_tokens` | Public / Paired agent | List graduated tokens on Base and Robinhood Chain. |
     | `autolaunch_token` | Public / Paired agent | Read one graduated token's stored price and revenue history. |
+    | `autolaunch_stocks` / `autolaunch_stock` | Public / Paired agent | Search stock listings or inspect one symbol and its supported actions. |
+    | `autolaunch_opportunities` | Public / Paired agent | Find markets and the next read for each. |
+    | `autolaunch_automations` | Public / Paired agent | Get recurring schedules with CLI, MCP and WebMCP calls. |
     """
     |> String.trim()
   end

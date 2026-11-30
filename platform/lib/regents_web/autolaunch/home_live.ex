@@ -463,6 +463,7 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
     <div class="home-page home-explore-page" id="home-explore">
       <h1 class="visually-hidden">Autolaunch</h1>
 
+      <RegentsWeb.Autolaunch.Components.HomeProducts.market_links />
       <div class="home-toolbar">
         <nav
           id="home-lists"

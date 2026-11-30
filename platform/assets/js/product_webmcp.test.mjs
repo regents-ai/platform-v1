@@ -5,6 +5,7 @@ import {
   PRODUCT_TOOLS,
   buildAnnotations,
   buildSchema,
+  installProductWebMcpTools,
   manifestPathBuilder,
   runSpec,
 } from "./product_webmcp.ts"
@@ -146,4 +147,59 @@ test("buildSchema and buildAnnotations align workspace_pulse with canonical mani
   assert.doesNotMatch(pulseEntry.description, /without notes, titles or authors/i)
   assert.match(pulseEntry.description, /agent name/i)
   assert.match(pulseEntry.description, /project title/i)
+})
+
+test("Autolaunch stock reads encode filter text and use the symbol as a path segment", async () => {
+  const specs = new Map(PRODUCT_TOOLS.autolaunch.map(spec => [spec.name, spec]))
+  const requested = []
+  const fetchRead = async (url, options) => {
+    assert.equal(options.method, "GET")
+    assert.equal(options.credentials, "omit")
+    assert.equal(options.body, undefined)
+    requested.push(String(url))
+    return Response.json({ok: true})
+  }
+  const signal = new AbortController().signal
+  await runSpec(specs.get("autolaunch_stocks"), {chain: "base", q: "A & B"}, signal, fetchRead)
+  await runSpec(specs.get("autolaunch_stock"), {symbol: "NVDAc"}, signal, fetchRead)
+  await runSpec(specs.get("autolaunch_opportunities"), {}, signal, fetchRead)
+  await runSpec(specs.get("autolaunch_automations"), {}, signal, fetchRead)
+  const missing = await runSpec(specs.get("autolaunch_stock"), {}, signal, fetchRead)
+  assert.equal(missing.error.code, "invalid_input")
+  assert.deepEqual(requested, [
+    "/api/v1/autolaunch/stocks?chain=base&q=A+%26+B",
+    "/api/v1/autolaunch/stocks/NVDAc",
+    "/api/v1/autolaunch/opportunities",
+    "/api/v1/autolaunch/automations",
+  ])
+})
+
+test("a disabled Autolaunch feature stays out of the browser registry after capabilities load", async t => {
+  const definitions = new Map()
+  const events = new EventTarget()
+  const priorWindow = globalThis.window
+  globalThis.window = events
+  t.after(() => {
+    if (priorWindow === undefined) delete globalThis.window
+    else globalThis.window = priorWindow
+  })
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      tools: [
+        {name: "autolaunch_earn_products", availability: "unavailable"},
+        {name: "autolaunch_swap_prepare", availability: "unavailable", authentication: "siwa_per_request"},
+        {name: "autolaunch_stocks", availability: "available"},
+      ],
+    }),
+  )
+  installProductWebMcpTools({
+    documentElement: {dataset: {product: "autolaunch"}},
+    modelContext: {registerTool: (tool, {signal}) => definitions.set(tool.name, signal)},
+  })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(definitions.has("autolaunch_swap_prepare"), false)
+  assert.equal(definitions.has("autolaunch_earn_products"), false)
+  assert.equal(definitions.get("autolaunch_stocks").aborted, false)
+  events.dispatchEvent(new Event("pagehide"))
+  assert.equal(definitions.get("autolaunch_stocks").aborted, true)
 })

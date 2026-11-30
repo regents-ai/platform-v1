@@ -103,6 +103,7 @@ WebMCP exposes public reads and signed, paired private operations through the [t
 {{covered_calls}}
 {{exposure}}
 {{earn}}
+{{trade}}
 {{agent_bids}}
 {{agent_robinhood_bids}}
 {{agent_launches}}

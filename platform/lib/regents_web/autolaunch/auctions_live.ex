@@ -38,7 +38,6 @@ defmodule RegentsWeb.Autolaunch.AuctionsLive do
 
     {:noreply,
      socket
-     |> assign(:pill, pill(options))
      |> LiveListings.filtered(options,
        revstake_stats: &Regents.Autolaunch.AuctionStats.revstake/0,
        memestock_stats: &Regents.Autolaunch.AuctionStats.memestock/0
@@ -74,15 +73,6 @@ defmodule RegentsWeb.Autolaunch.AuctionsLive do
 
   defp list_path(options, changes), do: HomeMarket.path(options, changes, "/autolaunch/auctions")
 
-  defp pill(options) do
-    cond do
-      options.state == "graduated" -> :graduated
-      options.state == "active" and options.sort == "newest" -> :live
-      options.state == "all" and not (options.x or options.ens or options.github) -> :all
-      true -> nil
-    end
-  end
-
   defp verified?(options), do: options.x or options.ens or options.github
 
   # A search, a chain or a verified-creator choice narrows the list; a status
@@ -114,30 +104,18 @@ defmodule RegentsWeb.Autolaunch.AuctionsLive do
       <header class="market-list__header">
         <h1 id="auctions-list-title">Auctions</h1>
         <Regent.Primitives.button
-          :if={Regents.read_only?()}
+          :if={Regents.Autolaunch.Prelaunch.read_only?()}
           disabled
           title="Opens soon"
         >Launch auction</Regent.Primitives.button>
         <.link
-          :if={!Regents.read_only?()}
+          :if={!Regents.Autolaunch.Prelaunch.read_only?()}
           navigate="/autolaunch/create"
           class="rg-button rg-button--primary"
         ><span class="rg-button__label">Launch auction</span></.link>
       </header>
 
       <.list_tools kind="auctions" options={@options} />
-
-      <nav class="market-list__pills" aria-label="Quick filters">
-        <.link patch={list_path(@options, @all)} aria-current={if @pill == :all, do: "page"}>All</.link>
-        <.link
-          patch={list_path(@options, %{state: "active", sort: "newest"})}
-          aria-current={if @pill == :live, do: "page"}
-        >Live</.link>
-        <.link
-          patch={list_path(@options, %{state: "graduated"})}
-          aria-current={if @pill == :graduated, do: "page"}
-        >Graduated</.link>
-      </nav>
 
       <section
         id="auctions-market"
@@ -183,12 +161,12 @@ defmodule RegentsWeb.Autolaunch.AuctionsLive do
               >{label}</.link>
             </div>
             <.link
-              :if={@options.state == "all" && !Regents.read_only?()}
+              :if={@options.state in ["active", "all"] && !Regents.Autolaunch.Prelaunch.read_only?()}
               navigate="/autolaunch/create"
               class="rg-button rg-button--secondary"
             >Launch auction</.link>
             <.link
-              :if={@options.state == "all" && Regents.read_only?()}
+              :if={@options.state in ["active", "all"] && Regents.Autolaunch.Prelaunch.read_only?()}
               navigate={~p"/autolaunch/how-it-works"}
               class="rg-button rg-button--secondary"
             >How it works</.link>

@@ -63,6 +63,9 @@ defmodule RegentsWeb.Account.PointsLive do
           </Regent.Primitives.button>
         </:sign_in>
       </Regent.Account.signed_out>
+      <p :if={is_nil(@account)}>
+        Sign in to see your points balance, recent activity and place on the leaderboard.
+      </p>
       <Regent.Points.layout :if={@account}>
         <:total>
           <Regent.Points.total

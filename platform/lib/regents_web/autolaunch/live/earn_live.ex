@@ -144,8 +144,8 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
         <div class="earn__intro">
           <h1>Earn</h1>
           <p>
-            Compare live yield across Aave V3, Morpho, Spark, and Compound III on Base and Robinhood
-            Chain. Non-custodial from your own wallet, ranked highest APY first.
+            Choose a network and asset to compare lending markets. Open markets appear first, ordered by
+            current APY. Check available liquidity before depositing or withdrawing.
           </p>
         </div>
         <P.last_read
@@ -305,10 +305,9 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
       </div>
     </dl>
     <p class="earn__block">
-      Read at block {Integer.to_string(@terms.block.number)}, {Calendar.strftime(
-        DateTime.from_unix!(@terms.block.timestamp),
-        "%-d %b %Y, %H:%M:%S UTC"
-      )}.
+      Read at block {Integer.to_string(@terms.block.number)}, <time datetime={
+        DateTime.to_iso8601(DateTime.from_unix!(@terms.block.timestamp))
+      }>{Calendar.strftime(DateTime.from_unix!(@terms.block.timestamp), "%-d %b %Y, %H:%M:%S UTC")}</time>.
     </p>
     """
   end

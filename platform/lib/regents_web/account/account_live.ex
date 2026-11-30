@@ -84,6 +84,9 @@ defmodule RegentsWeb.Account.AccountLive do
       signed_out_reason={@signed_out_reason}
     >
       <:tip>The agents you paired.</:tip>
+      <:signed_out_extra>
+        <p>Review which agents can act for your account, pair a new agent or remove a pairing.</p>
+      </:signed_out_extra>
       <.live_component
         module={RegentsWeb.Account.AgentsPanel}
         id="account-agents"
@@ -109,6 +112,9 @@ defmodule RegentsWeb.Account.AccountLive do
       signed_out_reason={@signed_out_reason}
     >
       <:tip>The wallets your sign-in verified.</:tip>
+      <:signed_out_extra>
+        <p>See your verified wallet addresses, including your Regents embedded wallet.</p>
+      </:signed_out_extra>
       <section class="account-panel account-details" aria-labelledby="account-wallets-title">
         <h2 id="account-wallets-title">Your wallets</h2>
         <dl>
@@ -155,6 +161,9 @@ defmodule RegentsWeb.Account.AccountLive do
       signed_out_reason={@signed_out_reason}
     >
       <:tip>Accounts you have connected, such as X, GitHub and Farcaster.</:tip>
+      <:signed_out_extra>
+        <p>Review your verified connections and manage the accounts linked to your profile.</p>
+      </:signed_out_extra>
       <.verified_connections
         id="account-verified-connections"
         class="account-panel"

@@ -18,9 +18,15 @@
 .upcoming__pairing a { color: inherit; text-underline-offset: .2em; }
 .upcoming__pairing-soon { color: var(--color-fg-muted); cursor: help; }
 .upcoming__pairing :is(a, [tabindex]):focus-visible { outline: 2px solid var(--color-fg); outline-offset: 3px; }
-.upcoming-stock { width: 100%; height: 100%; text-align: left; color: var(--color-fg); font: inherit; text-decoration: none; }
+.upcoming-stock { width: 100%; text-align: left; color: var(--color-fg); font: inherit; text-decoration: none; }
 @media (hover: hover) and (pointer: fine) { .upcoming-stock:hover { border-color: var(--chain-color); } }
 .upcoming-stock:focus-visible { outline: 2px solid var(--chain-color); outline-offset: 2px; }
+.upcoming-column__stocks > li { display: flex; flex-direction: column; }
+.upcoming-stock { flex: 1; }
+.upcoming-stock__actions, .upcoming-details__action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.upcoming-stock__actions { padding: .25rem; font-size: .8125rem; }
+.upcoming-stock__actions a { padding-block: .25rem; }
+.upcoming-stock .stock-select__identity { font-size: .75rem; }
 .upcoming-stock .stock-select__name { white-space: normal; line-height: 1.3; }
 
 /* One stock's page: its heading with its logo, its facts and its pools. */

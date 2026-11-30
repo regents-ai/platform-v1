@@ -8,8 +8,8 @@ defmodule RegentsWeb.Autolaunch.Prelaunch do
 
   @read_events %{
     RegentsWeb.Autolaunch.HomeLive => ~w(filter retry retry_calls load-more),
-    RegentsWeb.Autolaunch.AuctionsLive => ~w(retry),
-    RegentsWeb.Autolaunch.TokensLive => ~w(retry),
+    RegentsWeb.Autolaunch.AuctionsLive => ~w(filter load-more retry),
+    RegentsWeb.Autolaunch.TokensLive => ~w(filter load-more retry),
     RegentsWeb.Autolaunch.MarketPageLive =>
       ~w(retry retry_history scrub scrub_now price_handle check_bid),
     RegentsWeb.Autolaunch.PortfolioLive => ~w(refresh),

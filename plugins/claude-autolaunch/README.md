@@ -2,6 +2,8 @@
 
 GitHub-hosted Claude Code / Cowork plugin bundle connecting Claude to the scoped **Autolaunch** remote MCP server (`https://regents.sh/mcp/autolaunch`) with non-custodial AiFi execution guardrails and `/autolaunch` + `/earn` slash commands.
 
+Run `/autolaunch opportunities` to find available markets, `/autolaunch stocks NVDA` to compare stock tokens across chains, or `/autolaunch automations` for schedules and read commands.
+
 ## Included Components
 
 - **Remote MCP server**: `https://regents.sh/mcp/autolaunch` (scoped Autolaunch market, Earn, covered-call, swap/payment prepare, exposure, and CCA tools + 4 Regents connected-app identity tools; isolated from Patchbay and Keyfleet).

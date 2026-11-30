@@ -44,6 +44,54 @@ defmodule RegentsWeb.Autolaunch.AgentTools do
   end
 
   tools do
+    tool :autolaunch_stocks, RegentsWeb.Autolaunch.AgentTools.Market, :stocks do
+      title(@browser_tools["autolaunch_stocks"]["title"])
+      description @browser_tools["autolaunch_stocks"]["description"]
+
+      annotations(
+        read_only_hint: true,
+        destructive_hint: false,
+        idempotent_hint: true,
+        open_world_hint: false
+      )
+    end
+
+    tool :autolaunch_stock, RegentsWeb.Autolaunch.AgentTools.Market, :stock do
+      title(@browser_tools["autolaunch_stock"]["title"])
+      description @browser_tools["autolaunch_stock"]["description"]
+
+      annotations(
+        read_only_hint: true,
+        destructive_hint: false,
+        idempotent_hint: true,
+        open_world_hint: false
+      )
+    end
+
+    tool :autolaunch_opportunities, RegentsWeb.Autolaunch.AgentTools.Market, :opportunities do
+      title(@browser_tools["autolaunch_opportunities"]["title"])
+      description @browser_tools["autolaunch_opportunities"]["description"]
+
+      annotations(
+        read_only_hint: true,
+        destructive_hint: false,
+        idempotent_hint: true,
+        open_world_hint: true
+      )
+    end
+
+    tool :autolaunch_automations, RegentsWeb.Autolaunch.AgentTools.Market, :automations do
+      title(@browser_tools["autolaunch_automations"]["title"])
+      description @browser_tools["autolaunch_automations"]["description"]
+
+      annotations(
+        read_only_hint: true,
+        destructive_hint: false,
+        idempotent_hint: true,
+        open_world_hint: false
+      )
+    end
+
     tool :autolaunch_auctions, RegentsWeb.Autolaunch.AgentTools.Market, :auctions_answer do
       title(@browser_tools["autolaunch_auctions"]["title"])
       description @browser_tools["autolaunch_auctions"]["description"]

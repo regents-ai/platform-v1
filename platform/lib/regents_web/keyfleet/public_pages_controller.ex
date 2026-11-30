@@ -12,7 +12,9 @@ defmodule RegentsWeb.Keyfleet.PublicPagesController do
   alias RegentsWeb.Keyfleet.PublicDocuments
 
   def llms(conn, _params) do
-    body = PublicDocuments.llms()
+    body =
+      PublicDocuments.llms() <> "\n" <> RegentsWeb.PublicDocuments.product_playbook("keyfleet")
+
     conn |> cached(body) |> put_resp_content_type("text/plain") |> send_resp(200, body)
   end
 

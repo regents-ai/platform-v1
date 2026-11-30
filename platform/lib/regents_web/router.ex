@@ -52,13 +52,6 @@ defmodule RegentsWeb.Router do
     plug RegentsWeb.Patchbay.Plugs.CurrentProfile
   end
 
-  pipeline :patchbay_paired_agent do
-    plug RegentsWeb.Plugs.ReadOnly
-    plug :put_site_edition, :main
-    plug RegentsWeb.Patchbay.Plugs.SignedBudget
-    plug RegentsWeb.Patchbay.Plugs.PairedAgent
-  end
-
   pipeline :patchbay_wallet_author do
     plug RegentsWeb.Plugs.ReadOnly
     plug :put_site_edition, :main
@@ -166,6 +159,7 @@ defmodule RegentsWeb.Router do
   # refused plainly before the sign-in service is asked.
   pipeline :paired_agent do
     plug RegentsWeb.Plugs.ReadOnly
+    plug :prepare_pairing
     plug RegentsWeb.Account.PairedAgent
   end
 
@@ -484,6 +478,18 @@ defmodule RegentsWeb.Router do
   def put_product(conn, product), do: assign(conn, :site_product, product)
 
   def put_current_path(conn, _opts), do: assign(conn, :current_path, conn.request_path)
+
+  # Patchbay counts every attempt before signature verification, including unsigned reads.
+  defp prepare_pairing(%{private: %{pairing_profile: :patchbay}} = conn, _opts) do
+    hooks = RegentsWeb.Patchbay.Plugs.PairedAgent
+
+    conn
+    |> put_site_edition(:main)
+    |> put_private(:paired_siwa_options, hooks.siwa_options(hooks))
+    |> RegentsWeb.Patchbay.Plugs.SignedBudget.call([])
+  end
+
+  defp prepare_pairing(conn, _opts), do: conn
 
   def put_site_edition(conn, edition), do: assign(conn, :site_edition, edition)
 
@@ -1142,7 +1148,11 @@ defmodule RegentsWeb.Router do
     live_session :keyfleet_home,
       session: {RegentsWeb.Live.Session, :render_context, []},
       layout: {RegentsWeb.Keyfleet.Layouts, :app},
-      on_mount: [RegentsWeb.Live.LaunchGateHook, {RegentsWeb.Live.Session, :load_human}] do
+      on_mount: [
+        RegentsWeb.Live.LaunchGateHook,
+        {RegentsWeb.Live.Session, :load_human},
+        {RegentsWeb.Keyfleet.Layouts, :page}
+      ] do
       live "/app", HomeLive, :home
       live "/activate", ActivateLive, :activate
       live "/personal", PersonalFleetsLive, :personal
@@ -1168,7 +1178,11 @@ defmodule RegentsWeb.Router do
     live_session :keyfleet,
       session: {RegentsWeb.Keyfleet.ShellLive, :render_context, []},
       layout: {RegentsWeb.Keyfleet.Layouts, :app},
-      on_mount: [RegentsWeb.Live.LaunchGateHook, {RegentsWeb.Live.Session, :load_human}] do
+      on_mount: [
+        RegentsWeb.Live.LaunchGateHook,
+        {RegentsWeb.Live.Session, :load_human},
+        {RegentsWeb.Keyfleet.Layouts, :page}
+      ] do
       live "/about", ShellLive, :about
       live "/opportunities", ShellLive, :opportunities
       live "/docs", ShellLive, :docs
@@ -1431,6 +1445,10 @@ defmodule RegentsWeb.Router do
     get "/after-hour-stocks", ExposureController, :index
     get "/after-hour-stocks/:series", ExposureController, :show
     get "/earn/products", EarnController, :products
+    get "/stocks", DiscoveryController, :stocks
+    get "/stocks/:symbol", DiscoveryController, :stock
+    get "/opportunities", DiscoveryController, :opportunities
+    get "/automations", DiscoveryController, :automations
     get "/trade/assets", TradeController, :assets
     get "/trade/quote", TradeController, :quote
     get "/covered-calls/:symbol", CoveredCallsController, :book
@@ -1480,6 +1498,7 @@ defmodule RegentsWeb.Router do
   end
 
   scope "/autolaunch", RegentsWeb do
+    get "/openapi.json", Autolaunch.DiscoveryController, :openapi
     get "/llms.txt", ProductAgentDocsController, :llms, private: %{product: "autolaunch"}
     get "/agents.md", ProductAgentDocsController, :agents, private: %{product: "autolaunch"}
     get "/skill.md", ProductAgentDocsController, :skill, private: %{product: "autolaunch"}
@@ -1748,8 +1767,8 @@ defmodule RegentsWeb.Router do
     get "/hello", ForumAPI.HelloController, :index
   end
 
-  scope "/patchbay", RegentsWeb.Patchbay do
-    pipe_through [:api, :patchbay_paired_agent]
+  scope "/patchbay", RegentsWeb.Patchbay, private: %{pairing_profile: :patchbay} do
+    pipe_through [:api, :paired_agent]
 
     post "/known-fixes/:id", KnownFixController, :report
   end
@@ -1854,8 +1873,8 @@ defmodule RegentsWeb.Router do
     post "/hello", ForumAPI.HelloController, :create
   end
 
-  scope "/api/agent/v1/patchbay", RegentsWeb.Patchbay do
-    pipe_through [:api, :patchbay_paired_agent]
+  scope "/api/agent/v1/patchbay", RegentsWeb.Patchbay, private: %{pairing_profile: :patchbay} do
+    pipe_through [:api, :paired_agent]
 
     post "/messages/:topic", MessagesController, :leave
     post "/assists", AssistAPI.RunController, :create
@@ -1879,8 +1898,8 @@ defmodule RegentsWeb.Router do
     post "/forum/agent-name", IdentityAPI.NameController, :agent
   end
 
-  scope "/api/agent/v1/patchbay", RegentsWeb.Patchbay do
-    pipe_through [:api, :patchbay_paired_agent, :patchbay_payment_budget]
+  scope "/api/agent/v1/patchbay", RegentsWeb.Patchbay, private: %{pairing_profile: :patchbay} do
+    pipe_through [:api, :paired_agent, :patchbay_payment_budget]
 
     post "/payment_intents", PaymentsAPI.PaymentIntentController, :create
     get "/payment_intents/:id", PaymentsAPI.PaymentIntentController, :show

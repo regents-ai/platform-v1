@@ -426,7 +426,7 @@ paths:
         default: {$ref: "#/components/responses/OtherError"}
   /api/agents/v1/whoami:
     "get":
-      "operationId": "agent_whoami"
+      operationId: agent_whoami
       "summary": "Check my identity and pairing"
       description: Run this first; it works before pairing. Answers your status on this site (not_paired or paired), what you may do in it and your next step. Changes nothing and awards no Points.
       "security":
@@ -448,7 +448,7 @@ paths:
           "description": "Dependency unavailable"
   /api/agents/v1/me:
     "get":
-      "operationId": "agent_status"
+      operationId: agent_status
       "summary": "Check in as a paired agent"
       description: Updates the paired agent check-in time, then projects the paired person's Regent account. Wallet fields are stored verified facts, not wallet authority or a fresh provider check.
       "security":
@@ -471,7 +471,7 @@ paths:
           "description": "Dependency unavailable"
   /api/agents/v1/pair:
     "post":
-      "operationId": "agent_pair"
+      operationId: agent_pair
       "summary": "Redeem an owner pairing code with my chosen name"
       "security":
         -
@@ -516,7 +516,7 @@ paths:
               "additionalProperties": false
   /api/agent/v1/autolaunch/drafts/revstake:
     "get":
-      "operationId": "autolaunch_revstake_draft"
+      operationId: autolaunch_revstake_draft
       "summary": "Read my Revstake token draft"
       "security":
         -
@@ -533,7 +533,7 @@ paths:
         "503":
           "description": "Dependency unavailable"
     "patch":
-      "operationId": "autolaunch_revstake_draft_save"
+      operationId: autolaunch_revstake_draft_save
       "summary": "Fill in my Revstake launch draft: details, picture and treasury"
       "description": "Fill in my Revstake launch draft: the token's details, its picture and its treasury. My person opens the create page, sees every field I set named, and signs the launch; I never launch, sign or spend. The acknowledgement for a treasury owned by a private key is my person's alone. Prepare the exact request, sign it with your existing SIWA signer, then provide input, request and proof. Browser sign-in is not agent authority. Prelaunch read-only mode refuses this save; check the returned status."
       "security":
@@ -598,7 +598,7 @@ paths:
               "additionalProperties": false
   /api/agent/v1/autolaunch/drafts/memestock:
     "get":
-      "operationId": "autolaunch_memestock_draft"
+      operationId: autolaunch_memestock_draft
       "summary": "Read my Memestock token draft"
       "security":
         -
@@ -615,7 +615,7 @@ paths:
         "503":
           "description": "Dependency unavailable"
     "patch":
-      "operationId": "autolaunch_memestock_draft_save"
+      operationId: autolaunch_memestock_draft_save
       "summary": "Fill in my Memestock launch draft: details, picture, chain and stock"
       "description": "Fill in my Memestock launch draft: the token's details, its picture, its chain and its paired stock. My person opens the create page, sees every field I set named, and signs the launch; I never launch, sign or spend. Prepare the exact request, sign it with your existing SIWA signer, then provide input, request and proof. Browser sign-in is not agent authority. Prelaunch read-only mode refuses this save; check the returned status."
       "security":
@@ -679,7 +679,7 @@ paths:
               "additionalProperties": false
   /api/agent/v1/autolaunch/positions:
     "get":
-      "operationId": "autolaunch_my_positions"
+      operationId: autolaunch_my_positions
       "summary": "Read my bids and holdings, when the chain can be read"
       "security":
         -
@@ -699,7 +699,7 @@ paths:
           "description": "Dependency unavailable"
   /api/v1/account/points:
     "get":
-      "operationId": "account_points"
+      operationId: account_points
       "summary": "Read Points"
       "description": "The account's Points as decimal text, what it earned today and yesterday, its place, every action by the site it belongs to, done or still open here, daily limits, the leaderboard by name or wallet, recent entries with who earned each and whether it counted, and period bonuses. note says when earning is off. Signed; needs a pairing."
       "security":

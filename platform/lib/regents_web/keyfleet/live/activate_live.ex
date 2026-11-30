@@ -255,7 +255,7 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
       <SiteShell.site_bar
         product="keyfleet"
         account_control={@account_control}
-        current_path="/keyfleet/activate"
+        current_path={@current_path}
       />
 
       <main class="kf-activate">

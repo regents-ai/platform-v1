@@ -317,7 +317,7 @@ defmodule RegentsWeb.PublicDocuments do
 
   def site_type(_), do: "business"
 
-  @content_exact ~w(/docs /about /contact /changelog /privacy /terms /articles /paper-pro-daily /literature /agents /patchbay/incidents)
+  @content_exact ~w(/docs /about /contact /changelog /privacy /terms /articles /paper-pro-daily /literature /agents /autolaunch/agents /patchbay/incidents)
   @content_prefixes ~w(/docs/ /articles/ /paper-pro-daily/ /agents/ /patchbay/incidents/)
   @content_suffixes ~w(/docs /about)
   @content_segments ~w(/docs/ /blog)
@@ -328,7 +328,7 @@ defmodule RegentsWeb.PublicDocuments do
     /keyfleet/app /keyfleet/fleets /keyfleet/opportunities /keyfleet/activate /keyfleet/personal /keyfleet/trading
     /keyfleet/classic /keyfleet/syndicate /keyfleet/cascade /keyfleet/accelerant
     /autolaunch/app /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks
-    /autolaunch/portfolio /autolaunch/create
+    /autolaunch/portfolio /autolaunch/create /autolaunch/trade /autolaunch/earn
     /patchbay/app /patchbay/validate /patchbay/playbooks /patchbay/known-fixes /patchbay/wallet-bench
     /patchbay/forum /patchbay/posts /patchbay/sites /patchbay/offers /patchbay/agents
     /techtree/app /techtree/account /techtree/watchdog /techtree/results /techtree/wallet-bench /techtree/formal
@@ -761,6 +761,64 @@ defmodule RegentsWeb.PublicDocuments do
     """
   end
 
+  @recurring_reads %{
+    "patchbay" =>
+      {"sites list", "patchbay_list_sites", "read_site_directory",
+       "Compare the sites and tool versions you depend on with yesterday’s report."},
+    "techtree" =>
+      {"results list", "techtree_publications", "techtree_publications",
+       "Record newly published benchmark results and link the evidence for each change."},
+    "keyfleet" =>
+      {"fleets list", "keyfleet_fleets_list", "fleets_list",
+       "Record newly listed fleets and changes to the fleets you follow."},
+    "autolaunch" =>
+      {"opportunities", "autolaunch_opportunities", "autolaunch_opportunities",
+       "Review stock markets, available Earn products, covered calls and auctions. Fetch the five recurring playbooks with `regents autolaunch automations list --json` or `autolaunch_automations`."}
+  }
+
+  @doc "Discovery endpoints and a recurring read shared by each product's agent guides."
+  def product_playbook(product) do
+    {command, mcp, browser, task} = Map.fetch!(@recurring_reads, product)
+
+    """
+    ## Recurring agent playbook
+
+    Connect to Hosted MCP at `POST #{url("/mcp/" <> product)}` using a paired SIWA signer or connected-app OAuth. Read its server card at
+    `#{url("/mcp/" <> product <> "/server-card")}` and the A2A v1.0 Agent Card at
+    `#{url("/.well-known/agent-card.json")}`.
+
+    Schedule a read at 09:00 UTC daily (`0 9 * * *`) in your own scheduler. #{task}
+
+    - Run `regents #{product} #{command} --json`.
+    - In Hosted MCP, call `#{mcp}` with `{}` using `tools/call`.
+    - For WebMCP, open `/#{product}/app` and call `#{browser}` with `{}`.
+
+    Save the result locally and report changes. Get approval before any write or wallet action.
+    """ <> recurring_schedules(product)
+  end
+
+  defp recurring_schedules("autolaunch") do
+    {:ok, %{automations: playbooks}} = Regents.Autolaunch.Automations.list()
+
+    commands =
+      Enum.map_join(playbooks, "\n", fn entry ->
+        "- `#{entry.id}` (UTC `#{entry.cron}`): `#{entry.cli}`. Hosted MCP `#{entry.mcp.name}`, WebMCP `#{entry.webmcp.name}`, arguments `#{Jason.encode!(entry.mcp.arguments)}`."
+      end)
+
+    """
+
+    ### Autolaunch schedules
+
+    #{commands}
+
+    Fetch the checklist for each schedule with `GET /api/v1/autolaunch/automations`.
+    For CLI versions that lack a listed command, use the matching HTTP operation in
+    `#{url("/autolaunch/openapi.json")}` or call the named MCP tool.
+    """
+  end
+
+  defp recurring_schedules(_product), do: ""
+
   def sitemap do
     locations =
       Enum.map_join(
@@ -769,9 +827,10 @@ defmodule RegentsWeb.PublicDocuments do
           /stake /redeem /redeem/gallery /cloak /cloak/download/mac /cloak/install /siwa
           /techtree /techtree/app /techtree/results /techtree/wallet-bench /techtree/docs /techtree/about
           /keyfleet /keyfleet/app /keyfleet/about /keyfleet/docs /keyfleet/opportunities
-          /autolaunch /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks /autolaunch/about /autolaunch/docs
+          /autolaunch /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks /autolaunch/agents /autolaunch/about /autolaunch/docs
           /patchbay /patchbay/cloak /patchbay/app /patchbay/validate /patchbay/playbooks /patchbay/known-fixes /patchbay/forum /patchbay/sites /patchbay/wallet-bench /patchbay/incidents /patchbay/start /patchbay/docs /patchbay/about
         ) ++
+          AutolaunchDocuments.market_paths() ++
           RegentsWeb.Docs.Pages.paths() ++ AgentGuides.paths(),
         "\n",
         fn path ->

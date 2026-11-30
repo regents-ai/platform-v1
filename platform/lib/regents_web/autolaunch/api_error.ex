@@ -36,7 +36,7 @@ defmodule RegentsWeb.Autolaunch.ApiError do
 
   defp hint("invalid_request"),
     do:
-      "Check the request against #{PublicDocuments.url("/openapi.json")}. An unknown parameter or value is refused. Sending the same request again will not help."
+      "Check the accepted parameters and values for this operation in /autolaunch/openapi.json, then correct the request."
 
   defp hint("invalid_cursor"),
     do:

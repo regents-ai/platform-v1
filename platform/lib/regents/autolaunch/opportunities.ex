@@ -1,0 +1,164 @@
+defmodule Regents.Autolaunch.Opportunities do
+  @moduledoc """
+  Discovery of single-player Earn, stock trades, covered calls, exposure
+  series and active auctions. Read a category's live market before acting.
+  The generation time dates this directory, never a price or a yield.
+  """
+
+  alias Regents.Autolaunch.Earn.Catalog, as: EarnCatalog
+  alias Regents.Autolaunch.Exposure.Deployment, as: Exposure
+  alias Regents.Autolaunch.HomeMarket
+  alias Regents.Autolaunch.Stocks.Directory
+
+  @doc "Summarize this site's configured markets and the next public read for each."
+  def list do
+    {:ok, %{stocks: stocks, snapshot_date: date}} = Directory.list()
+
+    items = [
+      earn(),
+      trades(stocks, "base"),
+      trades(stocks, "robinhood"),
+      pairs(stocks),
+      covered_calls(stocks),
+      exposure(),
+      auctions()
+    ]
+
+    {:ok,
+     %{
+       generated_at: DateTime.to_iso8601(DateTime.utc_now(:second)),
+       stock_snapshot_date: date,
+       opportunities: items
+     }}
+  end
+
+  defp earn do
+    products =
+      Enum.map(
+        EarnCatalog.available_products(),
+        &Map.take(&1, [:id, :chain_id, :asset, :market, :protocol])
+      )
+
+    item("earn", "/autolaunch/earn", products, "earn list", "earn_products", %{})
+    |> availability(EarnCatalog.enabled?())
+  end
+
+  defp trades(stocks, chain) do
+    assets =
+      for stock <- stocks,
+          stock.chain == chain and stock.tradeable_now,
+          do: Map.take(stock, [:symbol, :token_address, :trade_url])
+
+    item(
+      "trade_" <> chain,
+      "/autolaunch/trade?chain=" <> chain,
+      assets,
+      "trade assets --chain " <> chain,
+      "autolaunch_trade_assets",
+      %{chain: chain}
+    )
+  end
+
+  defp pairs(stocks) do
+    tradeable = for stock <- stocks, stock.tradeable_now, into: MapSet.new(), do: stock.symbol
+
+    pairs =
+      for %{chain: "base", sibling: %{} = peer} = stock <- stocks do
+        %{
+          base: stock.symbol,
+          robinhood: peer.symbol,
+          base_tradeable_now: stock.tradeable_now,
+          robinhood_tradeable_now: MapSet.member?(tradeable, peer.symbol),
+          base_url: stock.url,
+          robinhood_url: peer.url
+        }
+      end
+
+    item("stock_pairs", "/autolaunch/stocks", pairs, "stocks list", "autolaunch_stocks", %{})
+  end
+
+  defp covered_calls(stocks) do
+    markets = for stock <- stocks, stock.covered_calls_available, do: stock.symbol
+
+    case markets do
+      [symbol | _] ->
+        item(
+          "covered_calls",
+          "/autolaunch/stock/covered-call",
+          markets,
+          "covered-calls book " <> symbol,
+          "covered_call_book",
+          %{symbol: symbol}
+        )
+
+      [] ->
+        item(
+          "covered_calls",
+          "/autolaunch/stocks?chain=base",
+          [],
+          "stocks list --chain base",
+          "autolaunch_stocks",
+          %{chain: "base"}
+        )
+        |> availability(false)
+    end
+  end
+
+  defp exposure do
+    series =
+      case Exposure.current() do
+        {:ok, deployment} -> deployment.series
+        _off -> []
+      end
+
+    item(
+      "exposure",
+      "/autolaunch/stock/isolated-afters",
+      series,
+      "after-hours list",
+      "autolaunch_after_hour_stocks_list",
+      %{}
+    )
+    |> availability(Exposure.enabled?())
+  end
+
+  defp auctions do
+    filter = %{state: "active", sort: "ending"}
+    # The public directory also runs without a database. An unknown listing is
+    # distinct from a successful read that found no auctions.
+    rows =
+      with pid when is_pid(pid) <- Process.whereis(Regents.Repo),
+           {:ok, auctions} <- HomeMarket.auctions(filter, 5) do
+        Enum.map(auctions, &Map.take(&1, [:id, :chain_id, :token_symbol, :title]))
+      else
+        _unavailable -> nil
+      end
+
+    item(
+      "auctions",
+      "/autolaunch/auctions?state=active",
+      rows,
+      "auctions list --state active --sort ending",
+      "autolaunch_auctions",
+      filter
+    )
+  end
+
+  defp item(category, url, entries, command, tool, args) do
+    %{
+      category: category,
+      url: url,
+      entries: entries,
+      status: status(entries),
+      cli: "regents autolaunch " <> command,
+      mcp: %{name: tool, arguments: args}
+    }
+  end
+
+  defp availability(item, true), do: item
+  defp availability(item, false), do: %{item | status: "disabled"}
+
+  defp status(nil), do: "unavailable"
+  defp status([]), do: "empty"
+  defp status(_entries), do: "available"
+end

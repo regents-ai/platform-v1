@@ -228,7 +228,7 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
       <SiteShell.site_bar
         product="keyfleet"
         account_control={@account_control}
-        current_path="/keyfleet/trading"
+        current_path={@current_path}
       />
 
       <main class="kf-activate">

@@ -24,19 +24,20 @@ defmodule RegentsWeb.Autolaunch.TradeLive do
     {300, "3.00%"}
   ]
 
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
     if Catalog.enabled?() do
       chains = Catalog.active_chains()
-      default_chain = if :base in chains, do: :base, else: List.first(chains) || :base
-      {sell, buy, amount} = default_pair(default_chain)
+      chain = initial_chain(params["chain"], chains)
+      {sell, buy, amount} = default_pair(chain)
+      buy = initial_buy(chain, params["buy"], sell, buy)
 
       {:ok,
        socket
        |> assign(RegentsWeb.Autolaunch.PublicDocuments.page("/autolaunch/trade"))
        |> assign(
          chains: chains,
-         chain: default_chain,
-         assets: Catalog.assets(default_chain),
+         chain: chain,
+         assets: Catalog.assets(chain),
          sell: sell,
          buy: buy,
          amount: amount,
@@ -165,6 +166,20 @@ defmodule RegentsWeb.Autolaunch.TradeLive do
     end
   end
 
+  defp initial_chain(requested, chains) do
+    case Catalog.normalize_chain(requested) do
+      {:ok, chain} -> if chain in chains, do: chain, else: List.first(chains, :base)
+      _ -> List.first(chains, :base)
+    end
+  end
+
+  defp initial_buy(chain, requested, sell, default) do
+    case Catalog.find_asset(chain, requested) do
+      {:ok, %{symbol: symbol}} when symbol != sell -> symbol
+      _ -> default
+    end
+  end
+
   defp default_pair(:base), do: {"USDC", "WETH", "100"}
   defp default_pair(:robinhood), do: {"USDG", "NVDA", "100"}
 
@@ -195,9 +210,9 @@ defmodule RegentsWeb.Autolaunch.TradeLive do
         <div class="trade__intro">
           <h1>Trade</h1>
           <p>
-            Aggregate live onchain liquidity across Base DEXs (Uniswap V3, Aerodrome Slipstream,
-            Aerodrome V2) and 24/7 tokenized stocks on Robinhood Chain. Non-custodial, zero
-            counterparty waiting.
+            Compare Base quotes from Uniswap V3 and Aerodrome, or trade stock tokens against USDG
+            on Robinhood Chain. Choose a pair to see how much you would receive.
+            <.link navigate={~p"/autolaunch/stocks"}>Browse stocks</.link>
           </p>
         </div>
         <P.last_read
@@ -355,10 +370,9 @@ defmodule RegentsWeb.Autolaunch.TradeLive do
             </div>
 
             <p class="trade__block">
-              Quoted at block {Integer.to_string(@quote.result.block.number)}, {Calendar.strftime(
-                DateTime.from_unix!(@quote.result.block.timestamp),
-                "%-d %b %Y, %H:%M:%S UTC"
-              )}.
+              Quoted at block {Integer.to_string(@quote.result.block.number)}, <time datetime={
+                DateTime.to_iso8601(DateTime.from_unix!(@quote.result.block.timestamp))
+              }>{Calendar.strftime(DateTime.from_unix!(@quote.result.block.timestamp), "%-d %b %Y, %H:%M:%S UTC")}</time>.
             </p>
           </div>
         </div>

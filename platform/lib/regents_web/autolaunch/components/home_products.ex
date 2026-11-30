@@ -20,6 +20,29 @@ defmodule RegentsWeb.Autolaunch.Components.HomeProducts do
 
   use Phoenix.Component
 
+  @doc "Direct entry points for a visitor comparing markets before choosing a position."
+  def market_links(assigns) do
+    ~H"""
+    <section class="home-next" aria-labelledby="home-opportunities">
+      <h2 id="home-opportunities">Opportunities</h2>
+      <nav class="market-list__routes" aria-label="Explore markets">
+        <.link :if={Regents.Autolaunch.Trade.Catalog.enabled?()} navigate="/autolaunch/trade">Trade</.link>
+        <.link :if={Regents.Autolaunch.Earn.Catalog.enabled?()} navigate="/autolaunch/earn">Compare Earn rates</.link>
+        <.link navigate="/autolaunch/stocks">Browse stock pairs</.link>
+        <.link
+          :if={Regents.Autolaunch.CoveredCalls.Deployment.enabled?()}
+          navigate="/autolaunch/stock/covered-call"
+        >Covered calls</.link>
+        <.link
+          :if={Regents.Autolaunch.Exposure.Deployment.enabled?()}
+          navigate="/autolaunch/stock/isolated-afters"
+        >After-hours exposure</.link>
+        <a href="/api/v1/autolaunch/opportunities">Read the radar as JSON</a>
+      </nav>
+    </section>
+    """
+  end
+
   attr :launches_open, :boolean, required: true
   attr :only, :list, default: ~w(calls memestock revstake earn), doc: "product ids, in order"
 

@@ -2,10 +2,10 @@ defmodule Regents.Autolaunch.Trade.Quote do
   @moduledoc """
   Live multi-venue on-chain swap quoting for Autolaunch Trade:
 
-    * **Base (8453)** — queries 10 live venues in a single `Multicall3` call at
+    * **Base (8453)** — queries the supported venue configurations in a single `Multicall3` call at
       the latest block: Uniswap V3 (0.01%, 0.05%, 0.30%, 1.00%), Aerodrome
-      Slipstream CL (tick spacings 1, 50, 100, 200), and Aerodrome V2 (volatile
-      and stable), then ranks every responding venue by exact output amount.
+      Slipstream CL (tick spacings 1, 10, 50, 100, 200), and Aerodrome V2 (volatile
+      and stable), plus the Slipstream V3 deployment for tokenized stocks, then ranks every responding venue by exact output amount.
     * **Robinhood Chain (4663)** — quotes direct `USDG <-> STOCK` swaps on the
       stock's deployed `stock_route` contract, plus 2-hop `STOCK_A -> USDG ->
       STOCK_B` rotations so agents can rebalance directly across any of the 25
@@ -20,7 +20,7 @@ defmodule Regents.Autolaunch.Trade.Quote do
   @default_slippage_bps 50
   @max_slippage_bps 1000
   @uniswap_v3_fees [100, 500, 3000, 10_000]
-  @aerodrome_cl_spacings [1, 50, 100, 200]
+  @aerodrome_cl_spacings [1, 10, 50, 100, 200]
 
   @type venue_quote :: %{
           venue_id: String.t(),
@@ -110,7 +110,7 @@ defmodule Regents.Autolaunch.Trade.Quote do
 
   defp parse_slippage(_bps), do: {:error, :invalid_slippage}
 
-  # -- Base DEX Aggregation (10 venues in one Multicall3 batch) -------------
+  # -- Base DEX Aggregation (one Multicall3 batch) -------------
 
   defp fetch_quotes(:base, sell, buy, amount_in, block, opts) do
     specs = base_venue_specs(sell, buy, amount_in)
@@ -242,22 +242,34 @@ defmodule Regents.Autolaunch.Trade.Quote do
   end
 
   defp aero_cl_specs(routers, sell, buy, amount_in) do
-    Enum.map(@aerodrome_cl_spacings, fn spacing ->
+    original =
+      {routers.aerodrome_cl_quoter, routers.aerodrome_cl_router, "aerodrome-cl",
+       @aerodrome_cl_spacings}
+
+    stock =
+      {routers.aerodrome_cl_v3_quoter, routers.aerodrome_cl_v3_router, "aerodrome-cl-v3", [1, 10]}
+
+    deployments =
+      if sell.category == "stock" or buy.category == "stock",
+        do: [original, stock],
+        else: [original]
+
+    for {quoter, router, id, spacings} <- deployments, spacing <- spacings do
       data =
         Call.encode("quoteExactInputSingle((address,address,uint256,int24,uint160))", [
           {sell.address, buy.address, amount_in, spacing, 0}
         ])
 
       %{
-        venue_id: "aerodrome-cl-#{spacing}",
+        venue_id: "#{id}-#{spacing}",
         protocol: "Aerodrome Slipstream",
         label: "Aerodrome Slipstream (tick #{spacing})",
         kind: :aerodrome_cl,
-        router: routers.aerodrome_cl_router,
+        router: router,
         params: %{tick_spacing: spacing},
-        call: {routers.aerodrome_cl_quoter, data}
+        call: {quoter, data}
       }
-    end)
+    end
   end
 
   defp aero_v2_specs(routers, sell, buy, amount_in) do

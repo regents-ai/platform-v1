@@ -1,0 +1,109 @@
+defmodule Regents.Autolaunch.OpportunitiesTest do
+  use ExUnit.Case, async: false
+
+  alias Regents.Autolaunch.{Automations, Opportunities}
+  alias Regents.Autolaunch.Stocks.Directory
+
+  test "radar dates generation separately from pool research" do
+    assert {:ok, radar} = Opportunities.list()
+    assert {:ok, timestamp, 0} = DateTime.from_iso8601(radar.generated_at)
+    assert abs(DateTime.diff(timestamp, DateTime.utc_now())) < 10
+    assert {:ok, _date} = Date.from_iso8601(radar.stock_snapshot_date)
+  end
+
+  test "radar offers all six products including separate Base and Robinhood trading reads" do
+    {:ok, %{opportunities: items}} = Opportunities.list()
+
+    assert Enum.sort(Enum.map(items, & &1.category)) ==
+             ~w(auctions covered_calls earn exposure stock_pairs trade_base trade_robinhood)
+
+    assert Enum.all?(
+             items,
+             &(String.starts_with?(&1.url, "/autolaunch/") and is_map(&1.mcp.arguments))
+           )
+  end
+
+  test "each trading radar entry points to the matching stock and chain in the directory" do
+    {:ok, %{opportunities: items}} = Opportunities.list()
+
+    for chain <- ~w(base robinhood) do
+      item = Enum.find(items, &(&1.category == "trade_" <> chain))
+      {:ok, %{stocks: stocks}} = Directory.list(%{chain: chain})
+      expected = Enum.filter(stocks, & &1.tradeable_now)
+
+      assert item.entries ==
+               Enum.map(expected, &Map.take(&1, [:symbol, :token_address, :trade_url]))
+
+      assert item.mcp == %{name: "autolaunch_trade_assets", arguments: %{chain: chain}}
+    end
+  end
+
+  test "cross-chain radar names each pair once, with working detail links in both directions" do
+    {:ok, %{opportunities: items}} = Opportunities.list()
+    pairs = Enum.find(items, &(&1.category == "stock_pairs")).entries
+    assert Enum.uniq_by(pairs, & &1.base) == pairs
+
+    pair = Enum.find(pairs, &(&1.base == "AAPLc"))
+
+    assert %{
+             robinhood: "AAPL",
+             base_url: "/autolaunch/stocks/AAPLc",
+             robinhood_url: "/autolaunch/stocks/AAPL"
+           } = pair
+
+    assert {:ok, %{tradeable_now: tradeable}} = Directory.show("AAPL")
+    assert pair.robinhood_tradeable_now == tradeable
+  end
+
+  test "an unavailable auction listing is distinguishable from a listing with no bids" do
+    assert is_nil(Process.whereis(Regents.Repo))
+    {:ok, %{opportunities: items}} = Opportunities.list()
+
+    assert %{
+             entries: nil,
+             status: "unavailable",
+             mcp: %{arguments: %{sort: "ending", state: "active"}}
+           } =
+             Enum.find(items, &(&1.category == "auctions"))
+  end
+
+  test "all schedules have distinct identifiers and UTC cron expressions" do
+    assert {:ok, %{timezone: "UTC", automations: jobs}} = Automations.list()
+
+    assert Enum.sort(Enum.map(jobs, & &1.id)) ==
+             ~w(after-hours-exposure-watch auction-and-launch-scout base-robinhood-stock-monitor covered-call-friday-roll daily-yield-rebalance)
+
+    assert Enum.all?(jobs, &(length(String.split(&1.cron)) == 5 and &1.cadence != ""))
+    assert Enum.find(jobs, &(&1.id == "covered-call-friday-roll")).cron == "0 17 * * 5"
+  end
+
+  test "scheduled stock monitor requests the same company on both chains" do
+    {:ok, %{automations: jobs}} = Automations.list()
+    monitor = Enum.find(jobs, &(&1.id == "base-robinhood-stock-monitor"))
+    assert monitor.cli == "regents autolaunch stocks list --q NVDA"
+    assert monitor.mcp == monitor.webmcp
+    assert {:ok, %{stocks: matches}} = Directory.list(monitor.mcp.arguments)
+    assert Enum.sort(Enum.map(matches, & &1.symbol)) == ["NVDA", "NVDAc"]
+  end
+
+  test "every playbook is read-only and requires owner review before any signature" do
+    {:ok, %{automations: jobs}} = Automations.list()
+
+    assert Enum.all?(jobs, fn job ->
+             !String.contains?(job.cli, [" prepare", " launch ", " settle", " sign "]) and
+               Enum.any?(job.safety_checklist, &String.contains?(&1, "owner review"))
+           end)
+  end
+
+  test "playbooks preserve the distinct installed browser and hosted tool identifiers" do
+    {:ok, %{automations: jobs}} = Automations.list()
+    earn = Enum.find(jobs, &(&1.id == "daily-yield-rebalance"))
+    calls = Enum.find(jobs, &(&1.id == "covered-call-friday-roll"))
+    assert {earn.mcp.name, earn.webmcp.name} == {"earn_products", "autolaunch_earn_products"}
+
+    assert {calls.mcp.name, calls.webmcp.name} ==
+             {"covered_call_book", "autolaunch_covered_call_listings"}
+
+    assert calls.mcp.arguments == calls.webmcp.arguments
+  end
+end

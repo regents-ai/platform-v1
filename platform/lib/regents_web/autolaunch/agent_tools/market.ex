@@ -10,10 +10,39 @@ defmodule RegentsWeb.Autolaunch.AgentTools.Market do
     domain: RegentsWeb.Autolaunch.AgentTools,
     authorizers: [Ash.Policy.Authorizer]
 
-  alias Regents.Autolaunch.Exposure
+  alias Regents.Autolaunch.{Automations, Exposure, Opportunities}
   alias RegentsWeb.Autolaunch.{ApiError, ExposureAnswer, MarketAnswer, Refusal, TradeAnswer}
 
   actions do
+    action :stocks, :map do
+      argument :chain, :atom, constraints: [one_of: [:all, :base, :robinhood]]
+
+      argument :availability, :atom,
+        constraints: [one_of: [:all, :available, :soon, :feed_required]]
+
+      argument :q, :string, constraints: [allow_empty?: true, trim?: false]
+
+      run fn %{arguments: args}, _context ->
+        MarketAnswer.stocks(args)
+      end
+    end
+
+    action :stock, :map do
+      argument :symbol, :string, allow_nil?: false
+
+      run fn %{arguments: %{symbol: symbol}}, _context ->
+        MarketAnswer.stock(symbol)
+      end
+    end
+
+    action :opportunities, :map do
+      run fn _input, _context -> Opportunities.list() end
+    end
+
+    action :automations, :map do
+      run fn _input, _context -> Automations.list() end
+    end
+
     action :auctions_answer, :map do
       argument :after, :string, constraints: [allow_empty?: true, trim?: false]
       argument :q, :string, constraints: [allow_empty?: true, trim?: false]

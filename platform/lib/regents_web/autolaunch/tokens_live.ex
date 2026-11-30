@@ -69,7 +69,8 @@ defmodule RegentsWeb.Autolaunch.TokensLive do
     ~H"""
     <div class="autolaunch-page market-list-page" id="tokens-list">
       <header class="market-list__header">
-        <h1 id="tokens-list-title">Tokens</h1>
+        <h1 id="tokens-list-title">Launched tokens</h1>
+        <.link navigate={~p"/autolaunch/stocks"} class="standalone-link">Looking for stock tokens?</.link>
       </header>
 
       <.list_tools kind="tokens" options={@options} />
@@ -104,7 +105,8 @@ defmodule RegentsWeb.Autolaunch.TokensLive do
           <p>
             {if filtered?(@options),
               do: "Try a different search, or clear your filters.",
-              else: "Tokens appear here once their auction launches."}
+              else:
+                "Tokens appear here after their auctions graduate. Follow an open auction to see its bids and closing time."}
           </p>
           <.link
             :if={filtered?(@options)}

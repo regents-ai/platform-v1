@@ -18,12 +18,38 @@ defmodule RegentsWeb.Autolaunch.MarketAnswer do
   alias Regents.Autolaunch.AuctionFigures
   alias Regents.Autolaunch.ReadFailure
   alias Regents.Autolaunch.Robinhood.Lab
+  alias Regents.Autolaunch.Stocks.Directory
   alias Regents.Autolaunch.TreasurySecurity
   alias Regents.RateLimiter
   alias RegentsWeb.Autolaunch.Components.BidPlaced
   alias RegentsWeb.Autolaunch.{MarketPage, Paths, Refusal, UsdValue}
 
   @cache :autolaunch_public_auctions
+
+  @doc "Public stock directory with validated search and launch availability filters."
+  def stocks(params) do
+    case Directory.list(params) do
+      {:ok, directory} -> {:ok, directory}
+      {:error, _reason} -> invalid_query()
+    end
+  end
+
+  @doc "One stock and its supported actions, or a public not-found refusal."
+  def stock(symbol) do
+    case Directory.show(symbol) do
+      {:ok, stock} ->
+        {:ok, stock}
+
+      {:error, :stock_not_found} ->
+        {:error,
+         Refusal.new(
+           :not_found,
+           "stock_not_found",
+           "Unknown stock symbol.",
+           "Choose a symbol from GET /api/v1/autolaunch/stocks."
+         )}
+    end
+  end
 
   @doc "The cache that keeps each public auction list for a few seconds (`Regents.Autolaunch.Application`)."
   def cache, do: @cache

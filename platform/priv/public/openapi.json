@@ -17,6 +17,187 @@
   },
   "security": [],
   "paths": {
+    "/api/v1/autolaunch/stocks": {
+      "get": {
+        "operationId": "autolaunch_stocks",
+        "summary": "Search onchain stocks",
+        "description": "Search the Base and Robinhood stock directory by name, chain or launch availability. Records include token and feed addresses, pool evidence, trade and covered-call availability, cross-chain siblings and action links.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "chain",
+            "in": "query",
+            "required": false,
+            "description": "Chain to search. Defaults to all.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "base",
+                "robinhood"
+              ]
+            }
+          },
+          {
+            "name": "availability",
+            "in": "query",
+            "required": false,
+            "description": "Launch admission status. Stocks with a swap route can trade before launch admission.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "available",
+                "soon",
+                "feed_required"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Search by stock symbol or name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search onchain stocks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "/autolaunch/openapi.json#/components/schemas/StockDirectory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown query parameter or invalid filter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "/autolaunch/openapi.json#/components/schemas/DiscoveryError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/autolaunch/stocks/{symbol}": {
+      "get": {
+        "operationId": "autolaunch_stock",
+        "summary": "Read one onchain stock",
+        "description": "Look up a stock token by symbol for its chain, contract, pool evidence, sibling and supported actions.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "description": "Stock token symbol, such as NVDAc on Base or NVDA on Robinhood Chain.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read one onchain stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "/autolaunch/openapi.json#/components/schemas/OnchainStock"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown query parameter or invalid filter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "/autolaunch/openapi.json#/components/schemas/DiscoveryError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown stock symbol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "/autolaunch/openapi.json#/components/schemas/DiscoveryError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/autolaunch/opportunities": {
+      "get": {
+        "operationId": "autolaunch_opportunities",
+        "summary": "Find AiFi opportunities",
+        "description": "Find entry points for Earn, stock trading, cross-chain stock pairs, covered calls, after-hours exposure and auctions. Follow the listed read commands for current availability and prices.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Find AiFi opportunities",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "/autolaunch/openapi.json#/components/schemas/OpportunityDirectory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown query parameter or invalid filter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "/autolaunch/openapi.json#/components/schemas/DiscoveryError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/autolaunch/automations": {
+      "get": {
+        "operationId": "autolaunch_automations",
+        "summary": "List recurring agent playbooks",
+        "description": "Read UTC cron schedules, CLI commands, hosted MCP and WebMCP calls, and wallet safety checks for recurring market reviews.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "List recurring agent playbooks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "/autolaunch/openapi.json#/components/schemas/PlaybookDirectory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown query parameter or invalid filter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "/autolaunch/openapi.json#/components/schemas/DiscoveryError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/autolaunch/capabilities": {
       "get": {
         "operationId": "autolaunchCapabilities",

@@ -125,7 +125,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
       <SiteShell.site_bar
         product="keyfleet"
         account_control={@account_control}
-        current_path="/keyfleet/personal"
+        current_path={@current_path}
       />
 
       <main class="kf-activate">

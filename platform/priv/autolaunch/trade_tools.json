@@ -3,8 +3,8 @@
   "tools": [
     {
       "name": "autolaunch_trade_assets",
-      "title": "List tradeable Base crypto & Robinhood 24/7 stock assets",
-      "description": "List every asset Autolaunch Trade quotes and routes live across Base (USDC, WETH, cbBTC, cbETH, wstETH, EURC via Uniswap V3, Aerodrome Slipstream, and Aerodrome V2) and Robinhood Chain (USDG plus all 25 24/7 tokenized stocks and ETFs including AAPL, NVDA, TSLA, SPY, QQQ, SGOV, AMZN, GOOGL, MSFT, META). Returns chain metadata, venues, symbols, contract addresses, decimals, and categories. Reads only; needs no sign-in.",
+      "title": "List crypto and tokenized stocks on Base and Robinhood Chain",
+      "description": "List every asset Autolaunch Trade quotes and routes live across Base (tokenized stocks, USDC, WETH, cbBTC, cbETH, wstETH and EURC via Uniswap V3, Aerodrome Slipstream, and Aerodrome V2) and Robinhood Chain (USDG plus all 25 24/7 tokenized stocks and ETFs including AAPL, NVDA, TSLA, SPY, QQQ, SGOV, AMZN, GOOGL, MSFT, META). Returns chain metadata, venues, symbols, contract addresses, decimals, and categories. Reads only; needs no sign-in.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -55,7 +55,7 @@
     {
       "name": "autolaunch_trade_quote",
       "title": "Compare live Base DEX & Robinhood 24/7 stock swap quotes",
-      "description": "Compare live onchain swap quotes at the latest block across every active venue and rank them highest output first. On Base (8453), queries 10 venues simultaneously in one Multicall3 read: Uniswap V3 (0.01%, 0.05%, 0.30%, 1.00%), Aerodrome Slipstream CL (tick spacings 1, 50, 100, 200), and Aerodrome V2 (volatile and stable). On Robinhood Chain (4663), quotes direct 24/7 USDG <-> stock routes and 2-hop stock-to-stock rotations (e.g. AAPL -> NVDA via USDG). Returns exact output, minimum output under slippage_bps, execution price, per-venue bps comparison, and block hash. Reads only; needs no sign-in.",
+      "description": "Compare live onchain swap quotes at the latest block across every active venue and rank them highest output first. On Base (8453), compares pool routes in one Multicall3 read: Uniswap V3 (0.01%, 0.05%, 0.30%, 1.00%), Aerodrome Slipstream CL (tick spacings 1, 10, 50, 100, 200), and Aerodrome V2 (volatile and stable). On Robinhood Chain (4663), quotes direct 24/7 USDG <-> stock routes and 2-hop stock-to-stock rotations (e.g. AAPL -> NVDA via USDG). Returns exact output, minimum output under slippage_bps, execution price, per-venue bps comparison, and block hash. Reads only; needs no sign-in.",
       "input_schema": {
         "type": "object",
         "properties": {

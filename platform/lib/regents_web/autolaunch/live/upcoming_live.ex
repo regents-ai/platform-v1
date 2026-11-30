@@ -5,16 +5,16 @@ defmodule RegentsWeb.Autolaunch.UpcomingLive do
   with its addresses, links and dated pool research. The established Available to Pair list is preserved; new research
   remains in its preview sections and never changes launchpad admission.
 
-  Above the lists, the stock products as the home page's cards: Memestock and
+  Below the lists, the stock products as the home page's cards: Memestock and
   covered calls.
   """
   use RegentsWeb, :live_view
 
-  import RegentsWeb.Autolaunch.Components.HomeProducts, only: [product_cards: 1]
   import RegentsWeb.Autolaunch.Components.StockIdentity, only: [stock_identity: 1]
   import RegentsWeb.Autolaunch.Components.StockSelect, only: [stock_logo: 1]
 
-  alias Regents.Autolaunch.Stocks.UpcomingCatalog
+  alias Regents.Autolaunch.Stocks.{Directory, UpcomingCatalog}
+  alias RegentsWeb.Autolaunch.Components.HomeProducts
 
   @impl true
   def mount(_params, _session, socket) do
@@ -25,23 +25,21 @@ defmodule RegentsWeb.Autolaunch.UpcomingLive do
   def handle_params(params, _uri, socket) do
     query = UpcomingCatalog.filters(params)
     filters = Map.merge(%{q: "", chain: "", availability: ""}, query)
-    chains = UpcomingCatalog.search(filters.q, filters.chain, filters.availability)
+    {:ok, %{stocks: stocks, count: count}} = Directory.list(query)
 
-    count =
-      Enum.sum_by(chains, fn chain ->
-        length(chain.available) + length(chain.eligible) + length(chain.feed_required)
-      end)
-
-    {:noreply, assign(socket, filters: filters, query: query, chains: chains, count: count)}
+    {:noreply,
+     assign(socket,
+       filters: filters,
+       query: query,
+       groups: Enum.group_by(stocks, &{&1.availability, &1.chain}),
+       count: count
+     )}
   end
 
   @impl true
   def handle_event("filter", params, socket) do
     {:noreply, push_patch(socket, to: ~p"/autolaunch/stocks?#{UpcomingCatalog.filters(params)}")}
   end
-
-  defp columns(chains, _key, query) when map_size(query) == 0, do: chains
-  defp columns(chains, key, _query), do: Enum.reject(chains, &(Map.fetch!(&1, key) == []))
 
   @impl true
   def render(assigns) do
@@ -51,21 +49,23 @@ defmodule RegentsWeb.Autolaunch.UpcomingLive do
         <h1>Onchain Stocks</h1>
       </header>
 
-      <.product_cards
-        launches_open={!Regents.Autolaunch.Prelaunch.read_only?()}
-        only={~w(memestock calls)}
-      />
-
       <form
         id="stock-directory-filters"
         class="upcoming__filters"
+        phx-change="filter"
         phx-submit="filter"
         action={~p"/autolaunch/stocks"}
         method="get"
       >
         <label>
           <span>Search stocks</span>
-          <input type="search" name="q" value={@filters.q} placeholder="Name, ticker or address" />
+          <input
+            phx-debounce="200"
+            type="search"
+            name="q"
+            value={@filters.q}
+            placeholder="Name, ticker or address"
+          />
         </label>
         <label>
           <span>Network</span>
@@ -92,7 +92,7 @@ defmodule RegentsWeb.Autolaunch.UpcomingLive do
             </select>
           </span>
         </label>
-        <button class="rg-button" type="submit">Apply</button>
+        <noscript><button class="rg-button" type="submit">Search</button></noscript>
         <.link
           :if={@filters.q != "" or @filters.chain != "" or @filters.availability != ""}
           patch={~p"/autolaunch/stocks"}
@@ -105,96 +105,78 @@ defmodule RegentsWeb.Autolaunch.UpcomingLive do
       </p>
 
       <section
-        :if={@count > 0 and columns(@chains, :eligible, @query) != []}
+        :for={
+          {stage, label} <- [
+            {"available", "Available to pair"},
+            {"soon", "Soon available"},
+            {"feed_required", "Feed required"}
+          ]
+        }
+        :if={Map.has_key?(@groups, {stage, "base"}) or Map.has_key?(@groups, {stage, "robinhood"})}
         class="fact-page__section"
-        aria-labelledby="upcoming-eligible"
+        aria-labelledby={"upcoming-" <> stage}
       >
-        <h2 id="upcoming-eligible">Soon Available</h2>
+        <h2 id={"upcoming-" <> stage}>{label}</h2>
         <div class="upcoming__columns">
           <.column
-            :for={chain <- columns(@chains, :eligible, @query)}
-            id={"upcoming-eligible-#{chain.chain}"}
-            query={@query}
+            :for={{chain, name} <- [base: "Base", robinhood: "Robinhood"]}
+            :if={stocks = @groups[{stage, Atom.to_string(chain)}]}
+            id={"upcoming-#{stage}-#{chain}"}
             chain={chain}
-            stocks={chain.eligible}
+            name={name}
+            query={@query}
+            stocks={stocks}
           />
         </div>
       </section>
 
-      <section
-        :if={@count > 0 and columns(@chains, :available, @query) != []}
-        class="fact-page__section"
-        aria-labelledby="upcoming-available"
-      >
-        <h2 id="upcoming-available" class="upcoming__pairing">
-          <span>Available to Pair:</span>
-          <a href="/autolaunch/create" class="standalone-link">Memestock</a>
-          <span aria-hidden="true">|</span>
-          <span
-            class="upcoming__pairing-soon"
-            title="Coming soon"
-            aria-label="Dual Stock Token: Coming soon"
-            tabindex="0"
-          >Dual Stock Token</span>
-        </h2>
-        <div class="upcoming__columns">
-          <.column
-            :for={chain <- columns(@chains, :available, @query)}
-            id={"upcoming-available-#{chain.chain}"}
-            query={@query}
-            chain={chain}
-            stocks={chain.available}
-          />
-        </div>
-      </section>
-
-      <section
-        :if={@count > 0 and columns(@chains, :feed_required, @query) != []}
-        class="fact-page__section"
-        aria-labelledby="upcoming-feed-required"
-      >
-        <h2 id="upcoming-feed-required">Feed Required</h2>
-        <div class="upcoming__columns">
-          <.column
-            :for={chain <- columns(@chains, :feed_required, @query)}
-            id={"upcoming-feed-required-#{chain.chain}"}
-            query={@query}
-            chain={chain}
-            stocks={chain.feed_required}
-          />
-        </div>
-      </section>
+      <HomeProducts.product_cards
+        launches_open={!Regents.Autolaunch.Prelaunch.read_only?()}
+        only={~w(memestock calls)}
+      />
     </div>
     """
   end
 
   attr :id, :string, required: true
-  attr :chain, :map, required: true
+  attr :name, :string, required: true
+  attr :chain, :atom, required: true
   attr :stocks, :list, required: true
   attr :query, :map, required: true
 
   defp column(assigns) do
     ~H"""
-    <section class={"upcoming-column upcoming-column--#{@chain.chain}"} aria-labelledby={@id}>
-      <h3 id={@id}><span>{@chain.name}</span><span>{length(@stocks)}</span></h3>
-      <ul :if={@stocks != []} class="upcoming-column__stocks">
+    <section class={"upcoming-column upcoming-column--#{@chain}"} aria-labelledby={@id}>
+      <h3 id={@id}><span>{@name}</span><span>{length(@stocks)}</span></h3>
+      <ul class="upcoming-column__stocks">
         <li :for={stock <- @stocks}>
           <.link
-            navigate={~p"/autolaunch/stocks/#{stock["symbol"]}?#{@query}"}
+            navigate={~p"/autolaunch/stocks/#{stock.symbol}?#{@query}"}
             class="upcoming-stock"
-            aria-label={"#{stock["symbol"]} on #{@chain.name}: stock details"}
+            aria-label={"#{stock.symbol} on #{@name}: stock details"}
           >
-            <.stock_logo stock={%{symbol: stock["symbol"]}} />
-            <span class="stock-select__symbol">{stock["symbol"]}</span>
-            <span class="stock-select__name">{stock["name"]}</span>
-            <.stock_identity :if={stock["token_address"]} chain={@chain.chain} />
-            <span :if={!stock["token_address"]} class="stock-select__identity">
-              {@chain.name} · Pending verification
+            <.stock_logo stock={%{symbol: stock.symbol}} />
+            <span class="stock-select__symbol">{stock.symbol}</span>
+            <span class="stock-select__name">{stock.name}</span>
+            <.stock_identity :if={stock.token_address} chain={@chain} />
+            <span :if={!stock.token_address} class="stock-select__identity">
+              {@name} · Pending verification
             </span>
           </.link>
+          <div :if={stock.trade_url || stock.launch_url} class="upcoming-stock__actions">
+            <.link
+              :if={stock.trade_url}
+              navigate={stock.trade_url}
+              aria-label={"Trade #{stock.symbol} on #{@name}"}
+            >Trade</.link>
+            <.link
+              :if={stock.launch_url}
+              navigate={stock.launch_url}
+              aria-label={"Launch a memestock paired with #{stock.symbol}"}
+            >Launch</.link>
+          </div>
         </li>
       </ul>
-      <p :if={@stocks == []} class="upcoming-column__none">None right now.</p>
     </section>
     """
   end

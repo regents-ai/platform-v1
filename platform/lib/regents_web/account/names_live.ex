@@ -35,6 +35,9 @@ defmodule RegentsWeb.Account.NamesLive do
           </Regent.Primitives.button>
         </:sign_in>
       </Regent.Account.signed_out>
+      <p :if={is_nil(@account)}>
+        Sign in to see the .regent.eth names your wallets hold and how many free claims you have.
+      </p>
 
       <div :if={@account} class="account-grid">
         <section class="account-panel account-names" aria-labelledby="account-names-title">

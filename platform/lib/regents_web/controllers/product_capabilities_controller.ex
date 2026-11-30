@@ -14,7 +14,7 @@ defmodule RegentsWeb.ProductCapabilitiesController do
   def show(conn, _params) do
     product = conn.private.product
 
-    case SiteTools.manifest(product) do
+    case manifest(product) do
       {:ok, manifest} ->
         origin = RegentsWeb.Endpoint.url()
 
@@ -24,6 +24,7 @@ defmodule RegentsWeb.ProductCapabilitiesController do
           |> Map.put("audience", "regents")
           |> Map.put("origin", origin)
           |> Map.put("mcp_endpoint", "#{origin}/mcp")
+          |> Map.put("product_mcp_endpoint", "#{origin}/mcp/#{product}")
           |> Map.put("cli_prefix", "regents #{product}")
           |> Map.put("docs", %{
             "llms" => "#{origin}/#{product}/llms.txt",
@@ -32,6 +33,7 @@ defmodule RegentsWeb.ProductCapabilitiesController do
             "docs" => "#{origin}/docs/#{product}",
             "cli" => "#{origin}/docs/cli"
           })
+          |> add_product_contract(product, origin)
           |> Map.put("build", Application.fetch_env!(:regents, :build))
           |> Jason.encode!()
 
@@ -49,6 +51,14 @@ defmodule RegentsWeb.ProductCapabilitiesController do
         })
     end
   end
+
+  defp manifest("autolaunch"), do: {:ok, RegentsWeb.Autolaunch.ToolManifest.catalog()}
+  defp manifest(product), do: SiteTools.manifest(product)
+
+  defp add_product_contract(manifest, "autolaunch", origin),
+    do: put_in(manifest, ["docs", "openapi"], "#{origin}/autolaunch/openapi.json")
+
+  defp add_product_contract(manifest, _product, _origin), do: manifest
 
   defp send_cached_json(conn, body) do
     conn

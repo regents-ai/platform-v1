@@ -23,8 +23,8 @@ defmodule RegentsWeb.Patchbay.Plugs.PairedAgent do
   @impl Plug
   def call(conn, _opts) do
     conn
-    |> put_resp_header("cache-control", "no-store")
-    |> Siwa.AgentAuthPlug.call(siwa_options(__MODULE__))
+    |> put_private(:paired_siwa_options, siwa_options(__MODULE__))
+    |> SharedPairing.call([])
   end
 
   # A request with no signed header is refused here, as the sign-in service
