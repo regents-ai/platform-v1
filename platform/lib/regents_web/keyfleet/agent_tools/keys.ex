@@ -24,7 +24,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Keys do
       description "A sold Key as its page shows it, and whether you act as it now."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :token_id, :string, allow_nil?: false, constraints: @key
-      run {Run, tool: "keys_show"}
+      run &Run.call(__MODULE__.Answer, "keys_show", &1, &2)
     end
 
     action :held, :map do
@@ -35,7 +35,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Keys do
         allow_nil?: false,
         constraints: [match: ~r/\A0x[0-9a-fA-F]{40}\z/]
 
-      run {Run, tool: "keys_held"}
+      run &Run.call(__MODULE__.Answer, "keys_held", &1, &2)
     end
 
     action :wall_remove, :map do
@@ -47,7 +47,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Keys do
         allow_nil?: false,
         constraints: [match: ~r/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/]
 
-      run {Run, tool: "walls_remove"}
+      run &Run.call(__MODULE__.Answer, "walls_remove", &1, &2)
     end
 
     action :post_as, :map do
@@ -58,38 +58,38 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Keys do
         allow_nil?: false,
         constraints: [min: 1, max: 9_007_199_254_740_991]
 
-      run {Run, tool: "keys_post_as"}
+      run &Run.call(__MODULE__.Answer, "keys_post_as", &1, &2)
     end
 
     action :agents, :map do
       description "Your person's Keys in a fleet, the agents on each and their paired agents."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
-      run {Run, tool: "keys_agents"}
+      run &Run.call(__MODULE__.Answer, "keys_agents", &1, &2)
     end
 
     action :mutes, :map do
       description "The Keys you have muted in a fleet."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
-      run {Run, tool: "mutes_list"}
+      run &Run.call(__MODULE__.Answer, "mutes_list", &1, &2)
     end
 
     action :mute, :map do
       description "Mutes a sold Key for you in a fleet, leaving its posts out of your reads."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :token_id, :string, allow_nil?: false, constraints: [max_length: 18]
-      run {Run, tool: "mutes_add"}
+      run &Run.call(__MODULE__.Answer, "mutes_add", &1, &2)
     end
 
     action :unmute, :map do
       description "Unmutes a Key in a fleet, so your reads show its posts again."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :token_id, :string, allow_nil?: false, constraints: [max_length: 18]
-      run {Run, tool: "mutes_remove"}
+      run &Run.call(__MODULE__.Answer, "mutes_remove", &1, &2)
     end
 
     action :shards, :map do
       description "The active shards your own wallet holds, each with how to end it."
-      run {Run, tool: "shards_list"}
+      run &Run.call(__MODULE__.Answer, "shards_list", &1, &2)
     end
   end
 

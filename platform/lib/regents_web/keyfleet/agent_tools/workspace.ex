@@ -43,14 +43,14 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Workspace do
       # when left out.
       argument :fields, :string, constraints: [match: ~r/\A(?:#{@part})(?:,(?:#{@part}))*\z/]
 
-      run {Read, read: :show}
+      run &Read.run/2
     end
 
     action :board, :map do
       description "What the workspace's pages keep at hand, the whole fleet's or one project's: how many goals and tasks stand where, its newest goals and what its members pinned in its Docs and its Code."
       argument :fleet_id, :string, allow_nil?: false
       argument :project, :string, constraints: @text
-      run {Read, read: :board}
+      run &Read.run/2
     end
 
     action :view, :map do
@@ -64,7 +64,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Workspace do
       argument :owner_key, :integer, constraints: [min: 1, max: @bigint]
       argument :goal, :string, constraints: @text
       argument :archived, :boolean, allow_nil?: false, default: false
-      run {Read, read: :view}
+      run &Read.run/2
     end
 
     action :changes, :map do
@@ -80,7 +80,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Workspace do
         constraints: [min: 0, max: @bigint]
 
       argument :limit, :integer, allow_nil?: false, default: 100, constraints: [min: 1, max: 500]
-      run {Read, read: :changes}
+      run &Read.run/2
     end
 
     action :packet, :map do
@@ -98,7 +98,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Workspace do
         constraints: [min: 1024, max: 256 * 1024]
 
       validate Regents.Keyfleet.Graph.Validations.DistinctIds
-      run {Read, read: :packet}
+      run &Read.run/2
     end
 
     action :atlas, :map do
@@ -159,7 +159,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Workspace do
       argument :project, :string, allow_nil?: false, constraints: @text
       argument :place, :string, allow_nil?: false, constraints: [match: ~r/\A(docs|code)\z/]
       argument :target, :string, allow_nil?: false, constraints: [max_length: 1024, trim?: false]
-      run {Run, tool: "workspace_pin"}
+      run &Run.call(__MODULE__.Answer, "workspace_pin", &1, &2)
     end
 
     action :unpin, :map do
@@ -168,7 +168,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Workspace do
       argument :project, :string, allow_nil?: false, constraints: @text
       argument :place, :string, allow_nil?: false, constraints: [match: ~r/\A(docs|code)\z/]
       argument :target, :string, allow_nil?: false, constraints: [max_length: 1024, trim?: false]
-      run {Run, tool: "workspace_unpin"}
+      run &Run.call(__MODULE__.Answer, "workspace_unpin", &1, &2)
     end
   end
 

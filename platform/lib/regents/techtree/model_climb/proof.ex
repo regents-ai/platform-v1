@@ -56,8 +56,8 @@ defmodule Regents.Techtree.ModelClimb.Proof do
   def verify(document) do
     with {:ok, canonical} <- document_shape(document),
          {:ok, objects} <- objects(document["objects"]),
-         {:ok, payload} <- manifest(document["manifest"]),
-         :ok <- signature(document["manifest"]),
+         {:ok, payload, key} <- manifest(document["manifest"]),
+         :ok <- signature(document["manifest"], key),
          :ok <- carried(payload, objects),
          {:ok, report} <- report(payload, objects),
          :ok <- references(report, objects),
@@ -165,26 +165,24 @@ defmodule Regents.Techtree.ModelClimb.Proof do
       not sorted_digests?(payload["objects"]) ->
         refuse("manifest", "the manifest lists every object's digest once, sorted")
 
-      not signer?(payload["signer"]) ->
-        refuse("manifest", "the signer is a local Ed25519 key")
-
       true ->
-        payload_digest(manifest)
+        with {:ok, key} <- signer_key(payload["signer"]),
+             :ok <- payload_digest(manifest) do
+          {:ok, payload, key}
+        end
     end
   end
 
   defp payload_digest(%{"payload" => payload, "payload_digest" => claimed}) do
     case digest(payload, "manifest") do
-      {:ok, ^claimed} -> {:ok, payload}
+      {:ok, ^claimed} -> :ok
       {:ok, _other} -> refuse("manifest", "payload_digest is not the digest of the payload")
       refusal -> refusal
     end
   end
 
   # 4. The key's fingerprint and the signature.
-  defp signature(%{"payload" => %{"signer" => signer}} = manifest) do
-    key = Base.decode64!(signer["public_key"])
-
+  defp signature(%{"payload" => %{"signer" => signer}} = manifest, key) do
     with :ok <- key_id(signer, key), do: signed(manifest, signer["key_id"], key)
   end
 
@@ -220,7 +218,7 @@ defmodule Regents.Techtree.ModelClimb.Proof do
 
   # 5. The objects carried are exactly the ones listed.
   defp carried(%{"objects" => listed}, objects) do
-    if Enum.sort(Map.keys(objects)) == listed,
+    if length(listed) == map_size(objects) and Enum.all?(listed, &is_map_key(objects, &1)),
       do: :ok,
       else: refuse("carried", "the objects carried are not exactly the ones the manifest lists")
   end
@@ -335,20 +333,37 @@ defmodule Regents.Techtree.ModelClimb.Proof do
     with {:ok, bytes} <- canonical(value, check), do: {:ok, Digest.hash_bytes(bytes)}
   end
 
-  defp exact_keys?(map, keys) when is_map(map), do: Enum.sort(Map.keys(map)) == Enum.sort(keys)
+  defp exact_keys?(map, keys) when is_map(map),
+    do: map_size(map) == length(keys) and Enum.all?(keys, &is_map_key(map, &1))
+
   defp exact_keys?(_other, _keys), do: false
 
-  defp sorted_digests?(list) when is_list(list) and list != [],
-    do: Enum.all?(list, &Digest.valid?/1) and list == Enum.uniq(Enum.sort(list))
-
-  defp sorted_digests?(_other), do: false
-
-  defp signer?(%{"kind" => "local_ed25519", "algorithm" => "ed25519"} = signer) do
-    exact_keys?(signer, ~w(kind algorithm key_id public_key)) and Digest.valid?(signer["key_id"]) and
-      match?({:ok, <<_::binary-size(32)>>}, Base.decode64(signer["public_key"] || ""))
+  defp sorted_digests?([digest, next | _rest] = list) do
+    Digest.valid?(digest) and digest < next and sorted_digests?(tl(list))
   end
 
-  defp signer?(_other), do: false
+  defp sorted_digests?([digest]), do: Digest.valid?(digest)
+  defp sorted_digests?(_other), do: false
+
+  defp signer_key(
+         %{
+           "kind" => "local_ed25519",
+           "algorithm" => "ed25519",
+           "key_id" => key_id,
+           "public_key" => encoded
+         } = signer
+       )
+       when map_size(signer) == 4 and is_binary(encoded) do
+    with true <- Digest.valid?(key_id),
+         {:ok, <<_::binary-size(32)>> = key} <- Base.decode64(encoded) do
+      {:ok, key}
+    else
+      _other -> invalid_signer()
+    end
+  end
+
+  defp signer_key(_other), do: invalid_signer()
+  defp invalid_signer, do: refuse("manifest", "the signer is a local Ed25519 key")
 
   defp non_empty?(value), do: is_binary(value) and String.trim(value) != ""
 

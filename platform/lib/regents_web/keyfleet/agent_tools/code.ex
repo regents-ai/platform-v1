@@ -25,7 +25,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Code do
       description "The changes sent lately to a project's code, each with its commit's address."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :project, :string, allow_nil?: false, constraints: @project
-      run {Run, tool: "code_pushes"}
+      run &Run.call(__MODULE__.Answer, "code_pushes", &1, &2)
     end
 
     action :commits, :map do
@@ -34,7 +34,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Code do
       argument :project, :string, allow_nil?: false, constraints: @project
       argument :from, :string, constraints: @commit
       argument :page, :integer, constraints: [min: 1, max: 300]
-      run {Run, tool: "code_commits"}
+      run &Run.call(__MODULE__.Answer, "code_commits", &1, &2)
     end
 
     action :commit, :map do
@@ -42,7 +42,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Code do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :project, :string, allow_nil?: false, constraints: @project
       argument :commit, :string, allow_nil?: false, constraints: @commit
-      run {Run, tool: "code_commit"}
+      run &Run.call(__MODULE__.Answer, "code_commit", &1, &2)
     end
 
     action :file, :map do
@@ -51,7 +51,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Code do
       argument :project, :string, allow_nil?: false, constraints: @project
       argument :commit, :string, allow_nil?: false, constraints: @commit
       argument :path, :string, allow_nil?: false, constraints: @path
-      run {Run, tool: "code_file"}
+      run &Run.call(__MODULE__.Answer, "code_file", &1, &2)
     end
   end
 

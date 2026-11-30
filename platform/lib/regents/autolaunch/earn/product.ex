@@ -16,7 +16,7 @@ defmodule Regents.Autolaunch.Earn.Product do
   each answer shaped once (`Regents.Autolaunch.Earn.Answer`), only while the site
   offers Earn (`Regents.Autolaunch.Earn.Checks.Offered`), and the steps only once the
   site has left prelaunch read-only mode
-  (`Regents.Autolaunch.CoveredCalls.Checks.LaunchesOpen`). A person's balances go only
+  (`Regents.Autolaunch.LaunchesOpen`). A person's balances go only
   to them, signed in here (their own route runs `:positions_answer` too), and
   to the agent paired with them; a quote and the steps only to that agent. A
   quote is the steps' preview without the calls: it reserves nothing, and
@@ -209,7 +209,7 @@ defmodule Regents.Autolaunch.Earn.Product do
     # Wallet steps wait for the site to leave prelaunch read-only mode, as the
     # HTTP steps route does (`RegentsWeb.Autolaunch.Prelaunch`).
     policy action(:prepare_answer) do
-      authorize_if Regents.Autolaunch.CoveredCalls.Checks.LaunchesOpen
+      authorize_if Regents.Autolaunch.LaunchesOpen
     end
   end
 end

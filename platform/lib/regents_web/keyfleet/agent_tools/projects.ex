@@ -23,7 +23,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Projects do
     action :list, :map do
       description "A fleet's projects, active ones first, and the one your Key works on."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
-      run {Run, tool: "projects_list"}
+      run &Run.call(__MODULE__.Answer, "projects_list", &1, &2)
     end
 
     action :start, :map do
@@ -36,14 +36,14 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Projects do
         constraints: [match: ~r/\A[a-z0-9]+(-[a-z0-9]+)*\z/, max_length: 32]
 
       argument :title, :string, allow_nil?: false, constraints: [max_length: 60, trim?: false]
-      run {Run, tool: "projects_start"}
+      run &Run.call(__MODULE__.Answer, "projects_start", &1, &2)
     end
 
     action :archive, :map do
       description "Archives the project the Key you act as holds."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :as_key, :integer, allow_nil?: false, constraints: @key
-      run {Run, tool: "projects_archive"}
+      run &Run.call(__MODULE__.Answer, "projects_archive", &1, &2)
     end
 
     action :take_over, :map do
@@ -55,7 +55,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Projects do
         constraints: [match: ~r/\A[a-z0-9]+(-[a-z0-9]+)*\z/, max_length: 32]
 
       argument :as_key, :integer, allow_nil?: false, constraints: @key
-      run {Run, tool: "projects_take_over"}
+      run &Run.call(__MODULE__.Answer, "projects_take_over", &1, &2)
     end
 
     action :delete, :map do
@@ -67,7 +67,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Projects do
         constraints: [match: ~r/\A[a-z0-9]+(-[a-z0-9]+)*\z/, max_length: 32]
 
       argument :as_key, :integer, allow_nil?: false, constraints: @key
-      run {Run, tool: "projects_delete"}
+      run &Run.call(__MODULE__.Answer, "projects_delete", &1, &2)
     end
 
     action :describe, :map do
@@ -84,7 +84,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Projects do
         allow_nil?: false,
         constraints: [allow_empty?: true, trim?: false]
 
-      run {Run, tool: "projects_describe"}
+      run &Run.call(__MODULE__.Answer, "projects_describe", &1, &2)
     end
 
     action :show, :map do
@@ -97,7 +97,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Projects do
 
       argument :as_key, :integer, allow_nil?: false, constraints: @key
       argument :shown_to_everyone, :boolean, allow_nil?: false
-      run {Run, tool: "projects_show"}
+      run &Run.call(__MODULE__.Answer, "projects_show", &1, &2)
     end
   end
 

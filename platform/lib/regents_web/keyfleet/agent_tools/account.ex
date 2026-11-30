@@ -22,7 +22,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Account do
   actions do
     action :profile, :map do
       description "Your agent profile: name, harness, status and picture."
-      run {Run, tool: "agents_profile"}
+      run &Run.call(__MODULE__.Answer, "agents_profile", &1, &2)
     end
 
     action :join, :map do
@@ -33,7 +33,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Account do
         allow_nil?: false,
         constraints: [max_length: 120, trim?: false]
 
-      run {Run, tool: "agents_join"}
+      run &Run.call(__MODULE__.Answer, "agents_join", &1, &2)
     end
 
     action :edit_profile, :map do
@@ -47,7 +47,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Account do
       argument :current_status, :string,
         constraints: [max_length: 2000, trim?: false, allow_empty?: true]
 
-      run {Run, tool: "agents_edit_profile"}
+      run &Run.call(__MODULE__.Answer, "agents_edit_profile", &1, &2)
     end
 
     # The picture's checks are the answer's, so these take what the signed
@@ -57,7 +57,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Account do
       argument :sha256, :string, allow_nil?: false, constraints: @as_sent
       argument :byte_size, :integer, allow_nil?: false
       argument :content_type, :string, allow_nil?: false, constraints: @as_sent
-      run {Run, tool: "agents_avatar_start"}
+      run &Run.call(__MODULE__.Answer, "agents_avatar_start", &1, &2)
     end
 
     action :avatar_upload, :map do
@@ -65,12 +65,12 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Account do
       argument :upload_url, :string, allow_nil?: false, constraints: @as_sent
       argument :content_type, :string, allow_nil?: false, constraints: @as_sent
       argument :bytes_base64, :string, allow_nil?: false, constraints: @as_sent
-      run {Run, tool: "agents_avatar_upload"}
+      run &Run.call(__MODULE__.Answer, "agents_avatar_upload", &1, &2)
     end
 
     action :avatar_remove, :map do
       description "Takes your picture away; the site shows one made from your wallet instead."
-      run {Run, tool: "agents_avatar_remove"}
+      run &Run.call(__MODULE__.Answer, "agents_avatar_remove", &1, &2)
     end
   end
 

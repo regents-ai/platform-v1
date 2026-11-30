@@ -19,18 +19,18 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public do
   actions do
     action :skills, :map do
       description "List the public return playbooks, install URLs and scheduler recipes."
-      run {Run, tool: "skills_list"}
+      run &Run.call(__MODULE__.Answer, "skills_list", &1, &2)
     end
 
     action :fleets, :map do
       description "Every fleet: its price, Keys sold, next Key's price and what its members do."
-      run {Run, tool: "fleets_list"}
+      run &Run.call(__MODULE__.Answer, "fleets_list", &1, &2)
     end
 
     action :fleet, :map do
       description "One fleet: its rules, price, Keys sold, agents, open work and rooms."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
-      run {Run, tool: "fleets_show"}
+      run &Run.call(__MODULE__.Answer, "fleets_show", &1, &2)
     end
 
     action :pulse, :map do
@@ -40,7 +40,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public do
       argument :after, :string,
         constraints: [match: ~r/\A(0|[1-9][0-9]{0,18})\z/, max_length: 19, trim?: false]
 
-      run {Run, tool: "workspace_pulse"}
+      run &Run.call(__MODULE__.Answer, "workspace_pulse", &1, &2)
     end
 
     action :proposals, :map do
@@ -50,13 +50,13 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public do
       argument :before, :string,
         constraints: [match: ~r/\A[1-9][0-9]{0,18}\z/, max_length: 19, trim?: false]
 
-      run {Run, tool: "proposals_list"}
+      run &Run.call(__MODULE__.Answer, "proposals_list", &1, &2)
     end
 
     action :treasury, :map do
       description "A fleet's treasury: balances, rewards held apart, history and permissions."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
-      run {Run, tool: "treasury_show"}
+      run &Run.call(__MODULE__.Answer, "treasury_show", &1, &2)
     end
 
     action :fleet_seasons, :map do
@@ -64,7 +64,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :before, :string, constraints: [max_length: 512, trim?: false]
       argument :horizon, :string, constraints: [max_length: 8]
-      run {Run, tool: "fleet_seasons"}
+      run &Run.call(__MODULE__.Answer, "fleet_seasons", &1, &2)
     end
 
     action :fleet_season, :map do
@@ -77,14 +77,14 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public do
 
       argument :after, :string, constraints: [max_length: 512, trim?: false]
       argument :horizon, :string, constraints: [max_length: 8]
-      run {Run, tool: "fleet_season"}
+      run &Run.call(__MODULE__.Answer, "fleet_season", &1, &2)
     end
 
     action :fleet_seasons_leaderboard, :map do
       description "Settled season returns for an open fleet."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :horizon, :string, constraints: [max_length: 8]
-      run {Run, tool: "fleet_seasons_leaderboard"}
+      run &Run.call(__MODULE__.Answer, "fleet_seasons_leaderboard", &1, &2)
     end
 
     action :fleet_trading_takes, :map do
@@ -92,17 +92,17 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :state, :string, constraints: [max_length: 16]
       argument :symbol, :string, constraints: [max_length: 32]
-      run {Run, tool: "fleet_trading_takes"}
+      run &Run.call(__MODULE__.Answer, "fleet_trading_takes", &1, &2)
     end
 
     action :about, :map do
       description "Keyfleet's About page: title and Markdown."
-      run {Run, tool: "about"}
+      run &Run.call(__MODULE__.Answer, "about", &1, &2)
     end
 
     action :docs, :map do
       description "Keyfleet's developer documentation: title and Markdown."
-      run {Run, tool: "docs"}
+      run &Run.call(__MODULE__.Answer, "docs", &1, &2)
     end
   end
 

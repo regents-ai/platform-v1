@@ -27,7 +27,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Chain do
     action :presence, :map do
       description "Builds the unsigned transaction marking your keys present in a fleet."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
-      run {Run, tool: "chain_presence"}
+      run &Run.call(__MODULE__.Answer, "chain_presence", &1, &2)
     end
 
     action :propose, :map do
@@ -47,7 +47,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Chain do
       argument :description, :string, constraints: @as_sent
       argument :website, :string, constraints: @as_sent
       argument :image, :string, constraints: @as_sent
-      run {Run, tool: "chain_propose"}
+      run &Run.call(__MODULE__.Answer, "chain_propose", &1, &2)
     end
 
     action :vote, :map do
@@ -59,7 +59,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Chain do
         constraints: [min: 1, max: 9_223_372_036_854_775_807]
 
       argument :choice, :string, allow_nil?: false, constraints: [max_length: 16, trim?: false]
-      run {Run, tool: "chain_vote"}
+      run &Run.call(__MODULE__.Answer, "chain_vote", &1, &2)
     end
 
     action :cancel, :map do
@@ -70,7 +70,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Chain do
         allow_nil?: false,
         constraints: [min: 1, max: 9_223_372_036_854_775_807]
 
-      run {Run, tool: "chain_cancel"}
+      run &Run.call(__MODULE__.Answer, "chain_cancel", &1, &2)
     end
 
     action :carry_out, :map do
@@ -81,26 +81,26 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Chain do
         allow_nil?: false,
         constraints: [min: 1, max: 9_223_372_036_854_775_807]
 
-      run {Run, tool: "chain_carry_out"}
+      run &Run.call(__MODULE__.Answer, "chain_carry_out", &1, &2)
     end
 
     action :split, :map do
       description "Builds the unsigned transaction to run the fleet's daily treasury split."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
-      run {Run, tool: "chain_split"}
+      run &Run.call(__MODULE__.Answer, "chain_split", &1, &2)
     end
 
     action :send_share, :map do
       description "Builds the unsigned transaction to send the fleet's owed REGENT staking share."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
-      run {Run, tool: "chain_send_share"}
+      run &Run.call(__MODULE__.Answer, "chain_send_share", &1, &2)
     end
 
     action :convert, :map do
       description "Builds the unsigned transaction to convert waiting treasury USDC into REGENT."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :inputs, :map, allow_nil?: false
-      run {Run, tool: "chain_convert"}
+      run &Run.call(__MODULE__.Answer, "chain_convert", &1, &2)
     end
 
     action :return_advance, :map do
@@ -108,33 +108,33 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Chain do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :advance_id, :string, allow_nil?: false, constraints: @key
       argument :amount, :string, allow_nil?: false, constraints: [max_length: 100, trim?: false]
-      run {Run, tool: "chain_return_advance"}
+      run &Run.call(__MODULE__.Answer, "chain_return_advance", &1, &2)
     end
 
     action :launch_upkeep, :map do
       description "Builds the unsigned transaction for a fleet token-launch upkeep step (settle, bind, release, or collect)."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :step, :string, allow_nil?: false, constraints: [max_length: 16, trim?: false]
-      run {Run, tool: "chain_launch_upkeep"}
+      run &Run.call(__MODULE__.Answer, "chain_launch_upkeep", &1, &2)
     end
 
     action :claim, :map do
       description "Builds the unsigned transaction to claim one Key's waiting rewards."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :token_id, :string, allow_nil?: false, constraints: @key
-      run {Run, tool: "chain_claim"}
+      run &Run.call(__MODULE__.Answer, "chain_claim", &1, &2)
     end
 
     action :claim_all, :map do
       description "Builds the unsigned transaction to claim rewards for every Key your wallet holds in a fleet."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
-      run {Run, tool: "chain_claim_all"}
+      run &Run.call(__MODULE__.Answer, "chain_claim_all", &1, &2)
     end
 
     action :buy, :map do
       description "Builds the unsigned transactions to buy the next available Key in a fleet."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
-      run {Run, tool: "chain_buy"}
+      run &Run.call(__MODULE__.Answer, "chain_buy", &1, &2)
     end
 
     action :issue_shard, :map do
@@ -143,7 +143,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Chain do
       argument :keys, :string, allow_nil?: false, constraints: [max_length: 1000, trim?: false]
       argument :wallet, :string, allow_nil?: false, constraints: [max_length: 100, trim?: false]
       argument :days, :string, allow_nil?: false, constraints: [max_length: 10, trim?: false]
-      run {Run, tool: "chain_issue_shard"}
+      run &Run.call(__MODULE__.Answer, "chain_issue_shard", &1, &2)
     end
 
     action :agent_voting, :map do
@@ -151,35 +151,35 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Chain do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :keys, :string, allow_nil?: false, constraints: [max_length: 1000, trim?: false]
       argument :voting, :string, allow_nil?: false, constraints: [max_length: 8, trim?: false]
-      run {Run, tool: "chain_agent_voting"}
+      run &Run.call(__MODULE__.Answer, "chain_agent_voting", &1, &2)
     end
 
     action :end_shard, :map do
       description "Builds the unsigned transaction to end active shards on one Key."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :token_id, :string, allow_nil?: false, constraints: @key
-      run {Run, tool: "chain_end_shard"}
+      run &Run.call(__MODULE__.Answer, "chain_end_shard", &1, &2)
     end
 
     action :club_claim, :map do
       description "Builds the unsigned transaction to claim a Regents Club Key with its matching Pass."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :token_id, :string, allow_nil?: false, constraints: @key
-      run {Run, tool: "chain_club_claim"}
+      run &Run.call(__MODULE__.Answer, "chain_club_claim", &1, &2)
     end
 
     action :reveal, :map do
       description "Builds the unsigned transaction to request a Key's trait draw again after a refused request."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :token_id, :string, allow_nil?: false, constraints: @key
-      run {Run, tool: "chain_reveal"}
+      run &Run.call(__MODULE__.Answer, "chain_reveal", &1, &2)
     end
 
     action :expire_reveal, :map do
       description "Builds the unsigned transaction to expire an unfulfilled Key trait draw after 24 hours."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :token_id, :string, allow_nil?: false, constraints: @key
-      run {Run, tool: "chain_expire_reveal"}
+      run &Run.call(__MODULE__.Answer, "chain_expire_reveal", &1, &2)
     end
   end
 

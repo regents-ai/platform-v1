@@ -78,7 +78,8 @@ defmodule RegentsWeb.Techtree.Outage do
     "Postgrex.Error #{state}"
   end
 
-  defp outage_state?("08" <> _connection_exception), do: true
+  defp outage_state?("08" <> suffix), do: Regex.match?(~r/\A[A-Z0-9]{3}\z/, suffix)
+
   defp outage_state?("42501"), do: Regents.read_only?()
   defp outage_state?(state), do: state in ["57P01", "57P02", "57P03"]
 end

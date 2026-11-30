@@ -10,9 +10,8 @@
 /* Techtree's own main button, links, focus ring and chosen tab: techtree.sh's in both
    themes, as its brand states them (Regent UI d4075655, which techtree.sh at c6dba424
    wears). Regent UI's product colours (`data-product`) are for a product without a
-   look of its own; scoped, these win over them. Stated per theme, not through
-   light-dark(), so a dark band keeps the theme's button, as on techtree.sh: lime
-   lettering on green-black in light. The bar's Sign in keeps the shared plate. */
+   look of its own; scoped, these win over them. Dark bands use the dark button colours in either
+   theme. The bar's Sign in keeps the shared plate. */
 :scope[data-product][data-theme="light"] {
   --color-button: #0F1B14;
   --color-fg-on-button: #C8F25C;
@@ -41,6 +40,12 @@
     --color-chosen: #1E6B45;
     --color-fg-on-chosen: #F3F5EF;
   }
+}
+
+.mk-dark {
+  --color-button: #C8F25C;
+  --color-fg-on-button: #0D1611;
+  --color-focus: #C8F25C;
 }
 
 /* Canopy colours for Techtree's own pieces: the home cards, the command box and

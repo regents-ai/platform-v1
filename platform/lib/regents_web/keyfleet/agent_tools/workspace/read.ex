@@ -3,7 +3,6 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Workspace.Read do
   Runs one of the workspace's reads for `RegentsWeb.Keyfleet.AgentTools.Workspace`,
   as the calling agent, and answers what its signed request answers.
   """
-  use Ash.Resource.Actions.Implementation
 
   alias Regents.Account.Actors.System
   alias Regents.Keyfleet.{Code, Fleets, Graph, Notebooks, Projects, Rooms}
@@ -27,11 +26,10 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Workspace.Read do
 
   @parts ~w(owner_key relations linked url discussion commit rerun_check agents)a
 
-  @impl true
-  def run(input, opts, context) do
+  def run(input, context) do
     fleet_id = input.arguments.fleet_id
 
-    opts[:read]
+    input.action.name
     |> read(input.arguments, Ash.Context.to_opts(context))
     |> answer(fleet_id)
   end
