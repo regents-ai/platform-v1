@@ -14,11 +14,11 @@ defmodule RegentsWeb.Cloak do
   @heading [
     "Private AI for your Mac."
   ]
-  @subtitle "Chat with offline models on Apple silicon or switch to private cloud AI per thread. Connect Claude Code, OpenCode, Goose, and Grok Build through one local endpoint, with PII redaction. Inspired by Vitalik's anon 'paranoid mode'."
+  @subtitle "Chat with offline models on Apple silicon or switch to private cloud AI per thread. Inspired by Vitalik's anon 'paranoid mode'."
 
   @hero_compact [
     {:text,
-     "Chat with offline models on Apple silicon or switch to private cloud AI per thread. Connect Claude Code, OpenCode, Goose, and Grok Build through one local endpoint, with PII redaction. Inspired by Vitalik's anon "},
+     "Chat with offline models on Apple silicon or switch to private cloud AI per thread. Inspired by Vitalik's anon "},
     {:link, "'paranoid mode'", "https://x.com/VitalikButerin/status/2111046730959433793"},
     {:text, "."}
   ]
@@ -971,7 +971,7 @@ defmodule RegentsWeb.Cloak do
 
     # #{Enum.join(@heading, " ")}
 
-    Chat with offline models on Apple silicon or switch to private cloud AI per thread. Connect Claude Code, OpenCode, Goose, and Grok Build through one local endpoint, with PII redaction. Inspired by Vitalik's anon ['paranoid mode'](https://x.com/VitalikButerin/status/2111046730959433793).
+    Chat with offline models on Apple silicon or switch to private cloud AI per thread. Inspired by Vitalik's anon ['paranoid mode'](https://x.com/VitalikButerin/status/2111046730959433793).
 
     - Local, offline models just had an upgrade. Run Qwen 3.5 4B (8 GB+), Inkling 2 Mini on MLX (~74 tok/s on M4 Max) or nanoattention with vision and DFlash 2 (16–32 GB+), Qwen 3.8 27B (36 GB+), and Qwen 3.8 Flash Next for coding (64 GB+), or connect Ollama and LM Studio.
     - Private cloud LLMs are the safer way to use AI. Cloak gives you four independent providers—Boundless, NEAR AI, Venice, and zkAPI—behind clear Allowed connections rules, fail-closed Privacy Shield (with opt-in on-device Neural PII), and Spend Guardrails.
