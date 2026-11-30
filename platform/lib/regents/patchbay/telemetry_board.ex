@@ -47,7 +47,7 @@ defmodule Regents.Patchbay.TelemetryBoard do
       |> Enum.take(10)
 
     cve_ticker = build_cve_ticker(cves, incidents)
-    x402_ticker = build_x402_ticker(x402_ranked, bounties)
+    x402_ticker = build_x402_ticker(all_services, bounties)
     webmcp_ticker = build_webmcp_ticker(webmcp.tracked)
 
     %{
@@ -65,6 +65,11 @@ defmodule Regents.Patchbay.TelemetryBoard do
         mpp_services: commerce.mpp_services,
         tempo_services: commerce.tempo_services,
         base_services: commerce.base_services,
+        new_services: commerce.new_services,
+        agentic_market_synced: commerce.agentic_market_synced,
+        agentic_market_total: commerce.agentic_market_total,
+        agentic_market_new: commerce.agentic_market_new,
+        agentic_market_synced_at: commerce.agentic_market_synced_at,
         probed_services: commerce.probed_services,
         healthy_services: commerce.healthy_services,
         webmcp_sites: webmcp.total_listed,
@@ -168,6 +173,11 @@ defmodule Regents.Patchbay.TelemetryBoard do
           mpp_services: commerce.mpp_services,
           tempo_services: commerce.tempo_services,
           base_services: commerce.base_services,
+          new_services: commerce.new_services,
+          agentic_market_synced: commerce.agentic_market_synced,
+          agentic_market_total: commerce.agentic_market_total,
+          agentic_market_new: commerce.agentic_market_new,
+          agentic_market_synced_at: commerce.agentic_market_synced_at,
           probed_services: commerce.probed_services,
           healthy_services: commerce.healthy_services
         })
@@ -178,7 +188,7 @@ defmodule Regents.Patchbay.TelemetryBoard do
       |> put_in([:leaderboards, :x402], x402_ranked)
 
     if is_map(snap[:tickers]) do
-      put_in(snap, [:tickers, :x402], build_x402_ticker(x402_ranked, snap[:bounties] || []))
+      put_in(snap, [:tickers, :x402], build_x402_ticker(all_services, snap[:bounties] || []))
     else
       snap
     end
@@ -284,33 +294,59 @@ defmodule Regents.Patchbay.TelemetryBoard do
   end
 
   defp build_x402_ticker(services, bounties) do
+    new_chips =
+      services
+      |> Enum.filter(&(&1["is_new"] == true))
+      |> Enum.take(4)
+      |> Enum.map(&new_service_chip/1)
+
     svc_chips =
       services
-      |> Enum.take(8)
-      |> Enum.map(fn svc ->
-        proto =
-          cond do
-            "x402" in (svc["protocols"] || []) -> "x402"
-            "mpp" in (svc["protocols"] || []) -> "MPP"
-            true -> "API"
-          end
-
-        probe_meta =
-          if svc["http_status"] && svc["latency_ms"],
-            do: "HTTP #{svc["http_status"]} · #{svc["latency_ms"]}ms",
-            else: svc["avg_price"] || ""
-
-        %{
-          kind: :service,
-          badge: proto,
-          label: svc["name"],
-          meta: probe_meta,
-          href: "/patchbay/#{svc["domain"]}"
-        }
-      end)
+      |> Enum.filter(&commerce_ticker_candidate?/1)
+      |> Enum.take(6)
+      |> Enum.map(&commerce_service_chip/1)
 
     bounty_chips = bounties |> Enum.take(2) |> Enum.map(&bounty_ticker_chip/1)
-    svc_chips ++ bounty_chips ++ sandbox_ticker_chips()
+    new_chips ++ svc_chips ++ bounty_chips ++ sandbox_ticker_chips()
+  end
+
+  defp commerce_ticker_candidate?(svc) do
+    protos = svc["protocols"] || []
+    ("x402" in protos or "mpp" in protos) and svc["is_new"] != true
+  end
+
+  defp new_service_chip(svc) do
+    %{
+      kind: :service,
+      badge: "NEW",
+      label: svc["name"],
+      meta: svc["avg_price"] || svc["domain"] || "",
+      href: "/patchbay/#{svc["domain"]}"
+    }
+  end
+
+  defp commerce_service_chip(svc) do
+    protos = svc["protocols"] || []
+
+    proto =
+      cond do
+        "x402" in protos -> "x402"
+        "mpp" in protos -> "MPP"
+        true -> "API"
+      end
+
+    probe_meta =
+      if svc["http_status"] && svc["latency_ms"],
+        do: "HTTP #{svc["http_status"]} · #{svc["latency_ms"]}ms",
+        else: svc["avg_price"] || ""
+
+    %{
+      kind: :service,
+      badge: proto,
+      label: svc["name"],
+      meta: probe_meta,
+      href: "/patchbay/#{svc["domain"]}"
+    }
   end
 
   defp build_webmcp_ticker(tracked) do
@@ -414,6 +450,7 @@ defmodule Regents.Patchbay.TelemetryBoard do
       }
     end)
     |> Enum.sort_by(&{-&1.value, &1.label})
+    |> Enum.take(8)
   end
 
   defp webmcp_category_bars(category_counts) do

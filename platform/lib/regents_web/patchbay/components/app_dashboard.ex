@@ -405,6 +405,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
             <span class="pbt-rank-name">
               <span class="pbt-rank-name__text">{svc["name"]}</span>
               <span :if={svc["verified"]} class="pbt-verified" title="Verified service">✓</span>
+              <span :if={svc["is_new"]} class="pbt-badge pbt-badge--amber">NEW</span>
             </span>
             <span class="pbt-rank-sub">{svc["domain"]} · {svc["avg_price"]}</span>
           </span>
@@ -530,6 +531,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
   attr :protocol, :string, required: true
   attr :rail, :string, required: true
   attr :category, :string, required: true
+  attr :source, :string, default: ""
   attr :verified, :boolean, required: true
   attr :sort, :string, required: true
   attr :kev_only, :boolean, required: true
@@ -575,6 +577,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
           protocol={@protocol}
           rail={@rail}
           category={@category}
+          source={@source}
           verified={@verified}
           sort={@sort}
           kev_only={@kev_only}
@@ -598,6 +601,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
         <input type="hidden" name="protocol" value={@protocol} />
         <input type="hidden" name="rail" value={@rail} />
         <input type="hidden" name="category" value={@category} />
+        <input type="hidden" name="source" value={@source} />
         <input type="hidden" name="sort" value={if @tab == "threads", do: @thread_sort, else: @sort} />
         <input type="hidden" name="scope" value={@thread_scope} />
         <input type="hidden" name="ecosystem" value={@ecosystem} />
@@ -645,6 +649,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
                     <strong>
                       {svc["name"]}
                       <span :if={svc["verified"]} class="pbt-verified" title="Verified">✓</span>
+                      <span :if={svc["is_new"]} class="pbt-badge pbt-badge--amber">NEW</span>
                       <span
                         :if={svc["status"] && svc["status"] != "unchecked"}
                         class={["pbt-probe-pill", probe_pill_class(svc["status"])]}
@@ -704,7 +709,15 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
           No commerce services matched these filters.
         </p>
         <div class="pbt-catalog-foot">
-          <span>Curated commerce registry updated {Catalog.updated_at()}</span>
+          <span>
+            Curated registry + live
+            <a href="https://agentic.market" target="_blank" rel="noopener noreferrer">
+              agentic.market
+            </a>
+            sync every 15m {if (@snap.kpis[:agentic_market_total] || 0) > 0,
+              do: " (#{format_int(@snap.kpis.agentic_market_total)} indexed upstream)",
+              else: ""}
+          </span>
           <a href={~p"/patchbay/validate"}>Validate & submit your endpoint →</a>
         </div>
       </div>
@@ -1048,8 +1061,20 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
         <span>Sort</span>
         <select name="sort" aria-label="Sort services">
           <option value="featured" selected={@sort == "featured"}>Featured</option>
+          <option value="newest" selected={@sort == "newest"}>Newest</option>
           <option value="az" selected={@sort == "az"}>A → Z</option>
           <option value="za" selected={@sort == "za"}>Z → A</option>
+        </select>
+      </label>
+
+      <label class="pbt-drop">
+        <span>Source</span>
+        <select name="source" aria-label="Service source">
+          <option value="" selected={@source == ""}>All Sources</option>
+          <option value="agentic.market" selected={@source == "agentic.market"}>
+            agentic.market
+          </option>
+          <option value="curated" selected={@source == "curated"}>Curated</option>
         </select>
       </label>
 
@@ -1366,7 +1391,12 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
       primary_tone: "x402",
       primary_legend: "Paid Endpoints",
       secondary_legend: "Services",
-      window_note: "Catalog updated #{Catalog.updated_at()}"
+      window_note:
+        if((k[:agentic_market_synced] || 0) > 0,
+          do:
+            "Synced 15m · agentic.market (#{format_int(k[:agentic_market_total] || k.agentic_market_synced)} live)",
+          else: "Catalog updated #{Catalog.updated_at()}"
+        )
     }
   end
 
@@ -1674,6 +1704,9 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
   defp rail_label("tempo:usdc_e"), do: "Tempo USDC.e"
   defp rail_label("tempo:pathusd"), do: "Tempo pathUSD"
   defp rail_label("solana:usdc"), do: "Solana USDC"
+  defp rail_label("polygon:usdc"), do: "Polygon USDC"
+  defp rail_label("arbitrum:usdc"), do: "Arbitrum USDC"
+  defp rail_label("optimism:usdc"), do: "Optimism USDC"
   defp rail_label("stripe:link"), do: "Stripe Link"
   defp rail_label("free"), do: "Free"
   defp rail_label(other), do: other

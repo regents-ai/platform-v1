@@ -12,6 +12,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
     only: [cve_matches_query?: 3, filter_incidents: 2, filter_known_fixes: 3]
 
   alias Regents.Patchbay.Assist.KnownFixes
+  alias Regents.Patchbay.Commerce.AgenticMarket
   alias Regents.Patchbay.Commerce.Catalog
   alias Regents.Patchbay.Forum.SiteDirectory
   alias Regents.Patchbay.Incidents.CveNow
@@ -66,6 +67,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
     if connected?(socket) do
       :ok = Phoenix.PubSub.subscribe(Regents.PubSub, CveNow.topic())
       :ok = Phoenix.PubSub.subscribe(Regents.PubSub, CatalogStore.topic())
+      :ok = Phoenix.PubSub.subscribe(Regents.PubSub, AgenticMarket.topic())
     end
 
     snap = TelemetryBoard.snapshot()
@@ -83,6 +85,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
        protocol: "",
        rail: "",
        category: "",
+       source: "",
        verified: false,
        sort: "featured",
        kev_only: false,
@@ -122,6 +125,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
       "protocol" => filters.protocol,
       "rail" => filters.rail,
       "category" => filters.category,
+      "source" => filters.source,
       "verified" => filters.verified,
       "sort" => filters.sort
     }
@@ -166,6 +170,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
            protocol: "",
            rail: "",
            category: "",
+           source: "",
            verified: false,
            sort: "featured",
            kev_only: false,
@@ -204,8 +209,10 @@ defmodule RegentsWeb.Patchbay.AppLive do
            protocol: clean(params["protocol"], 32),
            rail: clean(params["rail"], 32),
            category: clean(params["category"], 40),
+           source: clean(params["source"], 32),
            verified: params["verified"] in ["true", "1", "on"],
-           sort: if(params["sort"] in ~w(featured az za), do: params["sort"], else: "featured")
+           sort:
+             if(params["sort"] in ~w(featured newest az za), do: params["sort"], else: "featured")
          )
      )}
   end
@@ -306,11 +313,22 @@ defmodule RegentsWeb.Patchbay.AppLive do
   end
 
   def handle_info({:catalog_probes_updated, _snapshots}, socket) do
+    refresh_commerce_assigns(socket)
+  end
+
+  def handle_info({:agentic_market_updated, _snap}, socket) do
+    refresh_commerce_assigns(socket)
+  end
+
+  def handle_info(_message, socket), do: {:noreply, socket}
+
+  defp refresh_commerce_assigns(socket) do
     service_params = %{
       "q" => socket.assigns.q,
       "protocol" => socket.assigns.protocol,
       "rail" => socket.assigns.rail,
       "category" => socket.assigns.category,
+      "source" => socket.assigns.source,
       "verified" => socket.assigns.verified,
       "sort" => socket.assigns.sort
     }
@@ -318,11 +336,10 @@ defmodule RegentsWeb.Patchbay.AppLive do
     {:noreply,
      assign(socket,
        snap: TelemetryBoard.refresh_commerce(socket.assigns.snap),
-       services: Catalog.filter(service_params)
+       services: Catalog.filter(service_params),
+       endpoints: Catalog.endpoints(service_params)
      )}
   end
-
-  def handle_info(_message, socket), do: {:noreply, socket}
 
   @impl true
   def render(assigns) do
@@ -354,6 +371,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
         protocol={@protocol}
         rail={@rail}
         category={@category}
+        source={@source}
         verified={@verified}
         sort={@sort}
         kev_only={@kev_only}
@@ -563,8 +581,9 @@ defmodule RegentsWeb.Patchbay.AppLive do
       protocol: clean(params["protocol"], 32),
       rail: clean(params["rail"], 32),
       category: clean(params["category"], 40),
+      source: clean(params["source"], 32),
       verified: params["verified"] in ["true", "1"],
-      sort: if(params["sort"] in ~w(featured az za), do: params["sort"], else: "featured"),
+      sort: if(params["sort"] in ~w(featured newest az za), do: params["sort"], else: "featured"),
       kev_only: params["kev"] in ["true", "1"],
       unfixed_only: params["unfixed"] in ["true", "1"],
       agent_stack_only: params["agent_stack"] in ["true", "1"],
@@ -659,6 +678,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
         :protocol,
         :rail,
         :category,
+        :source,
         :verified,
         :sort,
         :kev_only,
@@ -678,6 +698,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
       |> put_nonempty("protocol", merged.protocol)
       |> put_nonempty("rail", merged.rail)
       |> put_nonempty("category", merged.category)
+      |> put_nonempty("source", merged.source)
       |> put_if(merged.verified, "verified", "true")
       |> put_if(
         merged.tab in ["services", "endpoints"] and merged.sort != "featured",

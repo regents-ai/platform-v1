@@ -267,6 +267,7 @@ config :regents, Oban,
       {"0 6 * * 1", Regents.Patchbay.AnswerWatch.Ask},
       {"@hourly", Regents.Patchbay.IndexNow},
       {"*/15 * * * *", Regents.Patchbay.Incidents.CveNow},
+      {"*/15 * * * *", Regents.Patchbay.Commerce.AgenticMarket},
       {"*/15 * * * *", Regents.Patchbay.Probes.CatalogWatch},
       # Keyfleet's scheduled maintenance, chain watchers, notebooks, seasons and Atlas.
       {"*/10 * * * *", Regents.Keyfleet.Notebooks.Reconcile},
@@ -445,6 +446,11 @@ config :regents, Regents.Patchbay.Incidents.CveNow,
   url: "https://cve.now/api/v1",
   page_size: 50,
   reads_per_run: 20
+
+config :regents, Regents.Patchbay.Commerce.AgenticMarket,
+  enabled?: true,
+  url: "https://api.agentic.market/v1",
+  page_size: 100
 
 config :regents, Regents.Patchbay.Forum.SiteCheckSweep, enabled?: true
 config :regents, Regents.Patchbay.Forum.ListedSitePictureSweep, enabled?: true, per_run: 1

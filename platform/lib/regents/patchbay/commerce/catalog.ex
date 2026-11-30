@@ -1,11 +1,19 @@
 defmodule Regents.Patchbay.Commerce.Catalog do
   @moduledoc """
-  Curated agentic commerce services and endpoints tracked by Patchbay across
-  x402 (Base / Solana), MPP (Tempo / Stripe), Cybersecurity (`cve.now`), MCP,
-  and WebMCP. Loaded from `priv/patchbay/data/commerce_services.json` at
-  compile time with zero external runtime dependencies.
+  Unified agentic commerce services and endpoints tracked by Patchbay across
+  x402 (Base / Solana / Polygon), MPP (Tempo / Stripe), Cybersecurity
+  (`cve.now`), MCP, and WebMCP.
+
+  Combines Patchbay's compile-time curated services
+  (`priv/patchbay/data/commerce_services.json`) with live x402 services polled
+  every 15 minutes from `https://api.agentic.market/v1/services` via
+  `Regents.Patchbay.Commerce.AgenticMarketStore`, deduplicated by canonical
+  domain and service name so curated entries are enriched in-place while newly
+  listed Agentic Market services appear automatically across `/patchbay/app`,
+  `/api/v1/patchbay/*`, CLI, WebMCP, and hosted `/mcp`.
   """
 
+  alias Regents.Patchbay.Commerce.AgenticMarketStore
   alias Regents.Patchbay.Probes.CatalogStore
 
   @data_path "priv/patchbay/data/commerce_services.json"
@@ -15,17 +23,19 @@ defmodule Regents.Patchbay.Commerce.Catalog do
   @updated_at @document["updated_at"]
 
   @protocols ~w(x402 mpp webmcp mcp siwa llms_txt)
-  @rails ~w(base:usdc tempo:usdc_e tempo:pathusd solana:usdc stripe:link free)
+  @rails ~w(base:usdc tempo:usdc_e tempo:pathusd solana:usdc polygon:usdc stripe:link free)
 
   @doc "Unenriched curated catalog records (used by `CatalogWatch` prober)."
   @spec raw_services() :: [map()]
   def raw_services, do: @services
 
-  @doc "All curated commerce services ordered by featured rank, enriched with live probe telemetry."
+  @doc "All commerce services (curated + live Agentic Market sync) enriched with probe telemetry."
   @spec all() :: [map()]
   def all do
     probes = CatalogStore.all_map()
-    Enum.map(@services, &attach_live_probe(&1, probes))
+
+    merged_services()
+    |> Enum.map(&attach_live_probe(&1, probes))
   end
 
   @doc "Date string recording when the curated catalog was last refreshed."
@@ -40,10 +50,10 @@ defmodule Regents.Patchbay.Commerce.Catalog do
   @spec rails() :: [String.t()]
   def rails, do: @rails
 
-  @doc "Distinct service categories present in the catalog."
+  @doc "Distinct service categories present across curated and live synced services."
   @spec categories() :: [String.t()]
   def categories do
-    @services
+    merged_services()
     |> Enum.map(& &1["category"])
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
@@ -55,7 +65,10 @@ defmodule Regents.Patchbay.Commerce.Catalog do
   def get(ref) when is_binary(ref) do
     needle = ref |> String.trim() |> String.downcase()
 
-    case Enum.find(@services, fn s -> s["slug"] == needle or s["domain"] == needle end) do
+    case Enum.find(merged_services(), fn s ->
+           s["slug"] == needle or s["domain"] == needle or
+             registrable_domain(s["domain"]) == needle
+         end) do
       nil -> nil
       service -> attach_live_probe(service, CatalogStore.all_map())
     end
@@ -63,24 +76,28 @@ defmodule Regents.Patchbay.Commerce.Catalog do
 
   def get(_other), do: nil
 
-  @doc "Filter services by query text, protocol, payment rail, category, verification, and sort."
+  @doc "Filter services by query text, protocol, payment rail, category, verification, source, new flag, and sort."
   @spec filter(map()) :: [map()]
   def filter(params \\ %{}) do
     q = normalize(params["q"])
     protocol = normalize(params["protocol"])
     rail = normalize(params["rail"])
     category = normalize(params["category"])
+    source = normalize(params["source"])
     verified? = params["verified"] in ["true", "1", true]
+    new_only? = params["new"] in ["true", "1", true]
     sort = normalize(params["sort"])
     probes = CatalogStore.all_map()
 
-    @services
+    merged_services()
     |> Enum.filter(fn service ->
       matches_query?(service, q) and
         matches_protocol?(service, protocol) and
         matches_rail?(service, rail) and
         matches_category?(service, category) and
-        (not verified? or service["verified"] == true)
+        matches_source?(service, source) and
+        (not verified? or service["verified"] == true) and
+        (not new_only? or service["is_new"] == true)
     end)
     |> sort_services(sort)
     |> Enum.map(&attach_live_probe(&1, probes))
@@ -100,18 +117,21 @@ defmodule Regents.Patchbay.Commerce.Catalog do
           "service_slug" => service["slug"],
           "domain" => service["domain"],
           "category" => service["category"],
-          "verified" => service["verified"]
+          "verified" => service["verified"],
+          "is_new" => service["is_new"] == true
         })
       end)
     end)
     |> Enum.filter(fn ep -> protocol == "" or ep["protocol"] == protocol end)
   end
 
-  @doc "Aggregate counts by protocol, rail, and live probe status for telemetry cards."
+  @doc "Aggregate counts by protocol, rail, Agentic Market sync status, and live probe status."
   @spec summary() :: map()
   def summary do
-    all_endpoints = Enum.flat_map(@services, &(&1["endpoints"] || []))
+    services = merged_services()
+    all_endpoints = Enum.flat_map(services, &(&1["endpoints"] || []))
     probes = CatalogStore.all_map() |> Map.values()
+    am_snap = AgenticMarketStore.snapshot()
 
     last_probe_at =
       probes
@@ -120,37 +140,134 @@ defmodule Regents.Patchbay.Commerce.Catalog do
       |> Enum.max(fn -> nil end)
 
     %{
-      services: length(@services),
+      services: length(services),
+      curated_services: length(@services),
       endpoints: length(all_endpoints),
-      x402_services: Enum.count(@services, &("x402" in (&1["protocols"] || []))),
-      mpp_services: Enum.count(@services, &("mpp" in (&1["protocols"] || []))),
-      webmcp_services: Enum.count(@services, &("webmcp" in (&1["protocols"] || []))),
-      mcp_services: Enum.count(@services, &("mcp" in (&1["protocols"] || []))),
+      x402_services: Enum.count(services, &("x402" in (&1["protocols"] || []))),
+      mpp_services: Enum.count(services, &("mpp" in (&1["protocols"] || []))),
+      webmcp_services: Enum.count(services, &("webmcp" in (&1["protocols"] || []))),
+      mcp_services: Enum.count(services, &("mcp" in (&1["protocols"] || []))),
       tempo_services:
-        Enum.count(@services, fn s ->
+        Enum.count(services, fn s ->
           rails = s["rails"] || []
           "tempo:usdc_e" in rails or "tempo:pathusd" in rails
         end),
-      base_services: Enum.count(@services, &("base:usdc" in (&1["rails"] || []))),
+      base_services: Enum.count(services, &("base:usdc" in (&1["rails"] || []))),
+      new_services: Enum.count(services, &(&1["is_new"] == true)),
+      agentic_market_synced: length(am_snap.services),
+      agentic_market_total: am_snap.total,
+      agentic_market_new: am_snap.new_count,
+      agentic_market_synced_at: am_snap.synced_at,
       probed_services: length(probes),
       healthy_services: Enum.count(probes, &(&1[:status] == "healthy")),
       degraded_services: Enum.count(probes, &(&1[:status] == "degraded")),
       failing_services: Enum.count(probes, &(&1[:status] == "failing")),
-      stale_services: Enum.count(probes, &(&1[:status] == "stale")),
-      browser_ready_services: Enum.count(probes, &(&1[:browser_ready] == true)),
-      browser_blocked_services: Enum.count(probes, &(&1[:browser_ready] == false)),
       last_probe_at: last_probe_at
     }
   end
+
+  # ---- Curated + live Agentic Market merge ----
+
+  defp merged_services do
+    live = AgenticMarketStore.services()
+
+    if live == [] do
+      Enum.map(@services, &Map.put_new(&1, "source", "curated"))
+    else
+      merge_curated_and_live(@services, live)
+    end
+  end
+
+  defp merge_curated_and_live(curated, live) do
+    live_by_key = index_live_by_keys(live)
+
+    {enriched_curated, matched_ids} =
+      Enum.map_reduce(curated, MapSet.new(), fn svc, seen ->
+        case find_live_match(svc, live_by_key) do
+          nil ->
+            {Map.put_new(svc, "source", "curated"), seen}
+
+          match ->
+            merged = enrich_curated_service(svc, match)
+            {merged, MapSet.put(seen, match["external_id"] || match["slug"])}
+        end
+      end)
+
+    additional_live =
+      Enum.reject(live, fn svc ->
+        MapSet.member?(matched_ids, svc["external_id"] || svc["slug"])
+      end)
+
+    enriched_curated ++ additional_live
+  end
+
+  defp index_live_by_keys(live) do
+    Enum.reduce(live, %{}, fn svc, acc ->
+      keys =
+        [
+          normalize(svc["domain"]),
+          registrable_domain(svc["domain"]),
+          normalize(svc["name"])
+        ]
+        |> Enum.reject(&(&1 == ""))
+
+      Enum.reduce(keys, acc, fn k, m -> Map.put_new(m, k, svc) end)
+    end)
+  end
+
+  defp find_live_match(curated, live_by_key) do
+    candidates =
+      [
+        normalize(curated["domain"]),
+        registrable_domain(curated["domain"]),
+        normalize(curated["name"])
+      ]
+      |> Enum.reject(&(&1 == ""))
+
+    Enum.find_value(candidates, &Map.get(live_by_key, &1))
+  end
+
+  defp enrich_curated_service(curated, live) do
+    curated
+    |> Map.put("source", "curated+agentic.market")
+    |> Map.put("is_new", live["is_new"] == true)
+    |> Map.put("calls_30d", live["calls_30d"] || 0)
+    |> Map.put("payers_30d", live["payers_30d"] || 0)
+    |> Map.put("protocols", merge_unique_list(curated["protocols"], live["protocols"]))
+    |> Map.put("rails", merge_unique_list(curated["rails"], live["rails"]))
+    |> Map.put("endpoints", merge_endpoints(curated["endpoints"], live["endpoints"]))
+  end
+
+  defp merge_unique_list(left, right), do: Enum.uniq((left || []) ++ (right || []))
+
+  defp merge_endpoints(curated_eps, live_eps) do
+    base = curated_eps || []
+    existing_paths = MapSet.new(base, & &1["path"])
+    extras = Enum.reject(live_eps || [], &MapSet.member?(existing_paths, &1["path"]))
+    base ++ extras
+  end
+
+  defp registrable_domain(domain) when is_binary(domain) do
+    parts =
+      domain
+      |> String.trim()
+      |> String.downcase()
+      |> String.split(".", trim: true)
+
+    case parts do
+      [_, _] = pair -> Enum.join(pair, ".")
+      [_, _, _ | _] = list -> list |> Enum.take(-2) |> Enum.join(".")
+      other -> Enum.join(other, ".")
+    end
+  end
+
+  defp registrable_domain(_other), do: ""
 
   defp attach_live_probe(service, probes) do
     case Map.get(probes, service["slug"]) do
       nil ->
         Map.merge(service, %{
           "status" => "unchecked",
-          "protocol_status" => nil,
-          "browser_ready" => nil,
-          "stale" => false,
           "http_status" => nil,
           "latency_ms" => nil,
           "last_checked_at" => nil,
@@ -160,9 +277,6 @@ defmodule Regents.Patchbay.Commerce.Catalog do
       snap ->
         Map.merge(service, %{
           "status" => snap.status,
-          "protocol_status" => Map.get(snap, :protocol_status, snap[:verdict]),
-          "browser_ready" => Map.get(snap, :browser_ready, snap[:cors_preflight_ok]),
-          "stale" => Map.get(snap, :stale?, false),
           "http_status" => snap.http_status,
           "latency_ms" => snap.latency_ms,
           "last_checked_at" => snap.checked_at,
@@ -187,6 +301,7 @@ defmodule Regents.Patchbay.Commerce.Catalog do
         service["summary"],
         Enum.join(service["protocols"] || [], " "),
         Enum.join(service["rails"] || [], " "),
+        Enum.join(service["tags"] || [], " "),
         endpoints_text
       ]
       |> Enum.join(" ")
@@ -206,10 +321,27 @@ defmodule Regents.Patchbay.Commerce.Catalog do
   defp matches_category?(_service, ""), do: true
   defp matches_category?(service, category), do: service["category"] == category
 
+  defp matches_source?(_service, ""), do: true
+
+  defp matches_source?(service, "agentic.market"),
+    do: String.contains?(to_string(service["source"] || ""), "agentic.market")
+
+  defp matches_source?(service, "curated"),
+    do: String.contains?(to_string(service["source"] || "curated"), "curated")
+
+  defp matches_source?(_service, _other), do: true
+
   defp sort_services(list, "az"), do: Enum.sort_by(list, &String.downcase(&1["name"] || ""))
 
   defp sort_services(list, "za"),
     do: Enum.sort_by(list, &String.downcase(&1["name"] || ""), :desc)
+
+  defp sort_services(list, "newest") do
+    Enum.sort_by(list, fn svc ->
+      {if(svc["is_new"] == true, do: 0, else: 1), svc["featured_rank"] || 999,
+       String.downcase(svc["name"] || "")}
+    end)
+  end
 
   defp sort_services(list, _featured),
     do: Enum.sort_by(list, &{&1["featured_rank"] || 999, String.downcase(&1["name"] || "")})

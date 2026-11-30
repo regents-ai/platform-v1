@@ -34,6 +34,8 @@ defmodule Regents.Patchbay do
       CanonicalJSON,
       Changelog,
       Checks.Moderator,
+      Commerce.AgenticMarket,
+      Commerce.AgenticMarketStore,
       Commerce.Catalog,
       DatabaseBusy,
       Digest,
