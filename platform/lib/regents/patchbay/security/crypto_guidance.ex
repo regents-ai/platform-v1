@@ -210,7 +210,7 @@ defmodule Regents.Patchbay.Security.CryptoGuidance do
 
     recommended =
       checks
-      |> Enum.reduce(%{}, &collect_probe_recipe/2)
+      |> Enum.reduce(%{}, &accumulate_check_recipe/2)
       |> Map.values()
       |> Enum.sort_by(& &1.recipe_id)
 
@@ -224,38 +224,6 @@ defmodule Regents.Patchbay.Security.CryptoGuidance do
     }
   end
 
-  defp collect_probe_recipe(chk, acc) do
-    case defend_recipe_for_check(chk.code) do
-      nil -> acc
-      recipe -> put_recipe_item(acc, recipe, :check_codes, chk.code, false)
-    end
-  end
-
-  defp collect_finding_recipe(%{defend_recipe: nil}, acc), do: acc
-
-  defp collect_finding_recipe(%{defend_recipe: recipe, package: package}, acc),
-    do: put_recipe_item(acc, recipe, :packages, package, true)
-
-  defp collect_finding_recipe(_finding, acc), do: acc
-
-  defp put_recipe_item(acc, recipe, key, value, unique?) do
-    Map.update(
-      acc,
-      recipe.recipe_id,
-      Map.put(recipe, key, [value]),
-      &append_recipe_item(&1, key, value, unique?)
-    )
-  end
-
-  defp append_recipe_item(existing, key, value, true) do
-    items = Map.fetch!(existing, key)
-    if value in items, do: existing, else: Map.put(existing, key, items ++ [value])
-  end
-
-  defp append_recipe_item(existing, key, value, false) do
-    Map.update!(existing, key, &(&1 ++ [value]))
-  end
-
   @doc """
   Build contextual decision guidance for a `CryptoAudit.check/2` findings list.
   """
@@ -263,7 +231,7 @@ defmodule Regents.Patchbay.Security.CryptoGuidance do
   def for_audit_findings(findings) when is_list(findings) do
     recommended =
       findings
-      |> Enum.reduce(%{}, &collect_finding_recipe/2)
+      |> Enum.reduce(%{}, &accumulate_finding_recipe/2)
       |> Map.values()
       |> Enum.sort_by(& &1.recipe_id)
 
@@ -339,5 +307,37 @@ defmodule Regents.Patchbay.Security.CryptoGuidance do
           "Hybrid PQ key exchange and TLS 1.3 enforcement are active. Classical leaf certificates remain standard across public CAs today; track PQ X.509 standards and use ML-DSA-65 co-signing (SIWA v3) for off-chain agent identity."
         }
     end
+  end
+
+  defp accumulate_check_recipe(chk, acc) do
+    case defend_recipe_for_check(chk.code) do
+      nil ->
+        acc
+
+      recipe ->
+        Map.update(
+          acc,
+          recipe.recipe_id,
+          Map.put(recipe, :check_codes, [chk.code]),
+          &%{&1 | check_codes: &1.check_codes ++ [chk.code]}
+        )
+    end
+  end
+
+  defp accumulate_finding_recipe(%{defend_recipe: %{} = recipe, package: package}, acc) do
+    Map.update(
+      acc,
+      recipe.recipe_id,
+      Map.put(recipe, :packages, [package]),
+      &append_unique_package(&1, package)
+    )
+  end
+
+  defp accumulate_finding_recipe(_finding, acc), do: acc
+
+  defp append_unique_package(existing, package) do
+    if package in existing.packages,
+      do: existing,
+      else: %{existing | packages: existing.packages ++ [package]}
   end
 end

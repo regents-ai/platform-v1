@@ -619,9 +619,9 @@ defmodule Regents.Patchbay.Probes.CryptoEndpoint do
   defp compute_verdict(_, _, _), do: :fail
 
   defp build_report_prefill(result) do
-    summary = Enum.map_join(result.checks, "\n", &format_check_summary/1)
-    guidance_line = format_guidance_line(result[:guidance])
-    title = prefill_title(result)
+    summary = Enum.map_join(result.checks, "\n", &format_probe_check/1)
+    guidance_line = probe_guidance_line(result[:guidance])
+    title = probe_report_title(result)
 
     body = """
     ### Patchbay Live Crypto & PQC Probe
@@ -653,7 +653,7 @@ defmodule Regents.Patchbay.Probes.CryptoEndpoint do
     }
   end
 
-  defp format_check_summary(chk) do
+  defp format_probe_check(chk) do
     base = "- [#{String.upcase(to_string(chk.level))}] `#{chk.code}`: #{chk.message}"
 
     case chk[:defend_recipe] do
@@ -662,18 +662,18 @@ defmodule Regents.Patchbay.Probes.CryptoEndpoint do
     end
   end
 
-  defp format_guidance_line(%{urgency_tier: tier, headline: headline}),
+  defp probe_guidance_line(%{urgency_tier: tier, headline: headline}),
     do: "- **Urgency tier:** `#{tier}` (#{headline})\n"
 
-  defp format_guidance_line(_guidance), do: ""
+  defp probe_guidance_line(_), do: ""
 
-  defp prefill_title(%{verdict: :pass, host: host}),
+  defp probe_report_title(%{verdict: :pass, host: host}),
     do: "Crypto probe verified hybrid PQ TLS on #{host}"
 
-  defp prefill_title(%{verdict: :warn, host: host}),
+  defp probe_report_title(%{verdict: :warn, host: host}),
     do: "#{host}: TLS negotiated classical ECC only (no hybrid PQ key exchange)"
 
-  defp prefill_title(%{host: host, confidentiality: %{status: status}}),
+  defp probe_report_title(%{host: host, confidentiality: %{status: status}}),
     do: "#{host}: TLS crypto probe failed (#{status})"
 
   # --- Helpers ---
