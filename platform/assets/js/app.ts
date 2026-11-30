@@ -44,6 +44,7 @@ import {OnchainSteps} from "./hooks/onchain_steps"
 import {PaperPicks} from "./hooks/paper_picks"
 import {PublicName} from "./hooks/public_name"
 import {SentList} from "./hooks/sent_list"
+import {mountSwarmVerifyPage, SwarmVerifyPlayground} from "./hooks/swarm_verify_playground"
 import {MenuAgents} from "./hooks/menu_agents"
 import {ThemeSwitch} from "./hooks/theme_switch"
 import {Tour} from "./hooks/tour"
@@ -341,6 +342,7 @@ const hooks = {
   PublicName,
   ResearchScrollCue,
   SentList,
+  SwarmVerifyPlayground,
   ShellBehavior: composeHooks(shellBehavior, ShellViews),
   ThemeSwitch,
   Tour,
@@ -366,6 +368,7 @@ holdAdoptionWhileLeaving()
 // Started before the first connect, so a page rendered for a refused cookie
 // holds its socket until that cookie is retired.
 void retireRefusedSession()
+mountSwarmVerifyPage()
 liveSocket.connect()
 // Where the site only reads, nobody signs in: Sign in says so, and Privy never loads.
 if (signInOpensLater()) installSignInLater()

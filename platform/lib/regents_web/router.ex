@@ -258,6 +258,13 @@ defmodule RegentsWeb.Router do
     plug RegentsWeb.Techtree.Plugs.PageMarkdown
   end
 
+  # sobelow_skip ["Config.CSP"]
+  pipeline :swarm_verify do
+    plug :put_secure_browser_headers, %{
+      "content-security-policy" => ContentSecurityPolicy.swarm_verify()
+    }
+  end
+
   pipeline :techtree do
     plug :put_product, "techtree"
     plug :put_layout, html: {RegentsWeb.Techtree.Layouts, :app}
@@ -1028,6 +1035,25 @@ defmodule RegentsWeb.Router do
     get "/account/projects/:id/package", ProjectPackageController, :show
   end
 
+  @techtree_live_options [
+    session: {RegentsWeb.Live.Session, :render_context, []},
+    layout: {RegentsWeb.Techtree.Layouts, :app},
+    on_mount: [
+      RegentsWeb.Live.LaunchGateHook,
+      {RegentsWeb.Live.Session, :load_human},
+      {RegentsWeb.Techtree.Layouts, :page}
+    ]
+  ]
+
+  # Crossing the playground boundary must fetch a new document and its CSP.
+  scope "/techtree", RegentsWeb.Techtree do
+    pipe_through [:techtree_browser, :techtree, :swarm_verify]
+
+    live_session :swarm_verify, @techtree_live_options do
+      live "/services/swarm-verify", ServiceLive, :swarm_verify
+    end
+  end
+
   scope "/techtree", RegentsWeb.Techtree do
     pipe_through [:techtree_browser, :techtree]
 
@@ -1040,14 +1066,7 @@ defmodule RegentsWeb.Router do
     get "/agents/:agent", PublicPagesController, :show
     get "/services/security/sample-report", PublicPagesController, :show
 
-    live_session :techtree,
-      session: {RegentsWeb.Live.Session, :render_context, []},
-      layout: {RegentsWeb.Techtree.Layouts, :app},
-      on_mount: [
-        RegentsWeb.Live.LaunchGateHook,
-        {RegentsWeb.Live.Session, :load_human},
-        {RegentsWeb.Techtree.Layouts, :page}
-      ] do
+    live_session :techtree, @techtree_live_options do
       live "/app", HomeLive
       live "/changelog", ChangelogLive
       live "/services/skills", ServiceLive, :skills
@@ -1056,7 +1075,6 @@ defmodule RegentsWeb.Router do
       live "/services/models", ServiceLive, :models
       live "/services/forecasting", ServiceLive, :forecasting
       live "/services/security", ServiceLive, :security
-      live "/services/swarm-verify", ServiceLive, :swarm_verify
       live "/formal", FormalLive
       live "/train/:slug", TrainLive.Show
       live "/results", RunsLive.Index

@@ -1,0 +1,6 @@
+{"state":{"orderState":"requested","orderLane":"models","claimWins":0,"projects":0,"everPaid":false}}
+{"action":"Check","state":{"orderState":"checking"}}
+{"action":"Quote","state":{"orderState":"quoted","quoteExpired":false}}
+{"action":"TakeCancelSnapshot","state":{"orderState":"quoted","snapCancel":"quoted"}}
+{"action":"MarkPaid","state":{"orderState":"paid","everPaid":true}}
+{"action":"CommitStaleCancel","state":{"orderState":"cancelled","snapCancel":"none"}}

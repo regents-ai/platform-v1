@@ -1,0 +1,5 @@
+{"state":{"spent":0,"reserved":0,"deliveries":0,"stepState":{"1":"idle","2":"idle"},"vmLive":{"1":false,"2":false}}}
+{"action":"Reserve","params":[1],"state":{"reserved":100,"spent":0,"stepState":{"1":"reserved","2":"idle"}}}
+{"action":"StartVm","params":[1],"state":{"vmLive":{"1":true,"2":false},"stepState":{"1":"running","2":"idle"}}}
+{"action":"CompleteStep","params":[1],"state":{"spent":100,"reserved":0,"vmLive":{"1":false,"2":false},"stepState":{"1":"settled","2":"idle"}}}
+{"action":"Deliver","params":[1],"state":{"deliveries":1}}

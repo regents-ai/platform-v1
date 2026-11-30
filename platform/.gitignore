@@ -25,7 +25,13 @@ erl_crash.dump
 regents-*.tar
 
 # Ignore assets that are produced by build tools.
-/priv/static/assets/
+/priv/static/assets/*
+!/priv/static/assets/wasm/
+/priv/static/assets/wasm/*
+!/priv/static/assets/wasm/everystate.wasm
+!/priv/static/assets/wasm/everystate.mjs
+!/priv/static/assets/wasm/everystate_worker.mjs
+!/priv/static/assets/wasm/LICENSE
 
 # Ignore digested assets cache.
 /priv/static/cache_manifest.json

@@ -1,0 +1,5 @@
+{"state":{"spent":0,"reserved":0,"deliveries":0,"stepState":{"1":"idle","2":"idle"},"vmLive":{"1":false,"2":false}}}
+{"action":"CheckCapUnchecked","params":[1],"state":{"stepState":{"1":"checked","2":"idle"}}}
+{"action":"CheckCapUnchecked","params":[2],"state":{"stepState":{"1":"checked","2":"checked"}}}
+{"action":"Reserve","params":[1],"state":{"reserved":100,"stepState":{"1":"reserved","2":"checked"}}}
+{"action":"Reserve","params":[2],"state":{"reserved":200,"stepState":{"1":"reserved","2":"reserved"}}}

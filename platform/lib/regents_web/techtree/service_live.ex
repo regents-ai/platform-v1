@@ -27,7 +27,7 @@ defmodule RegentsWeb.Techtree.ServiceLive do
   import RegentsWeb.Techtree.Components.Marketing, only: [field: 1, opening: 1, price: 1]
 
   alias Regents.Techtree.Train.Comparisons
-  alias RegentsWeb.Techtree.Components.{BookCall, Enquiry}
+  alias RegentsWeb.Techtree.Components.{BookCall, Enquiry, SwarmVerifyPlayground}
   alias RegentsWeb.Techtree.Services
 
   # What the page says about money beyond the price level and the terms:
@@ -270,7 +270,7 @@ defmodule RegentsWeb.Techtree.ServiceLive do
   defp mailto(service),
     do: "mailto:build@regents.sh?" <> URI.encode_query([subject: service.name], :rfc3986)
 
-  # The page takes no presses; one sent by hand changes nothing.
+  # The playground runs entirely in the browser.
   @impl true
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
@@ -375,6 +375,8 @@ defmodule RegentsWeb.Techtree.ServiceLive do
           <a class="rg-button rg-button--secondary" href={@mailto}>Email us</a>
         </:actions>
       </.opening>
+
+      <SwarmVerifyPlayground.playground />
 
       <section id="workflow" class="mk-section" aria-labelledby="workflow-title">
         <header class="mk-section__head">

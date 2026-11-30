@@ -90,6 +90,14 @@ defmodule RegentsWeb.ContentSecurityPolicy do
   @doc "The baseline plus Privy wallet sign-in, for pages that can sign someone in."
   def sign_in, do: sign_in_directives() |> render()
 
+  @doc "Sign-in plus the local WASM checker on the Swarm Verify page."
+  def swarm_verify do
+    sign_in_directives()
+    |> add(%{"script-src" => ["'wasm-unsafe-eval'"]})
+    |> List.keystore("worker-src", 0, {"worker-src", ["'self'", "blob:"]})
+    |> render()
+  end
+
   @doc "The Autolaunch account's X profile images, alongside wallet sign-in."
   def autolaunch do
     sign_in_directives()
