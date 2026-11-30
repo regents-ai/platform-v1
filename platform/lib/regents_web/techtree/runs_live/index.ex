@@ -62,6 +62,7 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
 
   alias Regents.Techtree.Catalog.Query, as: Catalog
   alias Regents.Techtree.Catalog.Route
+  alias Regents.Techtree.Experiments
   alias Regents.Techtree.Network.AgentVersions
   alias Regents.Techtree.Network.Query
   alias Regents.Techtree.Network.ResultFilters
@@ -76,10 +77,18 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
+    experiments = Experiments.list()
+
     {:ok,
      assign(socket,
        page_title: "Published Results",
-       comparisons: Comparisons.list()
+       comparisons: Comparisons.list(),
+       experiments: experiments,
+       visible_experiments: experiments,
+       exp_summary: Experiments.summarize(experiments),
+       exp_track: "all",
+       exp_lane: "all",
+       expanded_experiments: MapSet.new()
      )}
   end
 
@@ -173,9 +182,65 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
     |> AgentVersions.url()
   end
 
-  # The page takes no presses; one sent by hand changes nothing.
   @impl true
+  def handle_event("filter_experiments", params, socket) do
+    track =
+      if Map.has_key?(params, "track"),
+        do: Experiments.normalize_track(params["track"]),
+        else: socket.assigns.exp_track
+
+    lane =
+      if Map.has_key?(params, "lane"),
+        do: Experiments.normalize_lane(params["lane"]),
+        else: socket.assigns.exp_lane
+
+    {:noreply, apply_experiment_filters(socket, track, lane)}
+  end
+
+  def handle_event("reset_experiments", _params, socket) do
+    {:noreply, apply_experiment_filters(socket, "all", "all")}
+  end
+
+  def handle_event("toggle_experiment", %{"id" => id}, socket) when is_binary(id) do
+    if Enum.any?(socket.assigns.experiments, &(&1.id == id)) do
+      expanded = socket.assigns.expanded_experiments
+
+      next =
+        if MapSet.member?(expanded, id),
+          do: MapSet.delete(expanded, id),
+          else: MapSet.put(expanded, id)
+
+      {:noreply, assign(socket, :expanded_experiments, next)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("toggle_all_experiments", _params, socket) do
+    visible_ids = Enum.map(socket.assigns.visible_experiments, & &1.id)
+    expanded = socket.assigns.expanded_experiments
+    all_open? = visible_ids != [] and Enum.all?(visible_ids, &MapSet.member?(expanded, &1))
+
+    next =
+      if all_open?,
+        do: Enum.reduce(visible_ids, expanded, &MapSet.delete(&2, &1)),
+        else: Enum.reduce(visible_ids, expanded, &MapSet.put(&2, &1))
+
+    {:noreply, assign(socket, :expanded_experiments, next)}
+  end
+
   def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp apply_experiment_filters(socket, track, lane) do
+    visible = Experiments.filter(socket.assigns.experiments, track, lane)
+
+    assign(socket,
+      exp_track: track,
+      exp_lane: lane,
+      visible_experiments: visible,
+      exp_summary: Experiments.summarize(visible)
+    )
+  end
 
   @impl true
   def render(assigns) do
@@ -184,13 +249,16 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
       <.opening
         eyebrow="Evidence"
         title="Results"
-        line="Compare each Skill with its baseline."
-        more="Each comparison uses the same agent, model, and tasks. Newest submissions first, not ranked by score."
+        line="Verified uplift across Skills, Evals, Environments, and Models."
+        more="Inspect Techtree Uplift Factory experiments—including Post-Cryptography defense and crypto-agility proofs—alongside published Climb runs and Skill comparisons."
         shape={1}
         icon="list-checks"
       >
         <:actions>
-          <.link navigate={~p"/techtree/docs/run-locally"} class="rg-button rg-button--primary">
+          <a href="#factory-experiments" class="rg-button rg-button--primary">
+            Factory experiments
+          </a>
+          <.link navigate={~p"/techtree/docs/run-locally"} class="rg-button rg-button--secondary">
             Run locally
           </.link>
         </:actions>
@@ -201,7 +269,16 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
         </p>
       </.opening>
 
-      <section class="mk-section runs-index" aria-label="Published Results">
+      <.factory_experiments_section
+        experiments={@experiments}
+        visible_experiments={@visible_experiments}
+        exp_summary={@exp_summary}
+        exp_track={@exp_track}
+        exp_lane={@exp_lane}
+        expanded_experiments={@expanded_experiments}
+      />
+
+      <section id="published-results" class="mk-section runs-index" aria-label="Published Results">
         <section
           :if={@total > 0}
           class="results-filters"
@@ -695,5 +772,328 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
 
   defp withdrawn_words(at) do
     "Withdrawn by the participant on " <> Calendar.strftime(at, "%-d %B %Y")
+  end
+
+  defp factory_experiments_section(assigns) do
+    assigns =
+      assign(assigns,
+        track_options: Experiments.track_options(),
+        lane_options: Experiments.lane_options(),
+        all_open?: all_visible_open?(assigns.visible_experiments, assigns.expanded_experiments)
+      )
+
+    ~H"""
+    <section
+      :if={@experiments != []}
+      id="factory-experiments"
+      class="mk-section exp-section"
+      aria-labelledby="factory-experiments-title"
+    >
+      <header class="mk-section__head">
+        <h2 id="factory-experiments-title">Factory Experiments</h2>
+        <p>
+          Empirical GPU and harness runs executed by Techtree Uplift Factory on disjoint held-out
+          splits, reporting exact paired statistical tests, compute spend, verification receipts,
+          and honest production gates.
+        </p>
+      </header>
+
+      <div class="exp-kpi-strip" role="region" aria-label="Filtered experiment metrics">
+        <div class="exp-kpi">
+          <span class="exp-kpi__label">Verified runs</span>
+          <span id="exp-kpi-count" class="exp-kpi__value">{@exp_summary.count}</span>
+          <span class="exp-kpi__sub">
+            {@exp_summary.post_crypto_count} post-crypto · {@exp_summary.core_factory_count} core factory
+          </span>
+        </div>
+        <div class="exp-kpi">
+          <span class="exp-kpi__label">Held-out trials</span>
+          <span id="exp-kpi-trials" class="exp-kpi__value">
+            {format_integer(@exp_summary.held_out_trials)}
+          </span>
+          <span class="exp-kpi__sub">Disjoint final splits &amp; soundness checks</span>
+        </div>
+        <div class="exp-kpi">
+          <span class="exp-kpi__label">Proven wins</span>
+          <span id="exp-kpi-proven" class="exp-kpi__value">
+            {@exp_summary.proven_count} / {@exp_summary.count}
+          </span>
+          <span class="exp-kpi__sub">Paired p &lt; 0.05 or full calibration</span>
+        </div>
+        <div class="exp-kpi">
+          <span class="exp-kpi__label">Compute spent</span>
+          <span id="exp-kpi-cu" class="exp-kpi__value">{format_cu(@exp_summary.cu_spent)} CU</span>
+          <span class="exp-kpi__sub">Measured Colab GPU spend</span>
+        </div>
+      </div>
+
+      <div class="exp-filters" role="region" aria-label="Filter Factory Experiments">
+        <div class="exp-filter-row">
+          <h3 class="exp-filter-label"><span>01</span> Track</h3>
+          <div class="exp-filter-choices">
+            <button
+              :for={{slug, label} <- @track_options}
+              id={"exp-filter-track-#{slug}"}
+              type="button"
+              class="exp-choice"
+              phx-click="filter_experiments"
+              phx-value-track={slug}
+              aria-pressed={to_string(@exp_track == slug)}
+            >
+              {label}
+              <span class="exp-choice__count">
+                {track_count(@experiments, slug, @exp_lane)}
+              </span>
+            </button>
+          </div>
+        </div>
+        <div class="exp-filter-row">
+          <h3 class="exp-filter-label"><span>02</span> Lane</h3>
+          <div class="exp-filter-choices">
+            <button
+              :for={{slug, label} <- @lane_options}
+              id={"exp-filter-lane-#{slug}"}
+              type="button"
+              class="exp-choice"
+              phx-click="filter_experiments"
+              phx-value-lane={slug}
+              aria-pressed={to_string(@exp_lane == slug)}
+            >
+              {label}
+              <span class="exp-choice__count">
+                {lane_count(@experiments, @exp_track, slug)}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="exp-toolbar" aria-live="polite">
+        <span id="exp-visible-count">
+          Showing {length(@visible_experiments)} of {length(@experiments)} verified experiments ·
+          Disjoint held-out splits · Zero cherry-picking
+        </span>
+        <div class="exp-toolbar__actions">
+          <button
+            :if={@exp_track != "all" or @exp_lane != "all"}
+            id="exp-reset-filters"
+            type="button"
+            class="exp-action-btn"
+            phx-click="reset_experiments"
+          >
+            Reset filters
+          </button>
+          <button
+            :if={@visible_experiments != []}
+            id="exp-toggle-all"
+            type="button"
+            class="exp-action-btn"
+            phx-click="toggle_all_experiments"
+          >
+            {if @all_open?, do: "Collapse all", else: "Expand all"}
+          </button>
+        </div>
+      </div>
+
+      <p :if={@visible_experiments == []} id="exp-empty" class="empty-state">
+        No verified experiments match this track and lane combination.
+        <button type="button" class="exp-action-btn" phx-click="reset_experiments">
+          Show all experiments
+        </button>
+      </p>
+
+      <div :if={@visible_experiments != []} class="exp-list">
+        <.experiment_card
+          :for={exp <- @visible_experiments}
+          experiment={exp}
+          expanded?={MapSet.member?(@expanded_experiments, exp.id)}
+        />
+      </div>
+    </section>
+    """
+  end
+
+  defp experiment_card(assigns) do
+    ~H"""
+    <article
+      id={"experiment-#{@experiment.id}"}
+      class={["exp-card", "exp-card--#{@experiment.verdict}"]}
+      data-track={@experiment.track}
+    >
+      <header class="exp-card__head">
+        <div>
+          <div class="exp-card__meta">
+            <span>{@experiment.campaign}</span>
+            <span aria-hidden="true">·</span>
+            <span class={track_meta_class(@experiment.track)}>{@experiment.track_label}</span>
+            <span aria-hidden="true">·</span>
+            <span>{Enum.map_join(@experiment.lanes, " + ", &String.capitalize/1)}</span>
+            <span aria-hidden="true">·</span>
+            <time datetime={Date.to_iso8601(@experiment.date)}>
+              {Calendar.strftime(@experiment.date, "%d %b %Y")}
+            </time>
+          </div>
+          <h3 class="exp-card__title">{@experiment.title}</h3>
+          <p class="exp-card__question">{@experiment.question}</p>
+        </div>
+        <div class="exp-card__status">
+          <span class={["verdict", "verdict--#{@experiment.verdict}"]}>
+            {@experiment.verdict_label}
+          </span>
+          <span class="exp-stat-badge">{@experiment.stat_badge}</span>
+        </div>
+      </header>
+
+      <div class="exp-bars" role="list" aria-label={"Comparison arms for #{@experiment.title}"}>
+        <div
+          :for={arm <- @experiment.arms}
+          role="listitem"
+          class={["exp-bar", "exp-bar--#{arm.role}"]}
+        >
+          <span class="exp-bar__label">{arm.label}</span>
+          <span class="exp-bar__track" aria-hidden="true">
+            <span class="exp-bar__fill" style={"width: #{bar_width(arm.percent)}%"}></span>
+          </span>
+          <span class="exp-bar__figure">
+            <span class="exp-bar__pct">{format_percent(arm.percent)}</span>
+            <span class="exp-bar__count">{arm.count}</span>
+          </span>
+          <span class="exp-bar__note">{arm.note}</span>
+        </div>
+      </div>
+
+      <dl class="exp-facts">
+        <div>
+          <dt>Model &amp; method</dt>
+          <dd>{@experiment.model}</dd>
+        </div>
+        <div>
+          <dt>Held-out split</dt>
+          <dd>{@experiment.split_summary}</dd>
+        </div>
+        <div>
+          <dt>Efficiency &amp; payoff</dt>
+          <dd>{@experiment.efficiency_summary}</dd>
+        </div>
+        <div>
+          <dt>Hardware &amp; compute</dt>
+          <dd>{@experiment.hardware} · {format_cu(@experiment.cu_spent)} CU</dd>
+        </div>
+      </dl>
+
+      <footer class="exp-card__foot">
+        <ul class="exp-tags" aria-label="Target surfaces">
+          <li :for={tag <- @experiment.ecosystem_targets}>{tag}</li>
+        </ul>
+        <button
+          id={"toggle-experiment-#{@experiment.id}"}
+          type="button"
+          class="exp-action-btn"
+          phx-click="toggle_experiment"
+          phx-value-id={@experiment.id}
+          aria-expanded={to_string(@expanded?)}
+          aria-controls={"drawer-experiment-#{@experiment.id}"}
+        >
+          {if @expanded?, do: "Hide breakdown & receipts ↑", else: "Inspect breakdown & receipts ↓"}
+        </button>
+      </footer>
+
+      <.experiment_drawer :if={@expanded?} experiment={@experiment} />
+    </article>
+    """
+  end
+
+  defp experiment_drawer(assigns) do
+    ~H"""
+    <div id={"drawer-experiment-#{@experiment.id}"} class="exp-drawer">
+      <div>
+        <h4>Per-family &amp; per-class held-out breakdown</h4>
+        <div class="exp-table-frame" role="region" aria-label={"Breakdown for #{@experiment.title}"}>
+          <table class="exp-table">
+            <thead>
+              <tr>
+                <th :for={col <- @experiment.breakdown_columns} scope="col">{col}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr :for={[head | cells] <- @experiment.breakdown_rows}>
+                <th scope="row">{head}</th>
+                <td :for={cell <- cells}>{cell}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="exp-drawer__grid">
+        <div>
+          <h4>Verification &amp; artifact receipts</h4>
+          <dl class="exp-receipt-list">
+            <dt>Statistical test</dt>
+            <dd>{@experiment.stat_detail}</dd>
+            <dt>Merge / soundness check</dt>
+            <dd>{@experiment.verification.merge_delta}</dd>
+            <dt>Prompt alignment / protocol</dt>
+            <dd>{@experiment.verification.prompt_alignment}</dd>
+            <dt>Deliverable</dt>
+            <dd>
+              <span :if={@experiment.verification.package_name}>
+                <code>{@experiment.verification.package_name}</code> —
+              </span>
+              {@experiment.verification.package_size}
+            </dd>
+            <dt :if={@experiment.verification.package_sha256}>Package SHA-256</dt>
+            <dd :if={@experiment.verification.package_sha256}>
+              <code>{@experiment.verification.package_sha256}</code>
+            </dd>
+          </dl>
+        </div>
+
+        <div>
+          <h4>Honest caveats &amp; next gate</h4>
+          <ul class="exp-caveats">
+            <li :for={caveat <- @experiment.caveats}>{caveat}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  defp all_visible_open?([], _expanded), do: false
+
+  defp all_visible_open?(visible, expanded) do
+    Enum.all?(visible, &MapSet.member?(expanded, &1.id))
+  end
+
+  defp track_count(experiments, slug, active_lane) do
+    experiments |> Experiments.filter(slug, active_lane) |> length()
+  end
+
+  defp lane_count(experiments, active_track, slug) do
+    experiments |> Experiments.filter(active_track, slug) |> length()
+  end
+
+  defp track_meta_class("post_crypto"), do: "exp-card__track--post-crypto"
+  defp track_meta_class(_track), do: nil
+
+  defp bar_width(percent) do
+    percent |> max(0.0) |> min(100.0) |> :erlang.float_to_binary(decimals: 2)
+  end
+
+  defp format_percent(percent) do
+    :erlang.float_to_binary(percent / 1, decimals: 1) <> "%"
+  end
+
+  defp format_cu(cu) do
+    :erlang.float_to_binary(cu / 1, decimals: 2)
+  end
+
+  defp format_integer(n) when is_integer(n) do
+    n
+    |> Integer.to_string()
+    |> String.reverse()
+    |> String.replace(~r/(\d{3})(?=\d)/, "\\1,")
+    |> String.reverse()
   end
 end

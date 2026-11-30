@@ -30,6 +30,7 @@ defmodule Regents.Techtree do
       Catalog.Route,
       Enquiries,
       Enquiries.Enquiry,
+      Experiments,
       Factory,
       Factory.Order,
       Factory.Runbook,

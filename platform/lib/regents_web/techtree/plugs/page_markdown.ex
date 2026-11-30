@@ -15,6 +15,7 @@ defmodule RegentsWeb.Techtree.Plugs.PageMarkdown do
   import Plug.Conn
 
   alias Regents.Techtree.Catalog.Query, as: Catalog
+  alias Regents.Techtree.Experiments
   alias Regents.Techtree.Network.Query
   alias Regents.Techtree.Train.Comparisons
   alias Regents.Techtree.WalletBench
@@ -263,6 +264,7 @@ defmodule RegentsWeb.Techtree.Plugs.PageMarkdown do
         else: ""
 
     comparisons = Enum.map_join(Comparisons.list(), "\n", &comparison_row/1)
+    experiments = Enum.map_join(Experiments.list(), "\n", &experiment_row/1)
 
     """
     # Published Results
@@ -270,6 +272,12 @@ defmodule RegentsWeb.Techtree.Plugs.PageMarkdown do
     Every Climb run somebody has published, newest first. This site checked that each receipt is consistent and signed by the key it names; it did not watch the run or repeat it. Each Result's bundle can be checked offline with `regents techtree proof verify`: [how to check a Result](/techtree/docs/verify). The same log as JSON: [/api/v1/techtree/publications](/api/v1/techtree/publications).
 
     #{rows}#{more}
+
+    ## Factory Experiments
+
+    Empirical GPU and harness proofs executed by Techtree Uplift Factory on disjoint held-out splits, including Post-Cryptography defense & crypto-agility experiments and Core 4-Lane proofs.
+
+    #{experiments}
 
     ## Comparisons
 
@@ -288,6 +296,14 @@ defmodule RegentsWeb.Techtree.Plugs.PageMarkdown do
     "- [#{comparison.skill.name}](/techtree/train/#{comparison.slug}): " <>
       "Original #{TrainCopy.figure(comparison.final.original)} → " <>
       "Revised #{TrainCopy.figure(comparison.final.improved)} · #{TrainCopy.verdict_name(comparison)}"
+  end
+
+  defp experiment_row(experiment) do
+    winner =
+      Enum.find(experiment.arms, &(&1.role == :winner)) || List.last(experiment.arms)
+
+    "- **#{experiment.title}** (#{experiment.campaign} · #{experiment.track_label} · #{experiment.verdict_label}, #{experiment.stat_badge}): " <>
+      "#{winner.label} #{:erlang.float_to_binary(winner.percent / 1, decimals: 1)}% (#{winner.count}) · #{experiment.efficiency_summary}"
   end
 
   defp results_url(options, next) do
