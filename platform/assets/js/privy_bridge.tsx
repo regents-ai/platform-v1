@@ -139,7 +139,11 @@ function requireCurrent(current: () => boolean): void {
 }
 
 function refusal(response: Response): Error {
-  return response.status === 401
+  const serverReported =
+    response.status === 401 ||
+    (response.status === 503 &&
+      (response.headers.get("content-type")?.includes("application/json") ?? false))
+  return serverReported
     ? new ServerReportedSessionError()
     : new Error("Sign in could not be completed.")
 }

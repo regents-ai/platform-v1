@@ -209,12 +209,27 @@ defmodule RegentsWeb.Account.PrivySessionController do
 
   # Both values are fixed atoms from the classification contract, and the
   # development formatter drops metadata, so they belong in the message itself.
-  # The refused pair is never interpolated, inspected or answered differently.
+  # The refused pair is never interpolated or inspected. A fault on the site's
+  # side is a warning, so production records it; a refused person stays at debug.
   defp refuse(conn, stage, reason) do
-    Logger.debug("Privy session rejected stage=#{stage} reason=#{reason}")
-    report_bounded_sign_in_failure(conn, "session_exchange")
-    unauthorized(conn)
+    if site_fault?(stage, reason) do
+      Logger.warning("Privy session failed on the site's side stage=#{stage} reason=#{reason}")
+      report_bounded_sign_in_failure(conn, "session_exchange")
+      refuse(conn, "sign_in_unavailable")
+    else
+      Logger.debug("Privy session rejected stage=#{stage} reason=#{reason}")
+      report_bounded_sign_in_failure(conn, "session_exchange")
+      unauthorized(conn)
+    end
   end
+
+  # A fault on the site's side (its account write or its Privy settings, including
+  # an unparseable verification key PEM) says nothing about the person: their
+  # cookie, lineage and open tabs stay as they were, and they can try again.
+  defp site_fault?(:account_evidence, :account_rejected), do: true
+  defp site_fault?(:configuration, _reason), do: true
+  defp site_fault?(_stage, :invalid_verification_key), do: true
+  defp site_fault?(_stage, _reason), do: false
 
   # The provider attempt is over before any authority work starts, so no external
   # call sits inside the transaction: a bearer this browser cannot prove revokes
@@ -267,7 +282,9 @@ defmodule RegentsWeb.Account.PrivySessionController do
       {409, "This browser's sign-in has ended.", "Reload the page, then sign in again."},
     "account_switch_required" =>
       {409, "This browser was signed in to another account.",
-       "Reload the page, then sign in again."}
+       "Reload the page, then sign in again."},
+    "sign_in_unavailable" =>
+      {503, "Sign-in couldn't finish on our side.", "Try again in a moment."}
   }
 
   defp refuse(conn, code) do

@@ -1,3 +1,7 @@
+## 2026-11-30
+
+When the site can't finish saving your sign-in on its own side, for example just after you link an X or GitHub account, you now stay signed in, in every tab, and can try again in a moment. Before, a fault of ours signed you out. The sign-in step answers 503 with the code `sign_in_unavailable` in that case, as the [YAML contract]({{origin}}/api-contract.openapiv3.yaml) shows.
+
 ## 2026-11-15
 
 [Points]({{origin}}/account/points) opens on 16 November 2026 at 17:00 UTC. From then, signing in, pairing your first agent and linking X, GitHub or Farcaster each earn once. An account, a paired agent or a link you already have at the start earns its points at the start, with nothing to do.
