@@ -92,6 +92,7 @@ GRANT SELECT (id, wallet) ON TABLE regent_agents.paired_agents TO regents_previe
 GRANT SELECT ON TABLE
   techtree_app.catalog_releases,
   techtree_app.catalog_entries,
+  techtree_app.formal_proof_bundles,
   techtree_app.bootstrap_releases,
   techtree_app.network_publication_entries,
   techtree_app.wallet_bench_machines,

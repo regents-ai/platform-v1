@@ -345,17 +345,28 @@ defmodule RegentsWeb.Techtree.AgentTools.Public do
 
       argument :document, :map, allow_nil?: false
 
-      run fn %{arguments: %{document: doc}}, _context ->
-        case FormalRegistry.submit(doc) do
-          {:ok, entry, status} ->
-            {:ok, %{verified: true, status: Atom.to_string(status), proof: entry}}
+      run fn %{arguments: %{document: doc}}, context ->
+        rate_key = {:mcp, Map.get(context, :actor) || :anonymous}
 
-          {:error, %{check: check, message: message}} ->
-            refused(
-              "proof_verification_failed",
-              "#{check}: #{message}",
-              "Check the reported field, ensure each JSON key appears once, and verify the bundle digests and signature."
-            )
+        if Process.whereis(Regents.RateLimiter) and
+             Regents.Limits.spend(:techtree_formal_proof_submits, rate_key) == :limited do
+          refused(
+            "rate_limited",
+            "Formal proof submission rate limit reached (30/minute).",
+            "Wait a minute before submitting another formal proof bundle."
+          )
+        else
+          case FormalRegistry.submit(doc) do
+            {:ok, entry, status} ->
+              {:ok, %{verified: true, status: Atom.to_string(status), proof: entry}}
+
+            {:error, %{check: check, message: message}} ->
+              refused(
+                "proof_verification_failed",
+                "#{check}: #{message}",
+                "Check the reported field, ensure each JSON key appears once, and verify the bundle digests and signature."
+              )
+          end
         end
       end
     end

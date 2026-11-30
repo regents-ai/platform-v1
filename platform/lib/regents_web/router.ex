@@ -790,6 +790,12 @@ defmodule RegentsWeb.Router do
     get "/skills/:root_digest", PublishedSkillController, :show
     get "/formal-proofs", FormalProofsController, :index
     get "/formal-proofs/:digest", FormalProofsController, :show
+  end
+
+  # Permissionless formal proof submission: refused automatically on the
+  # read-only preview venue by :read_only.
+  scope "/api/v1/techtree", RegentsWeb.Techtree do
+    pipe_through [:api, :read_only]
     post "/formal-proofs", FormalProofsController, :create
   end
 

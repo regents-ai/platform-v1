@@ -77,8 +77,12 @@ defmodule Regents.Techtree.PostMath.Proof do
   @spec maximum_bytes() :: pos_integer()
   def maximum_bytes, do: @maximum_bytes
 
-  @doc "Decode a proof JSON object, rejecting repeated keys at every nesting level."
+  @doc "Decode a proof JSON object, rejecting oversized inputs and repeated keys at every nesting level."
   @spec decode_json(binary()) :: {:ok, map()} | {:error, String.t()}
+  def decode_json(raw) when is_binary(raw) and byte_size(raw) > @maximum_bytes do
+    {:error, "Proof is larger than #{@maximum_bytes} bytes."}
+  end
+
   def decode_json(raw) when is_binary(raw) do
     case Manifest.decode_unique(raw, "Proof") do
       {:ok, document} when is_map(document) -> {:ok, document}
@@ -97,6 +101,7 @@ defmodule Regents.Techtree.PostMath.Proof do
          :ok <- verify_signature(document["manifest"], signer_keys),
          :ok <- carried(payload, objects),
          {:ok, report, summary} <- verify_report(payload, objects),
+         :ok <- check_summary_size(summary),
          :ok <- verify_references(report, objects),
          :ok <- verify_attestation(report) do
       signer = payload["signer"]
@@ -309,11 +314,16 @@ defmodule Regents.Techtree.PostMath.Proof do
 
   # --- Check 1: Document shape ---
 
+  @maximum_summary_bytes 32_768
+
   defp document_shape(document) do
     with {:ok, canonical} <- canonical(document, "document") do
       cond do
         byte_size(canonical) > @maximum_bytes ->
           refuse("document", "the proof is larger than #{@maximum_bytes} bytes")
+
+        contains_nul?(document) ->
+          refuse("document", "proof document must not contain NUL bytes")
 
         not exact_keys?(document, ~w(schema_version manifest objects)) ->
           refuse("document", "a proof has exactly schema_version, manifest and objects")
@@ -328,6 +338,20 @@ defmodule Regents.Techtree.PostMath.Proof do
           {:ok, canonical}
       end
     end
+  end
+
+  defp contains_nul?(value) when is_binary(value), do: :binary.match(value, <<0>>) != :nomatch
+
+  defp contains_nul?(value) when is_map(value),
+    do: Enum.any?(value, fn {k, v} -> contains_nul?(k) or contains_nul?(v) end)
+
+  defp contains_nul?(value) when is_list(value), do: Enum.any?(value, &contains_nul?/1)
+  defp contains_nul?(_value), do: false
+
+  defp check_summary_size(summary) do
+    if byte_size(JSON.encode!(summary)) <= @maximum_summary_bytes,
+      do: :ok,
+      else: refuse("report", "report summary exceeds #{@maximum_summary_bytes} bytes")
   end
 
   # --- Check 2: Object digests ---

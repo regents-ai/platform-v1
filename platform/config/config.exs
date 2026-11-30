@@ -114,6 +114,7 @@ config :regents,
     Regents.Messages,
     Regents.Updates,
     Regents.Techtree.ModelClimb,
+    Regents.Techtree.PostMath,
     Regents.Techtree.Catalog,
     Regents.Techtree.Network,
     Regents.Techtree.WalletBench,
@@ -422,7 +423,9 @@ config :regents, :limits,
   techtree_project_reads: [limit: 120, window_seconds: 60],
   # Contact form enquiries on Techtree's home and service pages: five an hour
   # per client address.
-  techtree_enquiries: [limit: 5, window_seconds: 3600]
+  techtree_enquiries: [limit: 5, window_seconds: 3600],
+  # Permissionless Post-Math formal proof submissions across HTTP, LiveView and MCP.
+  techtree_formal_proof_submits: [limit: 30, window_seconds: 60]
 
 # Patchbay domain configuration (OpenRouter, AnswerWatch, Offers, Incidents, WalletBench, Assist).
 config :regents, :openrouter,
