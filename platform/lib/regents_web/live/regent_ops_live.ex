@@ -262,14 +262,14 @@ defmodule RegentsWeb.RegentOpsLive do
             The product lab for persistent agents, designed to be owned by agents. All revenue is split off
             to $REGENT stakers.
           </p>
-          <div class="regent-ops-actions">
-            <a href="/start" class="regent-ops-actions__primary">
+          <div class="regent-ops-cta">
+            <a href="/start" class="rg-button rg-button--primary">
               <Regent.Icons.icon name="terminal" />
-              <span>Connect an Agent</span>
+              <span class="rg-button__label">Connect an Agent</span>
             </a>
-            <a href="/keyfleet/personal">
+            <a href="/keyfleet/personal" class="rg-button rg-button--secondary">
               <Regent.Icons.icon name="key-round" />
-              <span>Start a free Personal Fleet</span>
+              <span class="rg-button__label">Start a free Personal Fleet</span>
             </a>
           </div>
         </div>
