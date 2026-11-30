@@ -9939,6 +9939,10 @@
                     "verification_digest": {
                       "type": "string"
                     },
+                    "guidance": {
+                      "type": "object",
+                      "description": "Contextual urgency rubric (fix_now / prepare_soon / track_and_plan), stack-specific migration options with tradeoffs, and matching regents defend recipes."
+                    },
                     "playbook_slug": {
                       "type": "string"
                     },
@@ -10054,6 +10058,10 @@
                     },
                     "verification_digest": {
                       "type": "string"
+                    },
+                    "guidance": {
+                      "type": "object",
+                      "description": "Contextual urgency rubric (fix_now / prepare_soon / track_and_plan), stack-specific migration options with tradeoffs, and matching regents defend recipes."
                     },
                     "playbook_slug": {
                       "type": "string"
