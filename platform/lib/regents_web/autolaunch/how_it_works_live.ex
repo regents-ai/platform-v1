@@ -382,6 +382,7 @@ defmodule RegentsWeb.Autolaunch.HowItWorksLive do
           <li>The rates are fixed in the contracts and cannot be changed.</li>
         </ul>
       </details>
+      <RegentsWeb.Components.AgentReturnKit.access product="autolaunch" />
     </div>
     """
   end

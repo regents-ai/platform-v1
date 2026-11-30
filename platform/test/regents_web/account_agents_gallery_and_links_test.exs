@@ -190,7 +190,10 @@ defmodule RegentsWeb.AccountAgentsGalleryAndLinksTest do
       refute panel_src =~ "Seasons.upcoming_season!(fleet_id, opts)"
 
       answer_src = File.read!("lib/regents_web/keyfleet/agent_tools/seasons/answer.ex")
-      assert answer_src =~ ~s[Seasons.running_season(fleet_id, "3h", actor: actor]
+      assert answer_src =~ ~s|horizon = Seasons.normalize_horizon(params["horizon"])|
+      assert answer_src =~ ~s[Seasons.running_season(fleet_id, horizon, actor: actor]
+      assert answer_src =~ ~s[Seasons.upcoming_season(fleet_id, horizon, actor: actor]
+      assert Seasons.normalize_horizon(nil) == "3h"
       refute answer_src =~ "Seasons.running_season(fleet_id, actor:"
 
       # Verify Seasons.normalize_horizon accepts canonical horizons

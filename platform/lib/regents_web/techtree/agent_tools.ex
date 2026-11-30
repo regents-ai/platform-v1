@@ -175,7 +175,7 @@ defmodule RegentsWeb.Techtree.AgentTools do
     tool :techtree_formal_proofs, RegentsWeb.Techtree.AgentTools.Public, :formal_proofs do
       title("List Techtree formal verification proofs")
 
-      description "List verified Lean 4 / Rocq / Isabelle formal proofs and cryptographic conformance bundles registered in Techtree's public d/acc Formal Verification Registry."
+      description "List verified formal proofs, cryptographic conformance reports, and Everystate state machine reports in Techtree."
 
       annotations(
         read_only_hint: true,
@@ -205,7 +205,7 @@ defmodule RegentsWeb.Techtree.AgentTools do
          :formal_proof_submit do
       title("Verify and submit a Techtree formal proof bundle")
 
-      description "Permissionlessly verify and register a signed techtree.post-math.proof.v1alpha1 bundle (checking RFC 8785 digests, Ed25519/ML-DSA-65/hybrid signatures, sorry_count=0, and standard kernel axioms)."
+      description "Permissionlessly verify and register a signed techtree.post-math.proof.v1alpha1 bundle by checking its digests, signature, and report-specific evidence."
 
       annotations(
         read_only_hint: false,

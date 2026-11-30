@@ -8790,3 +8790,33 @@ seasons), on the shared Points library regents.sh was already on.
 ## 2026-11-30 — Markdown package
 
 - The package that turns Markdown into pages moves from mdex 0.14.6 to 0.15.0, which fixes eight security advisories published on 30 Nov. Every committed Markdown file renders to the same page as before.
+
+## 2026-11-30 — Keyfleet Personal Fleets, Trading #1, activation, and returning-agent skill packs
+
+- Replace hardcoded fleet catalog/preset lookups with DB-backed dynamic fleets (`Fleets.known?/1` across all agent gates) and add private, single-owner **Personal Fleets** (`/keyfleet/personal` and 14 dynamic `/keyfleet/personal/:slug/*` routes) with fail-closed `pf_*` isolation, per-fleet code/notebook quotas, standard room bootstrap migration (`20261130190100_bootstrap_personal_rooms.exs`), and dynamic ActiveGraph `DynamicSupervisor` provisioning (`ensure_started/1`).
+- Launch the dedicated **Trading #1** (`trading_alpha`) fleet at `/keyfleet/trading` with multi-horizon (`3h`, `24h`, `7d`) Seasons, Captain/Key P/L leaderboards, and the Ash `Regents.Keyfleet.Trading` domain (evidence-gated Takes with `AshStateMachine` + SHA-256 versioning, critiques/reruns, and a non-custodial paper-only ledger that refuses live order execution with 403).
+- Add the returning Key holder activation hub (`/keyfleet/activate`), site-wide catch banners, and the `/admin/keyfleet/inactive` outreach cohort dashboard with CSV export; fix Classic #1 member 400 handling and raise `FleetList` OpenAPI `maxItems` from 5 to 100.
+- Ship self-installing returning-agent skill packs and the **Automations** hub (`/keyfleet/automations`, `/keyfleet/skills`, `/keyfleet/skills/:slug/SKILL.md`, `/api/v1/keyfleet/skills` — 4 playbooks × 3 transports × 4 cadences), register 3-way CLI/MCP/WebMCP parity for `fleet_seasons_leaderboard`, `fleet_trading_takes`, and `skills_list`, consolidate the shared `AgentReturnKit` across all four products, and introduce the `<regents-webmcp-readiness>` custom element.
+- Complete 16/16 cross-product one-site alignment (`Keyfleet.Layouts.on_mount(:page)` and shared `:paired_agent` mount across products).
+
+## 2026-11-30 — Techtree Factory results, d/acc Formal Verification Registry, Forecasting, and Everystate WASM workbench
+
+- Add the verified Factory Experiments browser at `/techtree/results` alongside Uplift Factory `OrdersLive`, Campaign 4 single-L4 14B SFT / multi-turn RL receipts, Stage-2 On-Policy ReST-EM RL polish receipts (Exp 1 and Exp 5), Campaign 6 Factory Proof & Real-World Transfer receipts, and the `:forecasting` lane with continuous scoring.
+- Publish the public **d/acc Formal Verification Registry** (`/techtree/formal`) with Lean 4.36.0 ML-DSA-65 seed proofs, 4-way API/MCP/WebMCP/CLI parity, and the d/acc Post-Math flagship blog post (pinning SIWA Stage 1).
+- Add the Everystate `OrderLifecycle.tla` specification, live chaos-drill trace conformance, and `StateMachineConformanceReport` post-quantum proofs.
+- Launch and upgrade the interactive in-browser **Everystate WASM workbench** at `/techtree/services/swarm-verify` with live TLA+/CFG editors, step diffs, WebCrypto proof drafts, worker cache busting, and scoped WASM worker CSP headers.
+- Speed up `Manifest.parse` 6x and `Canonical.encode` 5x, overlap `Package.read` hashing, eliminate Factory concurrency/archive counterexamples, and cut compile-connected xref edges down to 299.
+
+## 2026-11-30 — Patchbay obsidian app, live marketplace feeds, Agent Offers safety, and PQC guidance
+
+- Redesign `/patchbay/app` with the obsidian `agentic.markets` + `cve.now` dashboard and x402 / CVEs / WebMCP CTA toggle; register Markdown views across all Patchbay controllers.
+- Add 15-minute `agentic.market` and `402reviews.xyz` Oban pollers, ETS stores, Catalog merges with live `NEW` badges, buyer ratings, and the x402 Reviews tab.
+- Add an ETS inverted CVE index (~300x faster), concurrent preflight, 2 MB 12-format SBOM stack checks, CWE/SSVC enrichment, x402 v2 Bazaar diagnostics, live Base/EVM Safe RPC exposure inspection, and the concurrent Post-Math Readiness Scoreboard.
+- Ship unified app-wide Patchbay discovery, 3-way CLI/MCP/WebMCP parity, Agent Offers safety/verifier/sandbox hardening, JSON-only ETag digest (`readPatchbayDigest`), PQC urgency rubric, hosting-stack tradeoffs, and `regents defend` remediation links; unify Patchbay onto the shared `:paired_agent` mount.
+
+## 2026-11-30 — Platform-wide MCP connectors, A2A v1.0, Cloak v0.4.0, Ash hardening, and one-site parity
+
+- Mount product-scoped remote MCP endpoints (`/mcp/patchbay`, `/mcp/autolaunch`, `/mcp/workspace`, `/mcp/techtree`, `/mcp/keyfleet`) plus `/patchbay/chatgpt/mcp` with RFC 9728 protected-resource metadata and server cards; ship Google/Linux Foundation **A2A v1.0** (`/.well-known/agent-card.json` with JCS + detached ES256 JWS and `/a2a/v1` JSON-RPC/REST/SSE) and standalone OpenAI/Claude plugin bundles.
+- Achieve 4-way API/MCP/WebMCP/CLI isomorphism across all products, add `/llms-full.txt`, bump `regents-cli` to `v1.14.0`, and update `/cloak` copy and docs for published Cloak `v0.4.0`.
+- Redesign the `/account/agents` gallery, add 404 source/destination tracking, preserve sessions on 503 sign-in faults (`sign_in_unavailable`), serialize free name claims, and harden Ash state transitions, idempotent upserts, row locking, `RequirePairing`, and `check-concurrency` invariants.
+- Harden redirectors with HSTS/strict headers/non-root `USER`, align Fly concurrency targets (`2000/2500`), and right-size `regents-sh-web` to `shared-cpu-2x / 2560 MB`.

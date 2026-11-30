@@ -15,7 +15,7 @@ defmodule RegentsWeb.Components.AppSidebar do
     /techtree/climbs /techtree/account/orders /techtree/account/projects /techtree/docs
     /techtree/agents /techtree/formal /techtree/examples /techtree/watchdog)
   @keyfleet_paths ~w(/keyfleet/app /keyfleet/activate /keyfleet/personal /keyfleet/trading
-    /keyfleet/classic /keyfleet/syndicate
+    /keyfleet/automations /keyfleet/skills /keyfleet/classic /keyfleet/syndicate
     /keyfleet/cascade /keyfleet/accelerant /keyfleet/fleets /keyfleet/docs /keyfleet/agents)
   @patchbay_public ~w(about blog changelog privacy terms)
 

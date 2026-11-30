@@ -21,13 +21,18 @@ defmodule RegentsWeb.Keyfleet.NotebookOpenController do
   use RegentsWeb, :controller
 
   alias Regents.Account.Actors.Human
-  alias Regents.Keyfleet.{Fleets, Notebooks}
+  alias Regents.Keyfleet.{Access, Fleets, Notebooks}
   alias Regents.Keyfleet.Keys.Errors.OwnershipRefreshingError
   alias Regents.Keyfleet.Notebooks.RecordsDownError
   alias RegentsWeb.ContentSecurityPolicy
 
   def open(conn, %{"fleet_id" => fleet_id} = params) do
-    case open_for(conn, fleet_id, params["to"]) do
+    account = conn.assigns.current_human_account
+    actor = account && Human.for_account(account)
+
+    unless Access.visible?(actor, fleet_id), do: raise(RegentsWeb.NotFoundError)
+
+    case open_for(conn, fleet_id, params["to"], actor) do
       {:ok, entry} ->
         nonce = 18 |> :crypto.strong_rand_bytes() |> Base.encode64()
         notebooks = URI.to_string(%{URI.parse(entry.action) | path: nil})
@@ -88,12 +93,12 @@ defmodule RegentsWeb.Keyfleet.NotebookOpenController do
     |> redirect(to: Fleets.path(fleet_id) <> "/workspace")
   end
 
-  defp open_for(%Plug.Conn{assigns: %{current_human_account: nil}}, fleet_id, _to),
+  defp open_for(_conn, fleet_id, _to, nil),
     do: if(Notebooks.hub?(fleet_id), do: {:error, :signed_out}, else: {:error, :no_hub})
 
-  defp open_for(conn, fleet_id, to) do
+  defp open_for(conn, fleet_id, to, actor) do
     Notebooks.open(
-      Human.for_account(conn.assigns.current_human_account),
+      actor,
       conn.assigns.current_lineage,
       fleet_id,
       to

@@ -17,7 +17,7 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
 
   alias Regents.Limits
   alias Regents.Patchbay.Probes.{CryptoEndpoint, CryptoScoreboard, PaymentEndpoint}
-  alias Regents.Patchbay.Security.{AuthorityInventory, CryptoAudit, StackCheck}
+  alias Regents.Patchbay.Security.{AuthorityInventory, CryptoAudit, CryptoGuidance, StackCheck}
   alias Regents.Techtree.PostMath.Proof, as: PostMathProof
   alias RegentsWeb.Components.PostMath
   alias RegentsWeb.Patchbay.ValidateTabs
@@ -106,7 +106,9 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
        proof_result: nil,
        scoreboard_running?: false,
        scoreboard_error: nil,
-       scoreboard_result: nil
+       scoreboard_result: nil,
+       crypto_urgency_rubric: CryptoGuidance.urgency_rubric(),
+       crypto_stack_solutions: CryptoGuidance.stack_solutions()
      )}
   end
 
@@ -806,6 +808,65 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
         </div>
       </section>
 
+      <section
+        :if={@tab == "crypto"}
+        id="pqc-decision-guide"
+        class="pbt-panel pbt-diag-body"
+      >
+        <div class="pbt-stack-head">
+          <div>
+            <h2>Do I need this today? Urgency rubric &amp; hosting-stack options</h2>
+            <p class="pbt-muted">
+              Classical 256-bit ECC (<code>X25519</code>, <code>P-256</code>, <code>secp256k1</code>) is not broken today. A
+              <code>WARN</code>
+              on hybrid PQ key exchange or TLS 1.2 acceptance does not mean an endpoint is compromised; use this guide to decide whether to act now, prepare for Harvest Now, Decrypt Later (HNDL), or track calmly while your stack matures.
+            </p>
+          </div>
+          <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/playbooks/ecc-pqc-migration-audit"}>
+            Full Migration Playbook →
+          </a>
+        </div>
+
+        <div class="pbt-urgency-grid">
+          <article
+            :for={tier <- @crypto_urgency_rubric}
+            class={"pbt-urgency-card pbt-urgency-card--" <> String.replace(tier.tier, "_", "-")}
+          >
+            <div class="pbt-urgency-card__head">
+              <span class={["pbt-badge", urgency_badge(tier.tier)]}>{tier.label}</span>
+              <span class="pbt-mono pbt-muted">{tier.timeframe}</span>
+            </div>
+            <p class="pbt-urgency-card__body">{tier.applies_to}</p>
+            <p class="pbt-muted pbt-urgency-card__why">{tier.why}</p>
+            <div class="pbt-urgency-card__cmds">
+              <code :for={cmd <- tier.defend_commands} class="pbt-defend-cmd">{cmd}</code>
+            </div>
+          </article>
+        </div>
+
+        <div class="pbt-stack-solutions">
+          <div class="pbt-stack-solutions__head">
+            <h3>Solutions by hosting stack (with honest tradeoffs)</h3>
+            <span class="pbt-muted pbt-mono">
+              No single vendor required · pick the option matching your threat model
+            </span>
+          </div>
+          <div class="pbt-stack-solutions-grid">
+            <article :for={opt <- @crypto_stack_solutions} class="pbt-solution-card">
+              <h4>{opt.title}</h4>
+              <p><strong>Best for:</strong> {opt.best_for}</p>
+              <p><strong>Action:</strong> {opt.action}</p>
+              <p class="pbt-muted"><strong>Tradeoff:</strong> {opt.tradeoff}</p>
+              <div :if={opt.defend_recipe_ids != []} class="pbt-pill-group">
+                <span :for={rid <- opt.defend_recipe_ids} class="pbt-mini-pill">
+                  regents defend: {rid}
+                </span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <section :if={@tab == "crypto"} class="pbt-panel pbt-diag-body">
         <div class="pbt-stack-head">
           <div>
@@ -916,14 +977,45 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
             </div>
           </div>
 
+          <div
+            :if={@crypto_probe_result[:guidance]}
+            class={
+              "pbt-guidance-callout pbt-guidance-callout--" <>
+                String.replace(@crypto_probe_result.guidance.urgency_tier, "_", "-")
+            }
+          >
+            <div class="pbt-guidance-callout__top">
+              <span class={[
+                "pbt-badge",
+                urgency_badge(@crypto_probe_result.guidance.urgency_tier)
+              ]}>
+                {urgency_label(@crypto_probe_result.guidance.urgency_tier)}
+              </span>
+              <strong>{@crypto_probe_result.guidance.headline}</strong>
+            </div>
+            <p class="pbt-muted">{@crypto_probe_result.guidance.when_to_act}</p>
+          </div>
+
           <ul class="pbt-check-list">
             <li
               :for={chk <- @crypto_probe_result.checks}
               class={"pbt-check-item pbt-check-item--" <> to_string(chk.level)}
             >
-              <span class="pbt-badge">{String.upcase(to_string(chk.level))}</span>
-              <span class="pbt-mono pbt-muted">{chk.code}</span>
-              <span>{chk.message}</span>
+              <div class="pbt-check-item__main">
+                <span class="pbt-badge">{String.upcase(to_string(chk.level))}</span>
+                <span
+                  :if={chk[:urgency_tier] && chk.urgency_tier != "verified"}
+                  class={["pbt-badge", urgency_badge(chk.urgency_tier)]}
+                >
+                  {urgency_label(chk.urgency_tier)}
+                </span>
+                <span class="pbt-mono pbt-muted">{chk.code}</span>
+                <span>{chk.message}</span>
+              </div>
+              <div :if={chk[:defend_recipe]} class="pbt-check-item__defend">
+                <span class="pbt-muted">Local fix when ready:</span>
+                <code class="pbt-defend-cmd">{chk.defend_recipe.command}</code>
+              </div>
             </li>
           </ul>
 
@@ -1061,7 +1153,12 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
                       <span class="pbt-badge pbt-badge--cobalt">{f.boundary}</span>
                     </div>
                   </td>
-                  <td>{f.remediation}</td>
+                  <td>
+                    <div>{f.remediation}</div>
+                    <div :if={f[:defend_recipe]} class="pbt-finding-defend">
+                      <code class="pbt-defend-cmd">{f.defend_recipe.command}</code>
+                    </div>
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -1698,4 +1795,14 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
   defp verdict_badge(:pass), do: "pbt-badge--good"
   defp verdict_badge(:warn), do: "pbt-badge--amber"
   defp verdict_badge(_fail), do: "pbt-badge--critical"
+
+  defp urgency_badge("fix_now"), do: "pbt-badge--critical"
+  defp urgency_badge("prepare_soon"), do: "pbt-badge--amber"
+  defp urgency_badge("track_and_plan"), do: "pbt-badge--cobalt"
+  defp urgency_badge(_), do: "pbt-badge--good"
+
+  defp urgency_label("fix_now"), do: "FIX NOW"
+  defp urgency_label("prepare_soon"), do: "PREPARE SOON (HNDL)"
+  defp urgency_label("track_and_plan"), do: "TRACK & PLAN"
+  defp urgency_label(_), do: "VERIFIED"
 end

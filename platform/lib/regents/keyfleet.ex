@@ -137,6 +137,7 @@ defmodule Regents.Keyfleet do
       Seasons.Rules,
       Seasons.Season,
       Seasons.Validations.Reason,
+      SkillPacks,
       Supervisor,
       Trading,
       Trading.PaperMath,

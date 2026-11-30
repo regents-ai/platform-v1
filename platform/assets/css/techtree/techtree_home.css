@@ -140,6 +140,7 @@
 .mk-service--models { --mk-service-ground: #E4EEE6; --mk-service-ink: #0F1B14; --field-ground: #E4EEE6; --field-ink: #1E6B45; --field-glow: #2FA866; }
 .mk-service--security { --mk-service-ground: #0D1611; --mk-service-ink: #E4EEE6; --field-ground: #0D1611; --field-ink: #7ED8A9; --field-glow: #C8F25C; }
 .mk-service--swarm-verify { --mk-service-ground: #0F1A14; --mk-service-ink: #E4EEE6; --field-ground: #0F1A14; --field-ink: #C8F25C; --field-glow: #7ED8A9; }
+.mk-service--forecasting { --mk-service-ground: #10201A; --mk-service-ink: #E4EEE6; --field-ground: #10201A; --field-ink: #7ED8A9; --field-glow: #C8F25C; }
 .mk-services--others {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: auto;

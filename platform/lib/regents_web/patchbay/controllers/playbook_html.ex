@@ -89,6 +89,23 @@ defmodule RegentsWeb.Patchbay.PlaybookHTML do
               </li>
             </ul>
           </section>
+
+          <section
+            :for={sec <- Map.get(@playbook, :extra_sections, [])}
+            class="pbt-checks-box"
+          >
+            <h2>{sec.heading}</h2>
+            <%= for block <- sec.blocks do %>
+              <p :if={block.kind == "paragraph"}>
+                <.inline_code text={block.text} />
+              </p>
+              <ul :if={block.kind == "list"}>
+                <li :for={item <- block.items}>
+                  <.inline_code text={item} />
+                </li>
+              </ul>
+            <% end %>
+          </section>
         </main>
 
         <aside class="pbt-playbook-side">
@@ -117,7 +134,17 @@ defmodule RegentsWeb.Patchbay.PlaybookHTML do
               </div>
             </dl>
             <div class="pbt-snapshot-actions">
-              <a class="pbt-btn pbt-btn--contrast" href={~p"/patchbay/validate"}>
+              <a
+                class="pbt-btn pbt-btn--contrast"
+                href={
+                  if @playbook.slug in [
+                       "ecc-pqc-migration-audit",
+                       "techtree-formal-crypto-verification"
+                     ],
+                     do: ~p"/patchbay/validate?tab=crypto",
+                     else: ~p"/patchbay/validate"
+                }
+              >
                 Open Live Validator →
               </a>
               <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/app"}>

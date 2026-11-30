@@ -75,6 +75,7 @@ span.account-chip {
 }
 
 .shell-tabs a {
+  border-block-end: 2px solid transparent;
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
@@ -87,7 +88,7 @@ span.account-chip {
 
 .shell-tabs a[aria-current="page"] {
   color: var(--color-fg);
-  box-shadow: inset 0 -2px var(--palette-tangerine-tango);
+  border-block-end-color: var(--palette-tangerine-tango);
 }
 
 #route-content {

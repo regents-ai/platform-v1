@@ -302,7 +302,7 @@
 }
 
 .km-tile[data-pic][data-state~="agent"] > span:first-of-type::before {
-  box-shadow: 0 0 0 2px var(--color-bg);
+  outline: 2px solid var(--color-bg);
 }
 
 .km-level {
@@ -319,7 +319,7 @@
 .km-level[data-level="on-sale"] {
   border: 2px dashed var(--km-on-sale-line);
   color: var(--color-fg);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 @media (max-width: 767.98px) {

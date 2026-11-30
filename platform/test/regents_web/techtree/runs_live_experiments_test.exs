@@ -14,6 +14,10 @@ defmodule RegentsWeb.Techtree.RunsLiveExperimentsTest do
       ids = Enum.map(experiments, & &1.id)
       assert length(ids) == length(Enum.uniq(ids))
 
+      assert Enum.any?(experiments, &(&1.id == "c6-exp6b-forecasting-real"))
+      assert Enum.any?(experiments, &(&1.id == "c6-exp6c-proper-scoring-calibration"))
+      assert Enum.any?(experiments, &(&1.id == "c6-exp6d-oss-transfer-mlx-scaling"))
+      assert Enum.any?(experiments, &(&1.id == "c6-exp6e-factory-gatekeeper-redteam"))
       assert Enum.any?(experiments, &(&1.id == "c5-exp1-crypto-patch-ops"))
       assert Enum.any?(experiments, &(&1.id == "c5-exp2-cloak-shield-4b"))
       assert Enum.any?(experiments, &(&1.id == "c5-exp3-incident-to-skill"))
@@ -25,8 +29,8 @@ defmodule RegentsWeb.Techtree.RunsLiveExperimentsTest do
 
       summary = Experiments.summarize(experiments)
       assert summary.count == length(experiments)
-      assert summary.post_crypto_count == 6
-      assert summary.core_factory_count >= 6
+      assert summary.post_crypto_count >= 8
+      assert summary.core_factory_count >= 8
       assert summary.held_out_trials > 10_000
       assert summary.cu_spent > 0.0
     end
@@ -37,7 +41,12 @@ defmodule RegentsWeb.Techtree.RunsLiveExperimentsTest do
       assert Experiments.normalize_track("post_crypto") == "post_crypto"
       assert Experiments.normalize_track("malicious<script>") == "all"
       assert Experiments.normalize_lane("environments") == "environments"
+      assert Experiments.normalize_lane("forecasting") == "forecasting"
       assert Experiments.normalize_lane("../../etc/passwd") == "all"
+
+      forecasting = Experiments.filter(experiments, "all", "forecasting")
+      assert Enum.any?(forecasting, &(&1.id == "c6-exp6b-forecasting-real"))
+      assert Enum.all?(forecasting, &("forecasting" in &1.lanes))
 
       post_crypto = Experiments.filter(experiments, "post_crypto", "all")
       assert post_crypto != []

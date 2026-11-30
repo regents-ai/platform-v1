@@ -115,6 +115,7 @@ defmodule Regents.Patchbay do
       Security.AuthorityInventory,
       Security.Criticals,
       Security.CryptoAudit,
+      Security.CryptoGuidance,
       Security.StackCheck,
       Supervisor,
       Techtree,

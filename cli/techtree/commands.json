@@ -352,7 +352,7 @@
     },
     {
       "command": "formal list",
-      "description": "List verified Lean 4 / Rocq / Isabelle formal proofs and cryptographic conformance bundles in Techtree's public d/acc Formal Verification Registry.",
+      "description": "List verified formal proofs, cryptographic conformance reports, and Everystate state machine reports in Techtree.",
       "operation_id": "listTechtreeFormalProofs",
       "webmcp": "techtree_formal_proofs",
       "method": "GET",
@@ -365,14 +365,14 @@
           "type": "string",
           "in": "query",
           "field": "prover",
-          "description": "Optional prover filter (lean4, rocq, or isabelle)."
+          "description": "Filter by prover (lean4, rocq, isabelle, or everystate)."
         },
         {
           "name": "kind",
           "type": "string",
           "in": "query",
           "field": "kind",
-          "description": "Optional report kind filter (FormalProofReport or CryptoConformanceReport)."
+          "description": "Filter by report kind (FormalProofReport, CryptoConformanceReport, or StateMachineConformanceReport)."
         },
         {
           "name": "post-quantum-only",

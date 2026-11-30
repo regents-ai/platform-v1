@@ -20,7 +20,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons.Answer do
   holds no money.
   """
 
-  alias Regents.Keyfleet.Fleets
+  alias Regents.Keyfleet.{Access, Fleets}
   alias Regents.Keyfleet.Seasons
   alias Regents.Keyfleet.Seasons.CoinList
   alias Regents.Keyfleet.Seasons.Errors
@@ -45,19 +45,20 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons.Answer do
     end
   end
 
-  def answer(:list, %{"fleet_id" => fleet_id} = params, _actor, _waiter) do
-    if fleet_id in Fleets.open_fleet_ids(),
-      do: record(fleet_id, Map.delete(params, "fleet_id")),
-      else: refusal(404, "fleet_unknown")
+  def answer(:list, %{"fleet_id" => fleet_id} = params, actor, _waiter) do
+    if fleet_id in Fleets.open_fleet_ids() or
+         (Fleets.private?(fleet_id) and Access.member?(actor, fleet_id)),
+       do: record(fleet_id, Map.delete(params, "fleet_id")),
+       else: refusal(404, "fleet_unknown")
   end
 
   # A settled season's picks, at the public address; the query is `after`
   # alone or nothing.
   def answer(:season, %{"fleet_id" => fleet_id} = params, _actor, _waiter) do
     with :ok <- known(fleet_id, Fleets.open_fleet_ids()),
-         {:ok, number, place} <- picks_query(params) do
-      if Seasons.settled_season(fleet_id, number),
-        do: settled_picks(fleet_id, number, place),
+         {:ok, number, place, horizon} <- picks_query(params) do
+      if Seasons.settled_season(fleet_id, number, horizon),
+        do: settled_picks(fleet_id, number, place, horizon),
         else: refusal(404, "season_unknown")
     end
   end
@@ -65,19 +66,24 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons.Answer do
   # A season's picks for an agent: a settled one's for any, the one under
   # way's for a member.
   def answer(:picks, %{"fleet_id" => fleet_id} = params, actor, _waiter) do
-    with :ok <- known(fleet_id, Fleets.catalog_ids()),
-         {:ok, number, place} <- picks_query(params) do
-      if Seasons.settled_season(fleet_id, number),
-        do: settled_picks(fleet_id, number, place),
-        else: running_picks(fleet_id, number, place, actor)
+    with :ok <- visible(fleet_id, actor),
+         {:ok, number, place, horizon} <- picks_query(params) do
+      if Seasons.settled_season(fleet_id, number, horizon),
+        do: settled_picks(fleet_id, number, place, horizon),
+        else: running_picks(fleet_id, number, place, horizon, actor)
     end
   end
 
   def answer(op, %{"fleet_id" => fleet_id} = params, actor, _waiter) do
     cond do
-      not Fleets.known?(fleet_id) -> refusal(404, "fleet_unknown")
-      not Regents.Keyfleet.Chain.fresh?(fleet_id) -> refusal(503, "ownership_refreshing")
-      true -> run(op, params, actor)
+      not Fleets.known?(fleet_id) or not Access.visible?(actor, fleet_id) ->
+        refusal(404, "fleet_unknown")
+
+      not Regents.Keyfleet.Chain.fresh?(fleet_id) ->
+        refusal(503, "ownership_refreshing")
+
+      true ->
+        run(op, params, actor)
     end
   end
 
@@ -120,32 +126,35 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons.Answer do
   end
 
   defp record(fleet_id, query) do
-    with {:ok, cursor} <- cursor(query, "before"),
-         {:ok, before} <- SeasonJSON.opened(fleet_id, :seasons, cursor) do
-      {seasons, more?} = Seasons.settled_page(fleet_id, before)
-      {200, SeasonJSON.record(fleet_id, seasons, more?), nil}
+    horizon = Seasons.normalize_horizon(query["horizon"])
+
+    with {:ok, cursor} <- cursor(Map.delete(query, "horizon"), "before"),
+         {:ok, before} <- SeasonJSON.opened(fleet_id, :seasons, cursor, horizon) do
+      {seasons, more?} = Seasons.settled_page(fleet_id, before, horizon)
+      {200, SeasonJSON.record(fleet_id, seasons, more?, horizon), nil}
     else
       :error -> refusal(400, "invalid_season_cursor")
     end
   end
 
-  defp settled_picks(fleet_id, number, place) do
-    page = Seasons.settled_picks_page(fleet_id, number, place, @picks)
-    {200, SeasonJSON.picks(fleet_id, number, page), nil}
+  defp settled_picks(fleet_id, number, place, horizon) do
+    page = Seasons.settled_picks_page(fleet_id, number, place, @picks, horizon)
+    {200, SeasonJSON.picks(fleet_id, number, page, horizon), nil}
   end
 
   # Who holds which Key decides whether the season under way is read, so it
   # isn't read from ownership that isn't fresh.
-  defp running_picks(fleet_id, number, place, actor) do
+  defp running_picks(fleet_id, number, place, horizon, actor) do
     if Regents.Keyfleet.Chain.fresh?(fleet_id) do
       with {:ok, %Season{number: ^number}} <-
-             Seasons.running_season(fleet_id, "3h", actor: actor, authorize_with: :error),
+             Seasons.running_season(fleet_id, horizon, actor: actor, authorize_with: :error),
            {:ok, page} <-
              Seasons.picks_page(fleet_id, number, place, @picks,
+               horizon: horizon,
                actor: actor,
                authorize_with: :error
              ) do
-        {200, SeasonJSON.picks(fleet_id, number, page), nil}
+        {200, SeasonJSON.picks(fleet_id, number, page, horizon), nil}
       else
         {:ok, _not_under_way} -> refusal(404, "season_unknown")
         {:error, error} -> refuse(error)
@@ -155,6 +164,12 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons.Answer do
     end
   end
 
+  defp visible(fleet_id, actor) do
+    if Fleets.known?(fleet_id) and Access.visible?(actor, fleet_id),
+      do: :ok,
+      else: refusal(404, "fleet_unknown")
+  end
+
   defp known(fleet_id, fleet_ids),
     do: if(fleet_id in fleet_ids, do: :ok, else: refusal(404, "fleet_unknown"))
 
@@ -162,11 +177,13 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons.Answer do
   # one; `after` is the page's cursor, alone or not given, sealed for that
   # season's picks.
   defp picks_query(%{"fleet_id" => fleet_id} = params) do
+    horizon = Seasons.normalize_horizon(params["horizon"])
+
     case number(params["number"]) do
       {:ok, number} ->
-        with {:ok, cursor} <- cursor(Map.drop(params, ["fleet_id", "number"]), "after"),
-             {:ok, place} <- SeasonJSON.opened(fleet_id, {:picks, number}, cursor) do
-          {:ok, number, place}
+        with {:ok, cursor} <- cursor(Map.drop(params, ["fleet_id", "number", "horizon"]), "after"),
+             {:ok, place} <- SeasonJSON.opened(fleet_id, {:picks, number}, cursor, horizon) do
+          {:ok, number, place, horizon}
         else
           :error -> refusal(400, "invalid_season_cursor")
         end
@@ -178,13 +195,19 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons.Answer do
 
   defp picks(nil, _actor), do: {:ok, {[], false}}
 
-  defp picks(%Season{fleet_id: fleet_id, number: number}, actor),
-    do: Seasons.picks_page(fleet_id, number, nil, @picks, actor: actor, authorize_with: :error)
+  defp picks(%Season{fleet_id: fleet_id, number: number, horizon: horizon}, actor),
+    do:
+      Seasons.picks_page(fleet_id, number, nil, @picks,
+        horizon: horizon,
+        actor: actor,
+        authorize_with: :error
+      )
 
   defp mine(nil, _actor), do: {:ok, nil}
 
-  defp mine(%Season{fleet_id: fleet_id, number: number}, actor),
-    do: Seasons.my_pick(fleet_id, number, actor: actor, authorize_with: :error)
+  defp mine(%Season{fleet_id: fleet_id, number: number, horizon: horizon}, actor),
+    do:
+      Seasons.my_pick(fleet_id, number, %{horizon: horizon}, actor: actor, authorize_with: :error)
 
   defp refuse(%Ash.Error.Forbidden{}), do: refusal(403, "season_needs_key")
 

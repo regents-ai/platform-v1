@@ -1,8 +1,8 @@
 defmodule RegentsWeb.Techtree.FormalLive do
   @moduledoc """
   Techtree Formal at `/techtree/formal`: the public d/acc Formal Verification
-  Registry (committed and live-submitted Lean 4 / Rocq / Isabelle & cryptographic
-  conformance bundles verified via `Regents.Techtree.PostMath.Proof`), plus what
+  Registry (formal proofs, cryptographic conformance and Everystate model checks
+  verified via `Regents.Techtree.PostMath.Proof`), plus what
   a formal proof does and does not establish, recent frontier milestones, and
   how to scope a proof engagement (`mailto/0`).
   """
@@ -149,7 +149,7 @@ defmodule RegentsWeb.Techtree.FormalLive do
 
     with true <-
            trimmed != "" || {:error, "Paste a techtree.post-math.proof.v1alpha1 JSON bundle."},
-         {:ok, doc} when is_map(doc) <- decode_json(trimmed),
+         {:ok, doc} <- Proof.decode_json(trimmed),
          {:ok, entry, status} <- Registry.submit(doc) do
       {:noreply,
        assign(socket,
@@ -175,15 +175,13 @@ defmodule RegentsWeb.Techtree.FormalLive do
 
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
-  defp decode_json(raw) do
-    case Jason.decode(raw) do
-      {:ok, map} when is_map(map) -> {:ok, map}
-      _ -> {:error, "Input must be a valid JSON object."}
-    end
-  end
-
   defp short_digest("sha256:" <> rest), do: "sha256:" <> String.slice(rest, 0, 16) <> "…"
   defp short_digest(other), do: to_string(other)
+
+  defp signer_label("hybrid_ed25519_mldsa65"), do: "HYBRID PQ"
+  defp signer_label("mldsa65"), do: "ML-DSA-65"
+  defp signer_label("ed25519"), do: "ED25519"
+  defp signer_label(other), do: String.upcase(to_string(other))
 
   @impl true
   def render(assigns) do
@@ -216,12 +214,10 @@ defmodule RegentsWeb.Techtree.FormalLive do
             <PostMath.mark size={14} /> Verified d/acc Proof Bundles
           </h2>
           <p>
-            Every bundle below is checked fail-closed through <code>Regents.Techtree.PostMath.Proof</code>:
-            RFC 8785 canonical digests, Ed25519 / native FIPS 204 <code>ML-DSA-65</code>
-            / hybrid
-            signatures, <code>sorry_count = 0</code>, and Lean 4 kernel <code>#print axioms</code>
-            audits. Committed proofs ship permanently in git; live submissions verify immediately and
-            can be opened as a PR into <code>priv/techtree/formal_proofs/</code>.
+            Every bundle carries RFC 8785 digests and an Ed25519, ML-DSA-65, or hybrid signature.
+            Lean reports include their axiom audit. Everystate reports record the model run,
+            planted bugs, and trace checks. Committed bundles ship in git. Live submissions
+            verify immediately and can be opened as a PR into <code>priv/techtree/formal_proofs/</code>.
           </p>
         </header>
 
@@ -237,6 +233,10 @@ defmodule RegentsWeb.Techtree.FormalLive do
             <dd>{@registry_summary.post_quantum_signed_count} sealed with native ML-DSA-65</dd>
           </div>
           <div>
+            <dt>State machine reports</dt>
+            <dd>{@registry_summary.state_machine_count}</dd>
+          </div>
+          <div>
             <dt>Unconditional Lean proofs</dt>
             <dd>{@registry_summary.unconditional_count} with 0 sorry and 0 custom axioms</dd>
           </div>
@@ -245,7 +245,7 @@ defmodule RegentsWeb.Techtree.FormalLive do
         <ol class="formal-frontier__list">
           <li :for={proof <- @proofs}>
             <time datetime={proof.registered_at}>
-              {String.upcase(proof.source)} · {proof.signer_algorithm}
+              {String.upcase(proof.source)} · {signer_label(proof.signer_algorithm)}
             </time>
             <div>
               <strong>{proof.summary[:claim_id] || proof.summary[:target] || proof.report_kind}</strong>
@@ -261,8 +261,17 @@ defmodule RegentsWeb.Techtree.FormalLive do
                 verdict <code>{proof.summary.verdict}</code>
                 ({proof.summary.passed_checks}/{proof.summary.total_checks} vectors confirmed).
               </p>
+              <p :if={proof.report_kind == "StateMachineConformanceReport"}>
+                <code>{proof.summary.spec_module}</code>
+                · {proof.summary.prover}
+                {proof.summary.everystate_version} · verdict
+                <code>{proof.summary.verdict}</code><br />
+                {proof.summary.distinct_states} distinct states, maximum depth {proof.summary.max_depth}. {proof.summary.planted_bugs_caught}/{proof.summary.planted_bugs_total} planted bugs caught. {proof.summary.traces_conforming}/{proof.summary.traces_total} traces conforming.
+                <a class="text-link" href="/techtree/services/swarm-verify">Explore Swarm Verify</a>
+              </p>
               <p>
                 <code>{short_digest(proof.report_digest)}</code>
+                · <code>{proof.signer_algorithm}</code>
                 ·
                 <a
                   class="text-link"
@@ -287,7 +296,7 @@ defmodule RegentsWeb.Techtree.FormalLive do
           <p>
             Paste any <code>techtree.post-math.proof.v1alpha1</code>
             JSON bundle (or load a signed
-            sample) to verify its digests, signatures, and axioms live. API:
+            sample) to verify its digests, signatures, and report checks live. API:
             <code>POST /api/v1/techtree/formal-proofs</code>
             · CLI: <code>regents techtree formal submit --file proof.json</code>.
           </p>
@@ -315,6 +324,14 @@ defmodule RegentsWeb.Techtree.FormalLive do
               phx-value-sample="tls_downgrade_conformance"
             >
               Load Conformance Sample
+            </button>
+            <button
+              type="button"
+              class="rg-button rg-button--secondary"
+              phx-click="load_sample_proof"
+              phx-value-sample="everystate_order_lifecycle"
+            >
+              Load Everystate sample
             </button>
           </div>
         </header>

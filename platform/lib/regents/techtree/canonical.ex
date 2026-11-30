@@ -49,6 +49,7 @@ defmodule Regents.Techtree.Canonical do
   # spells positionally.
   @positional_maximum 21
   @positional_minimum -6
+  @max_safe_integer 9_007_199_254_740_991
 
   @typedoc """
   Why a value has no canonical spelling.
@@ -85,23 +86,34 @@ defmodule Regents.Techtree.Canonical do
   defp write(true), do: "true"
   defp write(false), do: "false"
   defp write(value) when is_binary(value), do: string(value)
+
+  defp write(value) when is_integer(value) and value in -@max_safe_integer..@max_safe_integer,
+    do: Integer.to_string(value)
+
   defp write(value) when is_integer(value), do: number(to_double(value))
   defp write(value) when is_float(value), do: number(value)
   defp write([]), do: "[]"
-  defp write(value) when is_list(value), do: [?[, Enum.map_intersperse(value, ?,, &write/1), ?]]
+  defp write(value) when is_list(value), do: [?[, separated(value, &write/1), ?]]
 
   defp write(value) when is_map(value) and not is_struct(value) and map_size(value) == 0, do: "{}"
 
   defp write(value) when is_map(value) and not is_struct(value) do
-    members =
-      value
-      |> Enum.sort_by(fn {key, _value} -> sort_key(key) end)
-      |> Enum.map_intersperse(?,, fn {key, member} -> [string(key), ?:, write(member)] end)
+    entries = Map.to_list(value)
 
+    sorted =
+      if Enum.all?(entries, fn {key, _} -> ascii?(key) end),
+        do: Enum.sort(entries),
+        else: Enum.sort_by(entries, fn {key, _} -> sort_key(key) end)
+
+    members = separated(sorted, fn {key, member} -> [string(key), ?: | write(member)] end)
     [?{, members, ?}]
   end
 
   defp write(_value), do: throw({__MODULE__, :unsupported_value})
+
+  defp separated([first | rest], encode) do
+    [encode.(first) | Enum.map(rest, fn item -> [?, | encode.(item)] end)]
+  end
 
   # Member names are ordered by their UTF-16 code units, big-endian, which is
   # not the order their UTF-8 bytes are in for anything outside the basic
@@ -117,12 +129,26 @@ defmodule Regents.Techtree.Canonical do
 
   # -- Strings --------------------------------------------------------------
 
+  defguardp unescaped(byte) when byte >= 0x20 and byte not in [?", ?\\]
+
+  # ASCII keys sort in byte order. A seven-byte word fits in a BEAM small integer.
+  defp ascii?(<<word::56, rest::binary>>) when Bitwise.band(word, 0x80_80_80_80_80_80_80) == 0,
+    do: ascii?(rest)
+
+  defp ascii?(<<byte, rest::binary>>) when byte < 128, do: ascii?(rest)
+  defp ascii?(<<>>), do: true
+  defp ascii?(_), do: false
+
   defp string(value), do: [?", escape(value, value, 0), ?"]
 
   # Each step carries the original binary and the length of the run of bytes
   # that need no escaping, so an unescaped string is copied once rather than
   # rebuilt byte by byte.
-  defp escape(<<>>, original, length), do: binary_part(original, 0, length)
+  defp escape(<<>>, original, _length), do: original
+
+  defp escape(<<a, b, c, d, rest::binary>>, original, length)
+       when unescaped(a) and unescaped(b) and unescaped(c) and unescaped(d),
+       do: escape(rest, original, length + 4)
 
   defp escape(<<byte, rest::binary>>, original, length) when byte in [?", ?\\] or byte < 0x20 do
     [binary_part(original, 0, length), escaped(byte) | escape(rest, rest, 0)]
@@ -158,7 +184,24 @@ defmodule Regents.Techtree.Canonical do
   defp number(value) when value < 0.0, do: [?-, number(-value)]
 
   defp number(value) do
-    {digits, exponent} = shortest(value)
+    short = :erlang.float_to_binary(value, [:short])
+
+    case :binary.split(short, "e") do
+      [positional] when value >= 1.0e-6 and value < 1.0e21 ->
+        # In this window an already positional spelling only needs its optional .0 removed.
+        String.replace_suffix(positional, ".0", "")
+
+      [mantissa, exponent] ->
+        format_number(mantissa, String.to_integer(exponent))
+
+      [mantissa] ->
+        format_number(mantissa, 0)
+    end
+  end
+
+  defp format_number(mantissa, power) do
+    [whole, fraction] = :binary.split(mantissa, ".")
+    {digits, exponent} = trim(whole <> fraction, byte_size(whole) + power)
     width = byte_size(digits)
 
     cond do
@@ -186,24 +229,6 @@ defmodule Regents.Techtree.Canonical do
 
   defp zeros(0), do: []
   defp zeros(count), do: :binary.copy("0", count)
-
-  # The shortest decimal that reads back as this double, as its significant
-  # digits and the decimal exponent that places the point in front of them:
-  # `{"5255841 69", 3}` means 0.525584169 × 10³. The runtime already knows the
-  # shortest digits; the layout is this module's business, not the runtime's,
-  # so its spelling is taken apart rather than trusted.
-  defp shortest(value) do
-    [mantissa | rest] = :erlang.float_to_binary(value, [:short]) |> :binary.split("e")
-    [whole, fraction] = :binary.split(mantissa, ".")
-
-    exponent =
-      case rest do
-        [] -> 0
-        [written] -> String.to_integer(written)
-      end
-
-    trim(whole <> fraction, byte_size(whole) + exponent)
-  end
 
   defp trim(<<?0, rest::binary>>, exponent) when rest != <<>>, do: trim(rest, exponent - 1)
 

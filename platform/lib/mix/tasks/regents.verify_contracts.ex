@@ -591,8 +591,8 @@ defmodule Mix.Tasks.Regents.VerifyContracts do
     synced? =
       Enum.map(cloak_product.cards, & &1.name) == [
         "Local AI",
-        "Private Cloud Inference",
-        "Inference Serving"
+        "Private Cloud",
+        "Darkbloom Earn"
       ] and String.contains?(cloak_product.kicker, Cloak.version_label(rel))
 
     if synced?,

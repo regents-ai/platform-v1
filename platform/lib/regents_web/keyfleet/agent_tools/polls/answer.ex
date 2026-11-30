@@ -16,7 +16,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Polls.Answer do
 
   alias Regents.Account.Actors.Agent
   alias Regents.Account.Actors.System
-  alias Regents.Keyfleet.Polls
+  alias Regents.Keyfleet.{Access, Fleets, Polls}
   alias Regents.Keyfleet.Polls.Errors.PollUnknownError
   alias RegentsWeb.Keyfleet.PollJSON
   alias RegentsWeb.Keyfleet.PollRefusal
@@ -27,7 +27,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Polls.Answer do
           {pos_integer(), map(), pos_integer() | nil}
   def answer(op, %{"fleet_id" => fleet_id} = params, actor, _waiter) do
     cond do
-      fleet_id not in Regents.Keyfleet.Fleets.catalog_ids() ->
+      not Fleets.known?(fleet_id) or not Access.visible?(actor, fleet_id) ->
         {404, Refusal.body("fleet_unknown"), nil}
 
       not Regents.Keyfleet.Chain.fresh?(fleet_id) ->

@@ -34,7 +34,7 @@ defmodule RegentsWeb.Patchbay.PairingRoutesTest do
       assert conn.assigns.site_edition == :main
       assert Enum.any?(get_resp_header(conn, "ratelimit-policy"), &String.contains?(&1, "signed"))
       assert Jason.decode!(conn.resp_body)["error"]["hint"] =~ "regents-cli"
-      assert conn.private[:paired_siwa_options][:query] == :signed
+      assert conn.private[:paired_agent_proof][:query] == :signed
     end
   end
 
@@ -52,7 +52,7 @@ defmodule RegentsWeb.Patchbay.PairingRoutesTest do
     assert conn.status == 403
     assert Jason.decode!(conn.resp_body)["error"]["code"] == "read_only"
     assert get_resp_header(conn, "ratelimit-policy") == []
-    refute Map.has_key?(conn.private, :paired_siwa_options)
+    refute Map.has_key?(conn.private, :paired_agent_proof)
   end
 
   test "payment authorization rejects an unsupported request before consulting the verifier" do
@@ -70,7 +70,7 @@ defmodule RegentsWeb.Patchbay.PairingRoutesTest do
     refute :paired_agent in execute.pipe_through
     conn = request(:get, "/api/agent/v1/autolaunch/positions?q=test")
     assert conn.status == 401
-    refute Map.has_key?(conn.private, :paired_siwa_options)
+    refute Map.has_key?(conn.private, :paired_agent_proof)
     refute Map.has_key?(conn.assigns, :site_edition)
   end
 

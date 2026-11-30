@@ -191,7 +191,7 @@ defmodule Regents.Keyfleet.Fleets do
   def get_fleet_record(fleet_id) when is_binary(fleet_id) do
     if repo_ready?() do
       case get_fleet(fleet_id, actor: %System{}) do
-        {:ok, %Fleet{} = fleet} -> fleet
+        {:ok, %Fleet{archived_at: nil} = fleet} -> fleet
         _ -> Map.get(@seed_by_id, fleet_id)
       end
     else
@@ -206,6 +206,8 @@ defmodule Regents.Keyfleet.Fleets do
   def known?(_other), do: false
 
   @doc "Whether `fleet_id` is a private single-owner personal fleet."
+  def personal?("pf_" <> _), do: true
+
   def personal?(fleet_id) when is_binary(fleet_id) do
     case get_fleet_record(fleet_id) do
       %{kind: :personal} -> true
@@ -216,6 +218,8 @@ defmodule Regents.Keyfleet.Fleets do
   def personal?(_other), do: false
 
   @doc "Whether `fleet_id` has private visibility (only owner & paired agents may read or write)."
+  def private?("pf_" <> _), do: true
+
   def private?(fleet_id) when is_binary(fleet_id) do
     case get_fleet_record(fleet_id) do
       %{visibility: :private} -> true
@@ -274,11 +278,13 @@ defmodule Regents.Keyfleet.Fleets do
   end
 
   @doc "The fleet whose pages hold `path` (exact or prefix match), or nil."
-  def at_path(path) when is_binary(path) do
-    find_in_catalog(path) || find_personal_by_path(path)
-  end
+  def at_path(path, actor \\ nil)
 
-  def at_path(_other), do: nil
+  def at_path("/keyfleet/personal/" <> _rest = path, actor),
+    do: find_personal_by_path(path, actor)
+
+  def at_path(path, _actor) when is_binary(path), do: find_in_catalog(path)
+  def at_path(_other, _actor), do: nil
 
   @doc """
   A Key's name, on its card and in its metadata. Personal fleets label their
@@ -520,19 +526,17 @@ defmodule Regents.Keyfleet.Fleets do
     Enum.find(catalog(), &(path == &1.path or String.starts_with?(path, &1.path <> "/")))
   end
 
-  defp find_personal_by_path("/keyfleet/personal/" <> rest) do
+  defp find_personal_by_path("/keyfleet/personal/" <> rest, actor) do
     slug = rest |> String.split("/", parts: 2) |> hd()
     base_path = "/keyfleet/personal/" <> slug
 
     if repo_ready?() do
-      case get_fleet_by_path(base_path, actor: %System{}) do
+      case get_fleet_by_path(base_path, actor: actor, authorize?: true) do
         {:ok, %Fleet{} = fleet} -> to_catalog_entry(fleet)
         _ -> nil
       end
     end
   end
-
-  defp find_personal_by_path(_other), do: nil
 
   defp fallback_path("pf_" <> rest), do: "/keyfleet/personal/" <> String.replace(rest, "_", "-")
   defp fallback_path(fleet_id), do: "/keyfleet/app/fleets/#{fleet_id}"

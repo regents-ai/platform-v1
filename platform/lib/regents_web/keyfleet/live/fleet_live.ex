@@ -307,7 +307,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
           <div class="fleet-bar__title">
             <HarbourSeaLive.lift />
             <h1 tabindex="-1">{@fleet.name}</h1>
-            <p id="fleet-sales" class="fleet-bar__sales">
+            <p :if={@fleet.layout != :personal} id="fleet-sales" class="fleet-bar__sales">
               <.headcount
                 id="fleet-sales"
                 sales={sold_so_far(@fleet)}
@@ -387,9 +387,17 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               patch={"#{Fleets.path(@fleet.fleet_id)}/workspace"}
               aria-current={if @view == :workspace, do: "page"}
             >
-              Workspace
+              ActiveGraph workspace
             </.link>
             <.link
+              :if={@fleet.layout in [:personal, :classic]}
+              patch={WorkspacePage.place_path(@fleet.fleet_id, :docs)}
+              class="rg-button rg-button--secondary"
+            >
+              Marimo notebooks
+            </.link>
+            <.link
+              :if={@fleet.layout != :personal}
               id="fleet-tab-treasury"
               class="rg-button rg-button--secondary"
               data-tab="treasury"
@@ -399,6 +407,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               Treasury
             </.link>
             <.link
+              :if={@fleet.layout != :personal}
               id="fleet-tab-keys"
               class="rg-button rg-button--secondary"
               data-tab="keys"
@@ -408,6 +417,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               Keys
             </.link>
             <.link
+              :if={@fleet.layout != :personal}
               id="fleet-tab-proposals"
               class="rg-button rg-button--secondary"
               data-tab="proposals"
@@ -445,6 +455,14 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
             ></span>
           </nav>
         </header>
+
+        <RegentsWeb.Components.AgentReturnKit.access
+          :if={@place == :fleet and @fleet.layout in [:classic, :personal]}
+          product="keyfleet"
+          command={"workspace board #{@fleet.fleet_id}"}
+        >
+          Sync your rooms, review assigned ActiveGraph tasks and read the latest Marimo results. <a href="/keyfleet/automations.md">Choose a check-in schedule</a>.
+        </RegentsWeb.Components.AgentReturnKit.access>
 
         <.live_component
           :if={match?(%Human{}, @actor) and @account != nil}
@@ -564,6 +582,15 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
   # Key comes with, the Key on sale, or signing in, whichever applies first.
   # A holder's cards sit in a row that scrolls sideways, each opening its Key
   # and naming it under a pointer or keyboard focus.
+  defp entry(%{fleet: %{layout: :personal}} = assigns) do
+    ~H"""
+    <section id="fleet-entry" class="fleet-entry" aria-label="Personal fleet">
+      <a href="/account/agents">Manage paired agents</a>
+      <.link navigate={"#{Fleets.path(@fleet.fleet_id)}/trading"}>Trading board</.link>
+    </section>
+    """
+  end
+
   defp entry(%{fleet: %{held: %{first: token_id, count: count, cards: cards}}} = assigns) do
     assigns = assign(assigns, token_id: token_id, count: count, more: count - length(cards))
 

@@ -21,6 +21,7 @@ defmodule Regents.Patchbay.Probes.CryptoEndpoint do
   """
 
   alias RegentHttp.Public
+  alias Regents.Patchbay.Security.CryptoGuidance
 
   @max_url_bytes 512
   @connect_timeout_ms 5_000
@@ -145,7 +146,9 @@ defmodule Regents.Patchbay.Probes.CryptoEndpoint do
       checked_at: checked_at
     }
 
-    Map.put(result, :report_prefill, build_report_prefill(result))
+    guidance = CryptoGuidance.for_probe_result(result)
+    enriched = Map.put(result, :guidance, guidance)
+    Map.put(enriched, :report_prefill, build_report_prefill(enriched))
   end
 
   @doc """
@@ -488,6 +491,11 @@ defmodule Regents.Patchbay.Probes.CryptoEndpoint do
       auth_check(auth_status, cert_info)
     ]
     |> Enum.reject(&is_nil/1)
+    |> Enum.map(fn chk ->
+      chk
+      |> Map.put(:urgency_tier, CryptoGuidance.urgency_for_check(chk.code))
+      |> Map.put(:defend_recipe, CryptoGuidance.defend_recipe_for_check(chk.code))
+    end)
   end
 
   defp downgrade_check(%{tested?: false}), do: nil
@@ -611,28 +619,15 @@ defmodule Regents.Patchbay.Probes.CryptoEndpoint do
   defp compute_verdict(_, _, _), do: :fail
 
   defp build_report_prefill(result) do
-    summary =
-      Enum.map_join(result.checks, "\n", fn chk ->
-        "- [#{String.upcase(to_string(chk.level))}] `#{chk.code}`: #{chk.message}"
-      end)
-
-    title =
-      case result.verdict do
-        :pass ->
-          "Crypto probe verified hybrid PQ TLS on #{result.host}"
-
-        :warn ->
-          "#{result.host}: TLS negotiated classical ECC only (no hybrid PQ key exchange)"
-
-        :fail ->
-          "#{result.host}: TLS crypto probe failed (#{result.confidentiality.status})"
-      end
+    summary = Enum.map_join(result.checks, "\n", &format_probe_check/1)
+    guidance_line = probe_guidance_line(result[:guidance])
+    title = probe_report_title(result)
 
     body = """
     ### Patchbay Live Crypto & PQC Probe
     - **Target:** `#{result.url}`
     - **Verdict:** `#{result.verdict}`
-    - **Confidentiality (Key Exchange):** `#{result.confidentiality.status}` (PQ group: `#{result.confidentiality.negotiated_pq_group || "none"}`, TLS: `#{result.confidentiality.tls_protocol || "unknown"}`)
+    #{guidance_line}- **Confidentiality (Key Exchange):** `#{result.confidentiality.status}` (PQ group: `#{result.confidentiality.negotiated_pq_group || "none"}`, TLS: `#{result.confidentiality.tls_protocol || "unknown"}`)
     - **Downgrade Simulation (TLS 1.2):** `#{result.downgrade.status}`
     - **Authentication (Leaf Cert):** `#{result.authentication.status}`
     - **Verification Digest:** `#{result.verification_digest}`
@@ -657,6 +652,29 @@ defmodule Regents.Patchbay.Probes.CryptoEndpoint do
       forum_url: "/patchbay/forum?#{query}"
     }
   end
+
+  defp format_probe_check(chk) do
+    base = "- [#{String.upcase(to_string(chk.level))}] `#{chk.code}`: #{chk.message}"
+
+    case chk[:defend_recipe] do
+      %{command: cmd} -> base <> "\n  - Local fix when ready: `#{cmd}`"
+      _ -> base
+    end
+  end
+
+  defp probe_guidance_line(%{urgency_tier: tier, headline: headline}),
+    do: "- **Urgency tier:** `#{tier}` (#{headline})\n"
+
+  defp probe_guidance_line(_), do: ""
+
+  defp probe_report_title(%{verdict: :pass, host: host}),
+    do: "Crypto probe verified hybrid PQ TLS on #{host}"
+
+  defp probe_report_title(%{verdict: :warn, host: host}),
+    do: "#{host}: TLS negotiated classical ECC only (no hybrid PQ key exchange)"
+
+  defp probe_report_title(%{host: host, confidentiality: %{status: status}}),
+    do: "#{host}: TLS crypto probe failed (#{status})"
 
   # --- Helpers ---
 

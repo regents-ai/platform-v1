@@ -191,7 +191,7 @@ defmodule RegentsWeb.Keyfleet.ShellLive do
   # A read the page can't do leaves the frame standing, with the page's place
   # saying it couldn't be loaded.
   def handle_params(params, uri, socket) do
-    {route_spec, params} = at_address(uri, params)
+    {route_spec, params} = at_address(uri, params, human_actor(socket))
     if beyond_supply?(params), do: raise(NotFoundError)
 
     case PageRead.run("app", fn -> load(socket, route_spec, params) end) do
@@ -251,14 +251,14 @@ defmodule RegentsWeb.Keyfleet.ShellLive do
   # unescaped, as the router reads it. The fleet and the Keys a page is of are
   # named by the address's own path and never by its query, so the page's
   # `params` carry them from the path alone.
-  defp at_address(uri, params) do
+  defp at_address(uri, params, actor) do
     %URI{host: host, path: path} = URI.parse(uri)
     segments = for segment <- String.split(path, "/"), segment != "", do: URI.decode(segment)
 
     %{route: route, path_params: path_params} =
       Phoenix.Router.route_info(RegentsWeb.Router, "GET", segments, host)
 
-    route_spec = RouteCatalog.fetch!(route, path_params)
+    route_spec = RouteCatalog.fetch!(route, path_params, actor)
 
     {route_spec,
      params |> Map.drop(@address_parts) |> Map.merge(path_params) |> name_fleet(route_spec)}
@@ -302,7 +302,7 @@ defmodule RegentsWeb.Keyfleet.ShellLive do
               :worldline,
               :atlas
             ],
-       do: Fleets.coming_soon?(fleet_id, Fleets.get_fleet!(fleet_id))
+       do: Fleets.coming_soon?(fleet_id, nil)
 
   defp coming_soon_inside?(_route_spec, _params), do: false
 
@@ -710,6 +710,9 @@ defmodule RegentsWeb.Keyfleet.ShellLive do
     do: KeyProfileLive.handle_async(:slice, result, socket)
 
   @impl true
+  def render(%{signed_out_reason: :expired, route_spec: %{fleet_id: "pf_" <> _}}),
+    do: raise(NotFoundError)
+
   def render(assigns) do
     assigns = expire_private_assigns(assigns)
 
@@ -1163,7 +1166,7 @@ defmodule RegentsWeb.Keyfleet.ShellLive do
         fleet_id,
         component
       ),
-      do: Access.enough?(class, :read, component)
+      do: Access.enough?(class, :read, component, fleet_id)
 
   def may_read?(_socket, _fleet_id, _component), do: false
 

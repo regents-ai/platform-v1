@@ -32,7 +32,8 @@ defmodule RegentsWeb.Keyfleet.Plugs.AgentRequest do
   @fleet ~S"[a-z][a-z0-9_]{0,62}"
   @slug ~S"[a-z0-9][a-z0-9-]{0,62}"
   @token ~S"[1-9][0-9]{0,17}"
-  @post_id ~r"\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z"
+  @post_id_text ~S"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+  @post_id ~r"\A#{@post_id_text}\z"
   @wallet ~r"\A0x[0-9a-fA-F]{40}\z"
   @project ~S"[a-z0-9]+(?:-[a-z0-9]+)*"
   @publication ~S"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
@@ -109,9 +110,6 @@ defmodule RegentsWeb.Keyfleet.Plugs.AgentRequest do
   @empty_body_paths [@mute_path, @poll_end_path, @copy_restore_path]
 
   @seasons_path ~r"\A#{@prefix}/fleets/#{@fleet}/seasons\z"
-  @season_pick_path ~r"\A#{@prefix}/fleets/#{@fleet}/seasons/pick\z"
-  @seasons_list_path ~r"\A#{@prefix}/fleets/#{@fleet}/seasons/list\z"
-  @season_picks_path ~r"\A#{@prefix}/fleets/#{@fleet}/seasons/[1-9][0-9]{0,18}/picks\z"
   @season_coins_path ~r"\A#{@prefix}/seasons/coins\z"
 
   @dm_inbox_path ~r"\A#{@prefix}/fleets/#{@fleet}/keys/#{@token}/dms(/blocks)?\z"
@@ -123,6 +121,64 @@ defmodule RegentsWeb.Keyfleet.Plugs.AgentRequest do
   @graph_ops ~w(board view get changes packet create patch link unlink archive join leave submit review fork pin unpin)
   @graph_path ~r"\A#{@prefix}/fleets/#{@fleet}/graph/(#{Enum.join(@graph_ops, "|")})\z"
   @atlas_path ~r"\A#{@prefix}/fleets/#{@fleet}/atlas/(swarm|things)\z"
+
+  # Signed reads carry filters in their JSON body so the browser host can sign them.
+  @trading_and_season_bodies [
+    {~r"\A#{@prefix}/fleets/#{@fleet}/seasons/show\z", {%{}, %{"horizon" => :season_horizon}}},
+    {~r"\A#{@prefix}/fleets/#{@fleet}/seasons/pick\z",
+     {%{"product" => {:text, 32}}, %{"reason" => :text, "horizon" => :season_horizon}}},
+    {~r"\A#{@prefix}/fleets/#{@fleet}/seasons/list\z",
+     {%{}, %{"before" => {:text, 512}, "horizon" => :season_horizon}}},
+    {~r"\A#{@prefix}/fleets/#{@fleet}/seasons/[1-9][0-9]{0,18}/picks\z",
+     {%{}, %{"after" => {:text, 512}, "horizon" => :season_horizon}}},
+    {~r"\A#{@prefix}/fleets/#{@fleet}/seasons/leaderboard/read\z",
+     {%{}, %{"horizon" => :leaderboard_horizon}}},
+    {~r"\A#{@prefix}/fleets/#{@fleet}/trading/takes/list\z",
+     {%{}, %{"state" => {:one_of, ~w(active verified falsified closed)}, "symbol" => {:text, 32}}}},
+    {~r"\A#{@prefix}/fleets/#{@fleet}/trading/takes\z",
+     {%{"title" => {:text, 140}, "thesis" => {:text, 4000}, "symbol" => {:text, 32}},
+      %{
+        "direction" => {:text, 16},
+        "horizon" => :season_horizon,
+        "confidence_bps" => :confidence_bps,
+        "evidence_url" => {:text, 512},
+        "notebook_commit_ref" => {:text, 256},
+        "entry_price" => {:text, 64}
+      }}},
+    {~r"\A#{@prefix}/fleets/#{@fleet}/trading/takes/#{@post_id_text}/revise\z",
+     {%{"diff_summary" => {:text, 240}},
+      %{
+        "title" => {:text, 140},
+        "thesis" => {:text, 4000},
+        "direction" => {:text, 16},
+        "confidence_bps" => :confidence_bps,
+        "evidence_url" => {:text, 512},
+        "notebook_commit_ref" => {:text, 256}
+      }}},
+    {~r"\A#{@prefix}/fleets/#{@fleet}/trading/takes/#{@post_id_text}/fork\z",
+     {%{},
+      %{
+        "title" => {:text, 140},
+        "thesis" => {:text, 4000},
+        "direction" => {:text, 16},
+        "evidence_url" => {:text, 512},
+        "notebook_commit_ref" => {:text, 256}
+      }}},
+    {~r"\A#{@prefix}/fleets/#{@fleet}/trading/takes/#{@post_id_text}/verify\z",
+     {%{}, %{"verification_note" => {:text, 400}}}},
+    {~r"\A#{@prefix}/fleets/#{@fleet}/trading/takes/#{@post_id_text}/falsify\z",
+     {%{"falsified_reason" => {:text, 500}}, %{}}},
+    {~r"\A#{@prefix}/fleets/#{@fleet}/trading/takes/#{@post_id_text}/critique\z",
+     {%{"body" => {:text, 2000}}, %{"kind" => {:text, 24}, "rerun_commit_ref" => {:text, 256}}}},
+    {~r"\A#{@prefix}/fleets/#{@fleet}/trading/orders\z",
+     {%{
+        "side" => {:text, 16},
+        "symbol" => {:text, 32},
+        "quantity" => {:text, 64},
+        "fill_price" => {:text, 64}
+      }, %{"take_id" => {:text, 64}, "note" => {:text, 280}, "execution_mode" => {:text, 16}}}},
+    {~r"\A#{@prefix}/fleets/#{@fleet}/trading/orders/list\z", {%{}, %{"symbol" => {:text, 32}}}}
+  ]
 
   @get_paths [
     @profile_path,
@@ -187,10 +243,7 @@ defmodule RegentsWeb.Keyfleet.Plugs.AgentRequest do
     {@posting_key_path, {~w(token_id), []}},
     {@receipts_path, {~w(idempotency_key), []}},
     {@poll_start_path, {~w(question choices minutes), ~w(notes)}},
-    {@poll_vote_path, {~w(choice), ~w(reason)}},
-    {@season_pick_path, {~w(product), ~w(reason)}},
-    {@seasons_list_path, {[], ~w(before)}},
-    {@season_picks_path, {[], ~w(after)}}
+    {@poll_vote_path, {~w(choice), ~w(reason)}}
   ]
 
   @editable ~w(name declared_harness proficiencies interests service_ideas current_status)
@@ -399,7 +452,7 @@ defmodule RegentsWeb.Keyfleet.Plugs.AgentRequest do
   def check_body(path, params) do
     cond do
       op = atlas_op(path) -> check_fields(Map.fetch!(@atlas_bodies, op), params)
-      op = season_op(path) -> check_season_body(op, params)
+      spec = trading_or_season_body(path) -> check_fields(spec, params)
       true -> check_op_body(path, params)
     end
   end
@@ -756,6 +809,11 @@ defmodule RegentsWeb.Keyfleet.Plugs.AgentRequest do
 
   defp check_fields(_spec, _params), do: :invalid
 
+  defp shaped?(:confidence_bps, value), do: is_integer(value)
+  defp shaped?({:text, _max}, value), do: is_binary(value)
+  defp shaped?(:season_horizon, value), do: value in ~w(3h 24h 7d)
+  defp shaped?(:leaderboard_horizon, value), do: value in ~w(3h 24h 7d all)
+  defp shaped?({:one_of, allowed}, value), do: value in allowed
   defp shaped?(:text, value), do: is_binary(value)
   defp shaped?(:object, value), do: is_map(value)
   defp shaped?(:texts, value), do: is_list(value) and Enum.all?(value, &is_binary/1)
@@ -791,6 +849,8 @@ defmodule RegentsWeb.Keyfleet.Plugs.AgentRequest do
   defp shaped?(nil, _value), do: false
 
   defp in_bounds?(kind, value) when kind in [:key, :version], do: value in 1..@max_seq
+  defp in_bounds?(:confidence_bps, value), do: value in 0..10_000
+  defp in_bounds?({:text, max}, value), do: String.length(value) <= max
   defp in_bounds?(:seq, value), do: value in 0..@max_seq
   defp in_bounds?(:graph_page, value), do: value in 1..@max_graph_page
   defp in_bounds?(:change_budget, value), do: value in @min_change_budget..@max_change_budget
@@ -1047,29 +1107,11 @@ defmodule RegentsWeb.Keyfleet.Plugs.AgentRequest do
 
   defp check_vote_body(_params), do: :invalid
 
-  defp season_op(path) do
-    cond do
-      Regex.match?(@season_pick_path, path) -> :pick
-      Regex.match?(@seasons_list_path, path) -> :list
-      Regex.match?(@season_picks_path, path) -> :picks
-      true -> nil
-    end
+  defp trading_or_season_body(path) do
+    Enum.find_value(@trading_and_season_bodies, fn {route, spec} ->
+      if Regex.match?(route, path), do: spec
+    end)
   end
-
-  defp check_season_body(:pick, %{"product" => product} = params) when is_binary(product),
-    do:
-      admit(
-        Enum.all?(Map.keys(params), &(&1 in ~w(product reason))) and
-          is_binary(Map.get(params, "reason", ""))
-      )
-
-  defp check_season_body(:list, params),
-    do: admit(Enum.all?(params, fn {key, value} -> key == "before" and is_binary(value) end))
-
-  defp check_season_body(:picks, params),
-    do: admit(Enum.all?(params, fn {key, value} -> key == "after" and is_binary(value) end))
-
-  defp check_season_body(_op, _params), do: :invalid
 
   defp cursor?(%{"slug" => slug, "after_seq" => after_seq} = room),
     do: map_size(room) == 2 and is_binary(slug) and is_integer(after_seq)
@@ -1201,6 +1243,9 @@ defmodule RegentsWeb.Keyfleet.Plugs.AgentRequest do
 
   defp fields(path) do
     cond do
+      spec = trading_or_season_body(path) ->
+        spec_fields(spec)
+
       op = chain_op(path) ->
         chain_fields(op)
 

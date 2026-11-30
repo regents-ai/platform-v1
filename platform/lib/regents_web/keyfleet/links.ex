@@ -17,7 +17,7 @@ defmodule RegentsWeb.Keyfleet.Links do
   anyone else is answered the notebook with `project: nil` and no read.
   """
 
-  alias Regents.Keyfleet.{Code, Fleets, Notebooks, Projects}
+  alias Regents.Keyfleet.{Access, Code, Fleets, Notebooks, Projects}
 
   # The names a read takes as its input; the rest describe the thing.
   @read_fields ~w(id slug project number poll_id token_id other_token_id notebook_id)a
@@ -51,7 +51,7 @@ defmodule RegentsWeb.Keyfleet.Links do
   defp on_host(host, path, query, actor) do
     cond do
       host == URI.parse(RegentsWeb.Endpoint.url()).host -> page(path, query, actor)
-      host == Code.config()[:host] -> clone(path)
+      host == Code.config()[:host] -> clone(path, actor)
       match?({:ok, _fleet_id}, Notebooks.fleet_for_host(host)) -> notebook(host, path, actor)
       true -> :unknown
     end
@@ -62,15 +62,15 @@ defmodule RegentsWeb.Keyfleet.Links do
   # path on the fleet's notebook host.
   defp page("/keyfleet/fleets/" <> rest, %{"to" => to}, actor) do
     with [fleet_id, "notebooks", "open"] <- String.split(rest, "/"),
-         true <- Notebooks.hub?(fleet_id) do
+         true <- Notebooks.hub?(fleet_id) and Access.visible?(actor, fleet_id) do
       notebook_at(fleet_id, to, actor)
     else
       _other -> :unknown
     end
   end
 
-  defp page(path, query, _actor) do
-    case Fleets.at_path(path) do
+  defp page(path, query, actor) do
+    case Fleets.at_path(path, actor) do
       %{id: fleet_id, path: fleet_path} ->
         under = path |> String.replace_prefix(fleet_path, "") |> String.split("/", trim: true)
         fleet_page(fleet_id, Enum.map(under, &URI.decode/1), query)
@@ -216,11 +216,11 @@ defmodule RegentsWeb.Keyfleet.Links do
 
   # A project's clone address: `<fleet id>.git` for general, `<fleet
   # id>-<project>.git` for any other.
-  defp clone(path) do
+  defp clone(path, actor) do
     with "/" <> file <- path,
          repository when repository != file <- String.replace_suffix(file, ".git", ""),
          {:ok, fleet_id} <- Code.repository_fleet(repository),
-         true <- fleet_id in Fleets.catalog_ids(),
+         true <- Fleets.known?(fleet_id) and Access.visible?(actor, fleet_id),
          {:ok, project} <- project_of(fleet_id, repository) do
       link(fleet_id, "repository", code(repository, project, %{}), {"code_pushes", "code pushes"})
     else
@@ -247,7 +247,7 @@ defmodule RegentsWeb.Keyfleet.Links do
 
   defp notebook(host, path, actor) do
     {:ok, fleet_id} = Notebooks.fleet_for_host(host)
-    notebook_at(fleet_id, path, actor)
+    if Access.visible?(actor, fleet_id), do: notebook_at(fleet_id, path, actor), else: :unknown
   end
 
   # A notebook, or one saved page of it, at `path` on the fleet's notebook host.

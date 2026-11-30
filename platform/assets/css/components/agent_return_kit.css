@@ -1,0 +1,64 @@
+@layer regents-product {
+  .agent-return {
+    display: grid;
+    gap: 1rem;
+    min-inline-size: 0;
+    padding-block: 1.25rem;
+    border-block-start: 1px solid var(--color-border);
+    font-weight: 400;
+  }
+
+  .agent-return :is(h2, p, dl, dd) {
+    margin: 0;
+  }
+
+  .agent-return h2 {
+    font-family: var(--font-family-title);
+    font-weight: 400;
+  }
+
+  .agent-return__choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .agent-return__choices button[aria-pressed] {
+    padding: 0.55rem 0.85rem;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .agent-return__choices button[aria-pressed="true"] {
+    border-color: currentColor;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .agent-return__methods {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .agent-return__methods dt, .agent-return regents-webmcp-readiness {
+    color: var(--color-fg-muted);
+  }
+
+  .agent-return code, .agent-return pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .agent-return pre {
+    padding: 1rem;
+    border-inline-start: 1px solid var(--color-border);
+  }
+
+  .agent-return summary {
+    cursor: pointer;
+  }
+}

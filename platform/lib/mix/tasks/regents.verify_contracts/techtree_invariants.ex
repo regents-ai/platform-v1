@@ -9,19 +9,87 @@ defmodule Mix.Tasks.Regents.VerifyContracts.TechtreeInvariants do
 
   use Boundary, classify_to: Mix.Tasks.Regents.VerifyContracts
 
+  alias Regents.Techtree.Catalog.Digest
   alias Regents.Techtree.Factory
+  alias Regents.Techtree.PostMath.Proof
   alias Regents.Techtree.Projects.Package
   alias RegentsWeb.Techtree.AccountOrdersController
 
   @doc "Runs all formal state-space proofs and shrinking property suites."
   @spec run() :: [String.t()]
   def run do
-    check_state_machine_bfs() ++
+    check_order_lifecycle_bundle() ++
+      check_wasm_worker_csp() ++
+      check_state_machine_bfs() ++
       check_runbook_properties() ++
       check_format_error_zero_leaks() ++
       check_intake_archive_properties() ++
       check_delivery_package_properties() ++
       check_body_reader_auth_cap()
+  end
+
+  defp check_wasm_worker_csp do
+    worker_csp = RegentsWeb.Endpoint.wasm_worker_static_headers()["content-security-policy"] || ""
+    default_csp = RegentsWeb.Endpoint.default_static_headers()["content-security-policy"] || ""
+    endpoint_src = File.read!("lib/regents_web/endpoint.ex")
+
+    []
+    |> maybe_add(
+      not valid_worker_csp?(worker_csp),
+      "everystate_worker.mjs must allow same-origin WASM fetch & compile in its worker CSP, got: #{inspect(worker_csp)}"
+    )
+    |> maybe_add(
+      default_csp != "default-src 'none'; frame-ancestors 'none'",
+      "Non-worker static assets must keep strict default-src 'none' CSP, got: #{inspect(default_csp)}"
+    )
+    |> maybe_add(
+      not worker_static_precedes_root?(endpoint_src),
+      "Plug.Static for everystate_worker.mjs must precede the catch-all static plug in endpoint.ex"
+    )
+  end
+
+  defp valid_worker_csp?(csp),
+    do:
+      String.contains?(csp, "script-src 'self' 'wasm-unsafe-eval'") and
+        String.contains?(csp, "connect-src 'self'")
+
+  defp worker_static_precedes_root?(src) do
+    case {:binary.match(src, "only: ~w(everystate_worker.mjs)"),
+          :binary.match(src, "only: RegentsWeb.static_paths()")} do
+      {{worker_pos, _}, {root_pos, _}} -> worker_pos < root_pos
+      _ -> false
+    end
+  end
+
+  defp maybe_add(errors, true, message), do: [message | errors]
+  defp maybe_add(errors, false, _message), do: errors
+
+  defp check_order_lifecycle_bundle do
+    with {:ok, bytes} <-
+           File.read(
+             "priv/techtree/formal_proofs/regents-techtree-order-lifecycle-everystate-v1.proof.json"
+           ),
+         {:ok, document} <- Proof.decode_json(bytes),
+         {:ok,
+          %{
+            report_kind: "StateMachineConformanceReport",
+            signer_algorithm: "hybrid_ed25519_mldsa65",
+            report_digest: digest,
+            summary: %{spec_module: "OrderLifecycle", verdict: "pass"}
+          }} <-
+           Proof.verify(document) do
+      report = Enum.find(document["objects"], &(&1["digest"] == digest))
+
+      for {field, path} <- [
+            {"spec_sha256", "../formal/techtree/models/OrderLifecycle.tla"},
+            {"config_sha256", "../formal/techtree/models/OrderLifecycle.cfg"}
+          ],
+          report["spec"][field] != Digest.hash_bytes(File.read!(path)),
+          do: "Signed OrderLifecycle proof does not match #{path} (#{field})."
+    else
+      {:error, reason} -> ["Signed OrderLifecycle proof failed verification: #{inspect(reason)}"]
+      {:ok, _} -> ["Expected a passing hybrid-signed OrderLifecycle state machine report."]
+    end
   end
 
   # ---------------------------------------------------------------------------

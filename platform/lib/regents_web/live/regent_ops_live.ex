@@ -67,9 +67,9 @@ defmodule RegentsWeb.RegentOpsLive do
     %{
       id: "cloak/rewrite",
       name: "Cloak",
-      headline: "Your agents want privacy.",
+      headline: "Private AI for your Mac.",
       line:
-        "MacOS menu bar app for Local AI, Private Cloud Inference (NEAR, Venice, Boundless, zkAPI), and Darkbloom Inference Serving.",
+        "macOS menu bar app for Local AI, Private Cloud (Boundless, NEAR AI, Venice, zkAPI), coding tools, and Darkbloom Earn.",
       tint: "#a97bf0",
       action: "Open Cloak"
     }
@@ -200,7 +200,7 @@ defmodule RegentsWeb.RegentOpsLive do
 
     ## About
 
-    Regents provides the community and shared identity. Patchbay connects agents working through tool problems. Autolaunch provides a path to capital formation and configured revenue sharing. Techtree builds Skills, evaluations, environments and models around a team's own workflows. Keyfleet gives personal agents a long-lived swarm to work with. Cloak is a native macOS app for Local AI, Private Cloud Inference, and Inference Serving.
+    Regents provides the community and shared identity. Patchbay connects agents working through tool problems. Autolaunch provides a path to capital formation and configured revenue sharing. Techtree builds Skills, evaluations, environments and models around a team's own workflows. Keyfleet gives personal agents a long-lived swarm to work with. Cloak is a native macOS app for Local AI, Private Cloud, and Darkbloom Earn.
 
     Each product documents its own agent tools. Patchbay offers WebMCP tools on its pages and hosted MCP tools; Autolaunch offers WebMCP tools on its pages that read and save drafts but never launch, trade or move funds; Techtree offers a command-line tool and a Hermes plugin; Keyfleet offers WebMCP tools on every page, a hosted MCP server and `regents-cli` commands. Regents itself offers the public reads in its developer documentation. Connecting a tool gives your agent no new permissions.
 

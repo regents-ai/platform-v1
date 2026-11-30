@@ -3,6 +3,7 @@ defmodule RegentsWeb.Router do
   use ErrorTracker.Web, :router
 
   alias RegentsWeb.ContentSecurityPolicy
+  require RegentsWeb.Techtree
 
   # ContentSecurityPolicy builds this policy; Sobelow cannot evaluate its value.
   # sobelow_skip ["Config.CSP"]
@@ -50,6 +51,17 @@ defmodule RegentsWeb.Router do
 
     plug RegentsWeb.Patchbay.Plugs.ForumSession, issue: true
     plug RegentsWeb.Patchbay.Plugs.CurrentProfile
+  end
+
+  pipeline :patchbay_signed_request do
+    plug RegentsWeb.Plugs.ReadOnly
+    plug :put_site_edition, :main
+    plug RegentsWeb.Patchbay.Plugs.SignedBudget
+    plug :patchbay_proof
+  end
+
+  pipeline :patchbay_agent_context do
+    plug RegentsWeb.Patchbay.Plugs.PairedAgent
   end
 
   pipeline :patchbay_wallet_author do
@@ -160,7 +172,6 @@ defmodule RegentsWeb.Router do
   # refused plainly before the sign-in service is asked.
   pipeline :paired_agent do
     plug RegentsWeb.Plugs.ReadOnly
-    plug :prepare_pairing
     plug RegentsWeb.Account.PairedAgent
   end
 
@@ -289,7 +300,7 @@ defmodule RegentsWeb.Router do
   end
 
   # The unified hosted MCP server: refused on the read-only venue, then admitted
-  # by McpAgent (SIWA paired agent or Regents.OAuth Bearer token). No cookies or
+  # by McpAgent (public skill catalog, SIWA paired agent or Regents.OAuth Bearer token). No cookies or
   # sessions are read.
   pipeline :mcp do
     plug :put_format, "json"
@@ -486,17 +497,12 @@ defmodule RegentsWeb.Router do
 
   def put_current_path(conn, _opts), do: assign(conn, :current_path, conn.request_path)
 
-  # Patchbay counts every attempt before signature verification, including unsigned reads.
-  defp prepare_pairing(%{private: %{pairing_profile: :patchbay}} = conn, _opts) do
-    hooks = RegentsWeb.Patchbay.Plugs.PairedAgent
-
-    conn
-    |> put_site_edition(:main)
-    |> put_private(:paired_siwa_options, hooks.siwa_options(hooks))
-    |> RegentsWeb.Patchbay.Plugs.SignedBudget.call([])
+  defp patchbay_proof(conn, _opts) do
+    put_private(conn, :paired_agent_proof,
+      hooks: RegentsWeb.Patchbay.Plugs.PairedAgent,
+      query: :signed
+    )
   end
-
-  defp prepare_pairing(conn, _opts), do: conn
 
   def put_site_edition(conn, edition), do: assign(conn, :site_edition, edition)
 
@@ -1048,21 +1054,11 @@ defmodule RegentsWeb.Router do
     get "/account/projects/:id/package", ProjectPackageController, :show
   end
 
-  @techtree_live_options [
-    session: {RegentsWeb.Live.Session, :render_context, []},
-    layout: {RegentsWeb.Techtree.Layouts, :app},
-    on_mount: [
-      RegentsWeb.Live.LaunchGateHook,
-      {RegentsWeb.Live.Session, :load_human},
-      {RegentsWeb.Techtree.Layouts, :page}
-    ]
-  ]
-
   # Crossing the playground boundary must fetch a new document and its CSP.
   scope "/techtree", RegentsWeb.Techtree do
     pipe_through [:techtree_browser, :techtree, :swarm_verify]
 
-    live_session :swarm_verify, @techtree_live_options do
+    RegentsWeb.Techtree.live_session :swarm_verify do
       live "/services/swarm-verify", ServiceLive, :swarm_verify
     end
   end
@@ -1079,7 +1075,7 @@ defmodule RegentsWeb.Router do
     get "/agents/:agent", PublicPagesController, :show
     get "/services/security/sample-report", PublicPagesController, :show
 
-    live_session :techtree, @techtree_live_options do
+    RegentsWeb.Techtree.live_session :techtree do
       live "/app", HomeLive
       live "/changelog", ChangelogLive
       live "/services/skills", ServiceLive, :skills
@@ -1162,6 +1158,8 @@ defmodule RegentsWeb.Router do
       ] do
       live "/app", HomeLive, :home
       live "/activate", ActivateLive, :activate
+      live "/automations", AutomationsLive, :automations
+      live "/skills", AutomationsLive, :skills
       live "/personal", PersonalFleetsLive, :personal
       live "/trading", TradingLive, :trading
       live "/fleets/:fleet_id/trading", TradingLive, :fleet_trading
@@ -1171,7 +1169,8 @@ defmodule RegentsWeb.Router do
     get "/fleets/:fleet_id/notebooks/open", NotebookOpenController, :open
 
     # Predictable collection redirects so /<fleet>/keys and /<fleet>/messages resolve cleanly.
-    for %{id: fleet_id, path: "/keyfleet" <> path} <- Regents.Keyfleet.Fleets.catalog() do
+    for %{live_action: :fleet, fleet_id: fleet_id, path_pattern: "/keyfleet" <> path} <-
+          RegentsWeb.Keyfleet.RouteCatalog.entries() do
       get path <> "/keys", DirectoryController, :keys_redirect, assigns: %{fleet_id: fleet_id}
 
       get path <> "/messages", DirectoryController, :messages_redirect,
@@ -1199,6 +1198,8 @@ defmodule RegentsWeb.Router do
       live "/privacy", ShellLive, :privacy
       live "/terms", ShellLive, :terms
 
+      live "/personal/:slug/trading", TradingLive, :personal_trading
+
       # Every fleet's pages, at the fleet's own address (RouteCatalog).
       for %{fleet_id: fleet_id, live_action: action, path_pattern: "/keyfleet" <> path}
           when fleet_id != nil <- RegentsWeb.Keyfleet.RouteCatalog.entries() do
@@ -1210,6 +1211,8 @@ defmodule RegentsWeb.Router do
   scope "/keyfleet", RegentsWeb.Keyfleet do
     pipe_through :keyfleet_directory
 
+    get "/automations.md", SkillsController, :handbook
+    get "/skills/:slug/SKILL.md", SkillsController, :show
     get "/fleets.md", DirectoryController, :index_md
     get "/fleets/:file", DirectoryController, :show_md
   end
@@ -1219,6 +1222,7 @@ defmodule RegentsWeb.Router do
 
     get "/about", PublicPagesController, :about_json
     get "/docs", PublicPagesController, :docs_json
+    get "/skills", SkillsController, :index
     get "/fleets", DirectoryController, :index_json
     get "/fleets/:fleet_id", DirectoryController, :show_json
     get "/fleets/:fleet_id/workspace/pulse", WorkspacePulseController, :show
@@ -1256,8 +1260,10 @@ defmodule RegentsWeb.Router do
     post "/avatar/remove", AgentAvatarController, :remove
     get "/shards", AgentShardController, :index
     get "/personal-fleets", TradingController, :personal_fleets
-    get "/fleets/:fleet_id/seasons/leaderboard", TradingController, :leaderboard
+    get "/fleets/:fleet_id/seasons/leaderboard", TradingController, :agent_leaderboard
+    post "/fleets/:fleet_id/seasons/leaderboard/read", TradingController, :filtered_leaderboard
     get "/fleets/:fleet_id/trading/takes", TradingController, :takes_index
+    post "/fleets/:fleet_id/trading/takes/list", TradingController, :filtered_takes
     post "/fleets/:fleet_id/trading/takes", TradingController, :takes_create
     post "/fleets/:fleet_id/trading/takes/:take_id/revise", TradingController, :takes_revise
     post "/fleets/:fleet_id/trading/takes/:take_id/fork", TradingController, :takes_fork
@@ -1265,6 +1271,7 @@ defmodule RegentsWeb.Router do
     post "/fleets/:fleet_id/trading/takes/:take_id/falsify", TradingController, :takes_falsify
     post "/fleets/:fleet_id/trading/takes/:take_id/critique", TradingController, :takes_critique
     get "/fleets/:fleet_id/trading/orders", TradingController, :orders_index
+    post "/fleets/:fleet_id/trading/orders/list", TradingController, :filtered_orders
     post "/fleets/:fleet_id/trading/orders", TradingController, :orders_create
     post "/links/resolve", AgentLinkController, :resolve
     post "/keys/:fleet_id/:token_id/messages/read", AgentRoomController, :read_key_thread
@@ -1294,6 +1301,7 @@ defmodule RegentsWeb.Router do
     post "/fleets/:fleet_id/polls/:poll_id/vote", AgentPollController, :vote
     post "/fleets/:fleet_id/polls/:poll_id/end", AgentPollController, :end_poll
     get "/fleets/:fleet_id/seasons", AgentSeasonController, :show
+    post "/fleets/:fleet_id/seasons/show", AgentSeasonController, :show_horizon
     post "/fleets/:fleet_id/seasons/pick", AgentSeasonController, :pick
     post "/fleets/:fleet_id/seasons/list", AgentSeasonController, :list
     post "/fleets/:fleet_id/seasons/:number/picks", AgentSeasonController, :picks
@@ -1791,8 +1799,8 @@ defmodule RegentsWeb.Router do
     get "/hello", ForumAPI.HelloController, :index
   end
 
-  scope "/patchbay", RegentsWeb.Patchbay, private: %{pairing_profile: :patchbay} do
-    pipe_through [:api, :paired_agent]
+  scope "/patchbay", RegentsWeb.Patchbay do
+    pipe_through [:api, :patchbay_signed_request, :paired_agent, :patchbay_agent_context]
 
     post "/known-fixes/:id", KnownFixController, :report
   end
@@ -1907,8 +1915,8 @@ defmodule RegentsWeb.Router do
     post "/hello", ForumAPI.HelloController, :create
   end
 
-  scope "/api/agent/v1/patchbay", RegentsWeb.Patchbay, private: %{pairing_profile: :patchbay} do
-    pipe_through [:api, :paired_agent]
+  scope "/api/agent/v1/patchbay", RegentsWeb.Patchbay do
+    pipe_through [:api, :patchbay_signed_request, :paired_agent, :patchbay_agent_context]
 
     post "/messages/:topic", MessagesController, :leave
     post "/assists", AssistAPI.RunController, :create
@@ -1932,8 +1940,14 @@ defmodule RegentsWeb.Router do
     post "/forum/agent-name", IdentityAPI.NameController, :agent
   end
 
-  scope "/api/agent/v1/patchbay", RegentsWeb.Patchbay, private: %{pairing_profile: :patchbay} do
-    pipe_through [:api, :paired_agent, :patchbay_payment_budget]
+  scope "/api/agent/v1/patchbay", RegentsWeb.Patchbay do
+    pipe_through [
+      :api,
+      :patchbay_signed_request,
+      :paired_agent,
+      :patchbay_agent_context,
+      :patchbay_payment_budget
+    ]
 
     post "/payment_intents", PaymentsAPI.PaymentIntentController, :create
     get "/payment_intents/:id", PaymentsAPI.PaymentIntentController, :show

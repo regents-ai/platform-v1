@@ -80,6 +80,8 @@ defmodule Regents.Techtree.PostMath.Registry do
       submitted_count: Enum.count(entries, &(&1.source == "submitted")),
       formal_proof_count: Enum.count(entries, &(&1.report_kind == "FormalProofReport")),
       conformance_count: Enum.count(entries, &(&1.report_kind == "CryptoConformanceReport")),
+      state_machine_count:
+        Enum.count(entries, &(&1.report_kind == "StateMachineConformanceReport")),
       post_quantum_signed_count: Enum.count(entries, & &1.post_quantum_signed?),
       unconditional_count:
         Enum.count(entries, fn e ->
@@ -159,7 +161,7 @@ defmodule Regents.Techtree.PostMath.Registry do
   end
 
   defp verify_seed_bytes(bytes) when is_binary(bytes) do
-    with {:ok, doc} when is_map(doc) <- Jason.decode(bytes),
+    with {:ok, doc} <- Proof.decode_json(bytes),
          {:ok, verified} <- Proof.verify(doc) do
       entry =
         verified

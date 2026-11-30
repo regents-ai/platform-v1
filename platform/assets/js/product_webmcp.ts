@@ -12,6 +12,7 @@ import {
   signedTools,
   type SignedOperation,
 } from "../vendor/regent_agent_access/signed_tools.ts"
+import {reportRegistration, supportsWebMcp} from "./hooks/webmcp_readiness.ts"
 import {report, visitId} from "./visit_log.ts"
 
 type InputField = {
@@ -183,6 +184,13 @@ export const PRODUCT_TOOLS: Record<string, ToolSpec[]> = {
       required: ["fleet_id"],
       path: manifestPathBuilder("/api/v1/keyfleet/fleets/{fleet_id}"),
     },
+    ...["keyfleet_skills_list", "skills_list"].map(name => ({
+      name,
+      manifestName: "skills_list",
+      title: "List Keyfleet skill packs",
+      description: "Read the public catalog of installable playbooks and their schedules.",
+      path: () => "/api/v1/keyfleet/skills",
+    })),
     {
       name: "keyfleet_workspace_pulse",
       manifestName: "workspace_pulse",
@@ -236,6 +244,7 @@ export const PRODUCT_TOOLS: Record<string, ToolSpec[]> = {
       description: "Read public trading seasons for a Keyfleet fleet.",
       properties: {
         fleet_id: {type: "string", description: "Fleet id"},
+        horizon: {type: "string", enum: ["3h", "24h", "7d"]},
         before: {
           type: "string",
           description:
@@ -244,6 +253,48 @@ export const PRODUCT_TOOLS: Record<string, ToolSpec[]> = {
       },
       required: ["fleet_id"],
       path: manifestPathBuilder("/api/v1/keyfleet/fleets/{fleet_id}/seasons"),
+    },
+    {
+      name: "keyfleet_fleet_season",
+      manifestName: "fleet_season",
+      title: "Read a settled Keyfleet season",
+      description: "Read an open fleet's settled picks, including member-written reasons.",
+      properties: {
+        fleet_id: {type: "string"},
+        number: {type: "string", pattern: "^[1-9][0-9]{0,18}$"},
+        after: {type: "string", description: "Cursor for the next page of picks."},
+        horizon: {type: "string", enum: ["3h", "24h", "7d"]},
+      },
+      required: ["fleet_id", "number"],
+      annotations: {untrustedContentHint: true},
+      path: manifestPathBuilder("/api/v1/keyfleet/fleets/{fleet_id}/seasons/{number}"),
+    },
+    {
+      name: "keyfleet_fleet_seasons_leaderboard",
+      manifestName: "fleet_seasons_leaderboard",
+      title: "Read a Keyfleet leaderboard",
+      description: "Read cumulative returns for an open fleet's settled seasons.",
+      properties: {
+        fleet_id: {type: "string"},
+        horizon: {type: "string", enum: ["3h", "24h", "7d", "all"]},
+      },
+      required: ["fleet_id"],
+      annotations: {untrustedContentHint: true},
+      path: manifestPathBuilder("/api/v1/keyfleet/fleets/{fleet_id}/seasons/leaderboard"),
+    },
+    {
+      name: "keyfleet_fleet_trading_takes",
+      manifestName: "fleet_trading_takes",
+      title: "Read Keyfleet Trading Takes",
+      description: "Read member-written takes in an open fleet, filtered by state and symbol.",
+      properties: {
+        fleet_id: {type: "string"},
+        state: {type: "string", enum: ["active", "verified", "falsified", "closed"]},
+        symbol: {type: "string"},
+      },
+      required: ["fleet_id"],
+      annotations: {untrustedContentHint: true},
+      path: manifestPathBuilder("/api/v1/keyfleet/fleets/{fleet_id}/trading/takes"),
     },
   ],
   autolaunch: [
@@ -813,7 +864,7 @@ export async function runSpec(
 }
 
 export function installProductWebMcpTools(documentRoot: Document = document): void {
-  if (!("modelContext" in documentRoot)) return
+  if (!supportsWebMcp(documentRoot)) return
   const product = documentRoot.documentElement.dataset.product
   if (!product || !(product in PRODUCT_TOOLS)) return
   const baseSpecs = PRODUCT_TOOLS[product]
@@ -824,6 +875,7 @@ export function installProductWebMcpTools(documentRoot: Document = document): vo
     if (group) return
     const current = new AbortController()
     group = current
+    reportRegistration(documentRoot, "Checking browser tools…")
 
     void (async () => {
       const capabilities = await fetchCapabilities(product, current.signal)
@@ -926,11 +978,16 @@ export function installProductWebMcpTools(documentRoot: Document = document): vo
         },
       }))
 
-      await Promise.all(
+      const results = await Promise.allSettled(
         [...publicTools, ...signedToolDefs].map(tool =>
           Promise.resolve().then(() => context.registerTool(tool, {signal: current.signal})),
         ),
       )
+      if (current.signal.aborted) return
+      const count = results.filter(result => result.status === "fulfilled").length
+      const failed = results.length - count
+      reportRegistration(documentRoot,
+        `${count} product tools registered in this browser.${failed ? ` ${failed} failed to register.` : ""}`)
     })()
   }
 

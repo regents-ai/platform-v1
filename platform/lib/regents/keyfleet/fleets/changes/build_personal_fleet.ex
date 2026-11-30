@@ -8,7 +8,7 @@ defmodule Regents.Keyfleet.Fleets.Changes.BuildPersonalFleet do
   use Ash.Resource.Change
 
   alias Regents.Account.Actors.Human
-  alias Regents.Keyfleet.Projects
+  alias Regents.Keyfleet.{Projects, Rooms}
 
   @default_code_repos 3
   @default_notebook_spaces 3
@@ -77,6 +77,7 @@ defmodule Regents.Keyfleet.Fleets.Changes.BuildPersonalFleet do
       })
       |> Ash.Changeset.after_action(fn _cs, fleet ->
         Projects.bootstrap_general!([fleet.id])
+        Rooms.bootstrap_rooms!([fleet.id])
         {:ok, fleet}
       end)
     end

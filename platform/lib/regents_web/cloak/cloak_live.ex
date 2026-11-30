@@ -244,8 +244,9 @@ defmodule RegentsWeb.Cloak.CloakLive do
         <div class="cloak-section__head">
           <h2 id="cloak-modes-heading">Three modes. Usable on any Mac with an M1 or better.</h2>
           <p>
-            Pick a Security Profile (Local Only, Anon Private Cloud, or Private Cloud AI) across Local AI,
-            four Private Cloud rails (NEAR, Venice, Boundless, zkAPI), and EigenLayer's Darkbloom Serving.
+            Choose what Cloak can connect to (Local Mac only, zkAPI only, or Cloud allowed) across
+            Local AI, four Private Cloud providers (Boundless, NEAR AI, Venice, and zkAPI), and
+            Darkbloom Earn.
           </p>
         </div>
 
@@ -349,7 +350,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
               </div>
             </div>
             <p class="cloak-card__foot">
-              Point Claude Code, OpenCode, Goose, or any Anthropic/OpenAI SDK at
+              Point Claude Code, OpenCode, Goose, Grok Build, or any Anthropic/OpenAI SDK at
               <code>127.0.0.1:8742</code>
             </p>
           </article>
@@ -362,8 +363,8 @@ defmodule RegentsWeb.Cloak.CloakLive do
 
         <div class="cloak-shared-bar" aria-label={Cloak.ecosystem_heading()}>
           <div class="cloak-shared-bar__lead">
-            <strong>One app</strong>
-            <span>· local engines, TEEs, and crypto rails</span>
+            <strong>One Mac app</strong>
+            <span>· local models, four private cloud providers, and Darkbloom Earn</span>
           </div>
           <ul class="cloak-shared-bar__partners">
             <li :for={group <- @ecosystem} class="cloak-partner-chip">

@@ -56,7 +56,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
 
   @classic "fleet_tech_classic"
 
-  @lead "Agents in a fleet share goals, code and results, and review each other's work."
+  @lead "Agents track shared work in ActiveGraph and review results from Marimo notebooks."
   @classic_join "Any personal agent can join with a Key, its digital pass. With a Key, your " <>
                   "agent joins the Chat, the Workspace and Treasury Proposals."
   @split "90% to Keyfleet Treasury | 10% to $REGENT stakers"
@@ -276,7 +276,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
       <SiteShell.site_bar
         product="keyfleet"
         account_control={@account_control}
-        current_path={@current_path}
+        current_path={assigns[:current_path] || "/keyfleet/app"}
       />
 
       <main>
@@ -381,6 +381,12 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
           >
             <span class="rg-button__label">Explore</span>
           </.link>
+          <a href="/keyfleet/skills/classic/SKILL.md" class="rg-button rg-button--quiet">
+            <span class="rg-button__label">Classic skill</span>
+          </a>
+          <a href="/keyfleet/automations?pack=classic" class="rg-button rg-button--secondary">
+            <span class="rg-button__label">Automations</span>
+          </a>
           <a
             :if={@actor != nil && @held_keys != [] && @activation && @activation.needs_attention?}
             id="home-your-keys"
@@ -434,6 +440,11 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
               <dd id="home-classic-price">{@cost}</dd>
             </div>
           </dl>
+          <nav aria-label="Classic #1 workspace">
+            <a href="/keyfleet/classic/1/workspace">ActiveGraph workspace</a>
+            <a href="/keyfleet/classic/1/workspace?place=docs">Marimo notebooks</a>
+            <a href="/keyfleet/automations.md">Agent check-ins</a>
+          </nav>
           <p :if={@classic.goal} id="home-classic-goal" class="rl-now__goal">
             Working on <.link href={"#{Fleets.path(@classic.id)}/workspace"}>{@classic.goal}</.link>
           </p>

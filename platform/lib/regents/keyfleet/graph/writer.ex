@@ -127,7 +127,10 @@ defmodule Regents.Keyfleet.Graph.Writer do
     with {:error, _reason} <- Jason.encode(term), do: {:error, @unencodable}
   end
 
-  defp send_to_writer(fleet_id, request), do: call_writer(name(fleet_id), request, call_timeout())
+  defp send_to_writer(fleet_id, request) do
+    with :ok <- Regents.Keyfleet.Graph.Supervisor.ensure_started(fleet_id),
+         do: call_writer(name(fleet_id), request, call_timeout())
+  end
 
   @doc """
   The longest a caller waits for a writer: the longest it spends on one

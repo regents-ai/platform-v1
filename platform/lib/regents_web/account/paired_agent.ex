@@ -13,23 +13,15 @@ defmodule RegentsWeb.Account.PairedAgent do
   def call(conn, _opts) do
     conn = put_resp_header(conn, "cache-control", "no-store")
 
-    case conn.private[:paired_siwa_options] do
-      nil ->
-        conn
-        |> Siwa.AgentAuthPlug.call(
-          client: Broker,
-          hooks: RegentAgents.HTTP.Hooks,
-          audience: Broker.audience()
-        )
-        |> admit_verified()
+    proof = Map.get(conn.private, :paired_agent_proof, hooks: RegentAgents.HTTP.Hooks)
+    opts = Keyword.merge(proof, client: Broker, audience: Broker.audience())
 
-      options ->
-        # Product hooks perform their own actor admission and pairing recheck.
-        Siwa.AgentAuthPlug.call(conn, options)
-    end
+    conn |> Siwa.AgentAuthPlug.call(opts) |> admit()
   end
 
-  defp admit_verified(conn) do
+  defp admit(%{halted: true} = conn), do: conn
+
+  defp admit(conn) do
     with %{regent_agent: %RegentAgents.Agent{} = verified} <- conn.assigns,
          {:ok, credential_ref} <- credential_ref(conn) do
       resolve(conn, verified, credential_ref)
@@ -56,27 +48,44 @@ defmodule RegentsWeb.Account.PairedAgent do
         |> recheck_before_response(actor)
 
       {:ok, %Agent{pairing: :none}} ->
-        refuse(conn, 403, "agent_not_paired", @not_paired_message, @not_paired_hint)
+        refuse_pairing(conn, :agent_not_paired)
 
       {:ok, %Agent{pairing: :person_not_here}} ->
-        refuse(
-          conn,
-          403,
-          "person_not_here",
-          "The person this agent is paired with hasn't signed in on this site yet.",
-          "Ask your person to sign in on this site once, then send the request again. Help: https://regents.sh/patchbay/errors/person_not_here"
-        )
+        refuse_pairing(conn, :person_not_here)
 
       {:error, _} ->
-        refuse(
-          conn,
-          503,
-          "unavailable",
-          "The paired account could not be read.",
-          "Try again in a moment with fresh proof."
-        )
+        refuse_pairing(conn, :agent_unavailable)
     end
   end
+
+  # A product with its own proof hooks also keeps its refusal contract.
+  defp refuse_pairing(%{private: %{paired_agent_proof: opts}} = conn, reason) do
+    hooks = Keyword.fetch!(opts, :hooks)
+    hooks.deny(conn, %{reason: reason, source: :paired_agent})
+  end
+
+  defp refuse_pairing(conn, :agent_not_paired),
+    do: refuse(conn, 403, "agent_not_paired", @not_paired_message, @not_paired_hint)
+
+  defp refuse_pairing(conn, :person_not_here),
+    do:
+      refuse(
+        conn,
+        403,
+        "person_not_here",
+        "The person this agent is paired with hasn't signed in on this site yet.",
+        "Ask your person to sign in on this site once, then send the request again. Help: https://regents.sh/patchbay/errors/person_not_here"
+      )
+
+  defp refuse_pairing(conn, :agent_unavailable),
+    do:
+      refuse(
+        conn,
+        503,
+        "unavailable",
+        "The paired account could not be read.",
+        "Try again in a moment with fresh proof."
+      )
 
   # The verified request's credential, `sha256:` over its receipt and key id,
   # each sent exactly once. The SIWA plug refuses a repeat on this node; a

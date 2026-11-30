@@ -71,9 +71,9 @@ defmodule Regents.Techtree.Catalog.Digest do
     end
   end
 
-  defp lowercase_hex?(hex) do
-    for <<character <- hex>>, reduce: true do
-      acc -> acc and character in ~c"0123456789abcdef"
-    end
-  end
+  defp lowercase_hex?(<<digit, rest::binary>>) when digit in ?0..?9 or digit in ?a..?f,
+    do: lowercase_hex?(rest)
+
+  defp lowercase_hex?(<<>>), do: true
+  defp lowercase_hex?(_invalid), do: false
 end

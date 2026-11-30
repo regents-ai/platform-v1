@@ -146,6 +146,9 @@ defmodule RegentsWeb.Account.AgentBodyReader do
 
   defp patchbay_scan_post?(_conn), do: false
 
+  defp signed_limit(%{method: "POST", path_info: ["api", "v1", "techtree", "formal-proofs"]}),
+    do: Regents.Techtree.PostMath.Proof.maximum_bytes()
+
   defp signed_limit(%{method: "POST", path_info: ["mcp"]}), do: @mcp_limit
 
   defp signed_limit(%{

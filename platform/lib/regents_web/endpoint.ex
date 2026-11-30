@@ -23,6 +23,23 @@ defmodule RegentsWeb.Endpoint do
     "access-control-allow-origin" => "*"
   }
 
+  # Dedicated worker scripts enforce their own response CSP. Allow only the
+  # Swarm Verify WASM worker to fetch and compile its same-origin WebAssembly
+  # module; every other static file keeps `default-src 'none'`.
+  @wasm_worker_static_headers %{
+    "content-security-policy" =>
+      "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; frame-ancestors 'none'",
+    "x-content-type-options" => "nosniff",
+    "x-frame-options" => "DENY",
+    "referrer-policy" => "no-referrer"
+  }
+
+  @doc false
+  def default_static_headers, do: @static_headers
+
+  @doc false
+  def wasm_worker_static_headers, do: @wasm_worker_static_headers
+
   # Chrome's WebMCP origin trial, issued to https://regents.sh and valid until
   # 30 Mar 2027. The token is public; Chrome ignores it on any other host.
   @webmcp_origin_trial "AmQTY8hPv9mTZTHeJKyu3FofvOMuRBSdSVDAUkj6+RB4Dds1KtJTsvi5WsbR6QTuinMfsJO5yngUcA+aq93BhAoAAABKeyJvcmlnaW4iOiJodHRwczovL3JlZ2VudHMuc2g6NDQzIiwiZmVhdHVyZSI6IldlYk1DUCIsImV4cGlyeSI6MTgwNjM2NDgwMH0="
@@ -33,6 +50,13 @@ defmodule RegentsWeb.Endpoint do
 
   plug RegentsWeb.Plugs.CanonicalHost
   plug RegentsWeb.Plugs.ContractHeaders
+
+  plug Plug.Static,
+    at: "/assets/wasm",
+    from: {:regents, "priv/static/assets/wasm"},
+    gzip: not code_reloading?,
+    only: ~w(everystate_worker.mjs),
+    headers: @wasm_worker_static_headers
 
   # Serve at "/" the static files from "priv/static" directory.
   #

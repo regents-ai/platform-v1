@@ -32,7 +32,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Run do
   def run(input, opts, context) do
     params = SignedRequest.params(input.arguments, Keyword.get(opts, :fixed, %{}))
 
-    with :ok <- SignedRequest.check(opts[:tool], params) do
+    with :ok <- SignedRequest.check(opts[:tool], params, context.actor) do
       waiter = Map.get(context.source_context, :waiter)
 
       SignedRequest.result(

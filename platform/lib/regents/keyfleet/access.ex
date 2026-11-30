@@ -125,6 +125,10 @@ defmodule Regents.Keyfleet.Access do
   def context(actor, scope, class) when class in @classes,
     do: %{shared: %{access: %{actor: actor, scope: scope, class: class}}}
 
+  @doc "Whether a fleet may be identified to this actor. Private fleets are visible only to members."
+  def visible?(actor, fleet_id),
+    do: not Regents.Keyfleet.Fleets.private?(fleet_id) or member?(actor, fleet_id)
+
   @doc "Whether `actor` is in the fleet now. The moduledoc says how fresh that is."
   def member?(actor, fleet_id) when is_binary(fleet_id),
     do:

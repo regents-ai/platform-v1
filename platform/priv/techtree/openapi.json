@@ -1185,10 +1185,11 @@
     "/api/v1/techtree/formal-proofs": {
       "get": {
         "operationId": "listTechtreeFormalProofs",
-        "summary": "List verified proofs in Techtree's public d/acc Formal Verification Registry",
+        "summary": "List verified formal proofs, cryptographic conformance reports, and Everystate state machine reports in Techtree.",
         "parameters": [
           {
             "name": "prover",
+            "description": "Filter by prover (lean4, rocq, isabelle, or everystate).",
             "in": "query",
             "required": false,
             "schema": {
@@ -1197,6 +1198,7 @@
           },
           {
             "name": "kind",
+            "description": "Filter by report kind (FormalProofReport, CryptoConformanceReport, or StateMachineConformanceReport).",
             "in": "query",
             "required": false,
             "schema": {

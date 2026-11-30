@@ -21,17 +21,31 @@ defmodule Regents.Keyfleet.Supervisor do
   def start_link(serving?: serving?),
     do: Supervisor.start_link(__MODULE__, serving?, name: __MODULE__)
 
+  defp local_graph(true) do
+    if Application.fetch_env!(:regents, :keyfleet_graph)[:enabled] do
+      [
+        {Registry, keys: :unique, name: Regents.Keyfleet.Graph.Processes},
+        Regents.Keyfleet.Graph.Supervisor,
+        Regents.Keyfleet.Graph.Projectors
+      ]
+    else
+      []
+    end
+  end
+
+  defp local_graph(false), do: []
+
   @impl true
   def init(serving?) do
     Supervisor.init(
-      [
-        {Task.Supervisor, name: Regents.Keyfleet.ErrorSaves, max_children: 20},
-        Regents.Keyfleet.AccessCache,
-        Regents.Keyfleet.Chain.RewardsWaiting,
-        if(serving?, do: Regents.Keyfleet.Graph.Client),
-        if(serving?, do: Regents.Keyfleet.Agents.Here),
-        if(serving?, do: Regents.Keyfleet.Seasons.CoinList)
-      ]
+      ([
+         {Task.Supervisor, name: Regents.Keyfleet.ErrorSaves, max_children: 20},
+         Regents.Keyfleet.AccessCache,
+         Regents.Keyfleet.Chain.RewardsWaiting,
+         if(serving?, do: Regents.Keyfleet.Graph.Client),
+         if(serving?, do: Regents.Keyfleet.Agents.Here),
+         if(serving?, do: Regents.Keyfleet.Seasons.CoinList)
+       ] ++ local_graph(serving?))
       |> Enum.reject(&is_nil/1),
       strategy: :one_for_one
     )

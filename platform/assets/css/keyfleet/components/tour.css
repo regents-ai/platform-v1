@@ -80,7 +80,6 @@ body[data-sea-lifted] .tour {
   border: 1px solid var(--hairline-strong);
   background: var(--color-surface-elevated);
   color: var(--color-fg);
-  box-shadow: var(--rg-layer-tip-shadow);
   font-family: var(--font-family-ui);
   font-size: 0.875rem;
   line-height: 1.4;

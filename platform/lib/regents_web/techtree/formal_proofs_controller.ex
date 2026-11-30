@@ -7,7 +7,7 @@ defmodule RegentsWeb.Techtree.FormalProofsController do
   use RegentsWeb, :controller
 
   alias Regents.Limits
-  alias Regents.Techtree.PostMath.Registry
+  alias Regents.Techtree.PostMath.{Proof, Registry}
   alias RegentsWeb.ClientAddress
 
   def index(conn, params) do
@@ -54,7 +54,7 @@ defmodule RegentsWeb.Techtree.FormalProofsController do
   def create(conn, params) do
     case Limits.spend(:patchbay_stack_checks, ClientAddress.tag(conn)) do
       :ok ->
-        submit_proof(conn, decode_proof_param(params))
+        submit_proof(conn, params)
 
       :limited ->
         conn
@@ -69,45 +69,52 @@ defmodule RegentsWeb.Techtree.FormalProofsController do
     end
   end
 
-  defp submit_proof(conn, doc) do
-    case Registry.submit(doc) do
-      {:ok, entry, status} ->
-        http_status = if status == :created, do: :created, else: :ok
+  defp submit_proof(conn, params) do
+    with {:ok, body} <- request_params(conn, params),
+         {:ok, doc} <- decode_proof_param(body),
+         {:ok, entry, status} <- Registry.submit(doc) do
+      http_status = if status == :created, do: :created, else: :ok
 
-        conn
-        |> put_resp_header("access-control-allow-origin", "*")
-        |> put_status(http_status)
-        |> json(%{
-          verified: true,
-          status: Atom.to_string(status),
-          proof: entry
-        })
-
-      {:error, %{check: check, message: message}} ->
-        conn
-        |> put_status(:unprocessable_entity)
-        |> json(%{
-          verified: false,
-          error: %{
-            code: "proof_verification_failed",
-            check: check,
-            message: message,
-            hint:
-              "Ensure RFC 8785 digests, Ed25519/ML-DSA-65 signature, sorry_count=0, and standard axioms match."
-          }
-        })
+      conn
+      |> put_resp_header("access-control-allow-origin", "*")
+      |> put_status(http_status)
+      |> json(%{verified: true, status: Atom.to_string(status), proof: entry})
+    else
+      {:error, message} when is_binary(message) -> refusal(conn, "document", message)
+      {:error, %{check: check, message: message}} -> refusal(conn, check, message)
     end
   end
 
-  defp decode_proof_param(%{"document" => inner}) when is_map(inner), do: inner
+  defp refusal(conn, check, message) do
+    conn
+    |> put_status(:unprocessable_entity)
+    |> json(%{
+      verified: false,
+      error: %{
+        code: "proof_verification_failed",
+        check: check,
+        message: message,
+        hint:
+          "Check the reported field, ensure each JSON key appears once, and verify the bundle digests and signature."
+      }
+    })
+  end
 
-  defp decode_proof_param(%{"document" => raw}) when is_binary(raw) do
-    case Jason.decode(raw) do
-      {:ok, map} when is_map(map) -> map
-      _ -> nil
+  # Plug has already decoded JSON bodies. Use the retained bytes so duplicate
+  # keys in a direct bundle or its envelope are still visible.
+  defp request_params(conn, params) do
+    with raw when is_binary(raw) and raw != "" <- conn.assigns[:raw_body],
+         [type | _] <- get_req_header(conn, "content-type"),
+         {:ok, "application", subtype, _} <- Plug.Conn.Utils.content_type(type),
+         true <- subtype == "json" or String.ends_with?(subtype, "+json") do
+      Proof.decode_json(raw)
+    else
+      _ -> {:ok, params}
     end
   end
 
-  defp decode_proof_param(%{"schema_version" => _} = params), do: params
-  defp decode_proof_param(_params), do: nil
+  defp decode_proof_param(%{"document" => inner}) when is_map(inner), do: {:ok, inner}
+  defp decode_proof_param(%{"document" => raw}) when is_binary(raw), do: Proof.decode_json(raw)
+  defp decode_proof_param(%{"schema_version" => _} = params), do: {:ok, params}
+  defp decode_proof_param(_params), do: {:error, "proof document must be a JSON object"}
 end

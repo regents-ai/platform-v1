@@ -26,8 +26,8 @@
 /* The warm mark sits in the margin before the line, clear of its time. */
 .activity-line[data-tone="disagreement"] {
   margin-inline-start: -0.6rem;
-  padding-inline-start: 0.6rem;
-  box-shadow: inset 3px 0 0 var(--ash-accent-warm);
+  padding-inline-start: calc(0.6rem - 3px);
+  border-inline-start: 3px solid var(--ash-accent-warm);
 }
 
 .activity-line p {
@@ -82,7 +82,7 @@
 }
 
 .activity-line__text [data-key] {
-  font-weight: 600;
+  font-weight: 400;
   text-decoration: none;
 }
 
