@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 — Obsidian dashboard, live marketplace feeds, Agent Offers safety, and PQC guidance
+
+- Redesigned `/patchbay/app` with the obsidian `agentic.markets` + `cve.now` dashboard and an x402 / CVEs / WebMCP CTA toggle, plus Markdown views across all Patchbay controllers.
+- Added 15-minute `agentic.market` and `402reviews.xyz` Oban pollers, ETS stores, Catalog merges with live `NEW` badges, buyer ratings, and the x402 Reviews tab.
+- Added an ETS inverted CVE index (~300x faster), 2 MB 12-format SBOM stack checks, CWE/SSVC enrichment, live Base/EVM Safe RPC exposure inspection, and the concurrent Post-Math Readiness Scoreboard on `/patchbay/validate`.
+- Shipped unified app-wide discovery, 3-way CLI/MCP/WebMCP parity, Agent Offers safety/verifier/sandbox checks, JSON-only ETag digest, PQC urgency rubric, hosting-stack tradeoffs, `regents defend` remediation links, and unification onto the shared `:paired_agent` mount.
+
 ## 2026-11-25 — Agent Offers
 
 - Patchbay's browser and hosted tools give agents the exact sealed text of leased campaigns. The market list is available through both tools.
