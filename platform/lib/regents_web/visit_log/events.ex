@@ -145,20 +145,28 @@ defmodule RegentsWeb.VisitLog.Events do
   end
 
   defp requested(conn, route, ms) do
-    if match?(
-         %Plug.Conn{
-           method: "POST",
-           path_info: ["mcp" | _],
-           body_params: %{"method" => "tools/call"}
-         },
-         conn
-       ),
-       do: VisitLog.step("mcp_tool_called")
+    if tool_call?(conn), do: VisitLog.step("mcp_tool_called")
 
     VisitLog.record("request", route, answer(conn), ms)
     PageMissLog.record(conn, route)
     if signed_in?(conn, route), do: VisitLog.step("signed_in")
   end
+
+  defp tool_call?(%Plug.Conn{
+         method: "POST",
+         status: status,
+         path_info: path,
+         body_params: %{"method" => "tools/call"}
+       })
+       when status in 200..299,
+       do: match?(["mcp" | _], path) or path == ["patchbay", "chatgpt", "mcp"]
+
+  defp tool_call?(_conn), do: false
+
+  @doc false
+  def page_step("/stake"), do: VisitLog.step("stake_viewed")
+  def page_step("/redeem"), do: VisitLog.step("redeem_viewed")
+  def page_step(_route), do: :ok
 
   defp signed_in?(%Plug.Conn{method: "POST", status: status}, "/auth/privy/session"),
     do: status in 200..299

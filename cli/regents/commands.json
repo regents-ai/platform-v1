@@ -474,7 +474,7 @@
     },
     {
       "command": "staking prepare",
-      "description": "Prepare unsigned staking steps for the paired primary wallet.",
+      "description": "Prepare unsigned steps for the paired primary wallet. Staking requests unlimited REGENT ERC-20 approval for the staking contract.",
       "operation_id": "prepareAgentStakeSteps",
       "webmcp": "regents_stake_prepare_steps",
       "method": "POST",
@@ -512,7 +512,7 @@
     },
     {
       "command": "redeem prepare",
-      "description": "Prepare unsigned Animata redemption steps including exact 80 USDC approval.",
+      "description": "Prepare unsigned Animata redemption steps, including collection-wide setApprovalForAll for the redeemer and approval for exactly 80 USDC.",
       "operation_id": "prepareAgentRedeemSteps",
       "webmcp": "regents_redeem_prepare_steps",
       "method": "POST",

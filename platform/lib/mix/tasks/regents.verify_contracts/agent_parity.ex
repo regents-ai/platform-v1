@@ -14,8 +14,31 @@ defmodule Mix.Tasks.Regents.VerifyContracts.AgentParity do
     json_ops = operations(json!(json))
     yaml_ops = operations(YamlElixir.read_from_file!(yaml))
 
-    compare_operations(json_ops, yaml_ops) ++
+    contract_copy = Path.join("contracts", Path.basename(yaml))
+
+    copy_errors =
+      if File.read!(yaml) == File.read!(contract_copy),
+        do: [],
+        else: ["Served and contract OpenAPI YAML differ"]
+
+    copy_errors ++
+      check_browser_handlers(tools, File.read!("assets/js/public_tools.ts")) ++
+      compare_operations(json_ops, yaml_ops) ++
       check_cli(commands, tools, json_ops) ++ check_tools(commands, tools) ++ check_skills(index)
+  end
+
+  def check_browser_handlers(tools, source) do
+    # Public reads dispatch through the requests object. Signed tools use the shared signer.
+    registry = Regex.named_captures(~r/^const requests:[^\n]+ = \{\n(?<table>.*?)^\}/ms, source)
+    table = registry["table"] || ""
+
+    handlers =
+      Regex.scan(~r/^  ([a-z][a-z0-9_]*): (?:\([^)]*\)|\w+) =>/m, table, capture: :all_but_first)
+      |> MapSet.new(&hd/1)
+
+    for %{"requires" => "none", "name" => name} <- tools,
+        name not in handlers,
+        do: "Public browser tool #{name} has no request handler"
   end
 
   defp json!(path), do: path |> File.read!() |> Jason.decode!()
@@ -111,7 +134,12 @@ defmodule Mix.Tasks.Regents.VerifyContracts.AgentParity do
   defp contract_matches?(command, tool) do
     authority = Map.fetch!(@authority, tool["requires"])
 
-    command["effect"] == tool["effect"] and command["authority"] == authority and
+    cli_matches? =
+      tool["cli"] == command["command"] or
+        (is_nil(tool["cli"]) and command["webmcp"] == tool["name"])
+
+    cli_matches? and
+      command["effect"] == tool["effect"] and command["authority"] == authority and
       tool["operation_id"] in [nil, command["operation_id"]] and
       get_in(tool, ["interfaces", "http"]) == tool["route"] and same_route?(command, tool)
   end

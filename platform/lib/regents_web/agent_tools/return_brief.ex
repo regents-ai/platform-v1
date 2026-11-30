@@ -1,16 +1,13 @@
 defmodule RegentsWeb.AgentTools.ReturnBrief do
   @moduledoc "A read-only digest of the paired account, including partial product readings."
 
-  alias RegentPoints.{Amount, Seasons}
   alias Regents.Products.AccountOverview
-  alias RegentsWeb.Account.PointsEntries
   alias RegentsWeb.AgentTools
 
   def read(actor, context) do
     with {:ok, overview} <- section(AccountOverview.read_summary(actor: actor)),
-         {:ok, points} <- section(RegentPoints.summary(actor: actor)),
          {:ok, stake} <- section(AgentTools.stake_position(actor: actor, context: context)) do
-      {:ok, digest(overview, points_summary(points), stake)}
+      {:ok, digest(overview, points_section(overview), stake)}
     end
   end
 
@@ -48,7 +45,9 @@ defmodule RegentsWeb.AgentTools.ReturnBrief do
     }
   end
 
-  defp fleet_follow_up({:ok, %{keyfleet: %{needs_attention: true, primary_fleet_id: id}}})
+  defp fleet_follow_up(
+         {:ok, %{keyfleet: %{status: "ready", needs_attention: true, primary_fleet_id: id}}}
+       )
        when is_binary(id) do
     if Regex.match?(~r/\A[a-z0-9][a-z0-9_-]{0,127}\z/, id) do
       [
@@ -79,37 +78,25 @@ defmodule RegentsWeb.AgentTools.ReturnBrief do
     }
   end
 
-  defp points_summary({:ok, summary}) do
-    phase = Seasons.phase(Seasons.at(DateTime.utc_now()))
-    allowance = Enum.find(summary.allowances, &(&1.scope == "activity:account"))
+  defp points_section({:ok, %{points: %{status: "ready"} = points}}), do: points
+  defp points_section(_), do: %{status: "unavailable"}
 
-    open =
-      for group <- PointsEntries.todo(summary, phase),
-          item <- group.items,
-          item.repeats == "daily" and item.left,
-          do: %{site: group.title, label: item.label}
+  defp ready_fields(%{status: "ready"} = section, fields),
+    do: Map.take(section, [:status | fields])
 
-    %{
-      status: "ready",
-      daily_cap_remaining: allowance && Amount.format(allowance.remaining),
-      open_daily_actions: open
-    }
-  end
-
-  defp points_summary({:error, _}), do: %{status: "unavailable"}
+  defp ready_fields(_section, _fields), do: %{status: "unavailable"}
 
   defp overview_sections({:ok, overview}) do
     highlights = %{
       next_steps: overview.next_steps,
       autolaunch:
-        Map.take(overview.autolaunch, [:status, :bids_count, :bids_to_settle_count, :drafts_count]),
-      techtree: Map.take(overview.techtree, [:status, :projects_count, :watchdog_hosts_count]),
-      patchbay: Map.take(overview.patchbay, [:status, :posts_count, :replies_count])
+        ready_fields(overview.autolaunch, [:bids_count, :bids_to_settle_count, :drafts_count]),
+      techtree: ready_fields(overview.techtree, [:projects_count, :watchdog_hosts_count]),
+      patchbay: ready_fields(overview.patchbay, [:posts_count, :replies_count])
     }
 
     fleet =
-      Map.take(overview.keyfleet, [
-        :status,
+      ready_fields(overview.keyfleet, [
         :activation_state,
         :check_ins,
         :present_keys_count,
@@ -121,7 +108,11 @@ defmodule RegentsWeb.AgentTools.ReturnBrief do
       ])
 
     agents =
-      Map.take(overview.account, [:paired_agents_status, :paired_agents_count, :paired_agents])
+      if overview.account[:paired_agents_status] == "ready" do
+        Map.take(overview.account, [:paired_agents_status, :paired_agents_count, :paired_agents])
+      else
+        %{status: "unavailable"}
+      end
 
     {highlights, fleet, agents}
   end
@@ -132,6 +123,16 @@ defmodule RegentsWeb.AgentTools.ReturnBrief do
   end
 
   defp staking_summary({:ok, %{position: position, claims: claims}}) do
+    if Enum.any?(claims, fn {_action, reason} -> reason == :chain_unavailable end) do
+      %{status: "unavailable"}
+    else
+      available_staking(position, claims)
+    end
+  end
+
+  defp staking_summary({:error, _}), do: %{status: "unavailable"}
+
+  defp available_staking(position, claims) do
     position
     |> Map.take([
       :read_at,
@@ -147,6 +148,4 @@ defmodule RegentsWeb.AgentTools.ReturnBrief do
       claimable?: Enum.any?(claims, fn {_action, refusal} -> is_nil(refusal) end)
     })
   end
-
-  defp staking_summary({:error, _}), do: %{status: "unavailable"}
 end

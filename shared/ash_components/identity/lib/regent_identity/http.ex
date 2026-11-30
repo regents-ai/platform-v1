@@ -15,6 +15,8 @@ defmodule RegentIdentity.HTTP do
   # Every refusal answers {error: {code, message, hint}}: what went wrong, and
   # what the caller can do next.
   @errors %{
+    "agent_not_paired" =>
+      {"This agent is no longer paired.", "Pair the agent again on your Agents page."},
     "authentication_required" =>
       {"Sign in to read or change your profile.",
        "Sign in on this site, or have an agent you paired send the request, signed with its own key."},
@@ -45,6 +47,11 @@ defmodule RegentIdentity.HTTP do
   @doc "Puts the profile's owner on the request, for this API to act for."
   @spec put_owner(Plug.Conn.t(), Owner.t()) :: Plug.Conn.t()
   def put_owner(conn, %Owner{} = owner), do: put_private(conn, :regent_identity_owner, owner)
+
+  @doc "Installs the site's transaction-protected editor for a delegated profile change."
+  @spec put_editor(Plug.Conn.t(), function()) :: Plug.Conn.t()
+  def put_editor(conn, editor) when is_function(editor, 3),
+    do: put_private(conn, :regent_identity_editor, editor)
 
   @impl true
   def init(opts), do: opts
@@ -107,9 +114,11 @@ defmodule RegentIdentity.HTTP do
              Enum.all?(Map.keys(conn.body_params), &(&1 in ["display_name", "wallet_address"])),
          {:ok, profile} when not is_nil(profile) <- RegentIdentity.get_my_profile(actor: owner),
          true <- expected_profile?(conn, profile),
-         {:ok, updated} <- RegentIdentity.edit_profile(profile, conn.body_params, actor: owner) do
+         editor = conn.private[:regent_identity_editor] || (&RegentIdentity.edit_profile/3),
+         {:ok, updated} <- editor.(profile, conn.body_params, actor: owner) do
       answer(conn, 200, %{profile: RegentIdentity.present(updated)})
     else
+      {:error, :agent_not_paired} -> error(conn, 403, "agent_not_paired")
       {:error, error} -> failure(conn, error, 422, edit_refusal(error))
       _ -> error(conn, 422, "invalid_profile_update")
     end

@@ -22,7 +22,7 @@ defmodule Regents.Products do
       Regents.Autolaunch,
       Regents.Patchbay
     ],
-    exports: [AccountOverview]
+    exports: [AccountOverview, AccountOverview.Points]
 
   @site "regents"
 

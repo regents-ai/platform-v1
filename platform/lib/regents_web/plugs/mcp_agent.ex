@@ -105,8 +105,36 @@ defmodule RegentsWeb.Plugs.McpAgent do
         refuse(conn, spec, :none, "batch_not_supported")
 
       true ->
-        caller(conn, spec)
+        admit_call(conn, spec)
     end
+  end
+
+  defp admit_call(
+         %{
+           body_params: %{"method" => "tools/call", "params" => %{"name" => "regents_agent_pair"}}
+         } = conn,
+         %{id: :unified} = spec
+       ) do
+    case limit_pair(conn) do
+      %{halted: true} = limited -> counted(limited, spec.id, :none)
+      admitted -> caller(admitted, spec)
+    end
+  end
+
+  defp admit_call(conn, spec), do: caller(conn, spec)
+
+  @doc "Shares the pairing code budget between HTTP and hosted MCP."
+  def limit_pair(conn) do
+    opts =
+      RateLimit.init(
+        policy: "pair",
+        limit: 10,
+        window: 60,
+        admit: &RateLimiter.admit/3,
+        key: &ClientAddress.key/1
+      )
+
+    RateLimit.call(conn, opts)
   end
 
   @doc false

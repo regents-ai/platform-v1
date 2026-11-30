@@ -117,13 +117,12 @@ defmodule RegentAgents.HTTP do
          %{body_params: %{"code" => code, "name" => name, "harness" => harness} = params} = conn
        )
        when map_size(params) == 3 and is_binary(code) and is_binary(name) and is_binary(harness) do
-    with {:ok, harness} <- harness(harness),
+    with {:ok, harness} <- pair_harness(harness),
          {:ok, agent, conn} <- verify(conn),
          {:ok, paired} <- RegentAgents.pair_agent(code, name, harness, actor: agent) do
       conn |> put_status(:created) |> answer(%{data: present(paired, agent)})
     else
       {:error, :harness_unknown} -> error(conn, "harness_unknown")
-      {:error, %Ash.Error.Invalid{errors: [%AgentLimit{}]}} -> error(conn, "agent_limit")
       {:refused, conn} -> conn
       {:error, error} -> error(conn, pair_refusal(error))
     end
@@ -131,13 +130,16 @@ defmodule RegentAgents.HTTP do
 
   defp pair(conn), do: error(conn, "pairing_failed")
 
-  defp pair_refusal(%Ash.Error.Invalid{errors: errors}) do
+  @doc "Stable refusal code for a failed pairing action."
+  def pair_refusal(%Ash.Error.Invalid{errors: [%AgentLimit{}]}), do: "agent_limit"
+
+  def pair_refusal(%Ash.Error.Invalid{errors: errors}) do
     if Enum.any?(errors, &match?(%{field: :name}, &1)),
       do: "invalid_name",
       else: "pairing_failed"
   end
 
-  defp pair_refusal(_error), do: "pairing_failed"
+  def pair_refusal(_error), do: "pairing_failed"
 
   # The proof is checked first; the shared plug refuses a query string. The
   # account is looked up before contact is recorded, so a refused check-in
@@ -221,7 +223,8 @@ defmodule RegentAgents.HTTP do
     if account(privy_user_id), do: "paired", else: "person_not_here"
   end
 
-  defp harness(value) do
+  @doc "Resolves a harness accepted by the pairing endpoint."
+  def pair_harness(value) do
     with {:ok, harness} <- Harness.match(value),
          true <- harness in Harness.offered() do
       {:ok, harness}
@@ -267,18 +270,18 @@ defmodule RegentAgents.HTTP do
     apply(module, function, [privy_user_id])
   end
 
-  defp error(conn, "harness_unknown") do
+  @doc "Status and recovery instructions shared by the pairing transports."
+  def error_details("harness_unknown") do
     harnesses = Enum.map_join(Harness.offered(), ", ", &Atom.to_string/1)
 
-    refusal(
-      conn,
-      {400, "harness_unknown", "That harness is not one we know.",
-       "Send one of: #{harnesses}. Send other if yours is not listed."}
-    )
+    {400, "That harness is not one we know.",
+     "Send one of: #{harnesses}. Send other if yours is not listed."}
   end
 
+  def error_details(code), do: Map.fetch!(@errors, code)
+
   defp error(conn, code) do
-    {status, message, hint} = Map.fetch!(@errors, code)
+    {status, message, hint} = error_details(code)
     refusal(conn, {status, code, message, hint})
   end
 

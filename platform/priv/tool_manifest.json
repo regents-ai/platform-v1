@@ -80,7 +80,7 @@
               "docs-techtree",
               "docs-autolaunch"
             ],
-            "description": "about for /about, contact for /contact, docs for /docs, docs-limits for /docs/limits and the same for each docs page (docs-errors, docs-products, docs-siwa, docs-mcp, docs-cli, docs-reading, docs-profiles, docs-pairing, docs-agent-reads, docs-webmcp, docs-claims, docs-staking, docs-contracts, docs-changes, docs-cloak, docs-cloak-reference, docs-cloak-install, docs-cloak-wallets), start for /start, privacy for /privacy, terms for /terms."
+            "description": "about for /about, contact for /contact, docs for /docs, docs-limits for /docs/limits and the same for each docs page (docs-errors, docs-products, docs-siwa, docs-mcp, docs-cli, docs-reading, docs-profiles, docs-pairing, docs-agent-reads, docs-webmcp, docs-claims, docs-staking, docs-contracts, docs-changes, docs-cloak, docs-cloak-reference, docs-cloak-install, docs-cloak-wallets, docs-cutover, docs-keyfleet, docs-patchbay, docs-techtree, docs-autolaunch), start for /start, privacy for /privacy, terms for /terms."
           }
         },
         "required": [
@@ -487,6 +487,7 @@
     },
     {
       "name": "list_regents_webmcp_tools",
+      "cli": "site-tools show <site>",
       "title": "Read Regents tool catalog",
       "description": "Read the names, titles and descriptions in the Regents tool manifest bundled with regents.sh. Public read.",
       "input_schema": {
@@ -520,6 +521,7 @@
     },
     {
       "name": "list_patchbay_webmcp_tools",
+      "cli": "site-tools show <site>",
       "title": "Read Patchbay tool catalog",
       "description": "Read the names, titles and descriptions in the Patchbay tool manifest bundled with regents.sh. Public read.",
       "input_schema": {
@@ -553,6 +555,7 @@
     },
     {
       "name": "list_autolaunch_webmcp_tools",
+      "cli": "site-tools show <site>",
       "title": "Read Autolaunch tool catalog",
       "description": "Read the names, titles and descriptions in the Autolaunch tool manifest bundled with regents.sh. Public read.",
       "input_schema": {
@@ -586,6 +589,7 @@
     },
     {
       "name": "list_techtree_webmcp_tools",
+      "cli": "site-tools show <site>",
       "title": "Read Techtree tool catalog",
       "description": "Read the names, titles and descriptions in the Techtree tool manifest bundled with regents.sh. Public read.",
       "input_schema": {
@@ -619,6 +623,7 @@
     },
     {
       "name": "list_keyfleet_webmcp_tools",
+      "cli": "site-tools show <site>",
       "title": "Read Keyfleet tool catalog",
       "description": "Read the names, titles and descriptions in the Keyfleet tool manifest bundled with regents.sh. Public read.",
       "input_schema": {
@@ -685,6 +690,7 @@
     },
     {
       "name": "get_siwa_connection_help",
+      "cli": "site-tools show <site>",
       "title": "How to connect an agent to siwa-server",
       "description": "How an agent connects to siwa-server, the sign-in every Regent site shares: get the client, choose how you sign, pair with your person, check who you are. No sign-in; changes nothing.",
       "input_schema": {
@@ -1242,7 +1248,7 @@
     {
       "name": "regents_stake_prepare_steps",
       "title": "Prepare unsigned staking steps for the paired primary wallet",
-      "description": "Prepare unsigned staking steps for the paired primary wallet.",
+      "description": "Prepare unsigned steps for the paired primary wallet. Staking requests unlimited REGENT ERC-20 approval for the staking contract.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -1329,7 +1335,7 @@
     {
       "name": "regents_redeem_prepare_steps",
       "title": "Prepare unsigned Animata redemption steps including exact 80 USDC approval",
-      "description": "Prepare unsigned Animata redemption steps including exact 80 USDC approval.",
+      "description": "Prepare unsigned Animata redemption steps, including collection-wide setApprovalForAll for the redeemer and approval for exactly 80 USDC.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -1380,7 +1386,7 @@
     {
       "name": "regents_agent_pair",
       "title": "Pair with the owner's account",
-      "description": "Pair with the owner's account using their single-use code. Pipe code, name and harness on private stdin; enables no spending.",
+      "description": "Pair with the owner's account using their single-use code. Supply the single-use code, agent name and harness privately. Pairing grants no spending authority.",
       "input_schema": {
         "type": "object",
         "properties": {

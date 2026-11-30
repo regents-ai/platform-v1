@@ -20,7 +20,7 @@ defmodule RegentsWeb.McpInputCheck do
         context
       ) do
     with {:ok, input} <- input(arguments),
-         true <- Enum.all?(input, &valid_field?(&1, fields)),
+         true <- valid_fields?(input, fields),
          %{valid?: true} <-
            Ash.ActionInput.for_action(resource, action, input, actor: context[:actor]) do
       {:ok, arguments}
@@ -33,9 +33,13 @@ defmodule RegentsWeb.McpInputCheck do
   defp input(%{} = args) when map_size(args) == 0, do: {:ok, %{}}
   defp input(_), do: :error
 
+  @doc false
+  def valid_fields?(input, fields), do: Enum.all?(input, &valid_field?(&1, fields))
+
   defp valid_field?({name, value}, fields) do
     case Enum.find(fields, &(Atom.to_string(&1.name) == name)) do
       nil -> false
+      field when is_nil(value) -> field.allow_nil?
       field -> json_type?(field.type, value)
     end
   end
@@ -71,8 +75,8 @@ defmodule RegentsWeb.McpInputCheck do
     )
   end
 
-  defp refusal(%{resource: Patchbay.AgentTools.Writes}, _args),
-    do: Jason.encode!(RegentMCPAgents.Tools.refusal())
+  defp refusal(%{domain: Regents.Messages}, _args), do: invalid_message()
+  defp refusal(%{action: %{name: :leave_message}}, _args), do: invalid_message()
 
   defp refusal(%{domain: Regents.Products.AccountOverview}, _args),
     do: Jason.encode!(RegentMCPAgents.Tools.refusal())
@@ -89,6 +93,16 @@ defmodule RegentsWeb.McpInputCheck do
       "The #{product} tool received invalid input.",
       "Use the inputs in the hosted tool schema for #{action}."
     )
+  end
+
+  defp invalid_message do
+    Jason.encode!(%{
+      error: %{
+        code: "invalid_input",
+        message: "The message fields are invalid.",
+        hint: "Check topic, body, reply_to, and operation_id against the tool schema."
+      }
+    })
   end
 
   defp invalid(message, hint),

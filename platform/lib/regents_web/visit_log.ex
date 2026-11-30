@@ -402,10 +402,6 @@ defmodule RegentsWeb.VisitLog do
     end
   end
 
-  defp record_page_step("/stake"), do: step("stake_viewed")
-  defp record_page_step("/redeem"), do: step("redeem_viewed")
-  defp record_page_step(_route), do: :ok
-
   defp page(_params, uri, socket) do
     %URI{path: path, host: host} = URI.parse(uri)
     Regents.ProductActivity.touch_path(path)
@@ -416,7 +412,7 @@ defmodule RegentsWeb.VisitLog do
       route = route(socket.router, "GET", path, host)
       if arrival = socket.assigns.arrival, do: record("arrival", route, arrival)
       record("page", route)
-      record_page_step(route)
+      __MODULE__.Events.page_step(route)
       {:cont, Phoenix.Component.assign(socket, :arrival, nil)}
     else
       {:cont, socket}

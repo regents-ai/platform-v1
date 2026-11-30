@@ -34,7 +34,7 @@ defmodule Regents.Blog.Post do
         required? true
         keyset? true
         default_limit 10
-        max_page_size 10
+        max_page_size 50
       end
     end
 

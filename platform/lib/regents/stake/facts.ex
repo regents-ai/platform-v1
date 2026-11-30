@@ -94,6 +94,29 @@ defmodule Regents.Stake.Facts do
     :wallet_usdc_residual_raw
   ]
 
+  @doc "USD value of the staked REGENT at the observed price, or nil if either reading is missing."
+  def locked_value(%{regent_price_usd: price, total_staked: amount}) do
+    with %Decimal{} = price <- nonnegative_decimal(price),
+         %Decimal{} = amount <- nonnegative_decimal(amount),
+         do: Decimal.mult(price, amount)
+  end
+
+  def locked_value(_), do: nil
+
+  @doc "A finite, nonnegative reading; zero is a valid observation."
+  def nonnegative_decimal(value) do
+    case Decimal.cast(value) do
+      {:ok, %Decimal{coef: 0}} ->
+        Decimal.new(0)
+
+      {:ok, %Decimal{sign: 1, coef: coef} = number} when is_integer(coef) ->
+        number
+
+      _ ->
+        nil
+    end
+  end
+
   def protocol_keys, do: @protocol_keys
 
   @doc "A wallet reading that found nothing, which is never a set of zero balances."

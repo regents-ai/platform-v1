@@ -38,7 +38,11 @@ defmodule Regents.Account.Names.Allowance do
     # wallet's last one cannot both succeed: the loser's update is refused.
     update :use_free_claim do
       accept []
-      validate Regents.Account.Names.Validations.FreeClaimLeft
+      # The pairing hook needs a transaction; the balance check and increment
+      # stay in the UPDATE itself, even when a competing claim spent the last one.
+      require_atomic? false
+      change {RegentAgents.RequirePairing, repo: Regents.Repo}
+      validate Regents.Account.Names.Validations.FreeClaimLeft, always_atomic?: true
       change atomic_update(:free_mints_used, expr(free_mints_used + 1))
       change atomic_update(:updated_at, expr(now()))
     end
@@ -46,6 +50,7 @@ defmodule Regents.Account.Names.Allowance do
 
   policies do
     policy action([:mine, :use_free_claim]) do
+      authorize_if {RegentAgents.Checks.Paired, repo: Regents.Repo}
       authorize_if actor_attribute_equals(:__struct__, Regents.Account.Actors.Human)
     end
 

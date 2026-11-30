@@ -13,7 +13,6 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
   alias Regents.Keyfleet.Fleets
   alias Regents.Keyfleet.Fleets.{Quotas, Validations.PersonalFleetLimit}
   alias RegentsWeb.Account.Identity
-  alias RegentsWeb.Components.Shell, as: SiteShell
   alias RegentsWeb.Keyfleet.{PublicDocuments, ShellLive}
 
   @impl true
@@ -121,13 +120,11 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
       )
 
     ~H"""
-    <Regent.Structure.frame id="keyfleet-personal-frame" class="rl-root">
-      <SiteShell.site_bar
-        product="keyfleet"
-        account_control={@account_control}
-        current_path="/keyfleet/personal"
-      />
-
+    <RegentsWeb.Keyfleet.Layouts.page_frame
+      id="keyfleet-personal-frame"
+      current_path="/keyfleet/personal"
+      account_control={@account_control}
+    >
       <main class="kf-activate">
         <header class="kf-activate__head">
           <p class="kf-activate__kicker">Keyfleet · Private multi-agent workspaces</p>
@@ -287,11 +284,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
           </section>
         </div>
       </main>
-
-      <Regent.Structure.row rail={false}>
-        <RegentsWeb.Keyfleet.Layouts.product_links />
-      </Regent.Structure.row>
-    </Regent.Structure.frame>
+    </RegentsWeb.Keyfleet.Layouts.page_frame>
     """
   end
 end

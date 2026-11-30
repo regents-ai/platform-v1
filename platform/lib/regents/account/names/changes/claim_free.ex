@@ -62,10 +62,30 @@ defmodule Regents.Account.Names.Changes.ClaimFree do
     unspent = Ash.Query.filter(Allowance, free_mints_used < snapshot_total)
 
     with {:ok, allowances} <- Names.list_my_allowances(Keyword.put(opts, :query, unspent)) do
-      case Enum.sort_by(allowances, &wallet_position(&1, opts[:actor])) do
-        [] -> {:error, InvalidChanges.exception(message: "no free claims are left")}
-        [allowance | _] -> Names.use_free_claim(allowance, opts)
-      end
+      allowances
+      |> Enum.sort_by(&{wallet_position(&1, opts[:actor]), &1.parent_node, &1.address})
+      |> spend_next(Keyword.put(opts, :rollback_on_error?, false))
+    end
+  end
+
+  defp spend_next([], _opts),
+    do: {:error, InvalidChanges.exception(message: "no free claims are left")}
+
+  defp spend_next([allowance | rest], opts) do
+    case Names.use_free_claim(allowance, opts) do
+      {:error,
+       %Ash.Error.Invalid{
+         errors: [
+           %Ash.Error.Changes.InvalidAttribute{
+             field: :free_mints_used,
+             message: "no free claims are left"
+           }
+         ]
+       }} ->
+        spend_next(rest, opts)
+
+      result ->
+        result
     end
   end
 

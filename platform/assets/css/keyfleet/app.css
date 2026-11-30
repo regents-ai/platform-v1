@@ -147,7 +147,7 @@ input:focus-visible,
 .regent-footer p { margin: 0; }
 .regent-footer__social { display: flex; align-items: center; gap: var(--space-2); }
 .regent-footer__social > a { display: inline-grid; place-items: center; }
-.regent-footer__social > a svg { display: block; width: 1.5rem; height: 1.5rem; }
+.regent-footer__social > a svg { display: block; }
 .regent-footer__links { display: flex; flex-wrap: wrap; column-gap: var(--space-3); }
 .regent-footer__links a { display: inline-flex; align-items: center; min-height: 2rem; color: inherit; }
 .regent-footer__links .regent-footer__guide {

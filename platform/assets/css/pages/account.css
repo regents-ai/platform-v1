@@ -775,7 +775,7 @@
 
 /* Universal account menu links: unlayered so they override vendor/regent_ui/account.css
    (.rg-account-menu > * padding) without doubling the hairline border between sections. */
-.rg-account-menu > .rg-account-menu__links {
+.rg-account-menu .rg-account-menu__links {
   display: grid;
   gap: 0;
   padding: 0;

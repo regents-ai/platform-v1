@@ -17,7 +17,6 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
   alias Regents.Account.Actors.Human
   alias Regents.Keyfleet.{Access, Fleets, Seasons, Trading}
   alias Regents.Keyfleet.Trading.PaperMath
-  alias RegentsWeb.Components.Shell, as: SiteShell
   alias RegentsWeb.Keyfleet.{PublicDocuments, ShellLive}
 
   @default_fleet "trading_alpha"
@@ -224,13 +223,11 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
       )
 
     ~H"""
-    <Regent.Structure.frame id="keyfleet-trading-frame" class="rl-root">
-      <SiteShell.site_bar
-        product="keyfleet"
-        account_control={@account_control}
-        current_path="/keyfleet/trading"
-      />
-
+    <RegentsWeb.Keyfleet.Layouts.page_frame
+      id="keyfleet-trading-frame"
+      current_path="/keyfleet/trading"
+      account_control={@account_control}
+    >
       <main class="kf-activate">
         <header class="kf-activate__head">
           <p class="kf-activate__kicker">
@@ -579,11 +576,7 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
           </section>
         </div>
       </main>
-
-      <Regent.Structure.row rail={false}>
-        <RegentsWeb.Keyfleet.Layouts.product_links />
-      </Regent.Structure.row>
-    </Regent.Structure.frame>
+    </RegentsWeb.Keyfleet.Layouts.page_frame>
     """
   end
 

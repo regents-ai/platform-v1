@@ -178,10 +178,6 @@
 }
 
 :where(.regents-frame) {
-  .mobile-menu-button {
-    display: none;
-  }
-
   .shell-menu-close,
   .shell-menu-scrim {
     display: none;
@@ -405,24 +401,6 @@
       grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
     }
 
-    .mobile-menu-button {
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      width: 100%;
-      min-height: 2.75rem;
-      padding-inline: 1rem;
-      border: 0;
-      border-block-end: 1px solid var(--color-border);
-      border-radius: 0;
-      background: var(--color-bg);
-      color: inherit;
-      font-family: var(--font-family-ui);
-      font-size: 0.72rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-    }
-
     #shell-sidebar {
       position: fixed;
       inset: var(--shell-header-end) auto 0 0;
@@ -432,10 +410,6 @@
       border-inline-end: 1px solid var(--ash-quiet);
       background: var(--color-bg);
       box-shadow: var(--rg-layer-panel-shadow);
-    }
-
-    &#app-shell[data-menu-open="true"] #shell-sidebar {
-      display: block;
     }
 
     .shell-menu-close {
@@ -533,34 +507,32 @@
   .account-chip:not(:has(.account-avatar)) { max-width: 6.5rem; }
 }
 
-:where(.regents-frame) {
-  /* The close button of the pairing window, square in the window's top right
-     corner, and kept there while the window scrolls. Its margins give back the
-     room it takes, so what is under it keeps its place. It sits outside the
-     product layer, so it wins over the shared button's padding. The pad is the
-     window frame's own. */
-  .shell-pairing-dialog {
-    --shell-dialog-pad: clamp(var(--space-2), 4vw, var(--space-4));
-  }
+/* The close button of the pairing window, square in the window's top right
+   corner, and kept there while the window scrolls. Its margins give back the
+   room it takes, so what is under it keeps its place. It sits outside the
+   product layer, so it wins over the shared button's padding. The pad is the
+   window frame's own. */
+.shell-pairing-dialog {
+  --shell-dialog-pad: clamp(var(--space-2), 4vw, var(--space-4));
+}
 
-  .shell-dialog-close {
-    position: sticky;
-    inset-block-start: calc(-1 * var(--shell-dialog-pad));
-    z-index: var(--rg-layer-card);
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    min-height: 0;
-    margin-block: calc(-1 * var(--shell-dialog-pad)) calc(var(--shell-dialog-pad) - 2.75rem);
-    margin-inline: auto calc(-1 * var(--shell-dialog-pad));
-    padding: 0;
-    border: 0;
-    border-radius: 0 calc(1.25rem - 1px) 0 0.75rem;
-  }
+.shell-dialog-close {
+  position: sticky;
+  inset-block-start: calc(-1 * var(--shell-dialog-pad));
+  z-index: var(--rg-layer-card);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 0;
+  margin-block: calc(-1 * var(--shell-dialog-pad)) calc(var(--shell-dialog-pad) - 2.75rem);
+  margin-inline: auto calc(-1 * var(--shell-dialog-pad));
+  padding: 0;
+  border: 0;
+  border-radius: 0 calc(1.25rem - 1px) 0 0.75rem;
+}
 
-  .shell-dialog-close svg {
-    width: 1.5rem;
-    height: 1.5rem;
-  }
+.shell-dialog-close svg {
+  width: 1.5rem;
+  height: 1.5rem;
 }

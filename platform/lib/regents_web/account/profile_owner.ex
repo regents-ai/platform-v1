@@ -17,19 +17,47 @@ defmodule RegentsWeb.Account.ProfileOwner do
   @impl true
   def call(conn, _opts) do
     case PersonOrAgent.call(conn, []) do
-      %{halted: true} = conn -> conn
-      %{assigns: %{actor: %Human{}}} = conn -> owner(conn, conn.assigns.current_human_account)
-      %{assigns: %{actor: %Agent{} = agent}} = conn -> owner(conn, agent)
-      %{assigns: %{actor: nil}} = conn -> conn
+      %{halted: true} = conn ->
+        conn
+
+      %{assigns: %{actor: %Human{}}} = conn ->
+        owner(conn, conn.assigns.current_human_account)
+
+      %{assigns: %{actor: %Agent{} = agent}} = conn ->
+        conn
+        |> owner(agent)
+        |> RegentIdentity.HTTP.put_editor(&edit_as_agent(agent, &1, &2, &3))
+
+      %{assigns: %{actor: nil}} = conn ->
+        conn
     end
   end
 
-  defp owner(conn, %{privy_user_id: privy_user_id}) do
-    app_id = :regents |> Application.fetch_env!(:privy) |> Keyword.fetch!(:app_id)
-
-    RegentIdentity.HTTP.put_owner(conn, %RegentIdentity.Owner{
-      app_id: app_id,
-      privy_user_id: privy_user_id
-    })
+  defp edit_as_agent(agent, profile, params, opts) do
+    Regents.Repo.transact(fn ->
+      with :ok <- Agent.lock_pairing(agent),
+           do: RegentIdentity.edit_profile(profile, params, opts)
+    end)
   end
+
+  defp owner(conn, account) do
+    case identity(account) do
+      %RegentIdentity.Owner{} = owner -> RegentIdentity.HTTP.put_owner(conn, owner)
+      nil -> conn
+    end
+  end
+
+  @doc "Resolves the shared profile owner only when both the person and Privy app are known."
+  def identity(%{privy_user_id: privy_user_id})
+      when is_binary(privy_user_id) and privy_user_id != "" do
+    case Application.get_env(:regents, :privy, [])[:app_id] do
+      app_id when is_binary(app_id) and app_id != "" ->
+        %RegentIdentity.Owner{app_id: app_id, privy_user_id: privy_user_id}
+
+      _ ->
+        nil
+    end
+  end
+
+  def identity(_account), do: nil
 end

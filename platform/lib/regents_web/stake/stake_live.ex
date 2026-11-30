@@ -1,6 +1,7 @@
 defmodule RegentsWeb.Stake.StakeLive do
   @moduledoc false
   use Phoenix.Component
+  alias Regents.Stake.Facts
   alias RegentsWeb.Chain.TokenDisplay
   alias RegentsWeb.Components.{Loading, Tour}
   alias RegentsWeb.Stake.TokenLinks
@@ -477,7 +478,7 @@ defmodule RegentsWeb.Stake.StakeLive do
   defp staking_dashboard(nil), do: nil
 
   defp staking_dashboard(staking) do
-    emission_apr = "#{TokenDisplay.compact(staking.emission_apr_percent)}%"
+    emission_apr = emission_apr(staking[:emission_apr_percent], staking[:emission_apr_bps])
 
     %{
       basescan_url: "https://basescan.org/address/#{staking.contract_address}",
@@ -489,6 +490,17 @@ defmodule RegentsWeb.Stake.StakeLive do
       price: price(staking),
       staked_share: staked_share(supply_basis_points(staking))
     }
+  end
+
+  defp emission_apr(percent, bps) do
+    rate =
+      Facts.nonnegative_decimal(percent) ||
+        case Facts.nonnegative_decimal(bps) do
+          nil -> nil
+          value -> Decimal.div(value, 100)
+        end
+
+    if rate, do: TokenDisplay.compact(rate) <> "%", else: "Unavailable"
   end
 
   # The four holdings the circulating supply leaves out, each with the words for
@@ -544,14 +556,18 @@ defmodule RegentsWeb.Stake.StakeLive do
 
   # Price × circulating, or nothing: a missing price is unavailable, never a
   # guessed figure.
-  defp market_cap(%{regent_price_usd: price, regent_circulating_supply: circulating})
-       when is_binary(price) and is_binary(circulating) do
-    price |> Decimal.new() |> Decimal.mult(Decimal.new(circulating)) |> TokenDisplay.short()
+  defp market_cap(%{regent_price_usd: price, regent_circulating_supply: circulating}) do
+    with %Decimal{} = price <- Facts.nonnegative_decimal(price),
+         %Decimal{} = amount <- Facts.nonnegative_decimal(circulating),
+         do: TokenDisplay.short(Decimal.mult(price, amount))
   end
 
   defp market_cap(_staking), do: nil
 
-  defp price(%{regent_price_usd: price}) when is_binary(price), do: TokenDisplay.price(price)
+  defp price(%{regent_price_usd: value}) do
+    with %Decimal{} = price <- Facts.nonnegative_decimal(value), do: TokenDisplay.price(price)
+  end
+
   defp price(_staking), do: nil
 
   # The staked share of the circulating supply, as a percentage to at most two

@@ -22,7 +22,8 @@ defmodule RegentsWeb.Components.AgentReturnLoop do
 
   defp transports(command, tool) do
     [
-      {"cli", "regents-cli", "Run regents protocol #{command} --json."},
+      {"cli", "regents-cli",
+       "Run regents protocol #{command} --json. If your installed CLI lacks a subcommand, use the hosted /mcp or browser WebMCP tool."},
       {"mcp", "MCP", "Call #{tool} with {} on the Regents /mcp server."},
       {"webmcp", "WebMCP", "On regents.sh, call the #{tool} browser tool with {}."}
     ]
@@ -67,6 +68,7 @@ defmodule RegentsWeb.Components.AgentReturnLoop do
               <Regent.Primitives.copy_button
                 id={"#{@routine}-#{id}-copy"}
                 target={"#{@routine}-#{id}-prompt"}
+                data-copy="prompt"
                 data-visit-step="skill_copied"
               >Copy prompt</Regent.Primitives.copy_button>
             </div>

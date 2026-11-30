@@ -9,64 +9,79 @@ defmodule RegentsWeb.AgentTools.Portfolio do
 
   @uint256_limit 2 ** 256
 
-  def profile(actor) do
-    owner = %RegentIdentity.Owner{
-      app_id: Application.fetch_env!(:regents, :privy)[:app_id],
-      privy_user_id: actor.privy_user_id
-    }
+  def profile(%Agent{} = actor) do
+    case RegentsWeb.Account.ProfileOwner.identity(actor) do
+      nil -> Refused.unavailable()
+      owner -> read_profile(owner)
+    end
+  end
 
+  defp read_profile(owner) do
     case RegentIdentity.get_my_profile(actor: owner) do
-      {:ok, nil} -> error("profile_not_created", "Sign in once to create your profile.")
-      {:ok, profile} -> {:ok, %{profile: RegentIdentity.present(profile)}}
-      {:error, reason} -> {:error, reason}
+      {:ok, nil} ->
+        Refused.error(
+          404,
+          "profile_not_created",
+          "Your profile has not been created.",
+          "Sign in once to create your profile."
+        )
+
+      {:ok, profile} ->
+        {:ok, %{profile: RegentIdentity.present(profile)}}
+
+      {:error, reason} ->
+        Refused.from_domain(reason)
     end
   end
 
   def wallets(actor),
     do: {:ok, %{wallets: actor.wallet_addresses, primary: actor.beneficiary_wallet_address}}
 
-  def connections(%Agent{pairing: human}) do
-    with {:ok, links} <- Accounts.list_my_linked_identities(actor: human) do
-      {:ok,
-       %{
-         connections:
-           Enum.map(links, &Map.take(&1, [:provider, :username, :display_name, :verified_at]))
-       }}
+  def connections(%Agent{} = actor) do
+    case Accounts.list_my_linked_identities(actor: actor) do
+      {:ok, links} ->
+        {:ok,
+         %{
+           connections:
+             Enum.map(links, &Map.take(&1, [:provider, :username, :display_name, :verified_at]))
+         }}
+
+      {:error, reason} ->
+        Refused.from_domain(reason)
     end
   end
 
-  def name_check(label, %Agent{pairing: human}) do
-    case Names.label_problems(label) do
-      [] ->
-        with {:ok, claimed} <- Names.label_claimed?(label, actor: human),
-             do: {:ok, %{label: label, available: !claimed, problems: []}}
-
-      problems ->
-        {:ok, %{label: label, available: false, problems: problems}}
-    end
-  end
-
-  def name_allowance(%Agent{pairing: human}) do
-    with {:ok, allowances} <- Names.list_my_allowances(actor: human) do
-      {:ok, %{free: Enum.sum_by(allowances, &max(&1.snapshot_total - &1.free_mints_used, 0))}}
-    end
-  end
-
-  def claim_name(label, %Agent{} = agent) do
-    with false <- Regents.read_only?(),
-         {:ok, claim} <- Regents.Repo.transact(fn -> reserve_name(label, agent) end) do
-      RegentsWeb.VisitLog.step("name_claimed")
-      {:ok, claim}
+  def name_check(label, %Agent{} = actor) do
+    with [] <- Names.label_problems(label),
+         {:ok, claimed} <- Names.label_claimed?(label, actor: actor) do
+      {:ok, %{label: label, available: !claimed, problems: []}}
     else
-      true -> error("read_only", "Name claims are paused.")
-      refusal -> refusal
+      [problem | _] -> invalid_label(problem)
+      {:error, reason} -> Refused.from_domain(reason)
     end
   end
 
-  defp reserve_name(label, %Agent{pairing: human} = agent) do
-    with :ok <- Agent.lock_pairing(agent),
-         {:ok, claim} <- Names.claim_free_name(label, actor: human),
-         do: {:ok, %{claim: Names.present(claim)}}
+  def name_allowance(%Agent{} = actor) do
+    case Names.list_my_allowances(actor: actor) do
+      {:ok, allowances} ->
+        {:ok, %{free: Enum.sum_by(allowances, &max(&1.snapshot_total - &1.free_mints_used, 0))}}
+
+      {:error, reason} ->
+        Refused.from_domain(reason)
+    end
+  end
+
+  def claim_name(label, %Agent{} = actor) do
+    with false <- Regents.read_only?(),
+         :ok <- Regents.Limits.admit(:regents_name_claim_free, actor.privy_user_id),
+         {:ok, claim} <- Names.claim_free_name(label, actor: actor) do
+      RegentsWeb.VisitLog.step("name_claimed")
+      {:ok, %{claim: Names.present(claim)}}
+    else
+      true -> Refused.error(403, "read_only", "Name claims are paused.", "Use the writable site.")
+      {:limited, seconds} -> rate_limited(seconds)
+      {:error, reason} -> Refused.from_domain(reason)
+    end
   end
 
   def stake_steps(%{action: action} = args, actor) do
@@ -95,8 +110,11 @@ defmodule RegentsWeb.AgentTools.Portfolio do
   def redeem_summary(%{actor: actor, source_context: context}) do
     with {:ok, wallet} <- signer(actor),
          :ok <- admit(context[:patchbay_limit_key] || actor.wallet_address),
-         {:ok, summary} <- Redeem.account_for_wallet(wallet, nil, nil),
-         do: {:ok, %{summary: summary}}
+         {:ok, summary} <- Redeem.account_for_wallet(wallet, nil, nil) do
+      {:ok, %{summary: summary}}
+    else
+      {:error, reason} -> Refused.from_domain(reason)
+    end
   end
 
   def redeem_steps(%{collection: collection, token_id: id}, actor) do
@@ -114,16 +132,29 @@ defmodule RegentsWeb.AgentTools.Portfolio do
   end
 
   defp signer(%{beneficiary_wallet_address: wallet}) when is_binary(wallet), do: {:ok, wallet}
-  defp signer(_actor), do: error("wallet_required", "Link a wallet to the paired account.")
+
+  defp signer(_actor),
+    do:
+      Refused.error(
+        409,
+        "wallet_required",
+        "This account has no verified wallet.",
+        "Link a wallet to the paired account."
+      )
 
   defp admit(key) do
     case ReadBudget.admit(key) do
       :ok -> :ok
-      {:limited, seconds} -> error("rate_limited", "Try again in #{seconds} seconds.")
+      {:limited, seconds} -> rate_limited(seconds)
     end
   end
 
-  defp error(code, message),
+  defp rate_limited(seconds),
     do:
-      {:error, Refused.exception(body: %{error: %{code: code, message: message, hint: message}})}
+      Refused.error(429, "rate_limited", "Too many requests.", "Try again in #{seconds} seconds.")
+
+  defp invalid_label(problem),
+    do: Refused.error(422, "invalid_label", "This label cannot be claimed.", problem)
+
+  defp error(code, message), do: Refused.error(422, code, message, message)
 end

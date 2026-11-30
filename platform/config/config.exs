@@ -356,6 +356,7 @@ config :regents, :updates_rate_limit, limit: 5, window_seconds: 60
 # The site's named allowances (`Regents.Limits`), `<product>_<name>: [limit:,
 # window_seconds:]`.
 config :regents, :limits,
+  regents_name_claim_free: [limit: 10, window_seconds: 60],
   # Autolaunch wallet & page read budgets.
   wallet_read: [limit: 30, window_seconds: 60],
   page_read: [limit: 30, window_seconds: 60],

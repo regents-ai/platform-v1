@@ -47,6 +47,7 @@ defmodule RegentsWeb.Components.Shell do
         account_control={@account_control}
         account={@account}
         lease={@lease}
+        patch_account?={true}
       />
 
       <div id="app-shell-scroller" tabindex="-1">
@@ -136,28 +137,51 @@ defmodule RegentsWeb.Components.Shell do
   attr :lease, :any, required: true
   attr :account_control, AccountControl, required: true
 
+  attr :patch_account?, :boolean, default: false
+
   @doc "The signed-in menu, with live agent activity and pairing on every workspace."
   def account_menu(assigns) do
+    control = assigns.account_control
+
+    wallet_label? =
+      is_binary(control.wallet) and
+        (control.label == control.ens_name or
+           String.downcase(control.label) ==
+             String.downcase(Regent.Primitives.short_address(control.wallet)))
+
+    assigns = assign(assigns, :wallet_label?, wallet_label?)
+
     ~H"""
-    <Regent.Account.menu
-      id="account-menu"
-      name={@account_control.label}
-      wallet={@account_control.wallet}
-      ens_name={@account_control.ens_name}
-      manage_href="/account"
-      pair_window="shell-pairing"
-    >
-      <:picture>
-        <img
-          :if={@account_control.avatar_src}
-          src={@account_control.avatar_src}
-          referrerpolicy="no-referrer"
-          width="40"
-          height="40"
-          alt=""
-        />
-      </:picture>
-      <:agents>
+    <section id="account-menu" class="rg-account-menu" popover aria-label={@account_control.label}>
+      <div class="rg-account-menu__who">
+        <div class="rg-account-menu__picture">
+          <img
+            :if={@account_control.avatar_src}
+            src={@account_control.avatar_src}
+            referrerpolicy="no-referrer"
+            width="40"
+            height="40"
+            alt=""
+          />
+        </div>
+        <p class="rg-account-menu__name">
+          <strong :if={!@wallet_label?}>{@account_control.label}</strong>
+          <Regent.Primitives.address
+            :if={@wallet_label?}
+            id="account-menu-wallet"
+            address={@account_control.wallet}
+            label={@account_control.label}
+          />
+        </p>
+        <p :if={@account_control.wallet && !@wallet_label?} class="rg-account-menu__wallet">
+          <Regent.Primitives.address
+            id="account-menu-wallet"
+            address={@account_control.wallet}
+            label={@account_control.ens_name}
+          />
+        </p>
+      </div>
+      <div class="rg-account-menu__agents">
         <.live_component
           module={RegentsWeb.Account.MenuAgents}
           id="shell-agents"
@@ -165,9 +189,30 @@ defmodule RegentsWeb.Components.Shell do
           lease={@lease}
         />
         <.cross_product_links />
-      </:agents>
-      <:theme><.theme_toggle id="account-menu-theme" /></:theme>
-    </Regent.Account.menu>
+      </div>
+      <button
+        type="button"
+        class="rg-account-menu__pair"
+        aria-haspopup="dialog"
+        aria-controls="shell-pairing"
+        data-pair-open
+      >
+        <Regent.Icons.icon name="plus" /> Pair New Agent
+      </button>
+      <div class="rg-account-menu__theme"><.theme_toggle id="account-menu-theme" /></div>
+      <div class="rg-account-menu__foot">
+        <.link
+          href="/account"
+          patch={if @patch_account?, do: "/account"}
+          class="rg-button rg-button--secondary rg-button--no-arrow"
+        >
+          <span class="rg-button__label">Manage Account</span>
+        </.link>
+        <Regent.Primitives.button variant="secondary" arrow={false} data-account-target="sign-out">
+          Sign out
+        </Regent.Primitives.button>
+      </div>
+    </section>
     <Regent.Structure.dialog
       id="shell-pairing"
       class="shell-pairing-dialog"

@@ -50,7 +50,6 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
   alias Regents.SharedReading
   alias RegentsWeb.Account.Identity
   alias RegentsWeb.Components.KeyfleetActivationBanner, as: ActivationBanner
-  alias RegentsWeb.Components.Shell, as: SiteShell
   alias RegentsWeb.Keyfleet.Components.BuyKey
   alias RegentsWeb.Keyfleet.{FleetNow, PublicDocuments, SharedFigures, ShellLive}
 
@@ -272,13 +271,11 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
       )
 
     ~H"""
-    <Regent.Structure.frame id="public-home" class="rl-root">
-      <SiteShell.site_bar
-        product="keyfleet"
-        account_control={@account_control}
-        current_path="/keyfleet/app"
-      />
-
+    <RegentsWeb.Keyfleet.Layouts.page_frame
+      id="public-home"
+      current_path="/keyfleet/app"
+      account_control={@account_control}
+    >
       <main>
         <Regent.Structure.row :if={@activation.needs_attention?} rail={false}>
           <ActivationBanner.banner id="home-activation-banner" activation={@activation} />
@@ -343,11 +340,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
           client_tag={@client_tag}
         />
       </main>
-
-      <Regent.Structure.row rail={false}>
-        <RegentsWeb.Keyfleet.Layouts.product_links />
-      </Regent.Structure.row>
-    </Regent.Structure.frame>
+    </RegentsWeb.Keyfleet.Layouts.page_frame>
     """
   end
 

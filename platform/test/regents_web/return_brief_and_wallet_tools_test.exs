@@ -32,7 +32,7 @@ defmodule RegentsWeb.ReturnBriefAndWalletToolsTest do
 
   test "a fleet recommendation binds the same fleet to each transport's own input schema" do
     overview = %{
-      keyfleet: %{needs_attention: true, primary_fleet_id: "regents_club"},
+      keyfleet: %{status: "ready", needs_attention: true, primary_fleet_id: "regents_club"},
       next_steps: [],
       account: %{},
       patchbay: %{},
@@ -45,6 +45,56 @@ defmodule RegentsWeb.ReturnBriefAndWalletToolsTest do
     assert fleet.cli == "regents keyfleet fleets doctor regents_club --json"
     assert fleet.mcp.arguments == %{input: %{fleet_id: "regents_club"}}
     assert fleet.webmcp.arguments == %{fleet_id: "regents_club"}
+  end
+
+  test "missing product and wallet readings omit counts, amounts and follow-ups" do
+    missing = %{status: "unavailable"}
+
+    fleet =
+      Map.merge(missing, %{idle_keys_count: 0, needs_attention: true, primary_fleet_id: "old"})
+
+    overview = %{
+      next_steps: [],
+      keyfleet: fleet,
+      account: %{paired_agents_status: "unavailable", paired_agents_count: 0},
+      autolaunch: Map.put(missing, :bids_count, 0),
+      patchbay: Map.put(missing, :posts_count, 0),
+      techtree: %{status: "ready", projects_count: 0}
+    }
+
+    stake =
+      {:ok,
+       %{position: %{wallet_claimable_usdc: "0"}, claims: %{"claim_usdc" => :chain_unavailable}}}
+
+    brief = ReturnBrief.digest({:ok, overview}, missing, stake)
+    assert brief.keyfleet == missing
+    assert brief.paired_agents == missing
+    assert brief.highlights.autolaunch == missing
+    assert brief.highlights.patchbay == missing
+    assert brief.highlights.techtree == %{status: "ready", projects_count: 0}
+    assert brief.staking == missing
+    assert brief.recommended_cadence == "daily"
+    assert [%{webmcp: %{tool: "regents_account_overview"}}] = brief.next_actions
+    assert :regents_return_brief in RegentsWeb.McpConnectors.allowed_tools(:workspace)
+  end
+
+  test "staked value accepts observed decimals and rejects nonfinite readings" do
+    alias Regents.Stake.Facts
+
+    assert Decimal.equal?(
+             Facts.locked_value(%{total_staked: "10", regent_price_usd: 0.25}),
+             Decimal.new("2.5")
+           )
+
+    assert Decimal.equal?(
+             Facts.locked_value(%{total_staked: 0, regent_price_usd: Decimal.new("0.25")}),
+             0
+           )
+
+    for invalid <- [nil, "NaN", "Infinity", "-Infinity", Decimal.new("NaN"), :unavailable] do
+      refute Facts.locked_value(%{total_staked: invalid, regent_price_usd: "1"})
+      refute Facts.locked_value(%{total_staked: "1", regent_price_usd: invalid})
+    end
   end
 
   test "connected apps may read public data; private actions require current pairing" do
@@ -71,12 +121,16 @@ defmodule RegentsWeb.ReturnBriefAndWalletToolsTest do
     input = %{"input" => %{"action" => "unstake", "amount" => "2.5"}}
     assert {:ok, ^input} = RegentsWeb.McpInputCheck.check(tool, input, %{})
 
+    nullable = %{"input" => %{"action" => "claim_usdc", "amount" => nil}}
+    assert {:ok, ^nullable} = RegentsWeb.McpInputCheck.check(tool, nullable, %{})
+
     for malformed <- [
           nil,
           [],
           %{"input" => nil},
           %{"input" => false},
           %{"wrong" => %{}},
+          %{"input" => %{"action" => nil}},
           %{"input" => %{"action" => true}},
           %{"input" => %{"action" => "pay"}},
           %{"input" => %{"action" => "stake", "amount" => "1e30"}}

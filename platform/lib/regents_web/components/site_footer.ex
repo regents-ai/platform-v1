@@ -21,7 +21,11 @@ defmodule RegentsWeb.Components.SiteFooter do
       {render_slot(@directory)}
       <div class="regent-footer__social">
         <RegentLinks.social_links />
-        <AgentTools.button id="shell-agent-tools-button" dialog="shell-agent-tools" />
+        <AgentTools.button
+          id="shell-agent-tools-button"
+          dialog="shell-agent-tools"
+          product={@product}
+        />
       </div>
       <nav class="regent-footer__links" aria-label="Product and developer links">
         <a href={RegentsWeb.Stake.TokenLinks.buy()} target="_blank" rel="noopener noreferrer">
@@ -45,9 +49,9 @@ defmodule RegentsWeb.Components.SiteFooter do
           <a href={@prefix <> "/terms"}>Terms of use</a>
         </span>
       </nav>
-      <p>© 2026 Regents Labs</p>
+      <p class="regent-footer__copyright">© 2026 Regents Labs</p>
     </footer>
-    <AgentTools.dialog id="shell-agent-tools" />
+    <AgentTools.dialog id="shell-agent-tools" product={@product} />
     """
   end
 end

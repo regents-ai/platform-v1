@@ -209,13 +209,13 @@
       "get": {
         "operationId": "getPublicPage",
         "summary": "Read a public Regents page as Markdown",
-        "description": "Returns any public regents.sh documentation or information page (about, contact, docs, docs-*, start, privacy, terms) as JSON with its Markdown text.",
+        "description": "Returns any public regents.sh documentation or information page (about, contact, docs, docs-* including docs-cutover, docs-keyfleet, docs-patchbay, docs-techtree and docs-autolaunch, start, privacy, terms) as JSON with its Markdown text.",
         "parameters": [
           {
             "name": "page",
             "in": "path",
             "required": true,
-            "description": "Page slug: about, contact, docs, docs-cloak, docs-cloak-reference, docs-cloak-install, docs-cloak-wallets, docs-siwa, docs-mcp, docs-cli, docs-limits, docs-errors, docs-products, docs-reading, docs-profiles, docs-pairing, docs-agent-reads, docs-webmcp, docs-claims, docs-staking, docs-contracts, docs-changes, start, privacy, or terms.",
+            "description": "Page slug: about, contact, docs, docs-cloak, docs-cloak-reference, docs-cloak-install, docs-cloak-wallets, docs-siwa, docs-mcp, docs-cli, docs-limits, docs-errors, docs-products, docs-reading, docs-profiles, docs-pairing, docs-agent-reads, docs-webmcp, docs-claims, docs-staking, docs-contracts, docs-changes, docs-cutover, docs-keyfleet, docs-patchbay, docs-techtree, docs-autolaunch, start, privacy, or terms.",
             "schema": {
               "type": "string",
               "enum": [
@@ -1360,6 +1360,10 @@
                       "items": {
                         "type": "object"
                       }
+                    },
+                    "points": {
+                      "type": "object",
+                      "description": "Availability, remaining daily cap, and open daily actions."
                     }
                   }
                 }
@@ -3475,6 +3479,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "The paired account has no profile yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            }
           }
         }
       }
@@ -3950,6 +3964,16 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Invalid label.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -4076,7 +4100,7 @@
             "$ref": "#/components/responses/PairedAgentRefused"
           },
           "409": {
-            "description": "Wallet required or proof replayed",
+            "description": "The label is already claimed, or the request proof was replayed.",
             "headers": {
               "RateLimit": {
                 "$ref": "#/components/headers/RateLimit"
@@ -4106,6 +4130,16 @@
                 "$ref": "#/components/headers/RateLimitPolicy"
               }
             },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid label or no remaining allowance.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4157,7 +4191,16 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "total_value_locked_usd": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Staked REGENT times the observed USD price, or null when either input is unavailable."
+                    }
+                  }
                 }
               }
             }
@@ -4182,6 +4225,26 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "422": {
+            "description": "Invalid input. Check the error code and recovery hint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The staking snapshot is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            }
           }
         }
       }
@@ -4190,7 +4253,7 @@
       "post": {
         "operationId": "prepareAgentStakeSteps",
         "summary": "Prepare unsigned staking steps for the paired primary wallet",
-        "description": "Prepare unsigned staking steps for the paired primary wallet.",
+        "description": "Prepare unsigned steps for the paired primary wallet. Staking requests unlimited REGENT ERC-20 approval for the staking contract.",
         "security": [],
         "parameters": [
           {
@@ -4335,6 +4398,16 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Invalid input. Check the error code and recovery hint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -4356,7 +4429,10 @@
                     ]
                   },
                   "amount": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "description": "Positive REGENT amount in decimal text for stake or unstake.",
                     "pattern": "^[0-9]{1,60}(\\.[0-9]{1,18})?$"
                   }
@@ -4478,7 +4554,7 @@
       "post": {
         "operationId": "prepareAgentRedeemSteps",
         "summary": "Prepare unsigned Animata redemption steps including exact 80 USDC approval",
-        "description": "Prepare unsigned Animata redemption steps including exact 80 USDC approval.",
+        "description": "Prepare unsigned Animata redemption steps, including collection-wide setApprovalForAll for the redeemer and approval for exactly 80 USDC.",
         "security": [],
         "parameters": [
           {
@@ -4616,6 +4692,16 @@
                 "$ref": "#/components/headers/RateLimitPolicy"
               }
             },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input. Check the error code and recovery hint.",
             "content": {
               "application/json": {
                 "schema": {

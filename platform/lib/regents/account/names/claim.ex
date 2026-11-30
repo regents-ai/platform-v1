@@ -61,6 +61,7 @@ defmodule Regents.Account.Names.Claim do
       accept []
       argument :label, :string, allow_nil?: false
       validate Regents.Account.Names.Validations.LabelRules
+      change {RegentAgents.RequirePairing, repo: Regents.Repo}
       change Regents.Account.Names.Changes.ClaimFree
     end
 
@@ -80,7 +81,19 @@ defmodule Regents.Account.Names.Claim do
     # holds it, never leaves this action.
     read :holding_label do
       argument :label, :string, allow_nil?: false
-      filter expr(label == ^arg(:label))
+      filter expr(string_downcase(label) == string_downcase(^arg(:label)))
+      prepare build(select: [:id], limit: 1)
+    end
+  end
+
+  field_policies do
+    private_fields :include
+
+    # Only the primary key is needed for existence. Even a caller requesting
+    # additional fields on this read cannot see another person's claim.
+    field_policy :* do
+      forbid_if action(:holding_label)
+      authorize_if always()
     end
   end
 
@@ -96,6 +109,7 @@ defmodule Regents.Account.Names.Claim do
     end
 
     policy action([:holding_label, :claim_free]) do
+      authorize_if {RegentAgents.Checks.Paired, repo: Regents.Repo}
       authorize_if actor_attribute_equals(:__struct__, Regents.Account.Actors.Human)
     end
   end

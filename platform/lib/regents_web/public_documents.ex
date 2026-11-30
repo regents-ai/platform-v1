@@ -744,7 +744,7 @@ defmodule RegentsWeb.PublicDocuments do
     }
   end
 
-  @private_paths ~w(/account /auth /admin /oauth /pair /api/agent /visit-log /keyfleet/personal /techtree/account /autolaunch/portfolio)
+  @private_paths ~w(/account /auth /admin /oauth /pair /api/agent /api/agents /visit-log /keyfleet/activate /keyfleet/personal /autolaunch/create /autolaunch/agent-business /patchbay/pair /techtree/account /autolaunch/portfolio)
 
   def private_route?(path) do
     Enum.any?(@private_paths, &(path == &1 or String.starts_with?(path, &1 <> "/")))
@@ -791,6 +791,7 @@ defmodule RegentsWeb.PublicDocuments do
 
     locations =
       (Enum.map(paths, &static_entry/1) ++ reading_entries())
+      |> Enum.reject(fn {path, _} -> private_route?(path) end)
       |> Enum.uniq_by(&elem(&1, 0))
       |> Enum.map_join("\n", &sitemap_entry/1)
 
@@ -829,10 +830,13 @@ defmodule RegentsWeb.PublicDocuments do
   end
 
   defp published(read, path) do
-    case read.(page: [limit: 10]) do
-      {:ok, %{results: records}} -> Enum.map(records, &{path.(&1), &1.updated_at})
+    case read.(page: [limit: 50]) do
+      {:ok, %{results: records}} -> Enum.map(records, &{path.(&1), Map.get(&1, :updated_at)})
       {:error, _unavailable} -> []
     end
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, Ash.Error.Unknown] ->
+      []
   end
 
   def structured_data do

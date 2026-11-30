@@ -145,48 +145,18 @@
     linear-gradient(in oklch, currentColor 0 0) center / 1px 100% no-repeat;
 }
 
-/* The footer: the name and brand links, the site's pages in columns, then
-   the legal pages, over the name drawn large. */
+/* The directory spans the footer above the shared actions and product links. */
 .regent-footer {
-  container-type: inline-size; overflow: hidden;
-  padding: var(--space-7) var(--rg-panel-padding) 0;
-  border-top: 1px solid var(--hairline); font-size: .875rem;
+  padding: var(--space-5) var(--rg-panel-padding) var(--rg-panel-padding);
+  font-size: .875rem;
 }
-.regent-footer p { margin: 0; }
-.regent-footer__top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
-.regent-footer__name {
-  display: inline-flex; align-items: center; gap: var(--space-1); min-height: 2.75rem;
-  font-family: var(--font-family-title); font-size: 1.5rem; text-decoration: none;
+.regent-footer__columns {
+  flex-basis: 100%; display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-3);
 }
-.regent-footer__mark { width: 1.75rem; }
-.regent-footer__line { margin-top: var(--space-1); color: var(--color-fg-muted); }
-/* Each icon draws at 24px inside a 44px press target; the row is pulled out by the
-   difference so the icons still line up with the text around them. */
-.regent-footer__social { display: flex; align-items: center; margin: var(--space-2) -.625rem 0; }
-.regent-footer__social > a { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; }
-.regent-footer__social > a svg { width: 1.5rem; height: 1.5rem; }
-.regent-footer__columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); }
 .regent-footer__column a { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; overflow-wrap: anywhere; }
-.regent-footer__base {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3);
-  margin-top: var(--space-6); padding-top: var(--space-2); border-top: 1px solid var(--hairline);
-  color: var(--color-fg-muted); font-size: .8125rem;
-}
-.regent-footer__legal { display: flex; flex-wrap: wrap; column-gap: var(--space-3); }
-.regent-footer__legal a { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; }
-/* Sized to the footer's own width, so the name runs edge to edge on any screen;
-   its feet are cut by the footer's lower edge. */
-.regent-footer__giant {
-  margin: var(--space-3) 0 -.18em;
-  color: var(--hairline-strong); font-family: var(--font-family-title);
-  font-size: 26cqi; line-height: 1; letter-spacing: -.05em; white-space: nowrap;
-  user-select: none;
-}
 @media (min-width: 48rem) {
   .regent-footer__columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .regent-footer__column a { min-height: 2.25rem; }
-}
-@media (min-width: 64rem) {
-  .regent-footer__top { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
 }
 }

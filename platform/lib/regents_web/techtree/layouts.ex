@@ -179,7 +179,16 @@ defmodule RegentsWeb.Techtree.Layouts do
           <div :for={column <- @columns} class="regent-footer__column">
             <p id={"footer-#{column.id}"} class="regent-footer__title">{column.title}</p>
             <ul aria-labelledby={"footer-#{column.id}"}>
-              <li :for={page <- column.pages}><a href={page.href}>{page.name}</a></li>
+              <li :for={page <- column.pages}>
+                <% external? = String.starts_with?(page.href, "https://") %>
+                <a
+                  href={page.href}
+                  target={external? && "_blank"}
+                  rel={external? && "noopener noreferrer"}
+                >
+                  {page.name}
+                </a>
+              </li>
             </ul>
           </div>
         </nav>

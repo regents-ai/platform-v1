@@ -28,12 +28,35 @@ defmodule RegentsWeb.AgentTools.Account do
 
   alias RegentsWeb.AgentTools.{Portfolio, ReturnBrief}
 
+  defmodule SignedIdentity do
+    @moduledoc false
+    use Ash.Policy.SimpleCheck
+    alias Regents.Account.Actors.Agent
+
+    @impl true
+    def describe(_), do: "verified by SIWA on Base"
+
+    @impl true
+    def match?(%Agent{chain_id: 8453, verification_method: method} = agent, _, _)
+        when method != :connected_app, do: Agent.authenticated?(agent)
+
+    def match?(_, _, _), do: false
+  end
+
   actions do
     action :pair, :map do
       description "Use your own signed SIWA identity and the owner's single-use pairing code."
-      argument :code, :string, allow_nil?: false, sensitive?: true
-      argument :name, :string, allow_nil?: false, constraints: [max_length: 80]
-      argument :harness, :string, allow_nil?: false
+
+      argument :code, :string,
+        allow_nil?: false,
+        sensitive?: true,
+        constraints: [trim?: false, allow_empty?: true]
+
+      argument :name, :string, allow_nil?: false, constraints: [trim?: false, allow_empty?: true]
+
+      argument :harness, :string,
+        allow_nil?: false,
+        constraints: [trim?: false, allow_empty?: true]
 
       run fn %{arguments: args}, %{actor: actor} ->
         identity = %Agent{
@@ -45,8 +68,7 @@ defmodule RegentsWeb.AgentTools.Account do
         }
 
         with false <- Regents.read_only?(),
-             {:ok, harness} <- RegentAgents.Harness.match(args.harness),
-             true <- harness in RegentAgents.Harness.offered(),
+             {:ok, harness} <- HTTP.pair_harness(args.harness),
              {:ok, paired} <-
                RegentAgents.pair_agent(args.code, args.name, harness, actor: identity) do
           data =
@@ -57,12 +79,9 @@ defmodule RegentsWeb.AgentTools.Account do
 
           {:ok, %{data: data}}
         else
-          _ ->
-            refused(
-              "pairing_failed",
-              "Pairing could not be completed.",
-              "Check the harness, agent name and single-use pairing code."
-            )
+          true -> Refused.error(403, "read_only", "Pairing is paused.", "Use the writable site.")
+          {:error, :harness_unknown} -> pair_error("harness_unknown")
+          {:error, error} -> pair_error(HTTP.pair_refusal(error))
         end
       end
     end
@@ -414,8 +433,7 @@ defmodule RegentsWeb.AgentTools.Account do
 
   policies do
     policy action([:whoami, :pair]) do
-      forbid_if actor_attribute_equals(:verification_method, :connected_app)
-      authorize_if actor_attribute_equals(:__struct__, Regents.Account.Actors.Agent)
+      authorize_if SignedIdentity
     end
 
     policy action([
@@ -438,6 +456,11 @@ defmodule RegentsWeb.AgentTools.Account do
            ]) do
       authorize_if {RegentAgents.Checks.Paired, repo: Regents.Repo}
     end
+  end
+
+  defp pair_error(code) do
+    {status, message, hint} = HTTP.error_details(code)
+    Refused.error(status, code, message, hint)
   end
 
   defp pairing_status(nil), do: "not_paired"

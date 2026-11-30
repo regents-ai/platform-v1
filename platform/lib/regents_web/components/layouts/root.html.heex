@@ -98,6 +98,9 @@
 
         product when product in ["regents", "protocol", "siwa", "keyfleet", "cloak"] ->
           {"#0b0b0b", "#f6f4ea"}
+
+        _other ->
+          {"#161616", "#e5e3d2"}
       end %>
     <meta
       :if={@theme}
@@ -135,8 +138,7 @@
     />
     {@inner_content}
     {if !shell? and !marketing_page and !is_nil(@conn.assigns[:current_human_account]) and
-          (@site_product in ~w(keyfleet autolaunch techtree patchbay) or
-             RegentsWeb.Components.AppSidebar.workspace?(@conn.request_path)),
+          RegentsWeb.Components.AppSidebar.workspace?(@conn.request_path),
         do: RegentsWeb.Account.MenuLive.for_page(@conn)}
     {RegentsWeb.SearchLive.dialog(@conn)}
     <Regent.Structure.confirm />

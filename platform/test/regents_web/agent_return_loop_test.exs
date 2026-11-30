@@ -32,10 +32,12 @@ defmodule RegentsWeb.AgentReturnLoopTest do
 
         [target] =
           details
-          |> Floki.find("[data-visit-step=skill_copied]")
+          |> Floki.find("button.rg-copy[data-copy=prompt][data-visit-step=skill_copied]")
           |> Floki.attribute("data-copy-target")
 
-        assert details |> Floki.find("##{target}") |> Floki.text() =~ call
+        text = details |> Floki.find("##{target}") |> Floki.text()
+        assert text =~ call
+        if transport == "cli", do: assert(text =~ "If your installed CLI lacks a subcommand")
       end
     end
   end
@@ -48,9 +50,28 @@ defmodule RegentsWeb.AgentReturnLoopTest do
            ]
   end
 
+  test "the visit funnel counts successful tool calls on both hosted MCP routes" do
+    for path <- ["/mcp", "/mcp/workspace", "/patchbay/chatgpt/mcp"], status <- [200, 401, 403] do
+      conn =
+        Plug.Test.conn(:post, path, %{"method" => "tools/call"}) |> Plug.Conn.resp(status, "{}")
+
+      log =
+        ExUnit.CaptureLog.capture_log([level: :info], fn ->
+          RegentsWeb.VisitLog.Events.handle(
+            [:phoenix, :endpoint, :stop],
+            %{duration: 1},
+            %{conn: conn},
+            nil
+          )
+        end)
+
+      assert log =~ "step mcp_tool_called" == (status == 200)
+    end
+  end
+
   test "private route matching respects path boundaries" do
     assert Enum.all?(
-             ~w(/account /account/points /oauth/authorize /admin/errors /pair /keyfleet/personal),
+             ~w(/account /account/points /oauth/authorize /admin/errors /pair /keyfleet/personal /api/agents/v1/pair /keyfleet/activate /autolaunch/create /autolaunch/agent-business /patchbay/pair),
              &PublicDocuments.private_route?/1
            )
 

@@ -3,8 +3,9 @@ defmodule RegentsWeb.WorkspaceChromeTest do
 
   import Phoenix.LiveViewTest, only: [render_component: 2]
 
-  alias RegentsWeb.Account.PairLive
-  alias RegentsWeb.Components.AppSidebar
+  alias Regents.Account.AccessContext
+  alias RegentsWeb.Account.{MenuLive, PairLive}
+  alias RegentsWeb.Components.{AgentTools, AppSidebar, Shell}
   alias RegentsWeb.Patchbay.Plugs.PairedAgent
 
   setup_all do
@@ -54,6 +55,36 @@ defmodule RegentsWeb.WorkspaceChromeTest do
     refute fleet =~ ~s(data-phx-link="patch")
   end
 
+  @tag capture_log: true
+  test "the standalone account menu uses a document link and the main shell can patch" do
+    # A missing pairing identity keeps the agent list offline while rendering the real menu.
+    account = %{id: 1, privy_user_id: nil, wallet_address: nil, wallet_addresses: []}
+    control = %AccessContext.AccountControl{kind: :signed_in, label: "Reader", profile_path: nil}
+
+    standalone =
+      render_component(&MenuLive.render/1,
+        access_context: AccessContext.human(account),
+        account_control: control,
+        session_lease: nil
+      )
+
+    shell =
+      render_component(&Shell.account_menu/1,
+        account: account,
+        account_control: control,
+        lease: nil,
+        patch_account?: true
+      )
+
+    for {html, navigation} <- [{standalone, []}, {shell, ["patch"]}] do
+      document = Floki.parse_fragment!(html)
+      [link] = Floki.find(document, ".rg-account-menu__foot a")
+      assert Floki.text(link) =~ "Manage Account"
+      assert Floki.attribute(link, "href") == ["/account"]
+      assert Floki.attribute(link, "data-phx-link") == navigation
+    end
+  end
+
   test "each product footer opens the inspector and publishes its own agent guides" do
     for {prefix, layout} <- [
           {"", RegentsWeb.Layouts},
@@ -67,10 +98,66 @@ defmodule RegentsWeb.WorkspaceChromeTest do
       assert html =~ ~s(id="shell-agent-tools")
       assert html =~ RegentsWeb.Stake.TokenLinks.buy()
 
+      product = if prefix == "", do: "regents", else: String.trim_leading(prefix, "/")
+      {:ok, tools} = Regents.SiteTools.tools(product)
+      assert html =~ ~s(aria-label="Agents see #{length(tools)} WebMCP Tools")
+
+      listed =
+        html
+        |> Floki.parse_fragment!()
+        |> Floki.find(".agent-tools__tool code")
+        |> Enum.map(&Floki.text/1)
+
+      assert listed == Enum.map(tools, & &1.name)
+
       for guide <- ["agents.md", "llms.txt", "skill.md"] do
         assert html =~ ~s(href="#{prefix}/#{guide}")
       end
     end
+  end
+
+  test "Keyfleet has one page frame and keeps the harbour footer directly inside the scroller" do
+    control = %AccessContext.AccountControl{
+      kind: :signed_out,
+      label: "Sign in",
+      profile_path: nil
+    }
+
+    route = %{
+      app_id: "keyfleet",
+      background_slot: "sea",
+      route_id: "fleet",
+      destination: "/keyfleet/classic/1"
+    }
+
+    html =
+      render_component(&RegentsWeb.Keyfleet.Components.Shell.shell/1,
+        route_spec: route,
+        account_control: control,
+        shell_instance: 1,
+        content: []
+      )
+
+    shell = Floki.parse_fragment!(html)
+    assert [_] = Floki.find(shell, ".rg-sheet.rg-frame")
+    assert [_] = Floki.find(shell, "#app-shell-scroller > footer.regent-footer")
+
+    page =
+      render_component(&RegentsWeb.Keyfleet.Layouts.page_frame/1,
+        id: "keyfleet-personal-frame",
+        current_path: "/keyfleet/personal",
+        account_control: control,
+        inner_block: []
+      )
+      |> Floki.parse_fragment!()
+
+    assert [_] = Floki.find(page, ".rg-sheet.rg-frame")
+    assert [_] = Floki.find(page, "#keyfleet-personal-frame footer.regent-footer")
+  end
+
+  test "an unrecognized product uses the Regent tool list" do
+    html = render_component(&AgentTools.dialog/1, id: "unknown-inspector", product: "unknown")
+    assert html =~ ~s(>regents_return_brief</code>)
   end
 
   test "an expired session offers sign-in in place of a pairing form" do

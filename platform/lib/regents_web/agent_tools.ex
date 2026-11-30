@@ -134,7 +134,8 @@ defmodule RegentsWeb.AgentTools do
 
     tool :regents_stake_prepare_steps, RegentsWeb.AgentTools.Account, :stake_prepare_steps do
       title("Prepare unsigned staking steps for the paired primary wallet")
-      description "Prepare unsigned staking steps for the paired primary wallet."
+
+      description "Prepare unsigned steps for the paired primary wallet. Staking requests unlimited REGENT ERC-20 approval for the staking contract."
 
       annotations(
         read_only_hint: true,
@@ -158,7 +159,8 @@ defmodule RegentsWeb.AgentTools do
 
     tool :regents_redeem_prepare_steps, RegentsWeb.AgentTools.Account, :redeem_prepare_steps do
       title("Prepare unsigned Animata redemption steps including exact 80 USDC approval")
-      description "Prepare unsigned Animata redemption steps including exact 80 USDC approval."
+
+      description "Prepare unsigned Animata redemption steps, including collection-wide setApprovalForAll for the redeemer and approval for exactly 80 USDC."
 
       annotations(
         read_only_hint: true,

@@ -22,7 +22,6 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
   alias Regents.Account.Actors.Human
   alias Regents.Keyfleet.{Activation, Fleets, Keys}
   alias RegentsWeb.Account.{Identity, PairingBox}
-  alias RegentsWeb.Components.Shell, as: SiteShell
   alias RegentsWeb.Keyfleet.{PublicDocuments, ShellLive, WalletPanel}
   alias RegentsWeb.VisitLog
 
@@ -251,13 +250,11 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
       )
 
     ~H"""
-    <Regent.Structure.frame id="keyfleet-activate-frame" class="rl-root">
-      <SiteShell.site_bar
-        product="keyfleet"
-        account_control={@account_control}
-        current_path="/keyfleet/activate"
-      />
-
+    <RegentsWeb.Keyfleet.Layouts.page_frame
+      id="keyfleet-activate-frame"
+      current_path="/keyfleet/activate"
+      account_control={@account_control}
+    >
       <main class="kf-activate">
         <header class="kf-activate__head">
           <p class="kf-activate__kicker">Keyfleet · Returning Key holders</p>
@@ -651,11 +648,7 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
           </section>
         </div>
       </main>
-
-      <Regent.Structure.row rail={false}>
-        <RegentsWeb.Keyfleet.Layouts.product_links />
-      </Regent.Structure.row>
-    </Regent.Structure.frame>
+    </RegentsWeb.Keyfleet.Layouts.page_frame>
     """
   end
 

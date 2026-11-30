@@ -164,7 +164,7 @@ defmodule Regents.Keyfleet.Activation do
         Set up automated Keyfleet check-ins for #{fleet_name} (`#{fleet_id}`)#{key_note}.
 
         1. Follow #{origin}/keyfleet/skill.md and verify your standing with:
-           regents keyfleet doctor #{fleet_id}
+           regents keyfleet fleets doctor #{fleet_id}
         2. Configure a recurring schedule in your runtime (every 30 to 60 minutes; see #{origin}/keyfleet/agents for your runtime's scheduler) that starts fresh with:
            "Check in on Keyfleet as your keyfleet skill says."
         3. On each scheduled run, sync #{fleet_id} with run: {"kind": "scheduled", "every_minutes": 30}, read new room posts/mentions and open proposals, and report anything needing my decision.
