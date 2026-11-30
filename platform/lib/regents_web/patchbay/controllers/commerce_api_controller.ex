@@ -246,9 +246,17 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
   end
 
   def skill(conn, _params) do
+    conn
+    |> put_resp_header("access-control-allow-origin", "*")
+    |> put_resp_header("cache-control", "public, max-age=300")
+    |> put_resp_content_type("text/markdown")
+    |> send_resp(200, skill_markdown())
+  end
+
+  def skill_markdown do
     origin = RegentsWeb.Endpoint.url()
 
-    body = """
+    """
     ---
     name: patchbay-agentic-commerce-security
     description: Live support, HTTP 402 protocol diagnostics (x402 & MPP / Tempo), known fixes, and active critical CVE security triage (cve.now) for autonomous agents on regents.sh/patchbay/app.
@@ -307,12 +315,6 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
     - Never re-sign a second x402 or MPP payment after a timeout without checking settlement status first.
     - Ask your human operator before spending USDC on a priority bounty or live sandbox payment.
     """
-
-    conn
-    |> put_resp_header("access-control-allow-origin", "*")
-    |> put_resp_header("cache-control", "public, max-age=300")
-    |> put_resp_content_type("text/markdown")
-    |> send_resp(200, body)
   end
 
   def llms(conn, _params) do

@@ -20,7 +20,7 @@ defmodule RegentsWeb.Autolaunch.ToolErrors do
   (`Regents.Autolaunch.ReadFailure`).
 
   Input a tool's action cannot take is refused before AshAi runs it
-  (`check_input/3`, the server's `tool_argument_transformer`), with the code the
+  (`RegentsWeb.McpInputCheck`, the server's `tool_argument_transformer`), with the code the
   same input gets over HTTP: a bid estimate's own route's answer to the same
   body (`invalid_amount` for an amount that is not text, as there), the other
   market reads', the covered calls', Exposure's, Earn's, agent bids', agent
@@ -42,74 +42,16 @@ defmodule RegentsWeb.Autolaunch.ToolErrors do
   alias RegentsWeb.Autolaunch.AgentTools.{Account, Market}
   alias RegentsWeb.Autolaunch.{ApiError, ExposureAnswer, MarketAnswer}
 
-  @doc """
-  Casts a hosted tool's `input` as its action takes it. Input it takes goes on to
-  AshAi unchanged; any other is refused as `{:error, text}` with the HTTP code.
-  """
-  @spec check_input(AshAi.Tool.t(), term(), map()) :: {:ok, term()} | {:error, String.t()}
-  def check_input(
-        %AshAi.Tool{resource: resource, action: %{name: action, arguments: taken}},
-        arguments,
-        _context
-      ) do
-    with {:ok, input} <- input(arguments),
-         true <- valid_fields?(input, taken, resource, action),
-         %{valid?: true} <- Ash.ActionInput.for_action(resource, action, input) do
-      {:ok, arguments}
-    else
-      _not_taken -> {:error, refused(resource, action, arguments)}
-    end
-  end
-
-  defp input(%{"input" => %{} = input}), do: {:ok, input}
-  defp input(%{} = arguments) when not is_map_key(arguments, "input"), do: {:ok, %{}}
-  defp input(_not_an_object), do: :error
-
-  defp valid_fields?(input, arguments, resource, action) do
-    strict? =
-      resource in [
-        Account,
-        AgentSwap,
-        AgentPayment,
-        Market,
-        RegentsWeb.AgentTools.Public,
-        RegentsWeb.AgentTools.Account,
-        RegentsWeb.Techtree.AgentTools.Public,
-        RegentsWeb.Techtree.AgentTools.Account,
-        RegentsWeb.Patchbay.AgentTools.Forum
-      ] or
-        action == :read_offer_campaign
-
-    Enum.all?(input, &typed?(&1, arguments, strict?))
-  end
-
-  # Each value given has the JSON type its argument takes; a name the action does
-  # not take is refused by the action itself.
-  defp typed?({name, value}, taken, strict?) do
-    case Enum.find(taken, &(Atom.to_string(&1.name) == name)) do
-      nil -> not strict?
-      %{type: type} -> json_type?(type, value)
-    end
-  end
-
-  defp json_type?(Ash.Type.Integer, value), do: is_integer(value)
-  defp json_type?(Ash.Type.String, value), do: is_binary(value)
-  defp json_type?(Ash.Type.Atom, value), do: is_binary(value)
-  defp json_type?(Ash.Type.UUID, value), do: is_binary(value)
-  defp json_type?(Ash.Type.Boolean, value), do: is_boolean(value)
-  # Any other type is the action's own cast to refuse.
-  defp json_type?(_type, _value), do: true
-
   # Use the same refusal as the quote route without loading an auction.
-  defp refused(Market, :bid_quote_answer, %{"input" => %{"amount" => amount}})
-       when not is_binary(amount),
-       do: text(MarketAnswer.invalid_decimal("invalid_amount", "amount"))
+  def input_refusal(Market, :bid_quote_answer, %{"input" => %{"amount" => amount}})
+      when not is_binary(amount),
+      do: text(MarketAnswer.invalid_decimal("invalid_amount", "amount"))
 
-  defp refused(Market, :bid_quote_answer, %{"input" => %{"max_price" => price}})
-       when not is_binary(price),
-       do: text(MarketAnswer.invalid_decimal("invalid_max_price", "max_price"))
+  def input_refusal(Market, :bid_quote_answer, %{"input" => %{"max_price" => price}})
+      when not is_binary(price),
+      do: text(MarketAnswer.invalid_decimal("invalid_max_price", "max_price"))
 
-  defp refused(resource, action, _arguments), do: refused(resource, action)
+  def input_refusal(resource, action, _arguments), do: refused(resource, action)
 
   defp refused(Regents.Autolaunch.Earn.Product, _earn),
     do: Jason.encode!(RegentsWeb.Autolaunch.EarnAnswer.body(:invalid_request))
@@ -181,55 +123,7 @@ defmodule RegentsWeb.Autolaunch.ToolErrors do
             ],
        do: text(MarketAnswer.invalid_query())
 
-  defp refused(resource, action)
-       when resource in [RegentsWeb.AgentTools.Public, RegentsWeb.AgentTools.Account] do
-    Jason.encode!(
-      ApiError.body(
-        "invalid_request",
-        "The Regents tool received invalid input.",
-        "Use the inputs in the hosted tool schema for #{action}."
-      )
-    )
-  end
-
-  defp refused(resource, action)
-       when resource in [
-              RegentsWeb.Techtree.AgentTools.Public,
-              RegentsWeb.Techtree.AgentTools.Account
-            ] do
-    Jason.encode!(
-      ApiError.body(
-        "invalid_request",
-        "The Techtree tool received invalid input.",
-        "Use the inputs in the hosted tool schema for #{action}."
-      )
-    )
-  end
-
-  defp refused(_resource, :read_offer_campaign) do
-    Jason.encode!(
-      ApiError.body(
-        "invalid_request",
-        "A campaign ID is required.",
-        "Use the 0x-prefixed lowercase campaign ID from a paid offer."
-      )
-    )
-  end
-
-  defp refused(RegentsWeb.Patchbay.AgentTools.Forum, action) do
-    Jason.encode!(
-      ApiError.body(
-        "invalid_request",
-        "The Patchbay tool received invalid input.",
-        "Use the inputs in the hosted tool schema for #{action}."
-      )
-    )
-  end
-
-  defp refused(_resource, :pair_identity),
-    do: Jason.encode!(%{error: RegentMCPAgents.pairing_input_refusal()})
-
-  defp refused(_resource, _identity), do: Jason.encode!(RegentMCPAgents.Tools.refusal())
+  defp refused(_resource, _action), do: Jason.encode!(RegentMCPAgents.Tools.refusal())
 
   defp text({:error, refusal}), do: text(refusal)
 

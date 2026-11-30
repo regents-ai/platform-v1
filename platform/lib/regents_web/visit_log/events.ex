@@ -145,6 +145,16 @@ defmodule RegentsWeb.VisitLog.Events do
   end
 
   defp requested(conn, route, ms) do
+    if match?(
+         %Plug.Conn{
+           method: "POST",
+           path_info: ["mcp" | _],
+           body_params: %{"method" => "tools/call"}
+         },
+         conn
+       ),
+       do: VisitLog.step("mcp_tool_called")
+
     VisitLog.record("request", route, answer(conn), ms)
     PageMissLog.record(conn, route)
     if signed_in?(conn, route), do: VisitLog.step("signed_in")

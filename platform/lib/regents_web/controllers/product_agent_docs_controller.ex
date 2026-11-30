@@ -147,7 +147,7 @@ defmodule RegentsWeb.ProductAgentDocsController do
     """
   end
 
-  defp render_skill(product) do
+  def render_skill(product) do
     meta = Map.fetch!(@meta, product)
     origin = RegentsWeb.Endpoint.url()
     tools = list_tools(product)
@@ -200,12 +200,11 @@ defmodule RegentsWeb.ProductAgentDocsController do
 
   defp format_tool_bullets(tools) do
     tools
-    |> Enum.take(40)
     |> Enum.map_join("\n", fn tool ->
       title = tool.title || tool.name
 
       desc =
-        tool.description |> to_string() |> String.replace(~r/\s+/, " ") |> String.slice(0, 180)
+        tool.description |> to_string() |> String.replace(~r/\s+/, " ")
 
       "- `#{tool.name}` — **#{title}**: #{desc}"
     end)

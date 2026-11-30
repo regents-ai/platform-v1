@@ -26,7 +26,116 @@ defmodule RegentsWeb.AgentTools.Account do
 
   @points_off "Earning Points is off on this site."
 
+  alias RegentsWeb.AgentTools.{Portfolio, ReturnBrief}
+
   actions do
+    action :pair, :map do
+      description "Use your own signed SIWA identity and the owner's single-use pairing code."
+      argument :code, :string, allow_nil?: false, sensitive?: true
+      argument :name, :string, allow_nil?: false, constraints: [max_length: 80]
+      argument :harness, :string, allow_nil?: false
+
+      run fn %{arguments: args}, %{actor: actor} ->
+        identity = %Agent{
+          wallet: actor.wallet_address,
+          chain_id: actor.chain_id,
+          registry_listing: actor.registry_url,
+          human_id: actor.human_id,
+          same_person_agent_count: actor.same_person_agent_count
+        }
+
+        with false <- Regents.read_only?(),
+             {:ok, harness} <- RegentAgents.Harness.match(args.harness),
+             true <- harness in RegentAgents.Harness.offered(),
+             {:ok, paired} <-
+               RegentAgents.pair_agent(args.code, args.name, harness, actor: identity) do
+          data =
+            paired
+            |> Map.take([:id, :name, :harness, :wallet, :paired_at, :last_contact_at])
+            |> Map.put(:registry_listing, actor.registry_url)
+            |> Map.merge(HumanBacking.describe(paired))
+
+          {:ok, %{data: data}}
+        else
+          _ ->
+            refused(
+              "pairing_failed",
+              "Pairing could not be completed.",
+              "Check the harness, agent name and single-use pairing code."
+            )
+        end
+      end
+    end
+
+    action :return_brief, :map do
+      description "Read the paired account return brief."
+      run fn _input, context -> ReturnBrief.read(context.actor, context.source_context) end
+    end
+
+    action :profile, :map do
+      description "Read the paired account shared profile."
+      run fn _input, context -> Portfolio.profile(context.actor) end
+    end
+
+    action :account_wallets, :map do
+      description "List the paired account verified wallets."
+      run fn _input, context -> Portfolio.wallets(context.actor) end
+    end
+
+    action :account_connections, :map do
+      description "List verified social connections of the paired account."
+      run fn _input, context -> Portfolio.connections(context.actor) end
+    end
+
+    action :name_allowance, :map do
+      description "Read the remaining free name allowance."
+      run fn _input, context -> Portfolio.name_allowance(context.actor) end
+    end
+
+    action :name_check, :map do
+      description "Check whether a .regent.eth label is available."
+      argument :label, :string, allow_nil?: false, constraints: [max_length: 64]
+      run fn %{arguments: args}, context -> Portfolio.name_check(args.label, context.actor) end
+    end
+
+    action :name_claim_free, :map do
+      description "Reserve one free .regent.eth name using the paired account allowance."
+      argument :label, :string, allow_nil?: false, constraints: [max_length: 64]
+      run fn %{arguments: args}, context -> Portfolio.claim_name(args.label, context.actor) end
+    end
+
+    action :stake_prepare_steps, :map do
+      description "Prepare unsigned staking steps for the paired primary wallet."
+
+      argument :action, :string,
+        allow_nil?: false,
+        constraints: [
+          match: ~r/\A(stake|unstake|claim_usdc|claim_regent|claim_and_restake_regent)\z/
+        ]
+
+      argument :amount, :string,
+        allow_nil?: true,
+        constraints: [match: ~r/\A[0-9]{1,60}(\.[0-9]{1,18})?\z/]
+
+      run fn %{arguments: args}, context -> Portfolio.stake_steps(args, context.actor) end
+    end
+
+    action :redeem_summary, :map do
+      description "Read Base redemption totals and the paired wallet position."
+      run fn _input, context -> Portfolio.redeem_summary(context) end
+    end
+
+    action :redeem_prepare_steps, :map do
+      description "Prepare unsigned Animata redemption steps including exact 80 USDC approval."
+      argument :collection, :string, allow_nil?: false, constraints: [match: ~r/\Aanimata_ii?\z/]
+
+      argument :token_id, :string,
+        allow_nil?: false,
+        constraints: [match: ~r/\A[1-9][0-9]{0,2}\z/]
+
+      run fn %{arguments: args}, context -> Portfolio.redeem_steps(args, context.actor) end
+    end
+
     action :whoami, :map do
       description "Check your SIWA identity, pairing status, allowed actions, and next step."
 
@@ -43,7 +152,7 @@ defmodule RegentsWeb.AgentTools.Account do
             {:ok,
              %{
                data: %{
-                 agent: %{wallet: actor.wallet_address, registry_listing: nil},
+                 agent: %{wallet: actor.wallet_address, registry_listing: actor.registry_url},
                  audience: Broker.audience(),
                  authenticated: true,
                  pairing:
@@ -87,7 +196,7 @@ defmodule RegentsWeb.AgentTools.Account do
                  wallet: paired.wallet,
                  paired_at: DateTime.to_iso8601(paired.paired_at),
                  last_contact_at: DateTime.to_iso8601(paired.last_contact_at),
-                 registry_listing: nil,
+                 registry_listing: actor.registry_url,
                  account: account
                }
                |> Map.merge(HumanBacking.describe(paired))
@@ -304,11 +413,29 @@ defmodule RegentsWeb.AgentTools.Account do
   end
 
   policies do
-    policy action(:whoami) do
-      authorize_if actor_attribute_equals(:role, :agent)
+    policy action([:whoami, :pair]) do
+      forbid_if actor_attribute_equals(:verification_method, :connected_app)
+      authorize_if actor_attribute_equals(:__struct__, Regents.Account.Actors.Agent)
     end
 
-    policy always() do
+    policy action([
+             :status,
+             :account,
+             :claims,
+             :stake_position,
+             :points,
+             :leave_message,
+             :return_brief,
+             :profile,
+             :account_wallets,
+             :account_connections,
+             :name_allowance,
+             :name_check,
+             :name_claim_free,
+             :stake_prepare_steps,
+             :redeem_summary,
+             :redeem_prepare_steps
+           ]) do
       authorize_if {RegentAgents.Checks.Paired, repo: Regents.Repo}
     end
   end

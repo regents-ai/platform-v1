@@ -263,6 +263,7 @@ defmodule RegentsWeb.Account.Pages do
 
       case {action, Enum.any?(identities, &(&1.provider == provider))} do
         {:link, true} ->
+          RegentsWeb.VisitLog.step("connection_linked")
           %{tone: :success, message: "#{label} connected."}
 
         {:link, false} ->

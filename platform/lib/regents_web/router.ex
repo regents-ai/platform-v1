@@ -1,6 +1,5 @@
 defmodule RegentsWeb.Router do
   use RegentsWeb, :router
-  use ErrorTracker.Web, :router
 
   alias RegentsWeb.ContentSecurityPolicy
 
@@ -52,10 +51,14 @@ defmodule RegentsWeb.Router do
     plug RegentsWeb.Patchbay.Plugs.CurrentProfile
   end
 
-  pipeline :patchbay_paired_agent do
+  pipeline :patchbay_signed_request do
     plug RegentsWeb.Plugs.ReadOnly
     plug :put_site_edition, :main
     plug RegentsWeb.Patchbay.Plugs.SignedBudget
+    plug :patchbay_verification
+  end
+
+  pipeline :patchbay_forum_actor do
     plug RegentsWeb.Patchbay.Plugs.PairedAgent
   end
 
@@ -207,9 +210,8 @@ defmodule RegentsWeb.Router do
     }
   end
 
-  # The saved errors: the site's admins only. Anyone else gets the not-found page under
-  # the reading policy; an admin's page replaces it with one carrying this
-  # request's nonce (RegentsWeb.ErrorsAdmin).
+  # The saved errors and the not-found response share the reading policy.
+  # RegentsWeb.ErrorsAdmin checks access on both the request and the socket.
   # ContentSecurityPolicy builds this policy; Sobelow cannot evaluate its value.
   # sobelow_skip ["Config.CSP"]
   pipeline :errors_admin do
@@ -240,6 +242,7 @@ defmodule RegentsWeb.Router do
   # ContentSecurityPolicy builds this policy; Sobelow cannot evaluate its value.
   # sobelow_skip ["Config.CSP"]
   pipeline :techtree_browser do
+    plug :put_current_path
     plug :accepts, ["html", "md"]
     plug :fetch_session
     plug :enforce_session_authority
@@ -485,6 +488,13 @@ defmodule RegentsWeb.Router do
 
   def put_current_path(conn, _opts), do: assign(conn, :current_path, conn.request_path)
 
+  defp patchbay_verification(conn, _opts) do
+    put_private(conn, :paired_agent_proof,
+      hooks: RegentsWeb.Patchbay.Plugs.PairedAgent,
+      query: :signed
+    )
+  end
+
   def put_site_edition(conn, edition), do: assign(conn, :site_edition, edition)
 
   def put_harbour_sea(conn, _opts), do: assign(conn, :harbour_sea, true)
@@ -541,6 +551,7 @@ defmodule RegentsWeb.Router do
     get "/openapi.json", PublicPagesController, :openapi
     get "/sitemap.xml", PublicPagesController, :sitemap
     get "/robots.txt", PublicPagesController, :robots
+    get "/styles/error-dashboard.css", PublicPagesController, :error_dashboard_css
     get "/capabilities.json", PublicPagesController, :capabilities
     get "/agents.md", PublicPagesController, :agents
     get "/skill.md", PublicPagesController, :skill
@@ -654,6 +665,7 @@ defmodule RegentsWeb.Router do
   scope "/api/v1" do
     pipe_through :api
     get "/health", RegentsWeb.HealthController, :status
+    get "/staking/summary", RegentsWeb.AgentCapabilityController, :stake_summary
     get "/docs", RegentsWeb.PublicPagesController, :document, assigns: %{document: "/docs"}
     get "/pages/:page", RegentsWeb.PublicPagesController, :page
     get "/products", RegentsWeb.ProductsController, :index
@@ -694,6 +706,16 @@ defmodule RegentsWeb.Router do
     pipe_through [:api, :paired_agent]
     get "/account", Account.AgentReadsController, :account
     get "/account/overview", Account.AgentReadsController, :overview
+    get "/return-brief", AgentCapabilityController, :return_brief
+    get "/account/profile", AgentCapabilityController, :profile
+    get "/account/wallets", AgentCapabilityController, :account_wallets
+    get "/account/connections", AgentCapabilityController, :account_connections
+    get "/names/allowance", AgentCapabilityController, :name_allowance
+    post "/names/check", AgentCapabilityController, :name_check
+    post "/names/claim-free", AgentCapabilityController, :name_claim_free
+    post "/staking/prepare", AgentCapabilityController, :stake_prepare_steps
+    get "/redeem/summary", AgentCapabilityController, :redeem_summary
+    post "/redeem/prepare", AgentCapabilityController, :redeem_prepare_steps
     post "/claims", Account.OwnedClaimsController, :agent_index
     get "/staking/position", Stake.StakingPositionController, :agent_show
   end
@@ -900,15 +922,11 @@ defmodule RegentsWeb.Router do
   end
 
   @doc "Instructions returned on MCP initialize."
+  defdelegate mcp_check_input(tool, arguments, context), to: RegentsWeb.McpInputCheck, as: :check
+
   def mcp_instructions(_opts), do: RegentsWeb.PublicDocuments.mcp_instructions()
 
   @doc false
-  def mcp_check_input(tool, args, ctx) do
-    if RegentsWeb.Keyfleet.ToolErrors.keyfleet_tool?(tool),
-      do: RegentsWeb.Keyfleet.ToolErrors.check_input(tool, args, ctx),
-      else: RegentsWeb.Autolaunch.ToolErrors.check_input(tool, args, ctx)
-  end
-
   scope "/", RegentsWeb do
     pipe_through [:browser, :marketing_home]
 
@@ -972,7 +990,8 @@ defmodule RegentsWeb.Router do
       on_mount: [
         RegentsWeb.Live.LaunchGateHook,
         {RegentsWeb.Live.Session, :load_human},
-        RegentsWeb.Live.ArticleAdminHook
+        RegentsWeb.Live.ArticleAdminHook,
+        {RegentsWeb.Layouts, :page}
       ] do
       live "/app", ShellLive, :app
       live "/articles", ShellLive, :blog
@@ -1041,7 +1060,8 @@ defmodule RegentsWeb.Router do
     on_mount: [
       RegentsWeb.Live.LaunchGateHook,
       {RegentsWeb.Live.Session, :load_human},
-      {RegentsWeb.Techtree.Layouts, :page}
+      {RegentsWeb.Layouts, :page},
+      {RegentsWeb.Techtree.Layouts, :description}
     ]
   ]
 
@@ -1142,7 +1162,11 @@ defmodule RegentsWeb.Router do
     live_session :keyfleet_home,
       session: {RegentsWeb.Live.Session, :render_context, []},
       layout: {RegentsWeb.Keyfleet.Layouts, :app},
-      on_mount: [RegentsWeb.Live.LaunchGateHook, {RegentsWeb.Live.Session, :load_human}] do
+      on_mount: [
+        RegentsWeb.Live.LaunchGateHook,
+        {RegentsWeb.Live.Session, :load_human},
+        {RegentsWeb.Layouts, :page}
+      ] do
       live "/app", HomeLive, :home
       live "/activate", ActivateLive, :activate
       live "/personal", PersonalFleetsLive, :personal
@@ -1168,7 +1192,11 @@ defmodule RegentsWeb.Router do
     live_session :keyfleet,
       session: {RegentsWeb.Keyfleet.ShellLive, :render_context, []},
       layout: {RegentsWeb.Keyfleet.Layouts, :app},
-      on_mount: [RegentsWeb.Live.LaunchGateHook, {RegentsWeb.Live.Session, :load_human}] do
+      on_mount: [
+        RegentsWeb.Live.LaunchGateHook,
+        {RegentsWeb.Live.Session, :load_human},
+        {RegentsWeb.Layouts, :page}
+      ] do
       live "/about", ShellLive, :about
       live "/opportunities", ShellLive, :opportunities
       live "/docs", ShellLive, :docs
@@ -1505,7 +1533,8 @@ defmodule RegentsWeb.Router do
         RegentsWeb.Live.LaunchGateHook,
         RegentsWeb.Autolaunch.Prelaunch,
         {RegentsWeb.Live.Session, :load_human},
-        {RegentsWeb.Autolaunch.Layouts, :page}
+        {RegentsWeb.Layouts, :page},
+        {RegentsWeb.Autolaunch.Layouts, :account}
       ] do
       live "/app", HomeLive, :show
     end
@@ -1517,7 +1546,8 @@ defmodule RegentsWeb.Router do
         RegentsWeb.Live.LaunchGateHook,
         RegentsWeb.Autolaunch.Prelaunch,
         {RegentsWeb.Live.Session, :load_human},
-        {RegentsWeb.Autolaunch.Layouts, :page}
+        {RegentsWeb.Layouts, :page},
+        {RegentsWeb.Autolaunch.Layouts, :account}
       ] do
       live "/create", StocksCreateLive, :create
       live "/agent-business", CreateLive, :create
@@ -1626,7 +1656,7 @@ defmodule RegentsWeb.Router do
         RegentsWeb.Live.LaunchGateHook,
         {RegentsWeb.Live.Session, :load_human},
         {RegentsWeb.Patchbay.CurrentProfile, :default},
-        {RegentsWeb.Patchbay.Layouts, :page}
+        {RegentsWeb.Layouts, :page}
       ],
       session: {RegentsWeb.Live.Session, :render_context, []} do
       live "/app", AppLive, :index
@@ -1639,7 +1669,7 @@ defmodule RegentsWeb.Router do
         RegentsWeb.Live.LaunchGateHook,
         {RegentsWeb.Live.Session, :load_human},
         {RegentsWeb.Patchbay.CurrentProfile, :default},
-        {RegentsWeb.Patchbay.Layouts, :page}
+        {RegentsWeb.Layouts, :page}
       ],
       session: {RegentsWeb.Live.Session, :render_context, []} do
       live "/fixes/:id", FixLive.Show, :show
@@ -1655,7 +1685,7 @@ defmodule RegentsWeb.Router do
         RegentsWeb.Live.LaunchGateHook,
         {RegentsWeb.Live.Session, :load_human},
         {RegentsWeb.Patchbay.CurrentProfile, :default},
-        {RegentsWeb.Patchbay.Layouts, :page}
+        {RegentsWeb.Layouts, :page}
       ],
       session: {RegentsWeb.Live.Session, :render_context, []} do
       live "/offers", OffersLive, :index
@@ -1671,7 +1701,7 @@ defmodule RegentsWeb.Router do
         RegentsWeb.Live.LaunchGateHook,
         {RegentsWeb.Live.Session, :load_human},
         {RegentsWeb.Patchbay.CurrentProfile, :default},
-        {RegentsWeb.Patchbay.Layouts, :page},
+        {RegentsWeb.Layouts, :page},
         RegentsWeb.Patchbay.Moderators
       ],
       session: {RegentsWeb.Live.Session, :render_context, []} do
@@ -1691,7 +1721,7 @@ defmodule RegentsWeb.Router do
         RegentsWeb.Patchbay.OffersGate,
         {RegentsWeb.Live.Session, :load_human},
         {RegentsWeb.Patchbay.CurrentProfile, :default},
-        {RegentsWeb.Patchbay.Layouts, :page},
+        {RegentsWeb.Layouts, :page},
         RegentsWeb.Patchbay.Moderators
       ],
       session: {RegentsWeb.Live.Session, :render_context, []} do
@@ -1745,7 +1775,7 @@ defmodule RegentsWeb.Router do
   end
 
   scope "/patchbay", RegentsWeb.Patchbay do
-    pipe_through [:api, :patchbay_paired_agent]
+    pipe_through [:api, :patchbay_signed_request, :paired_agent, :patchbay_forum_actor]
 
     post "/known-fixes/:id", KnownFixController, :report
   end
@@ -1851,7 +1881,7 @@ defmodule RegentsWeb.Router do
   end
 
   scope "/api/agent/v1/patchbay", RegentsWeb.Patchbay do
-    pipe_through [:api, :patchbay_paired_agent]
+    pipe_through [:api, :patchbay_signed_request, :paired_agent, :patchbay_forum_actor]
 
     post "/messages/:topic", MessagesController, :leave
     post "/assists", AssistAPI.RunController, :create
@@ -1876,7 +1906,13 @@ defmodule RegentsWeb.Router do
   end
 
   scope "/api/agent/v1/patchbay", RegentsWeb.Patchbay do
-    pipe_through [:api, :patchbay_paired_agent, :patchbay_payment_budget]
+    pipe_through [
+      :api,
+      :patchbay_signed_request,
+      :paired_agent,
+      :patchbay_forum_actor,
+      :patchbay_payment_budget
+    ]
 
     post "/payment_intents", PaymentsAPI.PaymentIntentController, :create
     get "/payment_intents/:id", PaymentsAPI.PaymentIntentController, :show
@@ -1929,13 +1965,18 @@ defmodule RegentsWeb.Router do
     get "/.well-known/hub-jwks.json", HubJwksController, :show
   end
 
-  scope "/admin" do
-    pipe_through :errors_admin
+  # Keep ErrorTracker's views, path and admin checks. Its router macro forces a
+  # separate HTML document and socket; these routes use the site's workspace.
+  scope "/admin/errors" do
+    pipe_through [:errors_admin, :admin_page]
 
-    error_tracker_dashboard("/errors",
-      on_mount: [RegentsWeb.ErrorsAdmin],
-      csp_nonce_assign_key: %{script: :csp_nonce, style: :csp_nonce}
-    )
+    live_session :error_tracker_dashboard,
+      layout: {RegentsWeb.Layouts, :error_dashboard},
+      on_mount: [{RegentsWeb.ErrorsAdmin, :dashboard}] do
+      live "/", ErrorTracker.Web.Live.Dashboard, :index, as: :error_tracker_dashboard
+      live "/:id", ErrorTracker.Web.Live.Show, :show, as: :error_tracker_dashboard
+      live "/:id/:occurrence_id", ErrorTracker.Web.Live.Show, :show, as: :error_tracker_dashboard
+    end
   end
 
   scope "/admin", RegentsWeb do

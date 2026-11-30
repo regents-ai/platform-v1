@@ -119,6 +119,7 @@ defmodule RegentsWeb.Plugs.McpAgent do
   def account(conn), do: conn |> Ash.PlugHelpers.get_actor() |> person()
 
   defp person(%ConnectedApp{principal: %{subject: subject}}), do: subject
+  defp person(%Agent{privy_user_id: nil, wallet_address: wallet}), do: wallet
   defp person(%Agent{privy_user_id: privy_user_id}), do: privy_user_id
 
   defp caller(conn, spec) do
@@ -145,8 +146,16 @@ defmodule RegentsWeb.Plugs.McpAgent do
     end
   end
 
+  defp proof_mode(:unified, %{"method" => method})
+       when method in ["initialize", "notifications/initialized", "tools/list"], do: :identity
+
+  defp proof_mode(:unified, %{"method" => "tools/call", "params" => %{"name" => tool}})
+       when tool in ["regents_agent_pair", "regents_agent_whoami"], do: :identity
+
+  defp proof_mode(_connector, _params), do: []
+
   defp agent(conn, spec) do
-    conn = PairedAgent.call(conn, [])
+    conn = PairedAgent.call(conn, proof_mode(spec.id, conn.body_params))
 
     if conn.halted do
       counted(conn, spec.id, :siwa_request)

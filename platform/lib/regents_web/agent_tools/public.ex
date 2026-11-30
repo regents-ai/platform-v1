@@ -24,6 +24,11 @@ defmodule RegentsWeb.AgentTools.Public do
   end
 
   actions do
+    action :stake_summary, :map do
+      description "Read the latest shared Base staking snapshot and emission APR."
+      run fn _input, _context -> Regents.Stake.overview() end
+    end
+
     action :health, :map do
       description "Read regents.sh health, migration status, and folded product health."
 
@@ -340,8 +345,26 @@ defmodule RegentsWeb.AgentTools.Public do
   end
 
   policies do
-    policy always() do
-      forbid_if actor_attribute_equals(:role, :connected_app)
+    policy action([
+             :stake_summary,
+             :health,
+             :about,
+             :products,
+             :product,
+             :research_list,
+             :research_paper,
+             :articles_list,
+             :article,
+             :literature,
+             :public_profile,
+             :site_tools_regents,
+             :site_tools_patchbay,
+             :site_tools_autolaunch,
+             :site_tools_techtree,
+             :site_tools_keyfleet,
+             :site_tools_all,
+             :siwa_help
+           ]) do
       authorize_if always()
     end
   end

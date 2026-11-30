@@ -50,6 +50,8 @@ config :regent_agents,
       "Read this site's public pages and docs, also with the regents_about, regents_products, regents_product, regents_research_list, regents_research_paper, regents_articles_list, regents_article, regents_literature and regents_public_profile tools.",
       "Check your status here at any time, also with the regents_agent_whoami tool, and check in for your person.",
       "Read your person's account, verified name claims and staking position, also with the regents_account, regents_claims and regents_stake_position tools.",
+      "Read the cross-product regents_account_overview and regents_return_brief, verified connections, wallets and shared profile. Check and reserve free names. Prepare unsigned stake or redemption steps for the wallet holder to review.",
+      "Leave a private team message with messages_leave.",
       "Read your person's Points, also with the account_points tool.",
       "Publish or withdraw Techtree Results, submit or read private Model Climb proofs, and read your person's delivered Techtree projects.",
       "You can never use your person's wallet, change their account or pair other agents."

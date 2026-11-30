@@ -185,20 +185,6 @@ defmodule RegentsWeb.RouteCatalog do
       route_spec_id: :redeem_gallery
     },
     %Entry{
-      path_pattern: "/cloak",
-      live_action: :cloak,
-      parameter_schema: %{},
-      reserved_values: %{},
-      route_spec_id: :cloak
-    },
-    %Entry{
-      path_pattern: "/cloak/install",
-      live_action: :cloak_install,
-      parameter_schema: %{},
-      reserved_values: %{},
-      route_spec_id: :cloak_install
-    },
-    %Entry{
       path_pattern: "/siwa",
       live_action: :siwa,
       parameter_schema: %{},
@@ -274,12 +260,6 @@ defmodule RegentsWeb.RouteCatalog do
     redeem_gallery:
       {:redeem_gallery, :regent_ops, "Regents Labs", "Regents Club passes", "/app",
        [:profile_actions], :regents_labs, %{}},
-    cloak:
-      {:cloak, :regent_ops, "Regents Labs", "Cloak", "/app", [:profile_actions], :regents_labs,
-       %{}},
-    cloak_install:
-      {:cloak_install, :regent_ops, "Regents Labs", "Install", "/app", [:profile_actions],
-       :regents_labs, %{}},
     siwa: {:siwa, :regent_ops, "Regents Labs", "SIWA", "/app", [], :regents_labs, %{}}
   }
 
@@ -288,8 +268,6 @@ defmodule RegentsWeb.RouteCatalog do
   # page with it, and a sidebar link to another product's page loads that page in full.
   @products %{
     stake: "protocol",
-    cloak: "cloak",
-    cloak_install: "cloak",
     siwa: "siwa"
   }
 

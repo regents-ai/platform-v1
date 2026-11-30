@@ -65,52 +65,21 @@ defmodule RegentsWeb.Layouts do
     """
   end
 
-  attr :agent_tools, :boolean,
-    default: false,
-    doc: "true in the app, which has no bottom bar to hold the tools button"
+  @doc "Keeps the dashboard's own navigation and list styles inside the Regents workspace."
+  def error_dashboard(assigns) do
+    ~H"""
+    <section id="error-dashboard" class="bg-gray-800 text-white">
+      {ErrorTracker.Web.Layouts.live(assigns)}
+    </section>
+    """
+  end
 
-  @doc """
-  The footer of every public page and the app's pages, the same on every Regent
-  site: the social links, Buy $REGENT, the site's documents and its two plain-text
-  guides for agents, which open in the browser's popover from "Agent guide", the two
-  legal documents and the copyright. Below a public page it sits at the foot of the
-  screen however short the page is.
-  """
+  @doc "The site footer and this product's destinations."
   def product_links(assigns) do
     ~H"""
-    <footer class="regent-footer">
-      <div class="regent-footer__social">
-        <RegentsWeb.Components.RegentLinks.social_links />
-        <RegentsWeb.Components.AgentTools.button
-          :if={@agent_tools}
-          id="shell-agent-tools-button"
-          dialog="shell-agent-tools"
-        />
-      </div>
-      <nav class="regent-footer__links" aria-label="About Regents Labs">
-        <a href={RegentsWeb.Stake.TokenLinks.buy()} target="_blank" rel="noopener noreferrer">
-          Buy $REGENT
-        </a>
-        <a href={~p"/about"}>About</a>
-        <a href={~p"/contact"}>Contact</a>
-        <a href={~p"/docs"}>Developer docs</a>
-        <span class="rg-tip">
-          <button type="button" class="regent-footer__guide" popovertarget="footer-agent-guide">
-            Agent guide
-          </button>
-          <div id="footer-agent-guide" class="rg-tip-body regent-footer__guide-body" popover>
-            <p>Give your agent one of these.</p>
-            <a href={~p"/agents.md"}>Setup steps</a>
-            <a href={~p"/llms.txt"}>Site summary</a>
-          </div>
-        </span>
-        <span class="regent-footer__legal">
-          <a href={~p"/privacy"}>Privacy policy</a>
-          <a href={~p"/terms"}>Terms of use</a>
-        </span>
-      </nav>
-      <p>© 2026 Regents Labs</p>
-    </footer>
+    <RegentsWeb.Components.SiteFooter.footer product="regents">
+      <a href={~p"/contact"}>Contact</a>
+    </RegentsWeb.Components.SiteFooter.footer>
     """
   end
 end

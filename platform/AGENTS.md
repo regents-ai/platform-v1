@@ -129,7 +129,8 @@ Techtree (`lib/regents_web/techtree/`):
 
 - One `scope "/<product>"` in the router with its own `live_session`, layout and
   `on_mount`, and a pipeline that sets `put_product`. Its layout puts the site's bar
-  first, with the product's links in it. The regents.sh footer stays off its pages.
+  first, with the product's links in it. Render the shared `SiteFooter` with the
+  product's guides and destinations.
 - Stylesheets in `assets/css/<product>/`, each file wrapped in
   `@scope (:root[data-brand="<product>"]) { ... }` (or `data-product`, when the
   product wears another product's brand, as Keyfleet does) and imported once from
@@ -150,7 +151,7 @@ LiveView that patches between them (`RegentsWeb.Keyfleet.ShellLive`, each page n
 its live action in `RegentsWeb.Keyfleet.RouteCatalog`):
 
 - The frame keeps its own element names, which are also regents.sh's frame's
-  (`#app-shell`, `#shell-sidebar`, `.mobile-menu-button`). regents.sh's rules for those
+  (`#app-shell` and `#app-shell-scroller`). regents.sh's rules for those
   names are keyed on its frame's own class, `:where(.regents-frame)` (no added weight),
   so they reach that frame whatever product its page names and never Keyfleet's.
   Keyfleet wears the `platform` brand, so its stylesheets are scoped

@@ -70,11 +70,17 @@ const pages: Record<string, string> = {
   "docs-siwa": "/docs/siwa",
   "docs-mcp": "/docs/mcp",
   "docs-cli": "/docs/cli",
+  "docs-cutover": "/docs/cutover",
+  "docs-keyfleet": "/docs/keyfleet",
+  "docs-patchbay": "/docs/patchbay",
+  "docs-techtree": "/docs/techtree",
+  "docs-autolaunch": "/docs/autolaunch",
   start: "/start",
   privacy: "/privacy",
   terms: "/terms",
 }
 const requests: Record<string, (input: Input) => Request> = {
+  regents_stake_summary: () => ({path: "/api/v1/staking/summary", accept: json}),
   regents_health: () => ({path: "/api/v1/health", accept: json}),
   regents_about: input => ({path: pages[input.page], accept: "text/markdown"}),
   regents_products: () => ({path: "/api/v1/products", accept: json}),

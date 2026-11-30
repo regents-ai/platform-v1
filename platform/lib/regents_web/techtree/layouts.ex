@@ -51,11 +51,13 @@ defmodule RegentsWeb.Techtree.Layouts do
   Each live page's address, for the selected navigation link, and its
   description, for the root document's head, as the router hands it over.
   """
-  def on_mount(:page, _params, _session, socket) do
+  def on_mount(:description, _params, _session, socket) do
     {:cont,
-     Phoenix.LiveView.attach_hook(socket, :page, :handle_params, fn _params, uri, socket ->
+     Phoenix.LiveView.attach_hook(socket, :techtree_description, :handle_params, fn _params,
+                                                                                    uri,
+                                                                                    socket ->
        path = URI.parse(uri).path
-       {:cont, assign(socket, current_path: path, page_description: description(path))}
+       {:cont, assign(socket, page_description: description(path))}
      end)}
   end
 
@@ -93,36 +95,6 @@ defmodule RegentsWeb.Techtree.Layouts do
   end
 
   defp guide_navigation(_path), do: nil
-
-  attr :class, :string, required: true
-
-  # Techtree's mark: thirteen squares, the canopy of a tree.
-  defp mark(assigns) do
-    ~H"""
-    <span class={@class} aria-hidden="true">
-      <svg
-        viewBox="0 0 58 34"
-        xmlns="http://www.w3.org/2000/svg"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        <rect x="0" y="0" width="10" height="10" />
-        <rect x="24" y="0" width="10" height="10" />
-        <rect x="48" y="0" width="10" height="10" />
-        <rect x="0" y="12" width="10" height="10" />
-        <rect x="12" y="12" width="10" height="10" />
-        <rect x="24" y="12" width="10" height="10" />
-        <rect x="36" y="12" width="10" height="10" />
-        <rect x="48" y="12" width="10" height="10" />
-        <rect x="0" y="24" width="10" height="10" />
-        <rect x="12" y="24" width="10" height="10" />
-        <rect x="24" y="24" width="10" height="10" />
-        <rect x="36" y="24" width="10" height="10" />
-        <rect x="48" y="24" width="10" height="10" />
-      </svg>
-    </span>
-    """
-  end
 
   @doc "The search description of the Techtree page at `path`."
   @spec description(String.t()) :: String.t()
@@ -196,75 +168,23 @@ defmodule RegentsWeb.Techtree.Layouts do
   def description("/techtree/watchdog"),
     do: "Verify ownership of sites you own and manage monitored addresses for Techtree Security."
 
-  @doc """
-  The footer under every page: the services, the site's pages, $REGENT and the
-  files to hand an agent in columns (`RegentsWeb.Techtree.SiteMenu`), the legal pages
-  and the brand links.
-  """
+  @doc "The site footer and this product's destinations."
   def product_links(assigns) do
     assigns = assign(assigns, :columns, SiteMenu.footer())
 
     ~H"""
-    <Regent.Structure.row rail={false}>
-      <footer class="regent-footer">
-        <div class="regent-footer__top">
-          <div class="regent-footer__brand">
-            <a class="regent-footer__name" href={~p"/techtree"}>
-              <.mark class="regent-footer__mark" /> Techtree
-            </a>
-            <p class="regent-footer__line">Open-source tools. Paid custom projects.</p>
-            <div class="regent-footer__social">
-              <a
-                href="https://x.com/regents_sh"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Techtree on X"
-              >
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                </svg>
-              </a>
-              <a
-                href="https://github.com/regents-ai"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Techtree on GitHub"
-              >
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
-                </svg>
-              </a>
-            </div>
+    <RegentsWeb.Components.SiteFooter.footer product="techtree">
+      <:directory>
+        <nav class="regent-footer__columns" aria-label="Techtree">
+          <div :for={column <- @columns} class="regent-footer__column">
+            <p id={"footer-#{column.id}"} class="regent-footer__title">{column.title}</p>
+            <ul aria-labelledby={"footer-#{column.id}"}>
+              <li :for={page <- column.pages}><a href={page.href}>{page.name}</a></li>
+            </ul>
           </div>
-          <nav class="regent-footer__columns" aria-label="Site">
-            <div :for={column <- @columns} class="regent-footer__column">
-              <p class="regent-footer__title" id={"footer-#{column.id}"}>{column.title}</p>
-              <ul aria-labelledby={"footer-#{column.id}"}>
-                <li :for={page <- column.pages}>
-                  <a
-                    href={page.href}
-                    target={external?(page.href) && "_blank"}
-                    rel={external?(page.href) && "noopener noreferrer"}
-                  >
-                    {page.name}
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </nav>
-        </div>
-        <div class="regent-footer__base">
-          <p>© 2026 Regents Labs</p>
-          <nav class="regent-footer__legal" aria-label="Legal">
-            <a href={~p"/privacy"}>Privacy policy</a>
-            <a href={~p"/terms"}>Terms of use</a>
-          </nav>
-        </div>
-        <div class="regent-footer__giant" aria-hidden="true">Techtree</div>
-      </footer>
-    </Regent.Structure.row>
+        </nav>
+      </:directory>
+    </RegentsWeb.Components.SiteFooter.footer>
     """
   end
-
-  defp external?(href), do: String.starts_with?(href, "https://")
 end

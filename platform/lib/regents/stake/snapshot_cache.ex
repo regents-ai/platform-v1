@@ -33,7 +33,8 @@ defmodule Regents.Stake.SnapshotCache do
   end
 
   def snapshot do
-    if Application.get_env(:regents, :database_startup_enabled, false) do
+    if Application.get_env(:regents, :database_startup_enabled, false) &&
+         Process.whereis(Regents.Repo) do
       case Stake.current_protocol_reading(key()) do
         {:ok, %{snapshot: snapshot}} -> decode(snapshot)
         _unavailable -> nil

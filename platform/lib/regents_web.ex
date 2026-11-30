@@ -37,6 +37,7 @@ defmodule RegentsWeb do
       AgentTools,
       Capabilities,
       ClientAddress,
+      Components.AgentReturnLoop,
       Components.KeyfleetActivationBanner,
       Components.Loading,
       Components.PageHead,
@@ -44,6 +45,7 @@ defmodule RegentsWeb do
       Components.RegentLinks,
       # The account control and theme switch a product's own header draws.
       Components.Shell,
+      Components.SiteFooter,
       Components.Tour,
       Components.ValueCards,
       ContentSecurityPolicy,

@@ -10,8 +10,8 @@ defmodule RegentsWeb.AgentGuides do
     * `## Set up`: what this agent needs beyond the agent guide. The agent guide
       with this section added is the agent's own skill, at `/agents/SLUG/skill.md`;
     * `## Questions`, then `## Troubleshooting`, ending with its Patchbay link,
-      `https://patchbay.help/SLUG/troubleshooting`, or Patchbay's page for any
-      agent, `https://patchbay.help/other/troubleshooting`, until Patchbay has one
+      `/patchbay/SLUG/troubleshooting`, or Patchbay's page for any
+      agent, `/patchbay/other/troubleshooting`, until Patchbay has one
       for it (IronClaw).
 
   Adding an agent is adding its file. Nothing here reads the database.

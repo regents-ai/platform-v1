@@ -1,3 +1,4 @@
+import {report} from "./visit_log"
 import {deny} from "./hooks/motion/press"
 import {copyStatusMessage, copyWithFallback, type CopyOutcome} from "./copy_fallback"
 
@@ -52,6 +53,9 @@ async function copy(button: HTMLButtonElement) {
       anchor: button,
       label: button.getAttribute("aria-label") ?? "Copy text",
     })
+  }
+  if (outcome === "copied" && button.dataset.visitStep === "skill_copied") {
+    report({name: "step", where: "skill_copied"})
   }
   if (!button.isConnected) return
 

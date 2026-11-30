@@ -60,6 +60,7 @@ defmodule RegentsWeb.Account.AgentStartLive do
           </li>
         </ol>
       </section>
+      <RegentsWeb.Components.AgentReturnLoop.return_loop routine={:overview} />
     </article>
     """
   end

@@ -21,7 +21,7 @@ defmodule Mix.Tasks.Regents.VerifyContracts do
   use Boundary, top_level?: true, check: [out: false]
   use Mix.Task
 
-  alias Mix.Tasks.Regents.VerifyContracts.TechtreeInvariants
+  alias Mix.Tasks.Regents.VerifyContracts.{AgentParity, TechtreeInvariants}
   alias Regents.Account.Actors.Agent
   alias Regents.ProductActivity
   alias RegentsWeb.Autolaunch.PublicDocuments, as: AutolaunchDocs
@@ -505,7 +505,11 @@ defmodule Mix.Tasks.Regents.VerifyContracts do
     {:ok, _} = Application.ensure_all_started(:phoenix)
 
     children =
-      if(Process.whereis(Regents.PubSub), do: [], else: [{Phoenix.PubSub, name: Regents.PubSub}]) ++
+      if(Process.whereis(Regents.RateLimiter), do: [], else: [Regents.RateLimiter]) ++
+        if(Process.whereis(Regents.PubSub),
+          do: [],
+          else: [{Phoenix.PubSub, name: Regents.PubSub}]
+        ) ++
         if(Process.whereis(RegentsWeb.Endpoint),
           do: [],
           else: [{RegentsWeb.Endpoint, server: false}]
@@ -534,7 +538,14 @@ defmodule Mix.Tasks.Regents.VerifyContracts do
       check_cloak_directory() ++
       check_cloak_search() ++
       check_capabilities_write_flag() ++
-      check_llms_full_and_guide_urls()
+      check_llms_full_and_guide_urls() ++
+      AgentParity.check(
+        "priv/public/openapi.json",
+        "priv/static/api-contract.openapiv3.yaml",
+        "../cli/regents/commands.json",
+        load_tool_manifest("regents"),
+        PublicDocuments.agent_skills_index()
+      )
   end
 
   defp check_cloak_release_pins do

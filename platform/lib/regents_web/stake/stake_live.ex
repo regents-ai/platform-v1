@@ -56,7 +56,9 @@ defmodule RegentsWeb.Stake.StakeLive do
           <p class="stake-lede">
             Stake REGENT to get a slice of all revenue from any Regents Labs product.
           </p>
-          <p class="stake-yield-badge">Early adopter 20% APY</p>
+          <p :if={@dashboard} class="stake-yield-badge">
+            {@dashboard.emission_apr} REGENT emission APR
+          </p>
           <div class="stake-token-links" data-tour-clear>
             <a
               class="rg-button stake-buy"
@@ -242,6 +244,7 @@ defmodule RegentsWeb.Stake.StakeLive do
         </div>
       </Regent.Primitives.disclosure>
 
+      <RegentsWeb.Components.AgentReturnLoop.return_loop routine={:stake} />
       <Tour.tour id="staking-tour" name="stake" steps={@tour} />
     </section>
     """

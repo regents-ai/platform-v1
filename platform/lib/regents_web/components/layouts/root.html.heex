@@ -49,7 +49,14 @@
       structured_data={structured_data}
     />
     <meta name="application-name" content="Regents Labs" />
-    <meta name="robots" content="index, follow" />
+    <meta
+      name="robots"
+      content={
+        if RegentsWeb.PublicDocuments.private_route?(@conn.request_path),
+          do: "noindex, nofollow",
+          else: "index, follow"
+      }
+    />
     <meta
       name="keywords"
       content="Regents Labs, AI agents, agent platform, REGENT staking, Autolaunch, Keyfleet, Patchbay, Techtree, Cloak, SIWA, MCP, WebMCP"
@@ -68,6 +75,11 @@
       name="privy-bridge-src"
       content={RegentsWeb.Endpoint.static_path("/assets/js/privy_bridge.js")}
     />
+    <link
+      :if={assigns[:live_module] in [ErrorTracker.Web.Live.Dashboard, ErrorTracker.Web.Live.Show]}
+      rel="stylesheet"
+      href={~p"/styles/error-dashboard.css"}
+    />
     <.live_title suffix={metadata.suffix}>{@page_title}</.live_title>
     <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href={~p"/favicon.ico"} />
     <link rel="icon" type="image/png" sizes="32x32" href={~p"/favicon-32.png?v=2"} />
@@ -75,9 +87,17 @@
     <link rel="apple-touch-icon" href={~p"/apple-touch-icon.png"} />
     <% {theme_dark, theme_light} =
       case @site_product do
-        "techtree" -> {"#0d1611", "#f3f5ef"}
-        "patchbay" -> {"#111726", "#f6f7fa"}
-        _other -> {"#161616", "#e5e3d2"}
+        "techtree" ->
+          {"#0d1611", "#f3f5ef"}
+
+        "patchbay" ->
+          {"#111726", "#f6f7fa"}
+
+        "autolaunch" ->
+          {"#0e0e0e", "#e5e3d2"}
+
+        product when product in ["regents", "protocol", "siwa", "keyfleet", "cloak"] ->
+          {"#0b0b0b", "#f6f4ea"}
       end %>
     <meta
       :if={@theme}
@@ -103,11 +123,21 @@
   <body>
     {if assigns[:harbour_sea], do: RegentsWeb.Keyfleet.HarbourSeaLive.sea(@conn)}
     <RegentsWeb.Components.Shell.site_bar
-      :if={@conn.request_path in ["/admin/messages", "/admin/pictures"]}
+      :if={
+        String.starts_with?(@conn.request_path, "/admin") and
+          RegentsWeb.Components.AppSidebar.workspace?(@conn.request_path) and !shell?
+      }
+      account_control={
+        RegentsWeb.Live.Session.account_control_for(@conn.assigns[:current_human_account])
+      }
       product="regents"
       current_path={@conn.request_path}
     />
     {@inner_content}
+    {if !shell? and !marketing_page and !is_nil(@conn.assigns[:current_human_account]) and
+          (@site_product in ~w(keyfleet autolaunch techtree patchbay) or
+             RegentsWeb.Components.AppSidebar.workspace?(@conn.request_path)),
+        do: RegentsWeb.Account.MenuLive.for_page(@conn)}
     {RegentsWeb.SearchLive.dialog(@conn)}
     <Regent.Structure.confirm />
     <.product_links :if={

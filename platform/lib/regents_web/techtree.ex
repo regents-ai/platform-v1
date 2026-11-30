@@ -43,6 +43,7 @@ defmodule RegentsWeb.Techtree do
       PublicationKeyController,
       PublicationRate,
       PublicDocuments,
+      AgentGuides,
       PublicPagesController,
       PublishedSkillController,
       RedirectController,

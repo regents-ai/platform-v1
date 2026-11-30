@@ -23,7 +23,7 @@ defmodule RegentsWeb.ProductCapabilitiesController do
           |> Map.put("product", product)
           |> Map.put("audience", "regents")
           |> Map.put("origin", origin)
-          |> Map.put("mcp_endpoint", "#{origin}/mcp")
+          |> Map.put("mcp_endpoint", "#{origin}/mcp/#{product}")
           |> Map.put("cli_prefix", "regents #{product}")
           |> Map.put("docs", %{
             "llms" => "#{origin}/#{product}/llms.txt",

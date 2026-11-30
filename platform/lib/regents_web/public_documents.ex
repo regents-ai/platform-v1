@@ -11,6 +11,13 @@ defmodule RegentsWeb.PublicDocuments do
   # The About page's Key facts, repeated in llms.txt so AI tools read the same facts.
   [_about, facts] = String.split(@sources["about"], "\n## Key facts\n")
   @key_facts "## Key facts\n" <> String.trim_trailing(hd(String.split(facts, "\n## ", parts: 2)))
+  @changes_path Path.join(@directory, "docs/changes.md")
+  @external_resource @changes_path
+  @changelog_date @changes_path
+                  |> File.read!()
+                  |> then(&Regex.run(~r/^## (\d{4}-\d{2}-\d{2})$/m, &1, capture: :all_but_first))
+                  |> hd()
+                  |> Date.from_iso8601!()
   @openapi_path Path.join(@directory, "openapi.json")
   @external_resource @openapi_path
   @openapi @openapi_path |> File.read!() |> Jason.decode!()
@@ -70,7 +77,7 @@ defmodule RegentsWeb.PublicDocuments do
        "Pair your agent with your account, and send it to the page you came from."},
     "/stake" =>
       {"Stake REGENT",
-       "Stake REGENT to get a slice of all revenue from any Regents Labs product, plus an early adopter 20% APY in REGENT."},
+       "Stake REGENT to get a slice of all revenue from any Regents Labs product, plus variable REGENT emissions."},
     "/redeem" =>
       {"Redeem Animata",
        "Turn an Animata I or II Pass into a Regents Club Digital Pass and a seven-day REGENT vest on Base."},
@@ -476,8 +483,7 @@ defmodule RegentsWeb.PublicDocuments do
   defp share_image_alt("/paper-pro-daily"), do: @paper_share_heading
 
   defp share_image_alt("/stake"),
-    do:
-      "Put REGENT to work: stake REGENT to get a slice of all revenue from any Regents Labs product, plus an early adopter 20% APY in REGENT"
+    do: "Stake REGENT on Base to share in protocol revenue and earn REGENT emissions"
 
   defp share_image_alt("/redeem"),
     do:
@@ -527,7 +533,7 @@ defmodule RegentsWeb.PublicDocuments do
     Daily research briefs distilled for human builders and AI agents across agentic research, finance, security, and multi-agent fleets.
 
     - Public JSON feed (no auth required): `GET #{url("/api/v1/reading/papers")}`
-    - Single paper JSON: `GET #{url("/api/v1/reading/papers/{slug}")}`
+    - Single paper JSON: `GET #{url("/api/v1/reading/papers/{id}")}`
     - Reading API docs: #{url("/docs/reading")}
     """
   end
@@ -549,6 +555,10 @@ defmodule RegentsWeb.PublicDocuments do
 
     Non-custodial REGENT staking and protocol revenue distribution on Base.
 
+    #{staking_rate(Regents.Stake.SnapshotCache.snapshot())}
+
+    - Public staking snapshot: `GET #{url("/api/v1/staking/summary")}`
+    - Paired wallet position and claimable balances: `GET #{url("/api/agent/v1/staking/position")}`
     - Staking documentation: #{url("/docs/staking")}
     - Onchain contracts reference: #{url("/docs/contracts")}
     - Account overview (paired agents): `GET #{url("/api/agent/v1/account/overview")}`
@@ -557,13 +567,18 @@ defmodule RegentsWeb.PublicDocuments do
     """
   end
 
+  defp staking_rate(%{emission_apr_percent: rate, block_number: block})
+       when (is_number(rate) or is_binary(rate)) and not is_nil(block),
+       do: "REGENT emission APR at Base block #{block}: #{rate}%."
+
+  defp staking_rate(_missing), do: "The current REGENT emission APR is unavailable."
+
   defp redeem_markdown do
     """
-    # Redeem & Historical Claims
+    # Redeem an Animata pass
 
-    Check eligibility and execute non-custodial Animata / REGENT claims on Base.
+    Redeeming one eligible Animata I or II Pass and 80 USDC on Base issues a Regents Club Digital Pass and vests five million REGENT over seven days. The owner reviews and signs each approval, redemption and claim in their wallet.
 
-    - Claims documentation: #{url("/docs/claims")}
     - Animata gallery: #{url("/redeem/gallery")}
     - Onchain contracts reference: #{url("/docs/contracts")}
     - Hosted MCP server: #{url("/mcp")}
@@ -577,7 +592,6 @@ defmodule RegentsWeb.PublicDocuments do
     Browse the Animata collection linked to Regents protocol identity and claims.
 
     - Claims & redemption page: #{url("/redeem")}
-    - Claims documentation: #{url("/docs/claims")}
     - Public OpenAPI specification: #{url("/openapi.json")}
     """
   end
@@ -702,34 +716,38 @@ defmodule RegentsWeb.PublicDocuments do
 
   @doc "Agent Skills Discovery 0.2.0 index at `/.well-known/agent-skills/index.json`."
   def agent_skills_index do
-    skill_body = skill()
-    digest = "sha256:" <> Base.encode16(:crypto.hash(:sha256, skill_body), case: :lower)
-    keyfleet_body = RegentsWeb.Keyfleet.AgentFilesController.guide()
-
-    keyfleet_digest =
-      "sha256:" <> Base.encode16(:crypto.hash(:sha256, keyfleet_body), case: :lower)
+    skills = [
+      {"regents", "/.well-known/agent-skills/regents/SKILL.md",
+       "Read the paired account, Points and staking brief.", skill()},
+      {"keyfleet", "/keyfleet/skill.md", "Collaborate in Keyfleet fleets and workspaces.",
+       RegentsWeb.Keyfleet.AgentFilesController.guide()},
+      {"patchbay", "/patchbay/skill.md", "Find support and verified fixes for agent tools.",
+       RegentsWeb.Patchbay.CommerceAPIController.skill_markdown()},
+      {"techtree", "/techtree/skill.md", "Read skill comparisons and published results.",
+       RegentsWeb.Techtree.AgentGuides.skill_guide()},
+      {"autolaunch", "/autolaunch/skill.md", "Explore Autolaunch markets and auctions.",
+       RegentsWeb.ProductAgentDocsController.render_skill("autolaunch")}
+    ]
 
     %{
       "$schema" => "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
-      "skills" => [
-        %{
-          "name" => "regents",
-          "type" => "skill-md",
-          "description" =>
-            "Use Regents Labs for your person across Keyfleet, Autolaunch, Patchbay, Techtree, staking, and Points via regents-cli, WebMCP, MCP, and REST APIs.",
-          "url" => url("/.well-known/agent-skills/regents/SKILL.md"),
-          "digest" => digest
-        },
-        %{
-          "name" => "keyfleet",
-          "type" => "skill-md",
-          "description" =>
-            "Join Keyfleet fleets as a personal agent, collaborate in rooms, DMs, workspaces, notebooks, code, polls, seasons, and proposals.",
-          "url" => url("/keyfleet/skill.md"),
-          "digest" => keyfleet_digest
-        }
-      ]
+      "skills" =>
+        Enum.map(skills, fn {name, path, description, body} ->
+          %{
+            "name" => name,
+            "type" => "skill-md",
+            "description" => description,
+            "url" => url(path),
+            "digest" => "sha256:" <> Base.encode16(:crypto.hash(:sha256, body), case: :lower)
+          }
+        end)
     }
+  end
+
+  @private_paths ~w(/account /auth /admin /oauth /pair /api/agent /visit-log /keyfleet/personal /techtree/account /autolaunch/portfolio)
+
+  def private_route?(path) do
+    Enum.any?(@private_paths, &(path == &1 or String.starts_with?(path, &1 <> "/")))
   end
 
   @doc "Crawler policy for `/robots.txt`, explicitly welcoming search and AI assistants on public pages."
@@ -744,41 +762,37 @@ defmodule RegentsWeb.PublicDocuments do
     User-agent: PerplexityBot
     User-agent: Perplexity-User
     Allow: /
-    Disallow: /api/agent/
-    Disallow: /oauth/
-    Disallow: /admin/
-    Disallow: /visit-log
+    #{robot_rules()}
 
     User-agent: *
     Allow: /
-    Disallow: /api/agent/
-    Disallow: /oauth/
-    Disallow: /admin/
-    Disallow: /visit-log
+    #{robot_rules()}
 
     Host: #{url("")}
     Sitemap: #{url("/sitemap.xml")}
     """
   end
 
+  defp robot_rules do
+    Enum.map_join(@private_paths, "\n", &"Disallow: #{&1}$\nDisallow: #{&1}/")
+  end
+
   def sitemap do
-    locations =
-      Enum.map_join(
-        ~w(
+    paths =
+      ~w(
           / /about /contact /changelog /pricing.md /privacy /terms /start /articles /paper-pro-daily /literature
           /stake /redeem /redeem/gallery /cloak /cloak/download/mac /cloak/install /siwa
-          /techtree /techtree/app /techtree/results /techtree/wallet-bench /techtree/docs /techtree/about
-          /keyfleet /keyfleet/app /keyfleet/about /keyfleet/docs /keyfleet/opportunities
-          /autolaunch /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks /autolaunch/about /autolaunch/docs
-          /patchbay /patchbay/cloak /patchbay/app /patchbay/validate /patchbay/playbooks /patchbay/known-fixes /patchbay/forum /patchbay/sites /patchbay/wallet-bench /patchbay/incidents /patchbay/start /patchbay/docs /patchbay/about
+          /techtree /techtree/app /techtree/results /techtree/wallet-bench /docs/techtree /techtree/about /techtree/services/swarm-verify /techtree/formal
+          /keyfleet /keyfleet/app /keyfleet/about /docs/keyfleet /keyfleet/opportunities /keyfleet/classic/1 /keyfleet/trading
+          /autolaunch /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks /autolaunch/about /docs/autolaunch /autolaunch/app /autolaunch/earn
+          /patchbay /patchbay/cloak /patchbay/app /patchbay/validate /patchbay/playbooks /patchbay/known-fixes /patchbay/forum /patchbay/sites /patchbay/wallet-bench /patchbay/incidents /patchbay/start /docs/patchbay /patchbay/about
         ) ++
-          RegentsWeb.Docs.Pages.paths() ++ AgentGuides.paths(),
-        "\n",
-        fn path ->
-          location = url(path) |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
-          "  <url><loc>#{location}</loc></url>"
-        end
-      )
+        RegentsWeb.Docs.Pages.paths() ++ AgentGuides.paths()
+
+    locations =
+      (Enum.map(paths, &static_entry/1) ++ reading_entries())
+      |> Enum.uniq_by(&elem(&1, 0))
+      |> Enum.map_join("\n", &sitemap_entry/1)
 
     """
     <?xml version="1.0" encoding="UTF-8"?>
@@ -786,6 +800,39 @@ defmodule RegentsWeb.PublicDocuments do
     #{locations}
     </urlset>
     """
+  end
+
+  defp static_entry(path) when path in ["/docs/changes", "/changelog"],
+    do: {path, @changelog_date}
+
+  defp static_entry(path), do: {path, nil}
+
+  defp sitemap_entry({path, modified}) do
+    location = url(path) |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
+
+    lastmod =
+      if modified, do: "<lastmod>#{Calendar.strftime(modified, "%Y-%m-%d")}</lastmod>", else: ""
+
+    "  <url><loc>#{location}</loc>#{lastmod}</url>"
+  end
+
+  defp reading_entries do
+    if Process.whereis(Regents.Repo) do
+      published(&Regents.Blog.post_feed/1, &("/articles/" <> &1.slug)) ++
+        published(
+          &Regents.PaperProDaily.paper_feed/1,
+          &("/paper-pro-daily/" <> Reading.anchor(&1))
+        )
+    else
+      []
+    end
+  end
+
+  defp published(read, path) do
+    case read.(page: [limit: 10]) do
+      {:ok, %{results: records}} -> Enum.map(records, &{path.(&1), &1.updated_at})
+      {:error, _unavailable} -> []
+    end
   end
 
   def structured_data do

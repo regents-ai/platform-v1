@@ -138,6 +138,7 @@ defmodule RegentsWeb.Account.PointsLive do
           </Regent.Points.bonus>
         </:side>
       </Regent.Points.layout>
+      <RegentsWeb.Components.AgentReturnLoop.return_loop routine={:points} />
     </article>
     """
   end

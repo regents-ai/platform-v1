@@ -284,7 +284,7 @@ defmodule RegentsWeb.McpConnectors do
       read_ttl_ms: 0,
       cache_scope: "private",
       allowed_origins: &is_binary/1,
-      tool_argument_transformer: &RegentsWeb.Router.mcp_check_input/3
+      tool_argument_transformer: &RegentsWeb.McpInputCheck.check/3
     ]
 
     case allowed_tools(id) do

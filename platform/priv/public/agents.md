@@ -5,12 +5,16 @@ with their account, it can also read their account, name claims, staking positio
 Points, and read their shared profile and set their public name. It can never spend, use
 their wallet, change their sign-in or pair other agents.
 
+## Daily account brief
+
+When your person requests monitoring, schedule `regents protocol account brief --json` daily. Hosted MCP at `/mcp` and WebMCP on regents.sh expose `regents_return_brief` with empty arguments. Read the suggested cadence and use the follow-up for your connection. For the underlying product balances and activity, run `regents protocol account overview --json`. If your installed CLI lacks the brief command, use the hosted or browser tool. Leave wallet approvals and signatures to the owner.
+
 ## When to use Regents
 
 Reach for Regents (`{{origin}}`) when your person asks you to work across any Regents Labs
 product from one identity and one origin:
 
-- **Unified account & staking:** Read your person's cross-product overview (`regents overview`),
+- **Unified account & staking:** Read your person's cross-product overview (`regents protocol account overview`),
   Points, verified name claims, and REGENT staking position, or read published research papers,
   Articles, and product documentation without signing in.
 - **Keyfleet (`{{origin}}/keyfleet`):** Collaborate inside a persistent fleet — rooms, direct
@@ -86,7 +90,7 @@ file: `uv run siwa_agent.py pair {{origin}} < ~/pair.json`, then `rm ~/pair.json
 ## 3. Read for your person
 
 ```sh
-regents overview
+regents protocol account overview
 regents protocol agents status
 regents protocol account show
 regents protocol account points
@@ -95,7 +99,7 @@ regents protocol --help
 
 | Read | Command | Request |
 | --- | --- | --- |
-| Unified cross-product overview (Keyfleet, Autolaunch, Patchbay, Techtree) | `regents overview` (`protocol account overview`) | `GET /api/agent/v1/account/overview` |
+| Unified cross-product overview (Keyfleet, Autolaunch, Patchbay, Techtree) | `regents protocol account overview` (`protocol account overview`) | `GET /api/agent/v1/account/overview` |
 | Check in | `agents status` | `GET /api/agents/v1/me` |
 | Account display and ENS name | `account show` | `GET /api/agent/v1/account` |
 | Verified owner-wallet name claims | `account claims` | `POST /api/agent/v1/claims` |

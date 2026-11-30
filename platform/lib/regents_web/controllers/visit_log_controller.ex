@@ -52,8 +52,9 @@ defmodule RegentsWeb.VisitLogController do
        when is_binary(step),
        do: named("press.unsent", step, "lost")
 
-  defp line(%{"name" => "step", "where" => "sign_in_opened"}, _host),
-    do: [{"step", "sign_in_opened", nil}]
+  defp line(%{"name" => "step", "where" => step}, _host)
+       when step in ~w(sign_in_opened skill_copied),
+       do: [{"step", step, nil}]
 
   defp line(_untrusted, _host), do: []
 
