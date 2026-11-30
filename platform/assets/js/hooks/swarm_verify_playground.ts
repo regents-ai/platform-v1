@@ -1,4 +1,6 @@
 import type {Hook} from "../hook_composition"
+import {buildProofDraft, computeStepDiffs, guardAssignment} from "./swarm_verify_report"
+import type {Check, Model, Step} from "./swarm_verify_report"
 
 type Spec = {
   root: string
@@ -7,19 +9,15 @@ type Spec = {
   valid: string
   bug: string
 }
-type Step = {action: {name: string} | null; state: string[]}
-type Model = {vars: {name: string}[]}
-type Check = {
-  status: string; name?: string; message?: string; distinct: number; depth: number; trace?: Step[]
-}
 type Conformance = {
   status: string; name?: string; message?: string; line?: number; matched: number; observations: number
   ignored: number
   failed?: {observation: unknown}
   nearest?: {action: string | null; differs: {var: string; observed: unknown; expected: unknown}[]}[]
 }
-type Reply = {ready: true} | {error: string} | {result: Check; model: Model} | {result: Conformance}
+type Reply = {ready: true} | {error: string} | {result: Check; model: Model} | {result: Conformance; check?: Check}
 type PlaygroundHook = {el: HTMLElement}
+type Draft = {tla: string; config: string; trace: string; check?: Check; traces: Map<string, boolean>}
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag)
@@ -27,29 +25,57 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string): HTM
   return element
 }
 
-function drawTrace(details: HTMLElement, steps: Step[], model: Model) {
+function drawTrace(details: HTMLElement, steps: Step[], model: Model, violation?: string) {
+  const diffs = computeStepDiffs(steps, model)
+  const controls = node("fieldset")
+  controls.className = "sv-trace-controls"
+  controls.setAttribute("aria-label", "Counterexample state view")
   const list = node("ol")
   list.className = "sv-steps"
-  for (const [index, step] of steps.entries()) {
-    const item = node("li")
-    item.append(node("strong", `${index + 1}. ${step.action?.name ?? "Initial state"}`))
-    const previous = steps[index - 1]?.state
-    for (const [position, value] of step.state.entries()) {
-      if (previous?.[position] === value) continue
-      const change = node("code", `${model.vars[position].name}  `)
-      if (previous) {
-        const before = node("span", previous[position])
-        before.className = "sv-before"
-        change.append(before, " → ")
+
+  function render(fullState: boolean) {
+    list.replaceChildren()
+    steps.forEach((step, index) => {
+      const item = node("li")
+      item.append(node("strong", `${index + 1}. ${step.action?.name ?? "Initial state"}`))
+      if (violation && index === steps.length - 1) {
+        const badge = node("span", `Invariant violated · ${violation}`)
+        badge.className = "sv-violation"
+        item.className = "sv-violating-step"
+        item.append(badge)
       }
-      const after = node("span", value)
-      after.className = "sv-after"
-      change.append(after)
-      item.append(change)
-    }
-    list.append(item)
+      if (fullState) {
+        model.vars.forEach(({name}, pos) => item.append(node("code", `${name} = ${step.state[pos]}`)))
+      } else {
+        for (const {name, before, after} of diffs[index].changed) {
+          const line = node("code", `${name}  `)
+          if (before !== null) {
+            const old = node("span", before)
+            old.className = "sv-before"
+            line.append(old, " → ")
+          }
+          line.append(after)
+          item.append(line)
+        }
+        if (!diffs[index].changed.length) item.append(node("small", "No variable changed"))
+      }
+      list.append(item)
+    })
   }
-  details.append(node("h4", "Counterexample trace"), list)
+
+  for (const [value, text] of [["changes", "Changed vars only"], ["full-state", "Show full state"]]) {
+    const label = node("label")
+    const radio = node("input")
+    radio.type = "radio"
+    radio.name = "sv-state-view"
+    radio.value = value
+    radio.checked = value === "changes"
+    radio.addEventListener("change", () => render(value === "full-state"))
+    label.append(radio, text)
+    controls.append(label)
+  }
+  render(false)
+  details.append(node("h4", "Counterexample trace"), controls, list)
 }
 
 function metric(container: HTMLElement, label: string, value: string) {
@@ -64,6 +90,11 @@ function mount(root: HTMLElement) {
   const find = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!
   const specs = JSON.parse(root.dataset.specs!) as Spec[]
   const select = find<HTMLSelectElement>("#sv-spec")
+  const tla = find<HTMLTextAreaElement>("#sv-tla")
+  const cfg = find<HTMLTextAreaElement>("#sv-cfg")
+  const reset = find<HTMLButtonElement>("#sv-reset")
+  const proof = find("#sv-proof")
+  const exportStatus = find("#sv-export-status")
   const jsonl = find<HTMLTextAreaElement>("#sv-jsonl")
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
   const runButtons = root.querySelectorAll<HTMLButtonElement>("[data-run]")
@@ -72,7 +103,14 @@ function mount(root: HTMLElement) {
   const metrics = find(".sv-metrics")
   const subscriptions = new AbortController()
   const options = {signal: subscriptions.signal}
-  const drafts = new Map<string, string>()
+  const drafts = specs.map<Draft>(spec => ({
+    tla: spec.tla, config: spec.config, trace: spec.valid,
+    traces: new Map(),
+  }))
+  let draft = drafts[select.selectedIndex]
+  let exported: string | undefined
+  let editTimer: number | undefined
+  let runWhenReady = false
   let spec = specs[select.selectedIndex]
   let selectedTab = 0
   let ready = false
@@ -89,17 +127,59 @@ function mount(root: HTMLElement) {
 
   function clearOutput() {
     inputsVersion++
+    window.clearTimeout(editTimer)
+    runWhenReady = false
+    if (pending) {
+      worker?.terminate()
+      ready = false
+      finish()
+      startWorker()
+    }
+    exported = undefined
+    proof.hidden = true
+    exportStatus.textContent = ""
     metrics.replaceChildren()
     details.replaceChildren()
-    if (ready) say(pending ? "Inputs changed. Finishing the previous run…" : "Ready to run")
+    if (ready) say("Ready to run")
+  }
+
+  function syncEditors() {
+    const edited = tla.value !== spec.tla || cfg.value !== spec.config
+    reset.disabled = !edited
+    const editStatus = edited ? "Custom edits" : "Canonical source"
+    const indicator = find("#sv-edit-status")
+    if (indicator.textContent !== editStatus) indicator.textContent = editStatus
+    for (const guard of root.querySelectorAll<HTMLInputElement>("[data-guards]:not([hidden]) input")) {
+      const assignment = guardAssignment(cfg.value, guard.value)
+      guard.checked = assignment?.value === "TRUE"
+      guard.indeterminate = !assignment
+      guard.disabled = !assignment
+      guard.title = assignment ? "" : "Set this guard to TRUE or FALSE in the configuration."
+    }
+  }
+
+  function sourceChanged() {
+    clearOutput()
+    draft.tla = tla.value
+    draft.config = cfg.value
+    draft.check = undefined
+    draft.traces.clear()
+    syncEditors()
+    editTimer = window.setTimeout(() => {
+      if (ready) run()
+      else runWhenReady = true
+    }, 300)
   }
 
   function showSpec() {
     for (const group of root.querySelectorAll<HTMLElement>("[data-guards]")) {
       group.hidden = group.dataset.guards !== spec.root
     }
-    find("[data-source]").textContent = spec.tla
-    jsonl.value = drafts.get(spec.root) ?? spec.valid
+    draft = drafts[select.selectedIndex]
+    tla.value = draft.tla
+    cfg.value = draft.config
+    jsonl.value = draft.trace
+    syncEditors()
     clearOutput()
   }
 
@@ -134,15 +214,30 @@ function mount(root: HTMLElement) {
     spec = specs[select.selectedIndex]
     showSpec()
   }, options)
-  root.querySelectorAll("input[type=checkbox]").forEach(input => input.addEventListener("change", clearOutput, options))
+  tla.addEventListener("input", sourceChanged, options)
+  cfg.addEventListener("input", sourceChanged, options)
+  reset.addEventListener("click", () => {
+    tla.value = spec.tla
+    cfg.value = spec.config
+    sourceChanged()
+    tla.focus()
+  }, options)
+  for (const guard of root.querySelectorAll<HTMLInputElement>("[data-guards] input")) {
+    guard.addEventListener("change", () => {
+      const match = guardAssignment(cfg.value, guard.value)
+      if (!match) return
+      cfg.setRangeText(guard.checked ? "TRUE" : "FALSE", match.offset, match.offset + match.value.length, "preserve")
+      sourceChanged()
+    }, options)
+  }
   jsonl.addEventListener("input", () => {
-    drafts.set(spec.root, jsonl.value)
+    draft.trace = jsonl.value
     clearOutput()
   }, options)
   for (const button of root.querySelectorAll<HTMLButtonElement>("[data-preset]")) {
     button.addEventListener("click", () => {
       jsonl.value = button.dataset.preset === "bug" ? spec.bug : spec.valid
-      drafts.set(spec.root, jsonl.value)
+      draft.trace = jsonl.value
       clearOutput()
       jsonl.focus()
     }, options)
@@ -162,18 +257,13 @@ function mount(root: HTMLElement) {
   function run() {
     if (!worker || !ready || pending) return
     clearOutput()
-    // CFG constants retain their place in the canonical config alongside all its bounds and invariants.
-    let config = spec.config
-    for (const guard of root.querySelectorAll<HTMLInputElement>("[data-guards]:not([hidden]) input")) {
-      const assignment = new RegExp(`(\\b${guard.value}\\s*=\\s*)(?:TRUE|FALSE)\\b`)
-      config = config.replace(assignment, `$1${guard.checked ? "TRUE" : "FALSE"}`)
-    }
-    say(selectedTab === 0 ? "Exploring states…" : "Checking trace…")
+    const modelCheck = selectedTab === 0
+    say(modelCheck ? "Exploring states…" : draft.check ? "Checking trace…" : "Checking trace and model…")
     pending = {version: inputsVersion, start: performance.now(), elapsed: metric(metrics, "Elapsed", "0 ms")}
     for (const button of runButtons) button.disabled = true
     timer = window.setInterval(updateElapsed, 100)
-    const input = {root: spec.root, tla: spec.tla, config}
-    worker.postMessage(selectedTab === 0 ? input : {...input, trace: jsonl.value})
+    const input = {root: spec.root, tla: draft.tla, config: draft.config}
+    worker.postMessage(modelCheck ? input : {...input, trace: jsonl.value, includeCheck: !draft.check})
   }
 
   function renderCheck(result: Check, model: Model) {
@@ -183,7 +273,7 @@ function mount(root: HTMLElement) {
     else if (result.status.startsWith("invariant")) say(`INVARIANT BROKEN: ${result.name}`, "bad")
     else say([result.status, result.name].filter(Boolean).join(" · "), "bad")
     if (result.message) details.append(node("p", result.message))
-    if (result.trace?.length) drawTrace(details, result.trace, model)
+    if (result.trace?.length) drawTrace(details, result.trace, model, result.status.startsWith("invariant") ? result.name : undefined)
   }
 
   function renderConformance(result: Conformance) {
@@ -204,39 +294,98 @@ function mount(root: HTMLElement) {
     }
   }
 
-  showSpec()
-  say("Loading Everystate…")
-  for (const button of runButtons) button.addEventListener("click", run, options)
-  try {
-    worker = new Worker("/assets/wasm/everystate_worker.mjs", {type: "module", name: "Swarm Verify"})
-    worker.onmessage = ({data}: MessageEvent<Reply>) => {
-      if ("ready" in data) {
-        ready = true
-        finish()
-        say("Ready to run")
-        return
+  async function showProof(version: number) {
+    const check = draft.check
+    if (!check) return
+    try {
+      const report = await buildProofDraft({root: spec.root, ...draft, check})
+      if (version !== inputsVersion) return
+      for (const [selector, hash] of [["tla", report.spec.spec_sha256], ["cfg", report.spec.config_sha256]]) {
+        const code = find(`[data-hash="${selector}"]`)
+        code.textContent = hash
+        code.title = hash
       }
-      const stale = pending !== undefined && pending.version !== inputsVersion
-      finish()
-      if (stale) {
-        say("Ready to run")
-        return
+      exported = JSON.stringify(report, null, 2)
+      const count = report.spec.trace_conformance.length
+      find("#sv-verdict").textContent = `Unsigned · ${report.spec.verdict} · ${count} ${count === 1 ? "trace" : "traces"}`
+      proof.hidden = false
+    } catch (error) {
+      if (version === inputsVersion) {
+        details.append(node("p", error instanceof Error ? `Proof draft unavailable. ${error.message}` : "Proof draft unavailable."))
       }
-      if ("error" in data) say(data.error, "bad")
-      else if ("model" in data) renderCheck(data.result, data.model)
-      else renderConformance(data.result)
     }
-    worker.onerror = () => {
-      ready = false
-      finish()
-      say("The Everystate worker stopped. Reload the page to try again.", "bad")
-    }
-  } catch {
-    say("Everystate needs a browser with WebAssembly and module worker support.", "bad")
   }
 
+  find("#sv-copy").addEventListener("click", async () => {
+    if (!exported) return
+    const version = inputsVersion
+    try {
+      await navigator.clipboard.writeText(exported)
+      if (version === inputsVersion) exportStatus.textContent = "JSON copied."
+    } catch {
+      if (version === inputsVersion) exportStatus.textContent = "Clipboard unavailable. Use Download .json."
+    }
+  }, options)
+  find("#sv-download").addEventListener("click", () => {
+    if (!exported) return
+    const url = URL.createObjectURL(new Blob([exported], {type: "application/json"}))
+    const link = node("a")
+    link.href = url
+    link.download = `${spec.root}-everystate-draft.json`
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 0)
+    exportStatus.textContent = "Download started."
+  }, options)
+
+  function startWorker() {
+    say("Loading Everystate…")
+    try {
+      const current = new Worker("/assets/wasm/everystate_worker.mjs", {type: "module", name: "Swarm Verify"})
+      worker = current
+      current.onmessage = ({data}: MessageEvent<Reply>) => {
+        if (worker !== current) return
+        if ("ready" in data) {
+          ready = true
+          finish()
+          say("Ready to run")
+          if (runWhenReady) run()
+          return
+        }
+        const version = pending?.version
+        finish()
+        if ("error" in data) say(data.error, "bad")
+        else if (version !== undefined && version === inputsVersion) {
+          if ("model" in data) {
+            draft.check = data.result
+            renderCheck(data.result, data.model)
+            void showProof(version)
+          } else {
+            if (data.check) draft.check = data.check
+            renderConformance(data.result)
+            draft.traces.set(draft.trace, data.result.status === "conforms")
+            void showProof(version)
+          }
+        }
+      }
+      current.onerror = () => {
+        if (worker !== current) return
+        ready = false
+        finish()
+        say("The Everystate worker stopped. Reload the page to try again.", "bad")
+      }
+    } catch {
+      say("Everystate needs a browser with WebAssembly and module worker support.", "bad")
+    }
+  }
+
+  showSpec()
+  for (const button of runButtons) button.addEventListener("click", run, options)
+  startWorker()
+
   return () => {
+    inputsVersion++
     subscriptions.abort()
+    window.clearTimeout(editTimer)
     worker?.terminate()
     window.clearInterval(timer)
   }
