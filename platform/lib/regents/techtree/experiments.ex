@@ -12,7 +12,7 @@ defmodule Regents.Techtree.Experiments do
 
   @schema_version "techtree.experiments.v1"
   @tracks ~w(post_crypto core_factory)
-  @lanes ~w(models environments evals skills)
+  @lanes ~w(models environments evals skills forecasting)
   @verdicts %{"improved" => :improved, "verified" => :verified, "mixed" => :mixed}
   @arm_roles %{
     "baseline" => :baseline,
@@ -87,7 +87,7 @@ defmodule Regents.Techtree.Experiments do
     [
       {"all", "All tracks"},
       {"post_crypto", "Post-Cryptography"},
-      {"core_factory", "Core 4-Lane Factory"}
+      {"core_factory", "Core 5-Lane Factory"}
     ]
   end
 
@@ -99,7 +99,8 @@ defmodule Regents.Techtree.Experiments do
       {"models", "Models"},
       {"environments", "Environments"},
       {"evals", "Evals"},
-      {"skills", "Skills"}
+      {"skills", "Skills"},
+      {"forecasting", "Forecasting"}
     ]
   end
 
