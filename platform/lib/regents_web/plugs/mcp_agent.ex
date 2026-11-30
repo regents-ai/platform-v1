@@ -222,15 +222,15 @@ defmodule RegentsWeb.Plugs.McpAgent do
     end
   end
 
-  defp merge_context(conn, extra) do
-    existing = Ash.PlugHelpers.get_context(conn) || %{}
-    Ash.PlugHelpers.set_context(conn, Map.merge(existing, extra))
-  end
-
   defp no_one(conn, spec) do
     if Regents.OAuth.enabled?(),
       do: refuse(conn, spec, :none, &challenge(&1, spec)),
       else: refuse(conn, spec, :none, "agent_auth_required")
+  end
+
+  defp merge_context(conn, extra) do
+    existing = Ash.PlugHelpers.get_context(conn) || %{}
+    Ash.PlugHelpers.set_context(conn, Map.merge(existing, extra))
   end
 
   defp auth_required_call?(
