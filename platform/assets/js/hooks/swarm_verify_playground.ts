@@ -340,7 +340,7 @@ function mount(root: HTMLElement) {
   function startWorker() {
     say("Loading Everystate…")
     try {
-      const current = new Worker("/assets/wasm/everystate_worker.mjs", {type: "module", name: "Swarm Verify"})
+      const current = new Worker("/assets/wasm/everystate_worker.mjs?v=0.4.4-2", {type: "module", name: "Swarm Verify"})
       worker = current
       current.onmessage = ({data}: MessageEvent<Reply>) => {
         if (worker !== current) return

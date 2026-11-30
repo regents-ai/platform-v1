@@ -178,6 +178,11 @@ defmodule RegentsWeb.Techtree.FormalLive do
   defp short_digest("sha256:" <> rest), do: "sha256:" <> String.slice(rest, 0, 16) <> "…"
   defp short_digest(other), do: to_string(other)
 
+  defp signer_label("hybrid_ed25519_mldsa65"), do: "HYBRID PQ"
+  defp signer_label("mldsa65"), do: "ML-DSA-65"
+  defp signer_label("ed25519"), do: "ED25519"
+  defp signer_label(other), do: String.upcase(to_string(other))
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -240,7 +245,7 @@ defmodule RegentsWeb.Techtree.FormalLive do
         <ol class="formal-frontier__list">
           <li :for={proof <- @proofs}>
             <time datetime={proof.registered_at}>
-              {String.upcase(proof.source)} · {proof.signer_algorithm}
+              {String.upcase(proof.source)} · {signer_label(proof.signer_algorithm)}
             </time>
             <div>
               <strong>{proof.summary[:claim_id] || proof.summary[:target] || proof.report_kind}</strong>
@@ -266,6 +271,7 @@ defmodule RegentsWeb.Techtree.FormalLive do
               </p>
               <p>
                 <code>{short_digest(proof.report_digest)}</code>
+                · <code>{proof.signer_algorithm}</code>
                 ·
                 <a
                   class="text-link"
