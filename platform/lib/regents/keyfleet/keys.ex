@@ -281,21 +281,75 @@ defmodule Regents.Keyfleet.Keys do
   `for_person: true`. Whatever an agent writes with `for_person: true` is the
   person's, marked as the agent's.
   """
-  def identity(%Human{wallet_addresses: [_ | _] = wallets} = actor, fleet_id) do
+  def identity(%Human{} = actor, fleet_id) do
+    case personal_identity(actor, fleet_id) do
+      {:personal, result} ->
+        result
+
+      :not_personal ->
+        human_onchain_identity(actor, fleet_id)
+    end
+  end
+
+  def identity(%Agent{} = actor, fleet_id) do
+    case Agent.refresh(actor) do
+      {:ok, refreshed} ->
+        case personal_identity(refreshed, fleet_id) do
+          {:personal, result} -> result
+          :not_personal -> agent_identity(refreshed, fleet_id)
+        end
+
+      _ ->
+        nil
+    end
+  end
+
+  def identity(_actor, _fleet_id), do: nil
+
+  defp human_onchain_identity(%Human{wallet_addresses: [_ | _] = wallets} = actor, fleet_id) do
     case chosen_key(actor, fleet_id) || held_identity_key!(fleet_id, wallets, actor: actor) do
       nil -> nil
       key -> %{token_id: key.token_id, wallet: key.owner_wallet}
     end
   end
 
-  def identity(%Agent{} = actor, fleet_id) do
-    case Agent.refresh(actor) do
-      {:ok, actor} -> agent_identity(actor, fleet_id)
-      _ -> nil
+  defp human_onchain_identity(_actor, _fleet_id), do: nil
+
+  # Private single-owner personal fleets grant synthetic Key #1 standing solely
+  # to the owning human account and agents actively paired with that account.
+  defp personal_identity(actor, fleet_id) do
+    case Regents.Keyfleet.Fleets.owner_account_id(fleet_id) do
+      nil ->
+        :not_personal
+
+      owner_id ->
+        {:personal, match_personal_owner(actor, owner_id)}
     end
   end
 
-  def identity(_actor, _fleet_id), do: nil
+  defp match_personal_owner(
+         %Human{human_account_id: owner_id, wallet_addresses: wallets},
+         owner_id
+       ) do
+    %{token_id: 1, wallet: List.first(wallets) || synthetic_personal_wallet(owner_id)}
+  end
+
+  defp match_personal_owner(
+         %Agent{pairing: %Human{human_account_id: owner_id, wallet_addresses: wallets}},
+         owner_id
+       ) do
+    %{
+      token_id: 1,
+      wallet: List.first(wallets) || synthetic_personal_wallet(owner_id),
+      for_person: true
+    }
+  end
+
+  defp match_personal_owner(_other, _owner_id), do: nil
+
+  defp synthetic_personal_wallet(account_id) do
+    "0x" <> String.pad_leading(Integer.to_string(account_id, 16), 40, "0")
+  end
 
   # Its own Key, then the Key its person put it on, then a shard, then its
   # person's Key.

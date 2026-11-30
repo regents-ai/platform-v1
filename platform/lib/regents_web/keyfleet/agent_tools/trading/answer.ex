@@ -1,0 +1,390 @@
+defmodule RegentsWeb.Keyfleet.AgentTools.Trading.Answer do
+  @moduledoc """
+  Shared handler for Keyfleet Personal Fleets, multi-horizon Seasons
+  leaderboards, Trading Takes, critiques/reruns, and deterministic paper-only
+  orders across both Hosted MCP (`RegentsWeb.Keyfleet.AgentTools.Trading`) and
+  HTTP API (`RegentsWeb.Keyfleet.TradingController`).
+  """
+
+  alias Regents.Keyfleet.{Access, Fleets, Seasons, Trading}
+  alias Regents.Keyfleet.Fleets.Quotas
+  alias Regents.Keyfleet.Trading.PaperMath
+
+  @directions %{"long" => :long, "short" => :short, "neutral" => :neutral}
+  @states %{
+    "active" => :active,
+    "verified" => :verified,
+    "falsified" => :falsified,
+    "closed" => :closed
+  }
+  @critique_kinds %{
+    "critique" => :critique,
+    "rerun_confirm" => :rerun_confirm,
+    "rerun_refute" => :rerun_refute,
+    "reply" => :reply
+  }
+  @sides %{"buy" => :buy, "sell" => :sell, "short" => :short, "cover" => :cover}
+
+  @doc "Adapter returning `{:ok, map}` for Ash AI MCP generic actions."
+  def mcp(op, args, actor) do
+    params = Map.new(args, fn {k, v} -> {to_string(k), v} end)
+    {status, body} = answer(op, params, actor)
+    {:ok, Map.put(body, :status, status)}
+  end
+
+  @doc "Executes `op` under `actor` policies, returning `{http_status, payload}`."
+  @spec answer(atom(), map(), term()) :: {pos_integer(), map()}
+  def answer(:personal_fleets, _params, actor) do
+    case Fleets.my_personal_fleets(actor: actor) do
+      {:ok, fleets} ->
+        {200,
+         %{
+           personal_fleets:
+             Enum.map(fleets, fn f ->
+               %{
+                 id: f.id,
+                 name: f.name,
+                 slug: f.slug,
+                 path: f.path,
+                 description: f.description,
+                 visibility: f.visibility,
+                 trading_enabled: f.trading_enabled,
+                 season_horizons: f.season_horizons,
+                 quotas: Quotas.usage_summary(f)
+               }
+             end)
+         }}
+
+      {:error, error} ->
+        error_response(error)
+    end
+  end
+
+  def answer(:seasons_leaderboard, %{"fleet_id" => fleet_id} = params, actor) do
+    cond do
+      not Fleets.known?(fleet_id) ->
+        {404, %{error: "fleet_unknown"}}
+
+      Fleets.private?(fleet_id) and not Access.allowed?(actor, :read, :seasons, fleet_id) ->
+        {404, %{error: "fleet_unknown"}}
+
+      true ->
+        horizon = parse_leaderboard_horizon(params["horizon"])
+        board = Seasons.leaderboard(fleet_id, horizon: horizon)
+
+        {200,
+         %{
+           fleet_id: board.fleet_id,
+           horizon: board.horizon,
+           seasons_settled: board.seasons_settled,
+           fleet_compounded_return: decimal_str(board.fleet_compounded_return),
+           entries: Enum.map(board.entries, &serialize_leaderboard_entry/1)
+         }}
+    end
+  end
+
+  def answer(:takes_list, %{"fleet_id" => fleet_id} = params, actor) do
+    args =
+      %{fleet_id: fleet_id}
+      |> maybe_put(:state, parse_enum(params["state"], @states))
+      |> maybe_put(:symbol, non_empty(params["symbol"]))
+
+    case Trading.list_takes(args.fleet_id,
+           query: filter_takes_query(args),
+           actor: actor
+         ) do
+      {:ok, takes} ->
+        {200, %{fleet_id: fleet_id, takes: Enum.map(takes, &serialize_take/1)}}
+
+      {:error, error} ->
+        error_response(error)
+    end
+  end
+
+  def answer(:takes_open, %{"fleet_id" => fleet_id} = params, actor) do
+    attrs =
+      %{
+        fleet_id: fleet_id,
+        title: params["title"],
+        thesis: params["thesis"],
+        symbol: params["symbol"],
+        direction: parse_enum(params["direction"], @directions) || :long,
+        horizon: params["horizon"] || "24h",
+        confidence_bps: params["confidence_bps"] || 6_000,
+        evidence_url: non_empty(params["evidence_url"]),
+        notebook_commit_ref: non_empty(params["notebook_commit_ref"]),
+        entry_price: parse_decimal(params["entry_price"])
+      }
+
+    case Trading.open_take(attrs, actor: actor) do
+      {:ok, take} -> {201, %{take: serialize_take(take)}}
+      {:error, error} -> error_response(error)
+    end
+  end
+
+  def answer(:takes_revise, %{"fleet_id" => fleet_id, "take_id" => take_id} = params, actor) do
+    with {:ok, take} <- fetch_take(fleet_id, take_id, actor),
+         attrs = build_revise_attrs(params),
+         {:ok, updated} <- Trading.revise_take(take, attrs, actor: actor) do
+      {200, %{take: serialize_take(updated)}}
+    else
+      {:error, error} -> error_response(error)
+    end
+  end
+
+  def answer(:takes_fork, %{"fleet_id" => fleet_id, "take_id" => take_id} = params, actor) do
+    with {:ok, parent} <- fetch_take(fleet_id, take_id, actor),
+         {:ok, child} <- Trading.fork_take(parent, build_fork_attrs(params), actor: actor) do
+      {201, %{take: serialize_take(child)}}
+    else
+      {:error, error} -> error_response(error)
+    end
+  end
+
+  def answer(:takes_verify, %{"fleet_id" => fleet_id, "take_id" => take_id} = params, actor) do
+    with {:ok, take} <- fetch_take(fleet_id, take_id, actor),
+         {:ok, verified} <-
+           Trading.verify_take_evidence(
+             take,
+             %{verification_note: non_empty(params["verification_note"])},
+             actor: actor
+           ) do
+      {200, %{take: serialize_take(verified)}}
+    else
+      {:error, error} -> error_response(error)
+    end
+  end
+
+  def answer(:takes_falsify, %{"fleet_id" => fleet_id, "take_id" => take_id} = params, actor) do
+    with {:ok, take} <- fetch_take(fleet_id, take_id, actor),
+         {:ok, falsified} <-
+           Trading.falsify_take(
+             take,
+             %{falsified_reason: params["falsified_reason"]},
+             actor: actor
+           ) do
+      {200, %{take: serialize_take(falsified)}}
+    else
+      {:error, error} -> error_response(error)
+    end
+  end
+
+  def answer(:takes_critique, %{"fleet_id" => fleet_id, "take_id" => take_id} = params, actor) do
+    attrs = %{
+      fleet_id: fleet_id,
+      take_id: take_id,
+      kind: parse_enum(params["kind"], @critique_kinds) || :critique,
+      body: params["body"],
+      rerun_commit_ref: non_empty(params["rerun_commit_ref"])
+    }
+
+    case Trading.post_critique(attrs, actor: actor) do
+      {:ok, critique} -> {201, %{critique: serialize_critique(critique)}}
+      {:error, error} -> error_response(error)
+    end
+  end
+
+  def answer(:paper_order, %{"execution_mode" => mode}, _actor)
+      when mode not in [nil, "", "paper", :paper] do
+    {403,
+     %{
+       error: "live_trading_forbidden",
+       message:
+         "Keyfleet Trading Fleets run deterministic paper ledgers only. Execute live orders on your own Coinbase MCP (agents.coinbase.com/mcp) or personal wallet."
+     }}
+  end
+
+  def answer(:paper_order, %{"fleet_id" => fleet_id} = params, actor) do
+    attrs = %{
+      fleet_id: fleet_id,
+      take_id: non_empty(params["take_id"]),
+      side: parse_enum(params["side"], @sides),
+      symbol: params["symbol"],
+      quantity: parse_decimal(params["quantity"]),
+      fill_price: parse_decimal(params["fill_price"]),
+      note: non_empty(params["note"]),
+      execution_mode: :paper
+    }
+
+    case Trading.place_paper_order(attrs, actor: actor) do
+      {:ok, order} -> {201, %{order: serialize_order(order)}}
+      {:error, error} -> error_response(error)
+    end
+  end
+
+  def answer(:paper_ledger, %{"fleet_id" => fleet_id} = params, actor) do
+    case Trading.list_paper_orders(fleet_id, actor: actor) do
+      {:ok, orders} ->
+        filtered = filter_orders(orders, non_empty(params["symbol"]))
+        ranked = PaperMath.rank_by_key(filtered)
+
+        {200,
+         %{
+           fleet_id: fleet_id,
+           execution_mode: "paper",
+           leaderboard: Enum.map(ranked, &serialize_paper_rank/1),
+           orders: Enum.map(filtered, &serialize_order/1)
+         }}
+
+      {:error, error} ->
+        error_response(error)
+    end
+  end
+
+  defp fetch_take(fleet_id, take_id, actor) do
+    case Trading.get_take(take_id, actor: actor) do
+      {:ok, %{fleet_id: ^fleet_id} = take} -> {:ok, take}
+      {:ok, _other} -> {:error, :not_found}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  defp build_revise_attrs(params) do
+    %{diff_summary: params["diff_summary"]}
+    |> maybe_put(:title, non_empty(params["title"]))
+    |> maybe_put(:thesis, non_empty(params["thesis"]))
+    |> maybe_put(:direction, parse_enum(params["direction"], @directions))
+    |> maybe_put(:confidence_bps, params["confidence_bps"])
+    |> maybe_put(:evidence_url, non_empty(params["evidence_url"]))
+    |> maybe_put(:notebook_commit_ref, non_empty(params["notebook_commit_ref"]))
+  end
+
+  defp build_fork_attrs(params) do
+    %{}
+    |> maybe_put(:title, non_empty(params["title"]))
+    |> maybe_put(:thesis, non_empty(params["thesis"]))
+    |> maybe_put(:direction, parse_enum(params["direction"], @directions))
+    |> maybe_put(:evidence_url, non_empty(params["evidence_url"]))
+    |> maybe_put(:notebook_commit_ref, non_empty(params["notebook_commit_ref"]))
+  end
+
+  defp filter_takes_query(%{state: nil, symbol: nil}), do: []
+
+  defp filter_takes_query(args),
+    do: [filter: Map.take(args, [:state, :symbol]) |> Enum.reject(fn {_, v} -> is_nil(v) end)]
+
+  defp filter_orders(orders, nil), do: orders
+  defp filter_orders(orders, symbol), do: Enum.filter(orders, &(&1.symbol == symbol))
+
+  defp parse_leaderboard_horizon("all"), do: "all"
+  defp parse_leaderboard_horizon(h), do: Seasons.normalize_horizon(h)
+
+  defp serialize_leaderboard_entry(e) do
+    %{
+      rank: e.rank,
+      token_id: e.token_id,
+      picks_scored: e.picks_scored,
+      wins: e.wins,
+      crowns_held: e.crowns_held,
+      hit_rate_bps: e.hit_rate_bps,
+      compounded_return: decimal_str(e.compounded_return),
+      best_return: decimal_str(e.best_return),
+      worst_return: decimal_str(e.worst_return),
+      latest_product: e.latest_product
+    }
+  end
+
+  defp serialize_take(take) do
+    %{
+      id: take.id,
+      fleet_id: take.fleet_id,
+      title: take.title,
+      thesis: take.thesis,
+      symbol: take.symbol,
+      direction: take.direction,
+      horizon: take.horizon,
+      state: take.state,
+      version: take.version,
+      confidence_bps: take.confidence_bps,
+      token_id: take.token_id,
+      evidence_url: take.evidence_url,
+      notebook_commit_ref: take.notebook_commit_ref,
+      parent_take_id: take.parent_take_id,
+      verified_by_key: take.verified_by_key,
+      paper_pnl_pct: decimal_str(take.paper_pnl_pct),
+      falsified_reason: take.falsified_reason,
+      inserted_at: take.inserted_at && DateTime.to_iso8601(take.inserted_at)
+    }
+  end
+
+  defp serialize_critique(c) do
+    %{
+      id: c.id,
+      take_id: c.take_id,
+      fleet_id: c.fleet_id,
+      kind: c.kind,
+      body: c.body,
+      rerun_commit_ref: c.rerun_commit_ref,
+      author_key: c.author_key,
+      inserted_at: c.inserted_at && DateTime.to_iso8601(c.inserted_at)
+    }
+  end
+
+  defp serialize_order(o) do
+    %{
+      id: o.id,
+      fleet_id: o.fleet_id,
+      take_id: o.take_id,
+      execution_mode: o.execution_mode,
+      side: o.side,
+      symbol: o.symbol,
+      quantity: decimal_str(o.quantity),
+      fill_price: decimal_str(o.fill_price),
+      notional_usd: decimal_str(o.notional_usd),
+      token_id: o.token_id,
+      note: o.note,
+      inserted_at: o.inserted_at && DateTime.to_iso8601(o.inserted_at)
+    }
+  end
+
+  defp serialize_paper_rank(r) do
+    %{
+      rank: r.rank,
+      token_id: r.token_id,
+      orders_count: r.orders_count,
+      open_positions_count: r.open_positions_count,
+      realized_pnl_usd: decimal_str(r.realized_pnl_usd),
+      unrealized_pnl_usd: decimal_str(r.unrealized_pnl_usd),
+      total_pnl_usd: decimal_str(r.total_pnl_usd),
+      win_rate_bps: r.win_rate_bps
+    }
+  end
+
+  defp error_response(:not_found), do: {404, %{error: "take_not_found"}}
+
+  defp error_response(%Ash.Error.Forbidden{}),
+    do: {403, %{error: "forbidden", message: "member access required for this fleet"}}
+
+  defp error_response(error),
+    do: {422, %{error: "validation_failed", message: Exception.message(error)}}
+
+  defp decimal_str(nil), do: nil
+  defp decimal_str(%Decimal{} = d), do: Decimal.to_string(d)
+
+  defp parse_decimal(nil), do: nil
+  defp parse_decimal(%Decimal{} = d), do: d
+
+  defp parse_decimal(str) when is_binary(str) do
+    case Decimal.parse(String.trim(str)) do
+      {d, ""} -> d
+      _ -> nil
+    end
+  end
+
+  defp parse_decimal(_other), do: nil
+
+  defp parse_enum(nil, _map), do: nil
+  defp parse_enum(val, map) when is_binary(val), do: Map.get(map, String.downcase(val))
+  defp parse_enum(val, map) when is_atom(val), do: Map.get(map, Atom.to_string(val))
+  defp parse_enum(_other, _map), do: nil
+
+  defp non_empty(val) when is_binary(val) do
+    trimmed = String.trim(val)
+    if trimmed == "", do: nil, else: trimmed
+  end
+
+  defp non_empty(_other), do: nil
+
+  defp maybe_put(map, _key, nil), do: map
+  defp maybe_put(map, key, val), do: Map.put(map, key, val)
+end

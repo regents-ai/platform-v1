@@ -239,7 +239,11 @@ defmodule Regents.MixProject do
         # cuts compile-connected edges down to 299.
         # A2A v1.0 adds one intentional Ash domain-to-resource link (`Regents.A2A -> Task`),
         # bringing compile-connected edges to 300.
-        "xref graph --label compile-connected --fail-above 300",
+        # Keyfleet's private Personal Fleets and Trading Fleet domain add ten intentional Ash
+        # links: Fleet -> FleetVisibility (+1), Trading -> Take/TakeVersion/TakeCritique/PaperOrder
+        # (+4), those four resources -> Keyfleet.Access.Check (+4), and Keyfleet.AgentTools ->
+        # AgentTools.Trading (+1), bringing compile-connected edges to 310.
+        "xref graph --label compile-connected --fail-above 310",
         "ash.codegen --check",
         "usage_rules.sync --check",
         "regents.route_handoff --check",

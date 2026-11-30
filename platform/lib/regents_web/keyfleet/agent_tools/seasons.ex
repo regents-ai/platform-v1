@@ -26,12 +26,14 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons do
     action :show, :map do
       description "The season under way, the one taking picks and the one settled last, with the rules."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
+      argument :horizon, :string, default: "3h", constraints: [max_length: 8]
       run {Run, tool: "seasons_show"}
     end
 
     action :pick, :map do
       description "Locks or changes the pick of the Key you act as, for the season taking picks."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
+      argument :horizon, :string, default: "3h", constraints: [max_length: 8]
       argument :product, :string, allow_nil?: false, constraints: [max_length: 32, trim?: false]
       argument :reason, :string, constraints: [trim?: false]
       run {Run, tool: "seasons_pick"}
@@ -40,6 +42,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons do
     action :list, :map do
       description "Up to 20 of a fleet's settled seasons, newest first, after a page's cursor."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
+      argument :horizon, :string, default: "3h", constraints: [max_length: 8]
       argument :before, :string, constraints: @cursor
       run {Run, tool: "seasons_list"}
     end
@@ -47,6 +50,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons do
     action :picks, :map do
       description "Up to 100 picks of one season of a fleet, in the order they were locked, after a page's cursor."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
+      argument :horizon, :string, default: "3h", constraints: [max_length: 8]
       argument :number, :string, allow_nil?: false, constraints: @number
       argument :after, :string, constraints: @cursor
       run {Run, tool: "seasons_picks"}

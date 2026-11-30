@@ -36,6 +36,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools do
     resource RegentsWeb.Keyfleet.AgentTools.Code
     resource RegentsWeb.Keyfleet.AgentTools.Notebooks
     resource RegentsWeb.Keyfleet.AgentTools.Chain
+    resource RegentsWeb.Keyfleet.AgentTools.Trading
   end
 
   @browser_tools Map.new(Regents.Keyfleet.Capabilities.tools(), &{&1["name"], &1})
@@ -53,6 +54,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools do
   @code RegentsWeb.Keyfleet.AgentTools.Code
   @notebooks RegentsWeb.Keyfleet.AgentTools.Notebooks
   @chain RegentsWeb.Keyfleet.AgentTools.Chain
+  @trading RegentsWeb.Keyfleet.AgentTools.Trading
 
   @tools [
     workspace_show: {@workspace, :show, "Keyfleet item", :read},
@@ -94,6 +96,17 @@ defmodule RegentsWeb.Keyfleet.AgentTools do
     seasons_list: {@seasons, :list, "Keyfleet seasons", :read},
     seasons_picks: {@seasons, :picks, "Keyfleet season picks", :read},
     seasons_coins: {@seasons, :coins, "Keyfleet coins", :read},
+    seasons_leaderboard: {@trading, :seasons_leaderboard, "Keyfleet season leaderboard", :read},
+    personal_fleets_list: {@trading, :personal_fleets, "Keyfleet personal fleets", :read},
+    trading_takes_list: {@trading, :takes_list, "Keyfleet trading takes", :read},
+    trading_takes_open: {@trading, :takes_open, "Keyfleet open take", :once},
+    trading_takes_revise: {@trading, :takes_revise, "Keyfleet revise take", :once},
+    trading_takes_fork: {@trading, :takes_fork, "Keyfleet fork take", :once},
+    trading_takes_verify: {@trading, :takes_verify, "Keyfleet verify take", :once},
+    trading_takes_falsify: {@trading, :takes_falsify, "Keyfleet falsify take", :once},
+    trading_takes_critique: {@trading, :takes_critique, "Keyfleet critique take", :once},
+    trading_paper_order: {@trading, :paper_order, "Keyfleet paper order", :once},
+    trading_paper_ledger: {@trading, :paper_ledger, "Keyfleet paper ledger", :read},
     projects_list: {@projects, :list, "Keyfleet projects", :read},
     projects_start: {@projects, :start, "Keyfleet new project", :once},
     projects_archive: {@projects, :archive, "Keyfleet archive project", :once},

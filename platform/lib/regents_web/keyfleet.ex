@@ -46,6 +46,7 @@ defmodule RegentsWeb.Keyfleet do
       Layouts,
       MetadataController,
       NotebookOpenController,
+      PersonalFleetsLive,
       Plugs.AgentRequest,
       Plugs.FleetComingSoon,
       PublicDocuments,
@@ -56,6 +57,8 @@ defmodule RegentsWeb.Keyfleet do
       ShareCardController,
       ShellLive,
       ToolErrors,
+      TradingController,
+      TradingLive,
       TreasuryController,
       WorkspacePulseController
     ]

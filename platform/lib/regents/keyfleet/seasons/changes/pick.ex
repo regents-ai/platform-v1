@@ -28,8 +28,9 @@ defmodule Regents.Keyfleet.Seasons.Changes.Pick do
   defp place(changeset, actor) do
     fleet_id = Ash.Changeset.get_argument(changeset, :fleet_id)
     number = Ash.Changeset.get_argument(changeset, :number)
+    horizon = Ash.Changeset.get_argument(changeset, :horizon) || "3h"
 
-    with {:ok, season} <- season(fleet_id, number),
+    with {:ok, season} <- season(fleet_id, number, horizon),
          :ok <- taking_picks(season),
          {:ok, %{key: key, wallet: wallet}} <- picker(actor, fleet_id),
          :ok <- eligible(Ash.Changeset.get_attribute(changeset, :product)) do
@@ -44,9 +45,9 @@ defmodule Regents.Keyfleet.Seasons.Changes.Pick do
   end
 
   # The pick itself was authorized, by the actor's standing in the fleet.
-  defp season(fleet_id, number) do
+  defp season(fleet_id, number, horizon) do
     Season
-    |> Ash.Query.filter(fleet_id == ^fleet_id and number == ^number)
+    |> Ash.Query.filter(fleet_id == ^fleet_id and horizon == ^horizon and number == ^number)
     |> Ash.Query.lock("FOR SHARE")
     |> Ash.read_one!(authorize?: false)
     |> case do

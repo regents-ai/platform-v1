@@ -26,6 +26,7 @@ defmodule Regents.Keyfleet.Projects.Hold do
   use Ash.Resource.Actions.Implementation
 
   alias Ash.Error.Changes.InvalidAttribute
+  alias Regents.Keyfleet.Fleets.Quotas
   alias Regents.Keyfleet.Graph.Checks.KeyActor
   alias Regents.Keyfleet.Notebooks
   alias Regents.Keyfleet.Projects.Errors.{HoldError, NameTakenError, UnknownProjectError}
@@ -54,7 +55,8 @@ defmodule Regents.Keyfleet.Projects.Hold do
 
   defp step(:start, fleet_id, key, %{name: name, title: title}) do
     with :ok <- none_active(fleet_id, key),
-         :ok <- name_free(fleet_id, name) do
+         :ok <- name_free(fleet_id, name),
+         :ok <- Quotas.check_project_provisioning(fleet_id) do
       Project
       |> Ash.Changeset.for_create(
         :create,

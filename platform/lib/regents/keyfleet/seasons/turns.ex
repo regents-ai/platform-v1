@@ -1,28 +1,33 @@
 defmodule Regents.Keyfleet.Seasons.Turns do
   @moduledoc """
-  Every ten minutes, from a minute past each hour (`config :regents, Oban,
-  cron:`): queues a `Regents.Keyfleet.Seasons.Turn` for each deployed fleet at the
-  season boundary last passed. While a fleet's turn at that boundary is waiting
-  or running it is not queued again; once it has finished it is, so a turn that
-  ran out of attempts is tried again within ten minutes, and one that succeeded
-  runs again and changes nothing.
+  Every ten minutes, queues a `Regents.Keyfleet.Seasons.Turn` for each
+  deployed or trading-enabled fleet across every horizon configured on that
+  fleet (`"3h"`, `"24h"`, `"7d"`).
   """
   use Oban.Worker, queue: :keyfleet_default, max_attempts: 1
 
-  alias Regents.Keyfleet.Seasons
+  alias Regents.Account.Actors.System
+  alias Regents.Keyfleet.{Fleets, Seasons}
   alias Regents.Keyfleet.Seasons.Turn
 
   @impl Oban.Worker
   def perform(%Oban.Job{} = job) do
     if Regents.ProductActivity.cron_allowed?(:keyfleet, job) do
-      boundary = DateTime.utc_now() |> Seasons.boundary() |> DateTime.to_iso8601()
+      now = DateTime.utc_now()
 
-      Enum.each(
-        Regents.Keyfleet.Fleets.list_deployed_fleets!(),
-        &Oban.insert!(Turn.new(%{fleet_id: &1.id, boundary: boundary}))
-      )
+      Fleets.list_seasons_fleets!(actor: %System{})
+      |> Enum.each(&enqueue_fleet_horizons(&1, now))
     end
 
     :ok
+  end
+
+  defp enqueue_fleet_horizons(fleet, now) do
+    horizons = fleet.season_horizons || ["3h"]
+
+    Enum.each(horizons, fn horizon ->
+      boundary = now |> Seasons.boundary(horizon) |> DateTime.to_iso8601()
+      Oban.insert!(Turn.new(%{fleet_id: fleet.id, horizon: horizon, boundary: boundary}))
+    end)
   end
 end

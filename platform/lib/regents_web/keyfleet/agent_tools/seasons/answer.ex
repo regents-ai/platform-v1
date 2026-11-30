@@ -75,39 +75,40 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons.Answer do
 
   def answer(op, %{"fleet_id" => fleet_id} = params, actor, _waiter) do
     cond do
-      fleet_id not in Fleets.catalog_ids() -> refusal(404, "fleet_unknown")
+      not Fleets.known?(fleet_id) -> refusal(404, "fleet_unknown")
       not Regents.Keyfleet.Chain.fresh?(fleet_id) -> refusal(503, "ownership_refreshing")
       true -> run(op, params, actor)
     end
   end
 
-  # A member reads the season under way with its first page of picks, the
-  # one taking picks with its own Key's pick alone, and the one settled as
-  # the one under way started: a turn settling that one meanwhile changes
-  # neither. A season past its end time is no longer under way, though its
-  # turn hasn't settled it yet.
-  defp run(:show, %{"fleet_id" => fleet_id}, actor) do
-    with {:ok, locked} <- Seasons.running_season(fleet_id, actor: actor, authorize_with: :error),
+  defp run(:show, %{"fleet_id" => fleet_id} = params, actor) do
+    horizon = Seasons.normalize_horizon(params["horizon"])
+
+    with {:ok, locked} <-
+           Seasons.running_season(fleet_id, horizon, actor: actor, authorize_with: :error),
          running = if(locked && Seasons.under_way?(locked), do: locked),
          {:ok, upcoming} <-
-           Seasons.upcoming_season(fleet_id, actor: actor, authorize_with: :error),
+           Seasons.upcoming_season(fleet_id, horizon, actor: actor, authorize_with: :error),
          {:ok, picks} <- picks(running, actor),
          taking = if(upcoming && Seasons.taking_picks?(upcoming), do: upcoming),
          {:ok, mine} <- mine(taking, actor) do
-      settled = running && Seasons.last_settled(fleet_id, running.number)
+      settled = running && Seasons.last_settled(fleet_id, running.number, horizon)
       {200, SeasonJSON.show(fleet_id, running, picks, taking, mine, settled), nil}
     else
       {:error, error} -> refuse(error)
     end
   end
 
-  # A repeat of the pick the Key holds is answered with it, and the picker is
-  # told nothing new was written.
   defp run(:pick, %{"fleet_id" => fleet_id} = params, actor) do
+    horizon = Seasons.normalize_horizon(params["horizon"])
+
     with {:ok, %Season{} = season} <-
-           Seasons.upcoming_season(fleet_id, actor: actor, authorize_with: :error),
+           Seasons.upcoming_season(fleet_id, horizon, actor: actor, authorize_with: :error),
          {:ok, pick} <-
-           Seasons.pick(fleet_id, season.number, Map.take(params, ["product", "reason"]),
+           Seasons.pick(
+             fleet_id,
+             season.number,
+             Map.merge(Map.take(params, ["product", "reason"]), %{"horizon" => horizon}),
              actor: actor
            ) do
       status = if Ash.Resource.get_metadata(pick, :upsert_skipped), do: 200, else: 201

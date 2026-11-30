@@ -481,4 +481,56 @@
     color: var(--color-fg);
     text-underline-offset: 0.2em;
   }
+
+  /* Personal Fleets & Trading Fleets layouts */
+  .kf-personal__row {
+    align-items: flex-start;
+  }
+
+  .kf-personal__meta {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+    flex: 1 1 20rem;
+  }
+
+  .kf-personal__meta h3 {
+    margin: 0;
+    font-family: var(--font-family-title);
+    font-size: 1.15rem;
+    font-weight: 400;
+  }
+
+  .kf-form {
+    display: grid;
+    gap: var(--space-3, 1rem);
+    max-width: 44rem;
+  }
+
+  .kf-form__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: var(--space-2, 0.75rem);
+  }
+
+  .kf-form__field {
+    display: grid;
+    gap: 0.3rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--color-fg-muted);
+  }
+
+  .kf-form__field input,
+  .kf-form__field select,
+  .kf-form__field textarea {
+    width: 100%;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-family-ui);
+    font-size: 0.9rem;
+    font-weight: 400;
+  }
 }

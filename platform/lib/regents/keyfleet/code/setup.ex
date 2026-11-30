@@ -23,6 +23,7 @@ defmodule Regents.Keyfleet.Code.Setup do
   alias Regents.Account.Actors.System
   alias Regents.Keyfleet.Code
   alias Regents.Keyfleet.Code.{NodeClient, Repository, StoreDownError}
+  alias Regents.Keyfleet.Fleets.Quotas
   alias Regents.Keyfleet.Projects
 
   @impl Oban.Worker
@@ -31,9 +32,22 @@ defmodule Regents.Keyfleet.Code.Setup do
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"repository" => repository}}) do
     case Code.get_repository(repository, actor: %System{}) do
-      {:ok, nil} -> make(repository)
+      {:ok, nil} -> check_quota_and_make(repository)
       {:ok, _made} -> :ok
       {:error, error} -> {:error, error}
+    end
+  end
+
+  defp check_quota_and_make(repository) do
+    with {:ok, fleet_id} <- Code.repository_fleet(repository),
+         :ok <- Quotas.check_code_repo_quota(fleet_id) do
+      make(repository)
+    else
+      {:error, %Regents.Keyfleet.Fleets.Errors.QuotaExceededError{}} ->
+        {:cancel, :quota_exceeded}
+
+      :error ->
+        {:cancel, :invalid_repository}
     end
   end
 

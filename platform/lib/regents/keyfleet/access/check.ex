@@ -28,7 +28,7 @@ defmodule Regents.Keyfleet.Access.Check do
 
     case subject.context do
       %{shared: %{access: %{actor: ^actor, scope: ^scope, class: class}}} ->
-        Access.enough?(class, action, component)
+        Access.enough?(class, action, component, scope)
 
       _context ->
         Access.allowed?(actor, action, component, scope)

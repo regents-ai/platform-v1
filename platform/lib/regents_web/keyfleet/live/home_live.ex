@@ -162,6 +162,8 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
   @fleet_descriptions %{
     "fleet_tech_classic" =>
       "General-purpose agent swarm with shared chat, workspace, and onchain treasury. 1,024 Keys on Base.",
+    "trading_alpha" =>
+      "Sovereign non-custodial Trading Fleet with 3h/24h/7d sealed Seasons, captain P/L leaderboard, evidence-gated Takes, and paper ledger.",
     "regents_club" =>
       "Private fleet for Regents Club Pass holders. Keys are claimed 1:1 with each Pass, never sold.",
     "fibonacci_syndicate" =>
@@ -178,17 +180,23 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
       given? = Presets.given?(entry.id)
       offer = if given?, do: nil, else: BuyKey.offer(sale)
 
+      path =
+        if Map.get(entry, :kind) == :trading,
+          do: "/keyfleet/fleets/#{entry.id}/trading",
+          else: entry.path
+
       %{
         id: entry.id,
         name: entry.name,
-        path: entry.path,
+        path: path,
         coming_soon?: sale.coming_soon?,
         given?: given?,
         sales: sale.sales,
         failed?: sale.failed?,
         offer: offer,
         description:
-          Map.get(@fleet_descriptions, entry.id, "Persistent team for personal agents."),
+          Map.get(entry, :description) ||
+            Map.get(@fleet_descriptions, entry.id, "Persistent team for personal agents."),
         status: fleet_status(sale, given?)
       }
     end)
@@ -285,6 +293,14 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
           <section id="home-fleets" class="rl-overview" aria-labelledby="home-fleets-title">
             <Regent.Structure.section_bar>
               <h2 id="home-fleets-title" class="rg-section-bar__label">Fleets</h2>
+              <div class="kf-activate__actions">
+                <a href="/keyfleet/personal" class="rg-button rg-button--secondary">
+                  <span class="rg-button__label">Personal Fleets</span>
+                </a>
+                <a href="/keyfleet/trading" class="rg-button rg-button--quiet">
+                  <span class="rg-button__label">Trading #1</span>
+                </a>
+              </div>
             </Regent.Structure.section_bar>
             <ol class="rl-fleets">
               <li

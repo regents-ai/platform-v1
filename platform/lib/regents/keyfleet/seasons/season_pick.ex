@@ -81,6 +81,7 @@ defmodule Regents.Keyfleet.Seasons.SeasonPick do
 
       argument :fleet_id, :string, allow_nil?: false
       argument :number, :integer, allow_nil?: false, constraints: [min: 1]
+      argument :horizon, :string, default: "3h", constraints: [match: ~r/\A(3h|24h|7d)\z/]
 
       validate Regents.Keyfleet.Graph.Validations.KnownFleet
       validate Regents.Keyfleet.Seasons.Validations.Reason
@@ -131,9 +132,14 @@ defmodule Regents.Keyfleet.Seasons.SeasonPick do
     read :mine do
       argument :fleet_id, :string, allow_nil?: false
       argument :number, :integer, allow_nil?: false
+      argument :horizon, :string, default: "3h", constraints: [match: ~r/\A(3h|24h|7d)\z/]
       get? true
 
-      filter expr(season.fleet_id == ^arg(:fleet_id) and season.number == ^arg(:number))
+      filter expr(
+               season.fleet_id == ^arg(:fleet_id) and season.horizon == ^arg(:horizon) and
+                 season.number == ^arg(:number)
+             )
+
       prepare Regents.Keyfleet.Seasons.Preparations.OwnPick
     end
 
@@ -142,10 +148,12 @@ defmodule Regents.Keyfleet.Seasons.SeasonPick do
     read :in_season do
       argument :fleet_id, :string, allow_nil?: false
       argument :number, :integer, allow_nil?: false
+      argument :horizon, :string, default: "3h", constraints: [match: ~r/\A(3h|24h|7d)\z/]
       argument :after, :integer, constraints: [min: 1, max: @bigint]
 
       filter expr(
-               season.fleet_id == ^arg(:fleet_id) and season.number == ^arg(:number) and
+               season.fleet_id == ^arg(:fleet_id) and season.horizon == ^arg(:horizon) and
+                 season.number == ^arg(:number) and
                  not is_nil(season.locked_at) and
                  (is_nil(^arg(:after)) or lock_order > ^arg(:after))
              )
@@ -157,10 +165,12 @@ defmodule Regents.Keyfleet.Seasons.SeasonPick do
     read :in_settled_season do
       argument :fleet_id, :string, allow_nil?: false
       argument :number, :integer, allow_nil?: false
+      argument :horizon, :string, default: "3h", constraints: [match: ~r/\A(3h|24h|7d)\z/]
       argument :after, :integer, constraints: [min: 1, max: @bigint]
 
       filter expr(
-               season.fleet_id == ^arg(:fleet_id) and season.number == ^arg(:number) and
+               season.fleet_id == ^arg(:fleet_id) and season.horizon == ^arg(:horizon) and
+                 season.number == ^arg(:number) and
                  not is_nil(season.settled_at) and
                  (is_nil(^arg(:after)) or lock_order > ^arg(:after))
              )

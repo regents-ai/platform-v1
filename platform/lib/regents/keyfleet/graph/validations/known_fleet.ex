@@ -11,7 +11,7 @@ defmodule Regents.Keyfleet.Graph.Validations.KnownFleet do
   def validate(input, _opts, _context) do
     fleet_id = fleet_id(input)
 
-    if fleet_id in Regents.Keyfleet.Fleets.catalog_ids(),
+    if Regents.Keyfleet.Fleets.known?(fleet_id),
       do: :ok,
       else: {:error, UnknownFleetError.exception(fleet_id: fleet_id)}
   end

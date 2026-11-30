@@ -1,148 +1,387 @@
 defmodule Regents.Keyfleet.Fleets do
-  @moduledoc "The fixed fleet catalog."
+  @moduledoc """
+  DB-backed dynamic fleet catalog and personal/trading fleet management.
+
+  Replaces the static 5-fleet catalog with Postgres-backed `Fleet` records
+  while keeping the founding seeds for `bootstrap_catalog!/0` and compile-time
+  route generation (when `Regents.Repo` is not yet started).
+
+  Supports three fleet kinds:
+
+    * `:public` — founding and open on-chain fleets (`Classic #1`, `Syndicate #1`,
+      `Cascade #1`, `Accelerant #1`, `Regents Club`)
+    * `:trading` — dedicated multi-horizon Trading Fleets (`Trading #1`, with
+      `3h` / `24h` / `7d` Seasons, captain P/L leaderboard, evidence-gated Takes,
+      and deterministic paper-trading ledger)
+    * `:personal` — private, single-owner multi-agent workspaces (no on-chain
+      Key sale; only the owner human and their paired agents can access private
+      rooms, workspace graph, git repositories, Marimo notebooks, and Takes)
+  """
   use Ash.Domain
 
+  alias Regents.Account.Actors.System
   alias Regents.Keyfleet.Fleets.Fleet
 
-  # The fleets in the order the site shows them. Club launches first; the
-  # others show as coming soon until the founder opens them, one at a time,
-  # by marking them `coming_soon?: false` here or by recording their
-  # deployment. `card` is the fleet's type as its Keys' names print it; each
-  # is the first fleet of its type.
-  #
-  # `path` is where the fleet's pages are on the site, under Keyfleet's
-  # `/keyfleet`: its type and its number within that type, so the next Classic
-  # is `/keyfleet/classic/2`. The Regents Club's are where they have been since
-  # it opened, under `/keyfleet`. `sidebar` is how the fleet shows
-  # in the site's sidebar: `:link` to its page, or `nil`, left out.
-  @catalog [
+  # Canonical founding seeds used by `bootstrap_catalog!/0` and compile-time /
+  # Repo-offline fallbacks (such as RouteCatalog compilation and `--no-start` tests).
+  @seed_catalog [
     %{
       id: "fleet_tech_classic",
+      slug: "classic-1",
       path: "/keyfleet/classic/1",
       sidebar: :link,
       name: "Classic #1",
       card: "CLASSIC",
+      card_label: "CLASSIC",
+      kind: :public,
+      preset: :classic,
+      visibility: :public,
       type_number: 1,
-      coming_soon?: true
+      sort_order: 10,
+      coming_soon?: true,
+      coming_soon: true,
+      trading_enabled: true,
+      season_horizons: ["3h", "24h"],
+      evidence_gate_required: false,
+      description:
+        "Original persistent research and agent-swarm fleet on Base with shared rooms, workspace graph, git repos, and Marimo notebooks."
+    },
+    %{
+      id: "trading_alpha",
+      slug: "trading-1",
+      path: "/keyfleet/trading/1",
+      sidebar: :link,
+      name: "Trading #1",
+      card: "TRADING",
+      card_label: "TRADING",
+      kind: :trading,
+      preset: :trading,
+      visibility: :public,
+      type_number: 1,
+      sort_order: 15,
+      coming_soon?: false,
+      coming_soon: false,
+      trading_enabled: true,
+      season_horizons: ["3h", "24h", "7d"],
+      evidence_gate_required: true,
+      description:
+        "Sovereign non-custodial Trading Fleet with 3h/24h/7d sealed Seasons, cumulative captain P/L leaderboard, evidence-gated Takes, and paper ledger."
     },
     %{
       id: "fibonacci_syndicate",
+      slug: "syndicate-1",
       path: "/keyfleet/syndicate/1",
       sidebar: nil,
       name: "Syndicate #1",
       card: "SYNDICATE",
+      card_label: "SYNDICATE",
+      kind: :public,
+      preset: :fibonacci,
+      visibility: :public,
       type_number: 1,
-      coming_soon?: true
+      sort_order: 20,
+      coming_soon?: true,
+      coming_soon: true,
+      trading_enabled: true,
+      season_horizons: ["3h", "24h", "7d"],
+      evidence_gate_required: false,
+      description:
+        "Fibonacci-curve fleet scaling membership in natural levels with shared research, Seasons, and treasury governance."
     },
     %{
       id: "fibonacci_cascade",
+      slug: "cascade-1",
       path: "/keyfleet/cascade/1",
       sidebar: nil,
       name: "Cascade #1",
       card: "CASCADE",
+      card_label: "CASCADE",
+      kind: :public,
+      preset: :fibonacci,
+      visibility: :public,
       type_number: 1,
-      coming_soon?: true
+      sort_order: 30,
+      coming_soon?: true,
+      coming_soon: true,
+      trading_enabled: false,
+      season_horizons: ["3h"],
+      evidence_gate_required: false,
+      description:
+        "Layered fleet exploring coordinated task pipelines and progressive treasury distribution."
     },
     %{
       id: "fleet_tech_accelerant",
+      slug: "accelerant-1",
       path: "/keyfleet/accelerant/1",
       sidebar: nil,
       name: "Accelerant #1",
       card: "ACCELERANT",
+      card_label: "ACCELERANT",
+      kind: :public,
+      preset: :accelerant,
+      visibility: :public,
       type_number: 1,
-      coming_soon?: true
+      sort_order: 40,
+      coming_soon?: true,
+      coming_soon: true,
+      trading_enabled: true,
+      season_horizons: ["3h", "24h"],
+      evidence_gate_required: false,
+      description: "High-velocity fleet built for rapid agent experimentation and shipping."
     },
     %{
       id: "regents_club",
+      slug: "regents-club",
       path: "/keyfleet/app/fleets/regents_club",
       sidebar: nil,
       name: "Regents Club",
       card: "REGENTS CLUB",
+      card_label: "REGENTS CLUB",
+      kind: :public,
+      preset: :regents_club,
+      visibility: :public,
       type_number: 1,
-      coming_soon?: true
+      sort_order: 50,
+      coming_soon?: true,
+      coming_soon: true,
+      trading_enabled: false,
+      season_horizons: ["3h"],
+      evidence_gate_required: false,
+      description: "Pass-claimed fleet for Regents Club holders (1,998 Keys, one per Pass)."
     }
   ]
+
+  @seed_by_id Map.new(@seed_catalog, &{&1.id, &1})
 
   resources do
     resource Regents.Keyfleet.Fleets.Fleet do
       define :list_fleets, action: :read
+      define :list_public_fleets, action: :public_catalog
+      define :list_trading_fleets, action: :trading_fleets
+      define :my_personal_fleets, action: :my_personal
       define :get_fleet, action: :read, get_by: [:id], not_found_error?: false
+      define :get_fleet_by_path, action: :by_path, args: [:path], not_found_error?: false
       define :list_deployed_fleets, action: :deployed
+      define :list_seasons_fleets, action: :seasons_enabled
       define :record_deployment, action: :record_deployment
+      define :create_personal_fleet, action: :create_personal
+      define :update_personal_fleet, action: :update_personal
+      define :archive_personal_fleet, action: :archive_personal
+      define :update_fleet_quotas, action: :update_quotas
+      define :configure_fleet_trading, action: :configure_trading
     end
   end
 
+  @doc "The canonical compile-time seed entries (public & trading fleets)."
+  def seed_catalog, do: @seed_catalog
+
   @doc """
-  The fixed catalog's fleets as `%{id: id, path: path, sidebar: shown, name: name, card: card,
-  type_number: number, coming_soon?: marked}`, in the order the site shows them. `type_number` is the
-  contract's per-type set number, not its global fleet id. `coming_soon?` is the catalog's mark
-  alone; `coming_soon?/2` says whether a fleet is coming soon.
+  DB-backed public catalog (never includes private personal fleets). Falls back
+  to `seed_catalog/0` when `Regents.Repo` is not running (e.g. compile time or
+  `--no-start` tests) or before seeding.
   """
-  def catalog, do: @catalog
+  def catalog do
+    case read_public_from_db() do
+      [_ | _] = rows -> Enum.map(rows, &to_catalog_entry/1)
+      _empty_or_offline -> @seed_catalog
+    end
+  end
 
-  @doc "Where the fleet's pages are on the site, such as `/keyfleet/classic/1`."
-  def path(fleet_id), do: Enum.find(@catalog, &(&1.id == fleet_id)).path
+  @doc "Fetches a fleet record by id (public, trading, or personal) using system authority, or seed fallback."
+  def get_fleet_record(fleet_id) when is_binary(fleet_id) do
+    if repo_ready?() do
+      case get_fleet(fleet_id, actor: %System{}) do
+        {:ok, %Fleet{} = fleet} -> fleet
+        _ -> Map.get(@seed_by_id, fleet_id)
+      end
+    else
+      Map.get(@seed_by_id, fleet_id)
+    end
+  end
 
-  @doc "The fleet's name, such as `Classic #1`."
-  def name(fleet_id), do: Enum.find(@catalog, &(&1.id == fleet_id)).name
+  def get_fleet_record(_other), do: nil
 
-  @doc "The fleet whose pages hold the site path `path` (its own page or one under it), or nil."
-  def at_path(path),
-    do: Enum.find(@catalog, &(path == &1.path or String.starts_with?(path, &1.path <> "/")))
+  @doc "Whether `fleet_id` exists in the DB-backed fleets table or canonical seeds."
+  def known?(fleet_id) when is_binary(fleet_id), do: get_fleet_record(fleet_id) != nil
+  def known?(_other), do: false
+
+  @doc "Whether `fleet_id` is a private single-owner personal fleet."
+  def personal?(fleet_id) when is_binary(fleet_id) do
+    case get_fleet_record(fleet_id) do
+      %{kind: :personal} -> true
+      _ -> false
+    end
+  end
+
+  def personal?(_other), do: false
+
+  @doc "Whether `fleet_id` has private visibility (only owner & paired agents may read or write)."
+  def private?(fleet_id) when is_binary(fleet_id) do
+    case get_fleet_record(fleet_id) do
+      %{visibility: :private} -> true
+      %{kind: :personal} -> true
+      _ -> false
+    end
+  end
+
+  def private?(_other), do: false
+
+  @doc "Whether `fleet_id` has trading features (multi-horizon Seasons, Takes, paper ledger) enabled."
+  def trading_enabled?(fleet_id) when is_binary(fleet_id) do
+    case get_fleet_record(fleet_id) do
+      %{trading_enabled: true} -> true
+      %{kind: :trading} -> true
+      _ -> false
+    end
+  end
+
+  def trading_enabled?(_other), do: false
+
+  @doc "Configured season horizons for `fleet_id` (such as `3h`, `24h`, and `7d`)."
+  def season_horizons(fleet_id) when is_binary(fleet_id) do
+    case get_fleet_record(fleet_id) do
+      %{season_horizons: [_ | _] = horizons} -> horizons
+      _ -> ["3h"]
+    end
+  end
+
+  def season_horizons(_other), do: ["3h"]
+
+  @doc "Owner human_account_id for a personal fleet, or nil for public/trading fleets."
+  def owner_account_id(fleet_id) when is_binary(fleet_id) do
+    case get_fleet_record(fleet_id) do
+      %{kind: :personal, owner_human_account_id: id} when is_integer(id) -> id
+      _ -> nil
+    end
+  end
+
+  def owner_account_id(_other), do: nil
+
+  @doc "Where the fleet's pages live on the site, such as `/keyfleet/classic/1` or `/keyfleet/personal/...`."
+  def path(fleet_id) when is_binary(fleet_id) do
+    case get_fleet_record(fleet_id) do
+      %{path: path} when is_binary(path) and path != "" -> path
+      _ -> fallback_path(fleet_id)
+    end
+  end
+
+  @doc "The fleet's display name, such as `Classic #1` or a personal fleet's chosen title."
+  def name(fleet_id) when is_binary(fleet_id) do
+    case get_fleet_record(fleet_id) do
+      %{name: name} when is_binary(name) and name != "" -> name
+      _ -> fleet_id
+    end
+  end
+
+  @doc "The fleet whose pages hold `path` (exact or prefix match), or nil."
+  def at_path(path) when is_binary(path) do
+    find_in_catalog(path) || find_personal_by_path(path)
+  end
+
+  def at_path(_other), do: nil
 
   @doc """
-  A Key's name, on its card and in its metadata: the fleet's type, the
-  fleet's number within its type and the Key's number, each number at least
-  three digits, such as `CLASSIC—001—072` or `CLASSIC—001—1024`. A Regents
-  Club Key is named for its Pass, with four digits: `REGENTS CLUB 0001` to
-  `REGENTS CLUB 1998`.
+  A Key's name, on its card and in its metadata. Personal fleets label their
+  synthetic Key #1 as `PERSONAL—001`.
   """
   def key_name("regents_club", token_id), do: "REGENTS CLUB " <> padded(token_id, 4)
 
   def key_name(fleet_id, token_id) do
-    %{card: card, type_number: number} = Enum.find(@catalog, &(&1.id == fleet_id))
-    Enum.join([card, padded(number, 3), padded(token_id, 3)], "—")
+    case get_fleet_record(fleet_id) do
+      %{kind: :personal} ->
+        "PERSONAL—" <> padded(token_id, 3)
+
+      %{card_label: card, type_number: number} when is_binary(card) ->
+        Enum.join([card, padded(number || 1, 3), padded(token_id, 3)], "—")
+
+      _other ->
+        "KEY—" <> padded(token_id, 3)
+    end
   end
 
   defp padded(number, digits),
     do: number |> Integer.to_string() |> String.pad_leading(digits, "0")
 
-  @doc "The machine ids of the fixed catalog, in catalog order."
-  def catalog_ids, do: Enum.map(@catalog, & &1.id)
+  @doc "Machine ids of all public catalog fleets (never private personal fleets), in catalog order."
+  def catalog_ids, do: Enum.map(catalog(), & &1.id)
 
   @doc """
-  Whether the fleet `fleet_id`, recorded as `recorded` (or `nil` before the
-  catalog is seeded), is coming soon: the catalog marks it so and no
-  deployment is recorded for it. A coming-soon fleet shows its name and that
-  it is coming soon, and nothing else: no price, no keys, no rooms and no
-  way to join. Recording its deployment by hand opens it.
+  Whether `fleet_id` is coming soon. Personal fleets are open immediately;
+  public/trading fleets are open once `coming_soon` is false OR a contract
+  deployment (`manager_address`) is recorded.
   """
-  def coming_soon?(fleet_id, recorded) do
-    Enum.any?(@catalog, &(&1.id == fleet_id and &1.coming_soon?)) and
-      (recorded == nil or recorded.manager_address == nil)
+  def coming_soon?(_fleet_id, %{kind: :personal}), do: false
+  def coming_soon?(_fleet_id, %{coming_soon: false}), do: false
+  def coming_soon?(_fleet_id, %{manager_address: addr}) when is_binary(addr), do: false
+
+  def coming_soon?(fleet_id, nil) do
+    case get_fleet_record(fleet_id) do
+      %{kind: :personal} -> false
+      %{coming_soon: false} -> false
+      %{coming_soon?: false} -> false
+      %{manager_address: addr} when is_binary(addr) -> false
+      nil -> false
+      _ -> true
+    end
   end
 
-  @doc "The ids of the fleets that are not coming soon, in catalog order."
+  def coming_soon?(_fleet_id, %{coming_soon: true, manager_address: nil}), do: true
+  def coming_soon?(_fleet_id, _recorded), do: false
+
+  @doc "The ids of public/trading fleets that are not coming soon, in catalog order."
   def open_fleet_ids do
-    recorded = Map.new(list_fleets!(), &{&1.id, &1})
-    for %{id: id} <- @catalog, not coming_soon?(id, recorded[id]), do: id
+    if repo_ready?() do
+      list_public_fleets!(actor: %System{})
+      |> Map.new(&{&1.id, &1})
+      |> open_recorded_fleet_ids()
+    else
+      seed_open_fleet_ids()
+    end
   end
+
+  defp open_recorded_fleet_ids(recorded) when map_size(recorded) == 0, do: seed_open_fleet_ids()
+
+  defp open_recorded_fleet_ids(recorded) do
+    for %{id: id} <- catalog(), not coming_soon?(id, recorded[id]), do: id
+  end
+
+  defp seed_open_fleet_ids do
+    for %{id: id, coming_soon?: false} <- @seed_catalog, do: id
+  end
+
+  @doc "PubSub topic for a human account's personal fleet list changes."
+  def personal_topic(human_account_id), do: "keyfleet:fleets:#{human_account_id}"
 
   @doc """
-  Seeds the fixed catalog from trusted application setup code.
-
-  Reruns preserve machine identities and restore canonical display names. The
-  whole catalog commits together. Every fleet then has its first project,
-  `general` (`Regents.Keyfleet.Projects.bootstrap_general!/1`), and the two projects
-  it shares (`Regents.Keyfleet.Projects.bootstrap_shared!/1`). This internal entry
-  point must never be exposed as a user action.
+  Seeds the canonical public & trading fleets into `keyfleet_app.fleets`.
+  Reruns preserve machine identities, update display metadata, and never touch
+  user-created personal fleets.
   """
   def bootstrap_catalog! do
+    attrs =
+      Enum.map(@seed_catalog, fn entry ->
+        Map.take(entry, [
+          :id,
+          :name,
+          :slug,
+          :path,
+          :kind,
+          :preset,
+          :visibility,
+          :coming_soon,
+          :card_label,
+          :type_number,
+          :sort_order,
+          :description,
+          :trading_enabled,
+          :season_horizons,
+          :evidence_gate_required
+        ])
+      end)
+
     %Ash.BulkResult{records: fleets} =
-      @catalog
-      |> Enum.map(&Map.take(&1, [:id, :name]))
-      |> Ash.bulk_create!(Fleet, :bootstrap,
-        actor: %Regents.Account.Actors.System{},
+      Ash.bulk_create!(attrs, Fleet, :bootstrap,
+        actor: %System{},
         return_records?: true,
         return_errors?: true,
         stop_on_error?: true,
@@ -158,38 +397,24 @@ defmodule Regents.Keyfleet.Fleets do
   # The address the treasury names ETH by.
   @native "0x0000000000000000000000000000000000000000"
 
-  # The deployed record names each fleet's type; the catalog's fleets are the
-  # first of each type.
   @manifest_slots %{
     "syndicate" => "fibonacci_syndicate",
     "cascade" => "fibonacci_cascade",
     "classic" => "fleet_tech_classic",
     "accelerant" => "fleet_tech_accelerant",
-    "regentsClub" => "regents_club"
+    "regentsClub" => "regents_club",
+    "trading" => "trading_alpha"
   }
 
-  @doc "The type of the fleet `fleet_id`, such as `classic`."
+  @doc "The contract slot type of `fleet_id`, such as `classic` or `trading`."
   def slot(fleet_id) do
-    {slot, ^fleet_id} = Enum.find(@manifest_slots, &(elem(&1, 1) == fleet_id))
-    slot
+    case Enum.find(@manifest_slots, &(elem(&1, 1) == fleet_id)) do
+      {slot, ^fleet_id} -> slot
+      nil -> "personal"
+    end
   end
 
-  @doc """
-  Binds the catalog's fleets to the deployment a deployed record describes,
-  the JSON `contracts/script/RecordKeyfleets.s.sol` writes, from trusted
-  operator code, and returns the fleets bound. Each fleet the record holds
-  that is the first of its type is the catalog's fleet of that type; any
-  other fleet the record holds is not the catalog's and is left out.
-
-  The treasury splits ETH, REGENT and USDC from the start, in that order, so
-  a fleet whose `splitAssets` begin otherwise matches no clause.
-
-  Recording the same record again changes nothing; a record naming other
-  contracts for a bound fleet is refused, and so is one whose chain,
-  collection, shard record, USDC, REGENT, staking contract, Autolaunch
-  factory, Regents Club claims contract or trait table differs from a fleet
-  already bound.
-  """
+  @doc "Binds deployed founding/trading fleets from `RecordKeyfleets.s.sol` JSON."
   def record_manifest!(%{
         "chainId" => chain_id,
         "deploymentBlock" => block,
@@ -220,12 +445,11 @@ defmodule Regents.Keyfleet.Fleets do
     }
 
     for {number, %{"type" => type, "typeNumber" => 1} = fleet} <- Enum.sort(fleets),
-        fleet_id = Map.fetch!(@manifest_slots, type) do
+        fleet_id = Map.get(@manifest_slots, type),
+        fleet_id != nil do
       fleet_id
-      |> get_fleet!()
-      |> record_deployment!(deployment(shared, number, fleet, regent, usdc),
-        actor: %Regents.Account.Actors.System{}
-      )
+      |> get_fleet!(actor: %System{})
+      |> record_deployment!(deployment(shared, number, fleet, regent, usdc), actor: %System{})
     end
   end
 
@@ -250,4 +474,66 @@ defmodule Regents.Keyfleet.Fleets do
       deck_size: deck_size
     })
   end
+
+  defp read_public_from_db do
+    if repo_ready?() do
+      case list_public_fleets(actor: %System{}) do
+        {:ok, rows} -> rows
+        _ -> []
+      end
+    else
+      []
+    end
+  end
+
+  defp repo_ready?, do: Process.whereis(Regents.Repo) != nil
+
+  defp to_catalog_entry(%Fleet{} = fleet) do
+    seed = Map.get(@seed_by_id, fleet.id, %{})
+
+    %{
+      id: fleet.id,
+      slug: pick_present(fleet.slug, seed[:slug]),
+      path: pick_present(fleet.path, seed[:path] || fallback_path(fleet.id)),
+      sidebar: catalog_sidebar(fleet, seed),
+      name: fleet.name,
+      card: pick_present(fleet.card_label, seed[:card] || "FLEET"),
+      kind: fleet.kind,
+      preset: fleet.preset,
+      visibility: fleet.visibility,
+      type_number: pick_present(fleet.type_number, 1),
+      coming_soon?: fleet.coming_soon,
+      trading_enabled: fleet.trading_enabled,
+      season_horizons: pick_present(fleet.season_horizons, ["3h"]),
+      evidence_gate_required: fleet.evidence_gate_required,
+      description: pick_present(fleet.description, seed[:description])
+    }
+  end
+
+  defp pick_present(nil, fallback), do: fallback
+  defp pick_present(value, _fallback), do: value
+
+  defp catalog_sidebar(%{kind: :trading}, seed), do: seed[:sidebar] || :link
+  defp catalog_sidebar(_fleet, seed), do: seed[:sidebar]
+
+  defp find_in_catalog(path) do
+    Enum.find(catalog(), &(path == &1.path or String.starts_with?(path, &1.path <> "/")))
+  end
+
+  defp find_personal_by_path("/keyfleet/personal/" <> rest) do
+    slug = rest |> String.split("/", parts: 2) |> hd()
+    base_path = "/keyfleet/personal/" <> slug
+
+    if repo_ready?() do
+      case get_fleet_by_path(base_path, actor: %System{}) do
+        {:ok, %Fleet{} = fleet} -> to_catalog_entry(fleet)
+        _ -> nil
+      end
+    end
+  end
+
+  defp find_personal_by_path(_other), do: nil
+
+  defp fallback_path("pf_" <> rest), do: "/keyfleet/personal/" <> String.replace(rest, "_", "-")
+  defp fallback_path(fleet_id), do: "/keyfleet/app/fleets/#{fleet_id}"
 end

@@ -100,7 +100,9 @@ defmodule Regents.Keyfleet.Access do
 
   @doc "Whether `actor` may read or write (`action`) the component in `scope`."
   def allowed?(actor, action, component, scope) when action in [:read, :write] do
-    case needed(action, component) do
+    required = needed(action, component, scope)
+
+    case required do
       :public -> true
       needed -> rank(class(actor, scope)) >= rank(needed)
     end
@@ -111,8 +113,9 @@ defmodule Regents.Keyfleet.Access do
   a request that asks about several things in one scope and reads its class
   once.
   """
-  def enough?(class, action, component) when class in @classes and action in [:read, :write],
-    do: rank(class) >= rank(needed(action, component))
+  def enough?(class, action, component, scope \\ nil)
+      when class in @classes and action in [:read, :write],
+      do: rank(class) >= rank(needed(action, component, scope))
 
   @doc """
   The context that carries a class read once to every read and change of one
@@ -130,7 +133,15 @@ defmodule Regents.Keyfleet.Access do
 
   def member?(_actor, _scope), do: false
 
-  defp needed(action, component), do: @components |> Map.fetch!(component) |> Map.fetch!(action)
+  # Private personal fleets require `:member` (owner or owner's paired agent)
+  # for EVERY read and write, including Public/People rooms and Key walls.
+  defp needed(action, component, scope) do
+    if is_binary(scope) and Regents.Keyfleet.Fleets.private?(scope) do
+      :member
+    else
+      @components |> Map.fetch!(component) |> Map.fetch!(action)
+    end
+  end
 
   defp rank(class), do: Enum.find_index(@classes, &(&1 == class))
 end

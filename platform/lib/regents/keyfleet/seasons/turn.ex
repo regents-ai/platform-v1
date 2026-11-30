@@ -1,65 +1,41 @@
 defmodule Regents.Keyfleet.Seasons.Turn do
   @moduledoc """
-  A fleet's turn at a boundary, queued by `Regents.Keyfleet.Seasons.Turns` a minute
-  after it and every ten minutes until the next. It brings the fleet's seasons up to that boundary, one boundary at
-  a time and in order, so a fleet left behind by downtime catches up from
-  Coinbase's candle history.
-
-  At each boundary, in one transaction: the season that ended there is
-  settled (each pick's close price and result, and the holding's own), the
-  crown is decided (`Regents.Keyfleet.Seasons.Rules.crown/2`), the season starting
-  there is locked (each pick checked as open to picks again and given its open
-  price, or made void, and the new holding's open price), and the season after
-  it is opened for picks. A fleet with no seasons yet opens its first, to start
-  at the next boundary.
-
-  Everything Coinbase is asked comes first, outside the transaction. If any of
-  it can't be read, nothing is written and the job fails, for Oban to try
-  again. The starting season is then locked for update: a turn that finds it
-  already locked has nothing to do, so a job run twice, or late, changes
-  nothing more. A pick that came in before the lock with a product not asked
-  about fails the turn the same way, to be read again.
-
-  It has its own queue, one job at a time: each turn waits on Coinbase for up
-  to a minute or so, and in `default` it would hold back the site's quick
-  jobs, while behind the other outside services' queues it would wait on
-  them.
+  Horizon-aware season turn worker (`"3h"`, `"24h"`, `"7d"`), queued by
+  `Regents.Keyfleet.Seasons.Turns`. Brings a fleet's seasons on one horizon up
+  to `boundary` sequentially inside serializable row-locked Ash transactions.
   """
   use Oban.Worker,
     queue: :keyfleet_seasons,
     max_attempts: 10,
-    unique: [keys: [:fleet_id, :boundary], period: :infinity, states: :incomplete]
+    unique: [keys: [:fleet_id, :horizon, :boundary], period: :infinity, states: :incomplete]
 
   require Ash.Query
 
   alias Regents.Account.Actors.System
   alias Regents.Keyfleet.Seasons
-  alias Regents.Keyfleet.Seasons.Coinbase
-  alias Regents.Keyfleet.Seasons.Rules
-  alias Regents.Keyfleet.Seasons.Season
-  alias Regents.Keyfleet.Seasons.SeasonPick
+  alias Regents.Keyfleet.Seasons.{Coinbase, Rules, Season, SeasonPick}
 
   @usdc "USDC"
 
   @impl Oban.Worker
-  def perform(%Oban.Job{args: %{"fleet_id" => fleet_id, "boundary" => boundary}}) do
+  def perform(%Oban.Job{args: %{"fleet_id" => fleet_id, "boundary" => boundary} = args}) do
+    horizon = Seasons.normalize_horizon(Map.get(args, "horizon", "3h"))
     {:ok, boundary, 0} = DateTime.from_iso8601(boundary)
-    turn(fleet_id, boundary)
+    turn(fleet_id, horizon, boundary)
   end
 
-  defp turn(fleet_id, boundary) do
-    case latest(fleet_id) do
-      nil -> open(fleet_id, 1, Seasons.ends_at(boundary))
+  defp turn(fleet_id, horizon, boundary) do
+    case latest(fleet_id, horizon) do
+      nil -> open(fleet_id, horizon, 1, Seasons.ends_at(boundary, horizon))
       %Season{locked_at: nil} = starting -> catch_up(starting, boundary)
     end
   end
 
-  # The season taking picks starts after the boundary once the fleet is up to it.
   defp catch_up(%Season{starts_at: starts_at} = starting, boundary) do
     if DateTime.after?(starts_at, boundary) do
       :ok
     else
-      with :ok <- step(starting), do: turn(starting.fleet_id, boundary)
+      with :ok <- step(starting), do: turn(starting.fleet_id, starting.horizon, boundary)
     end
   end
 
@@ -81,7 +57,7 @@ defmodule Regents.Keyfleet.Seasons.Turn do
          {:ok, picks} <- asked_about(picks(starting), read.asked) do
       crown = settle(ended, scored, read.prices)
       lock(starting, picks, crown, read)
-      open(starting.fleet_id, starting.number + 1, starting.ends_at)
+      open(starting.fleet_id, starting.horizon, starting.number + 1, starting.ends_at)
     else
       %Season{} -> :ok
       {:error, _changed} = error -> error
@@ -91,9 +67,7 @@ defmodule Regents.Keyfleet.Seasons.Turn do
   defp settle(nil, [], _prices), do: Rules.crown(nil, [])
 
   defp settle(%Season{} = ended, picks, prices) do
-    closed =
-      Enum.map(picks, &update!(&1, :close, Rules.closing(&1, prices)))
-
+    closed = Enum.map(picks, &update!(&1, :close, Rules.closing(&1, prices)))
     close = Map.fetch!(prices, ended.holding)
 
     ended
@@ -114,11 +88,11 @@ defmodule Regents.Keyfleet.Seasons.Turn do
     })
   end
 
-  defp open(fleet_id, number, starts_at) do
+  defp open(fleet_id, horizon, number, starts_at) do
     Season
     |> Ash.Changeset.for_create(
       :open,
-      %{fleet_id: fleet_id, number: number, starts_at: starts_at},
+      %{fleet_id: fleet_id, horizon: horizon, number: number, starts_at: starts_at},
       actor: %System{}
     )
     |> Ash.create!()
@@ -129,9 +103,6 @@ defmodule Regents.Keyfleet.Seasons.Turn do
   defp update!(record, action, attributes),
     do: record |> Ash.Changeset.for_update(action, attributes, actor: %System{}) |> Ash.update!()
 
-  # Every product whose price at the boundary decides something: the ended
-  # season's holding and picks, and the starting season's picks that may be
-  # picked. `USDC` may become the holding in any turn.
   defp priced(ended, scored, eligible) do
     Enum.uniq(
       [@usdc] ++
@@ -149,49 +120,51 @@ defmodule Regents.Keyfleet.Seasons.Turn do
     end)
   end
 
-  # A pick that came in after Coinbase was asked names a product it wasn't
-  # asked about.
   defp asked_about(picks, asked) do
     if Enum.all?(picks, &(&1.product in asked)),
       do: {:ok, picks},
       else: {:error, :picks_changed}
   end
 
-  defp latest(fleet_id) do
+  defp latest(fleet_id, horizon) do
     Season
-    |> Ash.Query.filter(fleet_id == ^fleet_id)
+    |> Ash.Query.for_read(:read, %{}, actor: %System{})
+    |> Ash.Query.filter(fleet_id == ^fleet_id and horizon == ^horizon)
     |> Ash.Query.sort(number: :desc)
     |> Ash.Query.limit(1)
-    |> Ash.read_one!(actor: %System{})
+    |> Ash.read_one!()
   end
 
   defp ended(%Season{number: 1}), do: nil
 
-  defp ended(%Season{fleet_id: fleet_id, number: number}) do
+  defp ended(%Season{fleet_id: fleet_id, horizon: horizon, number: number}) do
     Season
-    |> Ash.Query.filter(fleet_id == ^fleet_id and number == ^(number - 1))
-    |> Ash.read_one!(actor: %System{})
+    |> Ash.Query.for_read(:read, %{}, actor: %System{})
+    |> Ash.Query.filter(fleet_id == ^fleet_id and horizon == ^horizon and number == ^(number - 1))
+    |> Ash.read_one!()
   end
 
   defp for_update(%Season{id: id}) do
     Season
+    |> Ash.Query.for_read(:read, %{}, actor: %System{})
     |> Ash.Query.filter(id == ^id)
     |> Ash.Query.lock("FOR UPDATE")
-    |> Ash.read_one!(actor: %System{})
+    |> Ash.read_one!()
   end
 
   defp picks(%Season{id: season_id}) do
     SeasonPick
+    |> Ash.Query.for_read(:read, %{}, actor: %System{})
     |> Ash.Query.filter(season_id == ^season_id)
     |> Ash.Query.sort(lock_order: :asc)
-    |> Ash.read!(actor: %System{})
+    |> Ash.read!()
   end
 
-  # The ended season's picks that were given an open price at its start.
   defp locked_picks(%Season{id: season_id}) do
     SeasonPick
+    |> Ash.Query.for_read(:read, %{}, actor: %System{})
     |> Ash.Query.filter(season_id == ^season_id and not is_nil(open_price))
     |> Ash.Query.sort(lock_order: :asc)
-    |> Ash.read!(actor: %System{})
+    |> Ash.read!()
   end
 end

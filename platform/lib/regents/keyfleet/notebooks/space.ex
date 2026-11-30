@@ -26,6 +26,7 @@ defmodule Regents.Keyfleet.Notebooks.Space do
     unique: [keys: [:fleet_id, :project], period: :infinity, states: [:available, :retryable]]
 
   alias Regents.Account.Actors.System
+  alias Regents.Keyfleet.Fleets.Quotas
   alias Regents.Keyfleet.{Notebooks, Projects}
   alias Regents.Keyfleet.Notebooks.HubClient
 
@@ -34,10 +35,20 @@ defmodule Regents.Keyfleet.Notebooks.Space do
     project = Projects.project!(fleet_id, name, actor: %System{})
 
     cond do
-      not Notebooks.hub?(fleet_id) -> {:cancel, :no_hub}
-      is_nil(project) -> {:cancel, :project_deleted}
-      project.hub_project_id -> :ok
-      true -> make(project)
+      not Notebooks.hub?(fleet_id) ->
+        {:cancel, :no_hub}
+
+      is_nil(project) ->
+        {:cancel, :project_deleted}
+
+      project.hub_project_id ->
+        :ok
+
+      match?({:error, _}, Quotas.check_notebook_space_quota(fleet_id)) ->
+        {:cancel, :quota_exceeded}
+
+      true ->
+        make(project)
     end
   end
 

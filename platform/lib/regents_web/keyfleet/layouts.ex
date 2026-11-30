@@ -86,6 +86,8 @@ defmodule RegentsWeb.Keyfleet.Layouts do
       <nav class="regent-footer__links" aria-label="About Keyfleet">
         <a href={@buy_regent} target="_blank" rel="noopener noreferrer">Buy $REGENT</a>
         <a href={~p"/keyfleet/activate"}>Activate Keys</a>
+        <a href={~p"/keyfleet/personal"}>Personal Fleets</a>
+        <a href={~p"/keyfleet/trading"}>Trading Fleets</a>
         <a href={~p"/keyfleet/about"}>About</a>
         <a href={~p"/keyfleet/docs"}>Developer docs</a>
         <a href={~p"/keyfleet/changelog"}>Changelog</a>

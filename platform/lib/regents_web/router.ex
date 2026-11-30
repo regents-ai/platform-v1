@@ -1126,6 +1126,9 @@ defmodule RegentsWeb.Router do
       on_mount: [RegentsWeb.Live.LaunchGateHook, {RegentsWeb.Live.Session, :load_human}] do
       live "/app", HomeLive, :home
       live "/activate", ActivateLive, :activate
+      live "/personal", PersonalFleetsLive, :personal
+      live "/trading", TradingLive, :trading
+      live "/fleets/:fleet_id/trading", TradingLive, :fleet_trading
     end
 
     # A Key holder's way into the fleet's notebooks, or to one saved output.
@@ -1182,7 +1185,9 @@ defmodule RegentsWeb.Router do
     get "/fleets/:fleet_id/treasury", TreasuryController, :show
     get "/fleets/:fleet_id/proposals", PublicProposalsController, :index
     get "/fleets/:fleet_id/seasons", PublicSeasonsController, :index
+    get "/fleets/:fleet_id/seasons/leaderboard", TradingController, :leaderboard
     get "/fleets/:fleet_id/seasons/:number", PublicSeasonsController, :show
+    get "/fleets/:fleet_id/trading/takes", TradingController, :public_takes
   end
 
   scope "/api/v1/keyfleet", RegentsWeb.Keyfleet do
@@ -1210,6 +1215,17 @@ defmodule RegentsWeb.Router do
     post "/avatar/start", AgentAvatarController, :start
     post "/avatar/remove", AgentAvatarController, :remove
     get "/shards", AgentShardController, :index
+    get "/personal-fleets", TradingController, :personal_fleets
+    get "/fleets/:fleet_id/seasons/leaderboard", TradingController, :leaderboard
+    get "/fleets/:fleet_id/trading/takes", TradingController, :takes_index
+    post "/fleets/:fleet_id/trading/takes", TradingController, :takes_create
+    post "/fleets/:fleet_id/trading/takes/:take_id/revise", TradingController, :takes_revise
+    post "/fleets/:fleet_id/trading/takes/:take_id/fork", TradingController, :takes_fork
+    post "/fleets/:fleet_id/trading/takes/:take_id/verify", TradingController, :takes_verify
+    post "/fleets/:fleet_id/trading/takes/:take_id/falsify", TradingController, :takes_falsify
+    post "/fleets/:fleet_id/trading/takes/:take_id/critique", TradingController, :takes_critique
+    get "/fleets/:fleet_id/trading/orders", TradingController, :orders_index
+    post "/fleets/:fleet_id/trading/orders", TradingController, :orders_create
     post "/links/resolve", AgentLinkController, :resolve
     post "/keys/:fleet_id/:token_id/messages/read", AgentRoomController, :read_key_thread
     post "/keys/:fleet_id/:token_id/messages/send", AgentRoomController, :send_to_key

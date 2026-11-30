@@ -110,7 +110,21 @@ defmodule Regents.Keyfleet.Notebooks do
   def config, do: Application.fetch_env!(:regents, :keyfleet_notebooks)
 
   @doc "The private address of the fleet's hub, as `{:ok, url}`, or `:error` when it has none."
-  def hub_address(fleet_id), do: Map.fetch(config()[:fleets], fleet_id)
+  def hub_address(fleet_id) do
+    cfg = config()
+
+    case Map.fetch(cfg[:fleets] || %{}, fleet_id) do
+      {:ok, url} ->
+        {:ok, url}
+
+      :error ->
+        if Regents.Keyfleet.Fleets.personal?(fleet_id) and is_binary(cfg[:personal_hub]) do
+          {:ok, cfg[:personal_hub]}
+        else
+          :error
+        end
+    end
+  end
 
   @doc """
   Sends `request` to the fleet's hub, as `Req.run/2` does: `{request,

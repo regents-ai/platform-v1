@@ -22,10 +22,12 @@ defmodule Regents.Keyfleet.Chain do
   @doc """
   Whether the fleet's key ownership was read recently enough to act on.
 
-  Anything that grants authority from holding a key asks this first and
-  refuses when the answer is no. Reading pages never does.
+  Private single-owner personal fleets have no on-chain Key contract and are
+  always fresh for their owner and paired agents.
   """
-  def fresh?(fleet_id), do: fresh_cursor!(fleet_id) != nil
+  def fresh?(fleet_id) do
+    Regents.Keyfleet.Fleets.personal?(fleet_id) or fresh_cursor!(fleet_id) != nil
+  end
 
   @doc "The fleet's sales so far and what its next key costs, in atomic USDC."
   def progress(fleet_id) do
