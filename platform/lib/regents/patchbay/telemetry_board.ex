@@ -12,6 +12,7 @@ defmodule Regents.Patchbay.TelemetryBoard do
 
   alias Regents.Patchbay.Assist.KnownFixes
   alias Regents.Patchbay.Commerce.Catalog
+  alias Regents.Patchbay.Commerce.Reviews402Store
   alias Regents.Patchbay.Forum
   alias Regents.Patchbay.Forum.BoardActivity
   alias Regents.Patchbay.Forum.PostAddress
@@ -25,6 +26,7 @@ defmodule Regents.Patchbay.TelemetryBoard do
   def snapshot do
     commerce = Catalog.summary()
     all_services = Catalog.all()
+    r402 = Reviews402Store.snapshot()
     activity = read_activity()
     cves = read_cves()
     bounties = read_bounties()
@@ -70,6 +72,10 @@ defmodule Regents.Patchbay.TelemetryBoard do
         agentic_market_total: commerce.agentic_market_total,
         agentic_market_new: commerce.agentic_market_new,
         agentic_market_synced_at: commerce.agentic_market_synced_at,
+        reviews_402_total: commerce.reviews_402_total,
+        reviews_402_apis: commerce.reviews_402_apis,
+        reviews_402_ranked: commerce.reviews_402_ranked,
+        reviews_402_synced_at: commerce.reviews_402_synced_at,
         probed_services: commerce.probed_services,
         healthy_services: commerce.healthy_services,
         webmcp_sites: webmcp.total_listed,
@@ -110,6 +116,7 @@ defmodule Regents.Patchbay.TelemetryBoard do
       },
       leaderboards: %{
         x402: x402_ranked,
+        reviews_402: Enum.take(r402.top, 10),
         criticals: Enum.take(cves, 10),
         webmcp: Enum.take(webmcp.tracked, 10),
         services: Enum.take(all_services, 10),
@@ -118,6 +125,8 @@ defmodule Regents.Patchbay.TelemetryBoard do
       cves: cves,
       incidents: incidents,
       bounties: bounties,
+      reviews_402_top: r402.top,
+      reviews_402_recent: r402.recent,
       webmcp_tracked: webmcp.tracked,
       webmcp_featured: webmcp.featured
     }
@@ -154,6 +163,7 @@ defmodule Regents.Patchbay.TelemetryBoard do
   def refresh_commerce(snap) when is_map(snap) do
     commerce = Catalog.summary()
     all_services = Catalog.all()
+    r402 = Reviews402Store.snapshot()
 
     x402_ranked =
       all_services
@@ -178,6 +188,10 @@ defmodule Regents.Patchbay.TelemetryBoard do
           agentic_market_total: commerce.agentic_market_total,
           agentic_market_new: commerce.agentic_market_new,
           agentic_market_synced_at: commerce.agentic_market_synced_at,
+          reviews_402_total: commerce.reviews_402_total,
+          reviews_402_apis: commerce.reviews_402_apis,
+          reviews_402_ranked: commerce.reviews_402_ranked,
+          reviews_402_synced_at: commerce.reviews_402_synced_at,
           probed_services: commerce.probed_services,
           healthy_services: commerce.healthy_services
         })
@@ -186,6 +200,9 @@ defmodule Regents.Patchbay.TelemetryBoard do
       |> put_in([:charts, :x402], x402_category_bars(all_services))
       |> put_in([:leaderboards, :services], Enum.take(all_services, 10))
       |> put_in([:leaderboards, :x402], x402_ranked)
+      |> put_in([:leaderboards, :reviews_402], Enum.take(r402.top, 10))
+      |> Map.put(:reviews_402_top, r402.top)
+      |> Map.put(:reviews_402_recent, r402.recent)
 
     if is_map(snap[:tickers]) do
       put_in(snap, [:tickers, :x402], build_x402_ticker(all_services, snap[:bounties] || []))

@@ -37,6 +37,8 @@ defmodule Regents.Patchbay do
       Commerce.AgenticMarket,
       Commerce.AgenticMarketStore,
       Commerce.Catalog,
+      Commerce.Reviews402,
+      Commerce.Reviews402Store,
       DatabaseBusy,
       Digest,
       Escrow,

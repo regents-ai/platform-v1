@@ -26,6 +26,7 @@ defmodule Regents.Patchbay.Supervisor do
         {Finch, name: Assist.Target.finch()},
         {Regents.Patchbay.Probes.CatalogStore, serving?: serving?},
         {Regents.Patchbay.Commerce.AgenticMarketStore, serving?: serving?},
+        {Regents.Patchbay.Commerce.Reviews402Store, serving?: serving?},
         {Regents.Patchbay.Security.CveIndex, serving?: serving?, db_enabled?: db_enabled?},
         if(serving? and db_enabled?, do: WalletBench.Board),
         if(serving? and db_enabled?, do: Forum.HiddenSites),

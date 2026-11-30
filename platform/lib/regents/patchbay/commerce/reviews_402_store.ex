@@ -1,0 +1,154 @@
+defmodule Regents.Patchbay.Commerce.Reviews402Store do
+  @moduledoc """
+  ETS-backed cache of live x402 & MPP API buyer reviews polled from
+  `https://api.402reviews.xyz/v1/leaderboard` and `/v1/check`.
+
+  Updated every 15 minutes by `Regents.Patchbay.Commerce.Reviews402` (Oban cron)
+  and synchronized across nodes via `Regents.PubSub`, with a bounded startup
+  warm-up in serving environments so `/patchbay/app`, `/api/v1/patchbay/services`,
+  CLI, WebMCP, and hosted `/mcp` surface real buyer ratings and verdicts on boot.
+  """
+
+  use GenServer
+
+  @table :patchbay_reviews_402
+  @topic "patchbay:reviews_402"
+  @warmup_delay_ms 4_000
+
+  @empty_snapshot %{
+    by_domain: %{},
+    top: [],
+    recent: [],
+    total_reviews: 0,
+    total_apis: 0,
+    ranked_apis: 0,
+    synced_at: nil
+  }
+
+  @doc "PubSub topic notified whenever 402reviews.xyz ratings refresh."
+  @spec topic() :: String.t()
+  def topic, do: @topic
+
+  def start_link(opts \\ []) do
+    GenServer.start_link(__MODULE__, opts, name: __MODULE__)
+  end
+
+  @doc "Return the current live 402reviews.xyz snapshot."
+  @spec snapshot() :: map()
+  def snapshot do
+    case :ets.whereis(@table) do
+      :undefined ->
+        @empty_snapshot
+
+      _tid ->
+        case :ets.lookup(@table, :snapshot) do
+          [{:snapshot, snap}] when is_map(snap) -> snap
+          _none -> @empty_snapshot
+        end
+    end
+  end
+
+  @doc "Look up the 402reviews rating for an exact host or registrable domain."
+  @spec rating_for_domain(String.t() | nil) :: map() | nil
+  def rating_for_domain(domain) when is_binary(domain) and domain != "" do
+    by_domain = snapshot().by_domain
+    clean = domain |> String.trim() |> String.downcase() |> String.replace_prefix("www.", "")
+    Map.get(by_domain, clean) || Map.get(by_domain, registrable_domain(clean))
+  end
+
+  def rating_for_domain(_other), do: nil
+
+  @doc "Store a refreshed 402reviews.xyz snapshot locally and broadcast across nodes."
+  @spec put_snapshot(map()) :: {:ok, map()}
+  def put_snapshot(incoming) when is_map(incoming) do
+    snap = %{
+      by_domain: Map.get(incoming, :by_domain, %{}),
+      top: Map.get(incoming, :top, []),
+      recent: Map.get(incoming, :recent, []),
+      total_reviews: Map.get(incoming, :total_reviews, 0),
+      total_apis: Map.get(incoming, :total_apis, 0),
+      ranked_apis: Map.get(incoming, :ranked_apis, 0),
+      synced_at: Map.get(incoming, :synced_at) || DateTime.utc_now() |> DateTime.to_iso8601()
+    }
+
+    write_local(snap)
+
+    if Process.whereis(Regents.PubSub) do
+      Phoenix.PubSub.broadcast(Regents.PubSub, @topic, {:reviews_402_updated, snap})
+    end
+
+    {:ok, snap}
+  end
+
+  @doc "Reset stored snapshot (primarily for tests)."
+  @spec clear() :: :ok
+  def clear do
+    if :ets.whereis(@table) != :undefined do
+      :ets.delete_all_objects(@table)
+    end
+
+    :ok
+  end
+
+  @impl true
+  def init(opts) do
+    ensure_table()
+
+    if Process.whereis(Regents.PubSub) do
+      Phoenix.PubSub.subscribe(Regents.PubSub, @topic)
+    end
+
+    serving? = Keyword.get(opts, :serving?, false)
+
+    if serving? and not Regents.read_only?() and
+         Application.get_env(:regents, :folded_crons_enabled, true) do
+      Process.send_after(self(), :warmup, @warmup_delay_ms)
+    end
+
+    {:ok, %{}}
+  end
+
+  @impl true
+  def handle_info(:warmup, state) do
+    if snapshot().synced_at == nil do
+      Task.start(fn -> Regents.Patchbay.Commerce.Reviews402.refresh_now() end)
+    end
+
+    {:noreply, state}
+  end
+
+  def handle_info({:reviews_402_updated, snap}, state) when is_map(snap) do
+    write_local(snap)
+    {:noreply, state}
+  end
+
+  def handle_info(_message, state), do: {:noreply, state}
+
+  defp write_local(snap) do
+    ensure_table()
+    :ets.insert(@table, {:snapshot, snap})
+    :ok
+  end
+
+  defp ensure_table do
+    case :ets.whereis(@table) do
+      :undefined ->
+        try do
+          :ets.new(@table, [:named_table, :public, :set, read_concurrency: true])
+        rescue
+          ArgumentError -> :ok
+        end
+
+      _tid ->
+        :ok
+    end
+  end
+
+  defp registrable_domain(host) do
+    case String.split(host, ".", trim: true) do
+      [_, _] = pair -> Enum.join(pair, ".")
+      [_, _, _ | _] = parts -> parts |> Enum.take(-2) |> Enum.join(".")
+      other -> Enum.join(other, ".")
+    end
+  end
+end

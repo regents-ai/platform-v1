@@ -14,6 +14,8 @@ defmodule Regents.Patchbay.Commerce.Catalog do
   """
 
   alias Regents.Patchbay.Commerce.AgenticMarketStore
+  alias Regents.Patchbay.Commerce.Reviews402
+  alias Regents.Patchbay.Commerce.Reviews402Store
   alias Regents.Patchbay.Probes.CatalogStore
 
   @data_path "priv/patchbay/data/commerce_services.json"
@@ -132,6 +134,7 @@ defmodule Regents.Patchbay.Commerce.Catalog do
     all_endpoints = Enum.flat_map(services, &(&1["endpoints"] || []))
     probes = CatalogStore.all_map() |> Map.values()
     am_snap = AgenticMarketStore.snapshot()
+    r402_snap = Reviews402Store.snapshot()
 
     last_probe_at =
       probes
@@ -158,6 +161,10 @@ defmodule Regents.Patchbay.Commerce.Catalog do
       agentic_market_total: am_snap.total,
       agentic_market_new: am_snap.new_count,
       agentic_market_synced_at: am_snap.synced_at,
+      reviews_402_total: r402_snap.total_reviews,
+      reviews_402_apis: r402_snap.total_apis,
+      reviews_402_ranked: r402_snap.ranked_apis,
+      reviews_402_synced_at: r402_snap.synced_at,
       probed_services: length(probes),
       healthy_services: Enum.count(probes, &(&1[:status] == "healthy")),
       degraded_services: Enum.count(probes, &(&1[:status] == "degraded")),
@@ -170,11 +177,56 @@ defmodule Regents.Patchbay.Commerce.Catalog do
 
   defp merged_services do
     live = AgenticMarketStore.services()
+    r402_snap = Reviews402Store.snapshot()
 
-    if live == [] do
-      Enum.map(@services, &Map.put_new(&1, "source", "curated"))
+    base =
+      if live == [] do
+        Enum.map(@services, &Map.put_new(&1, "source", "curated"))
+      else
+        merge_curated_and_live(@services, live)
+      end
+
+    base
+    |> append_reviewed_services(r402_snap.top)
+    |> Enum.map(&attach_review_402(&1, r402_snap.by_domain))
+  end
+
+  defp append_reviewed_services(base, []), do: base
+
+  defp append_reviewed_services(base, top_ratings) do
+    known =
+      MapSet.new(
+        Enum.flat_map(base, fn svc ->
+          [normalize(svc["domain"]), registrable_domain(svc["domain"])]
+        end)
+      )
+
+    extras =
+      top_ratings
+      |> Enum.filter(&promotable_review_rating?/1)
+      |> Enum.reject(fn r ->
+        dom = normalize(r["domain"])
+        MapSet.member?(known, dom) or MapSet.member?(known, registrable_domain(dom))
+      end)
+      |> Enum.with_index(1)
+      |> Enum.map(fn {rating, idx} -> Reviews402.to_catalog_service(rating, idx) end)
+
+    base ++ extras
+  end
+
+  defp promotable_review_rating?(rating) do
+    rating["verdict"] in ["use", "caution"] or (rating["reviews"] || 0) >= 2
+  end
+
+  defp attach_review_402(service, by_domain) when map_size(by_domain) == 0, do: service
+
+  defp attach_review_402(service, by_domain) do
+    if is_map(service["review_402"]) do
+      service
     else
-      merge_curated_and_live(@services, live)
+      dom = normalize(service["domain"])
+      rating = Map.get(by_domain, dom) || Map.get(by_domain, registrable_domain(dom))
+      if rating, do: Map.put(service, "review_402", rating), else: service
     end
   end
 
@@ -326,6 +378,9 @@ defmodule Regents.Patchbay.Commerce.Catalog do
   defp matches_source?(service, "agentic.market"),
     do: String.contains?(to_string(service["source"] || ""), "agentic.market")
 
+  defp matches_source?(service, "402reviews.xyz"),
+    do: service["source"] == "402reviews.xyz" or is_map(service["review_402"])
+
   defp matches_source?(service, "curated"),
     do: String.contains?(to_string(service["source"] || "curated"), "curated")
 
@@ -335,6 +390,18 @@ defmodule Regents.Patchbay.Commerce.Catalog do
 
   defp sort_services(list, "za"),
     do: Enum.sort_by(list, &String.downcase(&1["name"] || ""), :desc)
+
+  defp sort_services(list, "rated") do
+    Enum.sort_by(list, fn svc ->
+      r = svc["review_402"]
+
+      if is_map(r) do
+        {0, -(r["stars"] || 0.0), -(r["reviews"] || 0), String.downcase(svc["name"] || "")}
+      else
+        {1, 0.0, 0, String.downcase(svc["name"] || "")}
+      end
+    end)
+  end
 
   defp sort_services(list, "newest") do
     Enum.sort_by(list, fn svc ->

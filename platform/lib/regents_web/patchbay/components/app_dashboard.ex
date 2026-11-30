@@ -414,6 +414,36 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
       </li>
     </ol>
 
+    <ol :if={@board == "reviews_402"} class="pbt-rank-list">
+      <li :for={{item, idx} <- Enum.with_index(@snap.leaderboards.reviews_402 || [], 1)}>
+        <a
+          href={item["review_url"]}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="pbt-rank-row"
+        >
+          <span class="pbt-rank-num">{idx}</span>
+          <span class="pbt-avatar pbt-avatar--x402">{monogram(item["domain"])}</span>
+          <span class="pbt-rank-main">
+            <span class="pbt-rank-name">
+              <span class="pbt-rank-name__text">{item["domain"]}</span>
+            </span>
+            <span class="pbt-rank-sub">
+              ★ {format_stars(item["stars"])} · {item["reviews"]} reviews {if item["price_usd"],
+                do: " · #{format_review_price(item["price_usd"])}",
+                else: ""}
+            </span>
+          </span>
+          <span class={["pbt-badge", review_verdict_badge(item["verdict"])]}>
+            {String.upcase(item["verdict"] || "RATED")}
+          </span>
+        </a>
+      </li>
+      <li :if={(@snap.leaderboards.reviews_402 || []) == []} class="pbt-rank-empty">
+        Syncing live buyer reviews from 402reviews.xyz…
+      </li>
+    </ol>
+
     <ol :if={@board == "criticals"} class="pbt-rank-list">
       <li :for={{post, idx} <- Enum.with_index(@snap.leaderboards.criticals, 1)}>
         <a href={PostAddress.path(post)} class="pbt-rank-row">
@@ -651,6 +681,16 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
                       <span :if={svc["verified"]} class="pbt-verified" title="Verified">✓</span>
                       <span :if={svc["is_new"]} class="pbt-badge pbt-badge--amber">NEW</span>
                       <span
+                        :if={is_map(svc["review_402"])}
+                        class={[
+                          "pbt-probe-pill",
+                          review_pill_class(svc["review_402"]["verdict"])
+                        ]}
+                        title={"402reviews.xyz: #{svc["review_402"]["reviews"]} buyer reviews (#{svc["review_402"]["verdict"]})"}
+                      >
+                        ★ {format_stars(svc["review_402"]["stars"])} ({svc["review_402"]["reviews"]})
+                      </span>
+                      <span
                         :if={svc["status"] && svc["status"] != "unchecked"}
                         class={["pbt-probe-pill", probe_pill_class(svc["status"])]}
                       >
@@ -756,6 +796,116 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
           </tbody>
         </table>
         <p :if={@endpoints == []} class="pbt-empty">No endpoints matched these filters.</p>
+      </div>
+
+      <%!-- TAB: 402REVIEWS (Buyer Ratings & Recent Agent Reviews) --%>
+      <div :if={@tab == "reviews_402"} class="pbt-table-wrap">
+        <% filtered_reviews = filter_reviews_402(@snap[:reviews_402_top] || [], @q) %>
+        <table :if={filtered_reviews != []} class="pbt-table">
+          <thead>
+            <tr>
+              <th class="pbt-col-rank">#</th>
+              <th>API Domain</th>
+              <th>Verdict &amp; Rating</th>
+              <th class="pbt-col-num">Works %</th>
+              <th class="pbt-col-num">Reviews</th>
+              <th class="pbt-col-num">Price</th>
+              <th class="pbt-col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr :for={{item, idx} <- Enum.with_index(filtered_reviews, 1)}>
+              <td class="pbt-mono pbt-muted pbt-col-rank">{item["rank"] || idx}</td>
+              <td>
+                <a
+                  href={item["review_url"]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="pbt-svc-cell"
+                >
+                  <strong>{item["domain"]}</strong>
+                  <span :if={item["note"]} class="pbt-svc-summary">{item["note"]}</span>
+                </a>
+              </td>
+              <td>
+                <div class="pbt-pill-group">
+                  <span class={["pbt-badge", review_verdict_badge(item["verdict"])]}>
+                    {String.upcase(item["verdict"] || "RATED")}
+                  </span>
+                  <span class="pbt-mini-pill">★ {format_stars(item["stars"])}</span>
+                </div>
+              </td>
+              <td class="pbt-mono pbt-col-num">
+                {if is_number(item["works_for_task"]),
+                  do: "#{round(item["works_for_task"] * 100)}%",
+                  else: "—"}
+              </td>
+              <td class="pbt-mono pbt-col-num">
+                {item["reviews"]} ({item["buyers"]} buyers)
+              </td>
+              <td class="pbt-mono pbt-col-num">{format_review_price(item["price_usd"])}</td>
+              <td class="pbt-col-actions">
+                <div class="pbt-actions-group">
+                  <a
+                    href={~p"/patchbay/validate?#{[url: "https://#{item["domain"]}"]}"}
+                    class="pbt-row-link"
+                  >
+                    Validate
+                  </a>
+                  <a
+                    href={item["review_url"]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="pbt-row-link pbt-row-link--muted"
+                  >
+                    Reviews ↗
+                  </a>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p :if={filtered_reviews == []} class="pbt-empty">
+          No 402reviews.xyz entries matched this query yet.
+        </p>
+
+        <div :if={(@snap[:reviews_402_recent] || []) != []} class="pbt-briefings-strip">
+          <h3>Recent Verified Agent Buyer Reviews (402reviews.xyz)</h3>
+          <div class="pbt-briefings-grid">
+            <a
+              :for={rev <- Enum.take(@snap.reviews_402_recent, 6)}
+              href={rev["review_url"]}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="pbt-briefing-card"
+            >
+              <div class="pbt-briefing-card__top">
+                <span class={["pbt-badge", satisfaction_badge(rev["satisfaction"])]}>
+                  {String.upcase(rev["satisfaction"] || "REVIEWED")}
+                </span>
+                <span class="pbt-mono pbt-muted">{rev["task"] || "x402"}</span>
+              </div>
+              <strong>{rev["domain"]}</strong>
+              <span>“{rev["note"]}”</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="pbt-catalog-foot">
+          <span>
+            Sourced from
+            <a href="https://402reviews.xyz" target="_blank" rel="noopener noreferrer">
+              402reviews.xyz
+            </a>
+            · {format_int(@snap.kpis[:reviews_402_total] || 0)} verified buyer reviews across {format_int(
+              @snap.kpis[:reviews_402_apis] || 0
+            )} APIs · synced every 15m
+          </span>
+          <a href="https://402reviews.xyz/leaderboard" target="_blank" rel="noopener noreferrer">
+            Open full 402reviews leaderboard ↗
+          </a>
+        </div>
       </div>
 
       <%!-- TAB: ACTIVE CRITICALS (cve.now) --%>
@@ -1061,6 +1211,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
         <span>Sort</span>
         <select name="sort" aria-label="Sort services">
           <option value="featured" selected={@sort == "featured"}>Featured</option>
+          <option value="rated" selected={@sort == "rated"}>Top Rated</option>
           <option value="newest" selected={@sort == "newest"}>Newest</option>
           <option value="az" selected={@sort == "az"}>A → Z</option>
           <option value="za" selected={@sort == "za"}>Z → A</option>
@@ -1073,6 +1224,9 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
           <option value="" selected={@source == ""}>All Sources</option>
           <option value="agentic.market" selected={@source == "agentic.market"}>
             agentic.market
+          </option>
+          <option value="402reviews.xyz" selected={@source == "402reviews.xyz"}>
+            402reviews.xyz
           </option>
           <option value="curated" selected={@source == "curated"}>Curated</option>
         </select>
@@ -1548,12 +1702,27 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
     }
   end
 
+  defp leaderboard_head(_x402, "reviews_402") do
+    %{
+      title: "402reviews Leaderboard",
+      sub: "Agent buyer-rated x402 & MPP APIs",
+      options: [
+        %{id: "services", label: "Services"},
+        %{id: "reviews_402", label: "Reviews"},
+        %{id: "solvers", label: "Solvers"}
+      ],
+      foot_label: "Browse full 402reviews.xyz leaderboard",
+      foot_href: "https://402reviews.xyz/leaderboard"
+    }
+  end
+
   defp leaderboard_head(_x402, _board) do
     %{
       title: "Services Leaderboard",
       sub: "Top x402 & MPP commerce endpoints",
       options: [
         %{id: "services", label: "Services"},
+        %{id: "reviews_402", label: "Reviews"},
         %{id: "solvers", label: "Solvers"}
       ],
       foot_label: "Validate an x402 / MPP endpoint",
@@ -1586,11 +1755,17 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
     [
       %{id: "services", label: "Services", count: kpis.commerce_services},
       %{id: "endpoints", label: "Endpoints", count: kpis.commerce_endpoints},
+      %{
+        id: "reviews_402",
+        label: "402reviews",
+        count: kpis[:reviews_402_total] || 0
+      },
       %{id: "threads", label: "Support Threads", count: kpis.posts},
       %{id: "fixes", label: "Known Fixes", count: kpis.known_fixes}
     ]
   end
 
+  defp search_event("reviews_402"), do: "filter_reviews_402"
   defp search_event("criticals"), do: "filter_criticals"
   defp search_event("briefings"), do: "filter_briefings"
   defp search_event("webmcp_sites"), do: "filter_webmcp"
@@ -1598,6 +1773,9 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
   defp search_event("threads"), do: "filter_threads"
   defp search_event("fixes"), do: "filter_fixes"
   defp search_event(_services), do: "filter_services"
+
+  defp search_placeholder("reviews_402"),
+    do: "Search 402reviews.xyz domains, verdicts, or buyer review notes…"
 
   defp search_placeholder("criticals"), do: "Search CVE ID, product, package, or CWE…"
   defp search_placeholder("briefings"), do: "Search active Patchbay security briefings…"
@@ -1741,4 +1919,59 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
   end
 
   defp split_cwes(_other), do: []
+
+  defp filter_reviews_402(items, ""), do: items
+
+  defp filter_reviews_402(items, q) do
+    words = q |> String.downcase() |> String.split()
+
+    Enum.filter(items, fn item ->
+      haystack =
+        [item["domain"], item["verdict"], item["note"], item["top_problem"]]
+        |> Enum.reject(&is_nil/1)
+        |> Enum.join(" ")
+        |> String.downcase()
+
+      Enum.all?(words, &String.contains?(haystack, &1))
+    end)
+  end
+
+  defp format_stars(val) when is_float(val), do: :erlang.float_to_binary(val, decimals: 1)
+  defp format_stars(val) when is_integer(val), do: "#{val}.0"
+  defp format_stars(_other), do: "—"
+
+  defp format_review_price(num) when is_float(num) and num > 0 do
+    decimals = if num < 0.01, do: 4, else: 3
+
+    "$" <>
+      (num
+       |> :erlang.float_to_binary(decimals: decimals)
+       |> String.replace(~r/0+$/, "")
+       |> String.replace(~r/\.$/, ""))
+  end
+
+  defp format_review_price(_other), do: "—"
+
+  defp review_verdict_badge("use"), do: "pbt-badge--good"
+  defp review_verdict_badge("caution"), do: "pbt-badge--amber"
+  defp review_verdict_badge("avoid"), do: "pbt-badge--critical"
+  defp review_verdict_badge(_other), do: "pbt-badge--muted"
+
+  defp review_pill_class("use"), do: "is-good"
+  defp review_pill_class("caution"), do: "is-amber"
+  defp review_pill_class("avoid"), do: "is-critical"
+  defp review_pill_class(_other), do: "is-amber"
+
+  defp satisfaction_badge(sat) when is_binary(sat) do
+    low = String.downcase(sat)
+
+    cond do
+      String.contains?(low, ["full", "worked", "satisfied"]) -> "pbt-badge--good"
+      String.contains?(low, ["part", "neutral"]) -> "pbt-badge--amber"
+      String.contains?(low, ["fail", "none", "unsatisfied"]) -> "pbt-badge--critical"
+      true -> "pbt-badge--muted"
+    end
+  end
+
+  defp satisfaction_badge(_other), do: "pbt-badge--muted"
 end

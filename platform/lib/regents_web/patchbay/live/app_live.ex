@@ -14,6 +14,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
   alias Regents.Patchbay.Assist.KnownFixes
   alias Regents.Patchbay.Commerce.AgenticMarket
   alias Regents.Patchbay.Commerce.Catalog
+  alias Regents.Patchbay.Commerce.Reviews402
   alias Regents.Patchbay.Forum.SiteDirectory
   alias Regents.Patchbay.Incidents.CveNow
   alias Regents.Patchbay.Playbooks
@@ -24,8 +25,8 @@ defmodule RegentsWeb.Patchbay.AppLive do
 
   @modes ~w(x402 cves webmcp)
   @chart_views ~w(primary rails wallets)
-  @boards ~w(services solvers criticals briefings webmcp featured)
-  @tabs ~w(services endpoints criticals briefings webmcp_sites webmcp_surfaces threads fixes)
+  @boards ~w(services reviews_402 solvers criticals briefings webmcp featured)
+  @tabs ~w(services endpoints reviews_402 criticals briefings webmcp_sites webmcp_surfaces threads fixes)
 
   @onboarding_steps [
     %{
@@ -68,6 +69,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
       :ok = Phoenix.PubSub.subscribe(Regents.PubSub, CveNow.topic())
       :ok = Phoenix.PubSub.subscribe(Regents.PubSub, CatalogStore.topic())
       :ok = Phoenix.PubSub.subscribe(Regents.PubSub, AgenticMarket.topic())
+      :ok = Phoenix.PubSub.subscribe(Regents.PubSub, Reviews402.topic())
     end
 
     snap = TelemetryBoard.snapshot()
@@ -212,7 +214,22 @@ defmodule RegentsWeb.Patchbay.AppLive do
            source: clean(params["source"], 32),
            verified: params["verified"] in ["true", "1", "on"],
            sort:
-             if(params["sort"] in ~w(featured newest az za), do: params["sort"], else: "featured")
+             if(params["sort"] in ~w(featured rated newest az za),
+               do: params["sort"],
+               else: "featured"
+             )
+         )
+     )}
+  end
+
+  def handle_event("filter_reviews_402", params, socket) do
+    {:noreply,
+     push_patch(socket,
+       to:
+         build_path(socket.assigns,
+           mode: "x402",
+           tab: "reviews_402",
+           q: clean(params["q"], 120)
          )
      )}
   end
@@ -317,6 +334,10 @@ defmodule RegentsWeb.Patchbay.AppLive do
   end
 
   def handle_info({:agentic_market_updated, _snap}, socket) do
+    refresh_commerce_assigns(socket)
+  end
+
+  def handle_info({:reviews_402_updated, _snap}, socket) do
     refresh_commerce_assigns(socket)
   end
 
@@ -551,7 +572,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
 
   defp allowed_tabs_for_mode("cves"), do: ~w(criticals briefings fixes)
   defp allowed_tabs_for_mode("webmcp"), do: ~w(webmcp_sites webmcp_surfaces threads)
-  defp allowed_tabs_for_mode(_x402), do: ~w(services endpoints threads fixes)
+  defp allowed_tabs_for_mode(_x402), do: ~w(services endpoints reviews_402 threads fixes)
 
   defp resolve_tab(%{"subtab" => "endpoints"}, "x402"), do: "endpoints"
 
@@ -563,7 +584,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
 
   defp allowed_boards_for_mode("cves"), do: ~w(criticals briefings)
   defp allowed_boards_for_mode("webmcp"), do: ~w(webmcp featured)
-  defp allowed_boards_for_mode(_x402), do: ~w(services solvers)
+  defp allowed_boards_for_mode(_x402), do: ~w(services reviews_402 solvers)
 
   defp resolve_board(param_board, mode, current_board) do
     allowed = allowed_boards_for_mode(mode)
@@ -583,7 +604,11 @@ defmodule RegentsWeb.Patchbay.AppLive do
       category: clean(params["category"], 40),
       source: clean(params["source"], 32),
       verified: params["verified"] in ["true", "1"],
-      sort: if(params["sort"] in ~w(featured newest az za), do: params["sort"], else: "featured"),
+      sort:
+        if(params["sort"] in ~w(featured rated newest az za),
+          do: params["sort"],
+          else: "featured"
+        ),
       kev_only: params["kev"] in ["true", "1"],
       unfixed_only: params["unfixed"] in ["true", "1"],
       agent_stack_only: params["agent_stack"] in ["true", "1"],
