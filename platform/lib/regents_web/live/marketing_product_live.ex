@@ -236,6 +236,8 @@ defmodule RegentsWeb.MarketingProductLive do
                       <dt>Tested</dt>
                       <dd>
                         <span class="tools__tool">Prime Intellect’s Verifiers</span>
+                        <span class="tools__tool">NVIDIA’s AutoFA</span>
+                        <span class="tools__tool">NVIDIA’s NeMo-Relay</span>
                         <span class="tools__tool">Prime Intellect’s prime-rl</span>
                       </dd>
                     </dl>
@@ -261,6 +263,9 @@ defmodule RegentsWeb.MarketingProductLive do
                       <dt>Tested</dt>
                       <dd>
                         <span class="tools__tool">Terminal-Bench’s Harbor</span>
+                        <span class="tools__tool">NVIDIA’s AutoFA</span>
+                        <span class="tools__tool">NVIDIA’s SoL-Pi</span>
+                        <span class="tools__tool">OpenShell’s Policy Prover</span>
                         <span class="tools__tool">Prime Intellect’s Verifiers</span>
                       </dd>
                       <dt>Planned</dt>

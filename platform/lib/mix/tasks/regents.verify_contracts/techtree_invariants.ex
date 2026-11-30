@@ -71,7 +71,9 @@ defmodule Mix.Tasks.Regents.VerifyContracts.TechtreeInvariants do
       {"OrderLifecycle", "order-lifecycle", "../formal/techtree/models", "OrderLifecycle.cfg",
        "../formal/techtree/conformance"},
       {"FactorySpendLease", "factory-spend-lease", swarm, "FactorySpendLease.cfg", swarm},
-      {"TaskLease", "task-lease", swarm, "TaskLeaseRun.cfg", swarm}
+      {"TaskLease", "task-lease", swarm, "TaskLeaseRun.cfg", swarm},
+      {"SessionHistoryIsolation", "session-history-isolation", swarm,
+       "SessionHistoryIsolation.cfg", swarm}
     ]
     |> Enum.flat_map(&check_everystate_bundle/1)
   end
