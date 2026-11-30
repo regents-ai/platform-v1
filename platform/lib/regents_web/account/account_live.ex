@@ -15,6 +15,8 @@ defmodule RegentsWeb.Account.AccountLive do
   import RegentsWeb.Components.PageHead, only: [page_head: 1]
   import RegentsWeb.Account.VerifiedConnections
 
+  alias RegentsWeb.Components.KeyfleetActivationBanner, as: ActivationBanner
+
   attr :account, :map, default: nil
   attr :signed_out_reason, :atom, default: :signed_out
   attr :account_control, :map, required: true
@@ -290,6 +292,12 @@ defmodule RegentsWeb.Account.AccountLive do
         </div>
       </div>
 
+      <ActivationBanner.banner
+        :if={@data.keyfleet.needs_attention}
+        id="account-keyfleet-activation-banner"
+        activation={keyfleet_banner_activation(@data.keyfleet)}
+      />
+
       <dl class="account-overview__strip">
         <div>
           <dt>Paired agents</dt>
@@ -347,15 +355,35 @@ defmodule RegentsWeb.Account.AccountLive do
   end
 
   defp keyfleet_card(assigns) do
+    badge =
+      case assigns.data.activation_state do
+        "needs_agent" ->
+          "Needs agent"
+
+        "needs_automation" ->
+          if(assigns.data.paused_agents_count > 0, do: "Paused", else: "No schedule")
+
+        "needs_presence" ->
+          "Keys idle"
+
+        "active" ->
+          "Active"
+
+        _ ->
+          if(assigns.data.has_keys, do: "Keys held", else: "No Keys")
+      end
+
+    assigns = assign(assigns, :badge, badge)
+
     ~H"""
     <article id="account-keyfleet" class="account-product-card">
       <div class="account-product-card__head">
         <h3>Keyfleet</h3>
         <span class={[
           "account-pill",
-          @data.has_keys && "account-pill--active"
+          @data.activation_state == "active" && "account-pill--active"
         ]}>
-          {if @data.has_keys, do: "Keys held", else: "No Keys"}
+          {@badge}
         </span>
       </div>
 
@@ -365,12 +393,18 @@ defmodule RegentsWeb.Account.AccountLive do
           <dd>{@data.keys_count}</dd>
         </div>
         <div>
-          <dt>Fleets</dt>
-          <dd>{@data.fleets_count}</dd>
+          <dt>Idle</dt>
+          <dd class={@data.idle_keys_count > 0 && "account-stat--attention"}>
+            {@data.idle_keys_count}
+          </dd>
         </div>
         <div>
-          <dt>Assigned agents</dt>
-          <dd>{@data.assigned_agents_count}</dd>
+          <dt>Scheduled</dt>
+          <dd class={
+            (@data.has_keys and @data.active_scheduled_agents_count == 0) && "account-stat--attention"
+          }>
+            {@data.active_scheduled_agents_count}
+          </dd>
         </div>
       </dl>
 
@@ -391,7 +425,13 @@ defmodule RegentsWeb.Account.AccountLive do
       </p>
 
       <div class="account-product-card__actions">
-        <a class="rg-button rg-button--secondary" href={@data.primary_action.path}>
+        <a
+          class={[
+            "rg-button",
+            if(@data.needs_attention, do: "rg-button--primary", else: "rg-button--secondary")
+          ]}
+          href={@data.primary_action.path}
+        >
           {@data.primary_action.label}
         </a>
         <a :if={@data.has_keys} class="rg-button rg-button--quiet" href="/keyfleet/app">
@@ -400,6 +440,28 @@ defmodule RegentsWeb.Account.AccountLive do
       </div>
     </article>
     """
+  end
+
+  defp keyfleet_banner_activation(kf) do
+    state =
+      case kf.activation_state do
+        "needs_agent" -> :needs_agent
+        "needs_automation" -> :needs_automation
+        "needs_presence" -> :needs_presence
+        "active" -> :active
+        _ -> :no_keys
+      end
+
+    %{
+      state: state,
+      needs_attention?: kf.needs_attention == true,
+      keys_count: kf.keys_count,
+      idle_keys_count: kf.idle_keys_count,
+      paused_agents_count: kf.paused_agents_count,
+      primary_fleet_name: kf.primary_fleet_name,
+      primary_fleet_path: kf.primary_fleet_path,
+      activate_path: kf.activate_path
+    }
   end
 
   defp autolaunch_card(assigns) do

@@ -234,6 +234,7 @@ defmodule RegentsWeb.ShellLive do
           notice={@staking_notice}
           account_control={@account_control}
           account={current_account(@access_context)}
+          keyfleet_activation={@keyfleet_activation.value}
         />
 
         <AccountLive.profile

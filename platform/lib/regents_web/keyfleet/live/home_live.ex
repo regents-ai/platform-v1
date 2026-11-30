@@ -42,11 +42,14 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
 
   import Regents.Keyfleet.Fleets.Rules, only: [grouped: 1]
 
+  alias Regents.Keyfleet.Activation
   alias Regents.Keyfleet.Agents.Here
   alias Regents.Keyfleet.Fleets
   alias Regents.Keyfleet.Fleets.Presets
   alias Regents.Keyfleet.Keys
   alias Regents.SharedReading
+  alias RegentsWeb.Account.Identity
+  alias RegentsWeb.Components.KeyfleetActivationBanner, as: ActivationBanner
   alias RegentsWeb.Components.Shell, as: SiteShell
   alias RegentsWeb.Keyfleet.Components.BuyKey
   alias RegentsWeb.Keyfleet.{FleetNow, PublicDocuments, SharedFigures, ShellLive}
@@ -115,12 +118,19 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
   def mount(_params, %{"client_tag" => client_tag}, socket) do
     # Heard before they are read, so a change that lands in between still
     # reaches the page.
+    actor = ShellLive.human_actor(socket)
+    account = Identity.current_account(socket.assigns.access_context)
+
     if connected?(socket) do
       SharedReading.subscribe(FleetNow.key(@classic))
       SharedReading.subscribe(Here.fleet_key(@classic))
 
-      if ShellLive.human_actor(socket) != nil do
+      if actor != nil do
         Phoenix.PubSub.subscribe(Regents.PubSub, Keys.topic(@classic))
+      end
+
+      if account && is_binary(account.privy_user_id) do
+        Phoenix.PubSub.subscribe(Regents.PubSub, RegentAgents.topic(account.privy_user_id))
       end
     end
 
@@ -131,7 +141,8 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
      |> assign(
        classic: fleet(@classic),
        fleets: fleet_directory(),
-       held_keys: held_keys(socket)
+       held_keys: held_keys(socket),
+       activation: Activation.status(actor)
      )}
   end
 
@@ -226,13 +237,24 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
   # The session hook has already re-read the account when ENS lookup finishes.
   def handle_info({:ens_lookup_finished, _account_id}, socket), do: {:noreply, socket}
 
-  # Refresh the signed-in holder's Key count when Classic's Keys change hands
-  # or a purchase from the Buy Key window lands.
+  # Refresh the signed-in holder's Key count and activation status when Keys
+  # change hands, are marked present, a purchase lands, or paired agents change.
   def handle_info({:keys_changed, @classic, _token_ids}, socket),
-    do: {:noreply, assign(socket, :held_keys, held_keys(socket))}
+    do: {:noreply, refresh_holder(socket)}
+
+  def handle_info({:keys_present, @classic, _token_ids}, socket),
+    do: {:noreply, refresh_holder(socket)}
 
   def handle_info({:onchain_landed, _fleet_id}, socket),
-    do: {:noreply, assign(socket, :held_keys, held_keys(socket))}
+    do: {:noreply, refresh_holder(socket)}
+
+  def handle_info(:agents_changed, socket),
+    do: {:noreply, refresh_holder(socket)}
+
+  defp refresh_holder(socket) do
+    actor = ShellLive.human_actor(socket)
+    assign(socket, held_keys: held_keys(socket), activation: Activation.status(actor))
+  end
 
   @impl true
   def render(assigns) do
@@ -250,8 +272,11 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
       />
 
       <main>
+        <Regent.Structure.row :if={@activation.needs_attention?} rail={false}>
+          <ActivationBanner.banner id="home-activation-banner" activation={@activation} />
+        </Regent.Structure.row>
         <Regent.Structure.row rail={false}>
-          <.hero classic={@classic} actor={@actor} held_keys={@held_keys} />
+          <.hero classic={@classic} actor={@actor} held_keys={@held_keys} activation={@activation} />
         </Regent.Structure.row>
         <Regent.Structure.row :if={@classic.public != [] or @classic.page} rail={false}>
           <.recent public={@classic.public} page={@classic.page} />
@@ -313,6 +338,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
   attr :classic, :map, required: true
   attr :actor, :any, default: nil
   attr :held_keys, :list, default: []
+  attr :activation, :map, default: nil
 
   # The headline, with its last words in the accent colour, what a fleet gives
   # an agent and "Explore", a fleet at work, which needs no wallet. Then Classic
@@ -340,7 +366,17 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
             <span class="rg-button__label">Explore</span>
           </.link>
           <a
-            :if={@actor != nil && @held_keys != []}
+            :if={@actor != nil && @held_keys != [] && @activation && @activation.needs_attention?}
+            id="home-your-keys"
+            href={@activation.activate_path}
+            class="rg-button rg-button--secondary"
+          >
+            Activate Keys ({length(@held_keys)})
+          </a>
+          <a
+            :if={
+              @actor != nil && @held_keys != [] && not (@activation && @activation.needs_attention?)
+            }
             id="home-your-keys"
             href="/account#account-keyfleet"
             class="rg-button rg-button--secondary"

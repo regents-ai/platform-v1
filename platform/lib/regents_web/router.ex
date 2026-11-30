@@ -1125,6 +1125,7 @@ defmodule RegentsWeb.Router do
       layout: {RegentsWeb.Keyfleet.Layouts, :app},
       on_mount: [RegentsWeb.Live.LaunchGateHook, {RegentsWeb.Live.Session, :load_human}] do
       live "/app", HomeLive, :home
+      live "/activate", ActivateLive, :activate
     end
 
     # A Key holder's way into the fleet's notebooks, or to one saved output.
@@ -1905,11 +1906,14 @@ defmodule RegentsWeb.Router do
   scope "/admin", RegentsWeb do
     pipe_through [:errors_admin, :admin_page]
 
+    get "/keyfleet/inactive.csv", AdminKeyfleetInactiveController, :csv
+
     live_session :admin,
       session: {RegentsWeb.Live.Session, :render_context, []},
       on_mount: [RegentsWeb.ErrorsAdmin] do
       live "/messages", AdminMessagesLive, :index
       live "/pictures", AdminPicturesLive, :index
+      live "/keyfleet/inactive", AdminKeyfleetInactiveLive, :index
     end
   end
 end

@@ -3,7 +3,7 @@ defmodule RegentsWeb.Account do
   The Account pages, controllers, components, plugs and shell features.
   """
   use Boundary,
-    deps: [RegentsWeb, RegentsWeb.Chain, Regents.Products],
+    deps: [RegentsWeb, RegentsWeb.Chain, Regents.Products, Regents.Keyfleet],
     exports: [
       AccountLive,
       AgentPictureController,
@@ -17,6 +17,7 @@ defmodule RegentsWeb.Account do
       Pages,
       PairLive,
       PairedAgent,
+      PairingBox,
       Points,
       PointsEntries,
       PointsLive,

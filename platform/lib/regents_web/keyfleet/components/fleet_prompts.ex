@@ -30,7 +30,6 @@ defmodule RegentsWeb.Keyfleet.Components.FleetPrompts do
   alias Regents.Account.Actors.Human
   alias Regents.Keyfleet.Agents
   alias Regents.Keyfleet.Agents.Upkeep
-  alias Regents.Keyfleet.Fleets
   alias Regents.Keyfleet.Keys
   alias RegentsWeb.Keyfleet.Components.Count
   alias RegentsWeb.Keyfleet.Components.ScheduleCard
@@ -62,7 +61,7 @@ defmodule RegentsWeb.Keyfleet.Components.FleetPrompts do
     assign(socket,
       pair?: keys != [] and not Agents.has_paired_agent?(actor),
       idle: for(%{idle: true, token_id: token_id} <- keys, do: token_id),
-      schedule: if(keys == [], do: [], else: Upkeep.unscheduled(actor, [fleet_id]))
+      schedule: if(keys == [], do: [], else: Upkeep.needs_schedule(actor, [fleet_id]))
     )
   end
 
@@ -76,10 +75,10 @@ defmodule RegentsWeb.Keyfleet.Components.FleetPrompts do
         <.link
           :if={@pair?}
           id={"#{@id}-pair"}
-          href={~p"/pair?#{[to: Fleets.path(@fleet.fleet_id)]}"}
+          href={~p"/keyfleet/activate?#{[fleet: @fleet.fleet_id]}"}
           class="rg-button rg-button--primary fleet-prompts__pair"
         >
-          <span class="rg-button__label">Pair agent</span>
+          <span class="rg-button__label">Pair &amp; automate</span>
         </.link>
         <.live_component
           :if={@idle != []}

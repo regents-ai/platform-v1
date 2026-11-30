@@ -3,6 +3,7 @@ defmodule RegentsWeb.RegentOpsLive do
   use Phoenix.Component
 
   alias RegentsWeb.Chain.TokenDisplay
+  alias RegentsWeb.Components.KeyfleetActivationBanner, as: ActivationBanner
   alias RegentsWeb.Components.{LabBlocks, Loading, PostMath, ValueCards}
 
   # Each product's words, by its name in the product menu: its card here, its name in
@@ -227,6 +228,7 @@ defmodule RegentsWeb.RegentOpsLive do
   attr :account_control, Regents.Account.AccessContext.AccountControl, required: true
   attr :account, :map, default: nil
   attr :reading, :boolean, default: false
+  attr :keyfleet_activation, :map, default: nil
 
   # The Overview is a product map first. Everything above the account disclosure
   # is public copy that renders whether or not the staking reading has arrived,
@@ -255,6 +257,12 @@ defmodule RegentsWeb.RegentOpsLive do
         </div>
         <LabBlocks.hero id="regent-ops-map" products={@products} links={@map_links} />
       </header>
+
+      <ActivationBanner.banner
+        :if={@keyfleet_activation && @keyfleet_activation.needs_attention?}
+        id="regent-ops-keyfleet-activation"
+        activation={@keyfleet_activation}
+      />
 
       <Regent.Structure.section_bar class="rg-support-band">
         <h2 class="rg-section-bar__label">Products</h2>

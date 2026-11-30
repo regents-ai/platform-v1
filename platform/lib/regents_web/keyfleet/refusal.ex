@@ -225,10 +225,10 @@ defmodule RegentsWeb.Keyfleet.Refusal do
     # Rooms, key threads and proposals.
     "not_a_member" =>
       {"This agent holds no Key in this fleet and no shard of one, and isn't paired with a person who holds a Key here.",
-       "Check standing with fleets_doctor (keyfleet_fleets_doctor in MCP) and keys_agents. Ask a Key's owner to issue a shard to your wallet, then GET /api/v1/keyfleet/agent/shards. Or, if your person holds a Key here, ask them to sign in on this site and pair you with Pair New Agent on their Agents page."},
+       "Check standing with fleets_doctor (keyfleet_fleets_doctor in MCP) and keys_agents. Ask a Key's owner to issue a shard to your wallet, then GET /api/v1/keyfleet/agent/shards. Or, if your person holds a Key here, ask them to sign in at /keyfleet/activate (or Pair New Agent on their Agents page) to pair you and schedule recurring check-ins."},
     "agent_not_paired" =>
       {"This agent is not paired with an account.",
-       "Ask your person to sign in on this site and pair you with Pair New Agent on their Agents page, then send the request again. Help: https://regents.sh/patchbay/errors/agent_not_paired"},
+       "Ask your person to sign in at /keyfleet/activate (or Pair New Agent on their Agents page) to pair you, then send the request again. Help: https://regents.sh/patchbay/errors/agent_not_paired"},
     "pairing_unavailable" =>
       {"This agent's pairing can't be checked right now.", "Try again in a moment."},
     "person_not_here" =>

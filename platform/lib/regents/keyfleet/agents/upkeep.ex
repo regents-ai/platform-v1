@@ -44,9 +44,11 @@ defmodule Regents.Keyfleet.Agents.Upkeep do
     now = DateTime.utc_now()
     keys = Keys.held_keys(actor, fleet_id)
     markable = for %{for_person: false, token_id: token_id} <- keys, do: token_id
+    person_only = for %{for_person: true, token_id: token_id} <- keys, do: token_id
 
     %{
       presence: presence(fleet_id, markable, now),
+      person_idle_keys: idle_token_ids(fleet_id, person_only, now),
       proposals_awaiting: awaiting(fleet_id, Enum.map(keys, & &1.token_id), now),
       money_waiting: fleet_id |> Fleets.get_fleet!() |> Treasury.late_steps(),
       gas: if(read_gas? and markable != [], do: gas(actor.wallet_address, length(markable)))
@@ -62,13 +64,14 @@ defmodule Regents.Keyfleet.Agents.Upkeep do
   def setup(actor, fleet_id, profile, upkeep) do
     check_in = profile && Agents.get_check_in!(profile.id, fleet_id)
     keys = upkeep.presence.keys
+    person_idle = Map.get(upkeep, :person_idle_keys, [])
 
     states =
       check_in
       |> states(keys, DateTime.utc_now())
       |> Map.merge(%{paired: match?(%Human{}, actor.pairing), gas: can_pay?(keys, upkeep.gas)})
 
-    Map.merge(states, %{next_step: next_step(states, keys), tip: tip(keys)})
+    Map.merge(states, %{next_step: next_step(states, keys), tip: tip(keys, fleet_id, person_idle)})
   end
 
   @doc """
@@ -123,6 +126,53 @@ defmodule Regents.Keyfleet.Agents.Upkeep do
   end
 
   @doc """
+  Each agent `person` has paired that either has no scheduled check-in seen
+  in `fleet_ids` OR whose declared schedule has gone `:paused` (missed more
+  than twice its interval plus grace). Unlike `unscheduled/2`, this catches
+  agents that scheduled once in the past and later stopped checking in.
+  """
+  def needs_schedule(%Human{} = person, fleet_ids) do
+    now = DateTime.utc_now()
+    agents = Agents.my_agents(person)
+    wallets = Enum.map(agents, & &1.wallet)
+
+    for fleet_id <- fleet_ids,
+        check_ins = Agents.check_ins_by_wallet(wallets, fleet_id),
+        entry <- filter_needs_schedule(fleet_id, agents, check_ins, now) do
+      entry
+    end
+  end
+
+  @doc false
+  def filter_needs_schedule(fleet_id, agents, check_ins, now) do
+    Enum.flat_map(agents, fn %{wallet: wallet, name: name, harness: harness} ->
+      check_in = Map.get(check_ins, wallet)
+      {_display_status, words} = CheckInStatus.derive(check_in, now)
+      {schedule_status, _} = CheckInStatus.derive(without_session(check_in), now)
+
+      if not scheduled?(check_in) or schedule_status == :paused do
+        [
+          %{
+            fleet_id: fleet_id,
+            wallet: wallet,
+            name: name,
+            harness: harness,
+            status_atom: schedule_status,
+            paused?: schedule_status == :paused,
+            status: words,
+            light: CheckInStatus.light(check_in, now)
+          }
+        ]
+      else
+        []
+      end
+    end)
+  end
+
+  defp without_session(nil), do: nil
+  defp without_session(check_in), do: %{check_in | last_session_at: nil}
+
+  @doc """
   Whether `wallet` can pay to mark `key_count` Keys at the latest block: nil with
   none to mark or when the chain doesn't answer.
   """
@@ -170,13 +220,26 @@ defmodule Regents.Keyfleet.Agents.Upkeep do
 
   defp next_step(states, keys), do: Enum.find_value(steps(keys), &step(&1, states[&1]))
 
-  defp tip([]),
+  @doc false
+  def tip([], fleet_id, [_ | _] = person_idle) do
+    ids = Enum.map_join(person_idle, ", ", &"##{&1}")
+
+    url =
+      "https://regents.sh/keyfleet/activate?fleet=#{URI.encode_www_form(fleet_id)}#step-presence"
+
+    "Your person's Key(s) #{ids} are currently idle and won't count in proposals — ask them to mark present at #{url}. " <>
+      "Optional, for presence only: your person may give you a shard of their Key, so you " <>
+      "can mark it present for them. Without one they mark it themselves, and nothing " <>
+      "else needs it: the may field says what you can do now."
+  end
+
+  def tip([], _fleet_id, []),
     do:
       "Optional, for presence only: your person may give you a shard of their Key, so you " <>
         "can mark it present for them. Without one they mark it themselves, and nothing " <>
         "else needs it: the may field says what you can do now."
 
-  defp tip(_keys), do: nil
+  def tip(_keys, _fleet_id, _person_idle), do: nil
 
   # Each step past pairing is about presence or scheduled check-ins, never
   # what the agent may read or write (`may`), and the schedule's two are what
@@ -224,6 +287,16 @@ defmodule Regents.Keyfleet.Agents.Upkeep do
       Enum.map(token_ids, &%{token_id: &1, present_until: present_until(Map.get(last, &1))})
 
     %{marking_due: Enum.any?(keys, &due?(&1, now)), keys: keys}
+  end
+
+  defp idle_token_ids(_fleet_id, [], _now), do: []
+
+  defp idle_token_ids(fleet_id, token_ids, now) do
+    last = Keys.last_presence(fleet_id, token_ids)
+
+    token_ids
+    |> Enum.sort()
+    |> Enum.reject(&needs_no_mark?(present_until(Map.get(last, &1)), now))
   end
 
   defp present_until(%{kind: kind, at: at}) when kind in [:present, :scheduled],

@@ -19,6 +19,8 @@ defmodule RegentsWeb.Account.PairingBox do
   use RegentsWeb, :live_component
 
   alias RegentAgents.{Harness, PairingCode, PairingMessage, Person}
+  alias Regents.Account.Actors.Human
+  alias Regents.Keyfleet.Activation
   alias RegentsWeb.Account.AccountSite
   alias RegentsWeb.Live.Session
   alias RegentsWeb.VisitLog
@@ -45,8 +47,15 @@ defmodule RegentsWeb.Account.PairingBox do
 
   # The account as the page gave it, or as it reads now before each event
   # (`Session.check_component_lease/2`).
-  defp take_account(socket, account),
-    do: assign(socket, account: account, person: %Person{privy_user_id: account.privy_user_id})
+  defp take_account(socket, account) do
+    keyfleet_status = Activation.status(Human.for_account(account))
+
+    assign(socket,
+      account: account,
+      person: %Person{privy_user_id: account.privy_user_id},
+      keyfleet_status: keyfleet_status
+    )
+  end
 
   # Choosing an agent shows its code, made the first time it is chosen and again
   # once it has expired; asking for a new code replaces the chosen agent's. Codes
@@ -74,13 +83,15 @@ defmodule RegentsWeb.Account.PairingBox do
         phx-change="choose_agent"
         phx-submit="new_pairing_code"
         phx-target={@myself}
-        {pairing(@chosen, @codes[@chosen], @start)}
+        {pairing(@chosen, @codes[@chosen], @start, @keyfleet_status)}
       />
       <AccountSite.paired
         :if={match?({:paired, _agent, _part}, @codes[@chosen])}
         id={"#{@id}-site"}
         agent={elem(@codes[@chosen], 1)}
         part={elem(@codes[@chosen], 2)}
+        account={@account}
+        harness={@chosen}
       />
     </div>
     """
@@ -99,20 +110,24 @@ defmodule RegentsWeb.Account.PairingBox do
   defp label(harness), do: Harness.label(harness)
 
   # The pairing box's state; the box keeps one size whatever it holds.
-  defp pairing(nil, nil, _start), do: %{}
+  defp pairing(nil, nil, _start, _keyfleet_status), do: %{}
 
-  defp pairing(harness, %PairingCode.Issued{} = code, start),
-    do: %{
+  defp pairing(harness, %PairingCode.Issued{} = code, start, keyfleet_status) do
+    origin = RegentsWeb.Endpoint.url()
+    setup = Activation.pairing_setup_line(keyfleet_status, harness, origin)
+
+    %{
       chosen: to_string(harness),
-      message: PairingMessage.text(code.code, RegentsWeb.Endpoint.url(), harness, start: start),
+      message: PairingMessage.text(code.code, origin, harness, setup: setup, start: start),
       expires_iso: DateTime.to_iso8601(code.expires_at),
       expires: Calendar.strftime(code.expires_at, "%H:%M UTC")
     }
+  end
 
-  defp pairing(harness, {:paired, agent, _part}, _start),
+  defp pairing(harness, {:paired, agent, _part}, _start, _keyfleet_status),
     do: %{chosen: to_string(harness), outcome: {:paired, agent.name}}
 
-  defp pairing(harness, :unavailable, _start),
+  defp pairing(harness, :unavailable, _start, _keyfleet_status),
     do: %{chosen: to_string(harness), outcome: :unavailable}
 
   defp with_offered(socket, harness, then) do

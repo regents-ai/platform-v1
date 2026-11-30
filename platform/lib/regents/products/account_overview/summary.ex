@@ -12,7 +12,7 @@ defmodule Regents.Products.AccountOverview.Summary do
   alias Regents.Account.Accounts
   alias Regents.Account.Actors.{Agent, Human}
   alias Regents.Autolaunch
-  alias Regents.Keyfleet.{Fleets, Keys}
+  alias Regents.Keyfleet.{Activation, Fleets, Keys}
   alias Regents.Patchbay.{Forum, Members, Offers}
   alias Regents.Techtree.{ModelClimb, Projects, Watchdog}
 
@@ -181,7 +181,8 @@ defmodule Regents.Products.AccountOverview.Summary do
     case fetch_held_keys(wallets) do
       {:ok, held_keys} ->
         agent_keys = human_actor |> then(&Keys.agent_keys_of_person(actor: &1)) |> read_rows!()
-        build_keyfleet_summary(held_keys, agent_keys, catalog_by_id)
+        activation = Activation.status(human_actor)
+        build_keyfleet_summary(held_keys, agent_keys, catalog_by_id, activation)
 
       _ ->
         unavailable_keyfleet()
@@ -193,7 +194,7 @@ defmodule Regents.Products.AccountOverview.Summary do
   defp fetch_held_keys([]), do: {:ok, []}
   defp fetch_held_keys(wallets), do: Keys.keys_held_everywhere(wallets)
 
-  defp build_keyfleet_summary(held_keys, agent_keys, catalog_by_id) do
+  defp build_keyfleet_summary(held_keys, agent_keys, catalog_by_id, activation) do
     agents_by_key = Enum.group_by(agent_keys, &{&1.fleet_id, &1.token_id})
     fleet_ids = held_keys |> Enum.map(& &1.fleet_id) |> Enum.uniq()
     has_keys = held_keys != []
@@ -208,8 +209,18 @@ defmodule Regents.Products.AccountOverview.Summary do
       keys_count: length(held_keys),
       fleets_count: length(fleet_ids),
       assigned_agents_count: length(agent_keys),
+      idle_keys_count: activation.idle_keys_count,
+      present_keys_count: activation.present_keys_count,
+      active_scheduled_agents_count: activation.active_scheduled_agents_count,
+      paused_agents_count: activation.paused_agents_count,
+      unscheduled_agents_count: activation.unscheduled_agents_count,
+      activation_state: Atom.to_string(activation.state),
+      needs_attention: activation.needs_attention?,
+      activate_path: activation.activate_path,
+      primary_fleet_name: activation.primary_fleet_name,
+      primary_fleet_path: activation.primary_fleet_path,
       keys: key_items,
-      primary_action: keyfleet_primary_action(has_keys, key_items)
+      primary_action: keyfleet_primary_action(has_keys, key_items, activation)
     }
   end
 
@@ -230,11 +241,17 @@ defmodule Regents.Products.AccountOverview.Summary do
     }
   end
 
-  defp keyfleet_primary_action(true, [%{fleet_path: path} | _]),
+  defp keyfleet_primary_action(true, _items, %{needs_attention?: true, activate_path: path}),
+    do: %{label: "Activate Keys", path: path}
+
+  defp keyfleet_primary_action(true, [%{fleet_path: path} | _], _activation),
     do: %{label: "Open fleet", path: path}
 
-  defp keyfleet_primary_action(true, []), do: %{label: "Open fleet", path: "/keyfleet/app"}
-  defp keyfleet_primary_action(false, _), do: %{label: "Browse fleets", path: "/keyfleet/app"}
+  defp keyfleet_primary_action(true, [], _activation),
+    do: %{label: "Open fleet", path: "/keyfleet/app"}
+
+  defp keyfleet_primary_action(false, _, _activation),
+    do: %{label: "Browse fleets", path: "/keyfleet/app"}
 
   defp unavailable_keyfleet do
     %{
@@ -244,6 +261,16 @@ defmodule Regents.Products.AccountOverview.Summary do
       keys_count: 0,
       fleets_count: 0,
       assigned_agents_count: 0,
+      idle_keys_count: 0,
+      present_keys_count: 0,
+      active_scheduled_agents_count: 0,
+      paused_agents_count: 0,
+      unscheduled_agents_count: 0,
+      activation_state: "unavailable",
+      needs_attention: false,
+      activate_path: "/keyfleet/activate",
+      primary_fleet_name: nil,
+      primary_fleet_path: nil,
       keys: [],
       primary_action: %{label: "Open Keyfleet", path: "/keyfleet/app"}
     }
@@ -535,17 +562,12 @@ defmodule Regents.Products.AccountOverview.Summary do
 
   defp build_next_steps(keyfleet, autolaunch, patchbay, techtree, paired_agents) do
     []
+    |> add_keyfleet_next_steps(keyfleet)
     |> maybe_step(
-      paired_agents.status == "ready" and paired_agents.count == 0,
+      paired_agents.status == "ready" and paired_agents.count == 0 and not keyfleet.has_keys,
       "agents",
       "Pair an agent so it can act for your account across Regents.",
       "/account/agents"
-    )
-    |> maybe_step(
-      keyfleet.status == "ready" and not keyfleet.has_keys,
-      "keyfleet",
-      "No Keyfleet Keys held yet. Browse fleets to get a Key and unlock member workspaces.",
-      "/keyfleet/app"
     )
     |> maybe_step(
       autolaunch.status == "ready" and autolaunch.bids_to_settle_count > 0,
@@ -572,6 +594,60 @@ defmodule Regents.Products.AccountOverview.Summary do
       "/techtree/app"
     )
     |> Enum.reverse()
+  end
+
+  defp add_keyfleet_next_steps(steps, %{status: "ready", has_keys: false}) do
+    maybe_step(
+      steps,
+      true,
+      "keyfleet",
+      "No Keyfleet Keys held yet. Browse fleets to get a Key and unlock member workspaces.",
+      "/keyfleet/app"
+    )
+  end
+
+  defp add_keyfleet_next_steps(steps, %{status: "ready", has_keys: true} = keyfleet) do
+    case keyfleet.activation_state do
+      "needs_agent" ->
+        maybe_step(
+          steps,
+          true,
+          "keyfleet",
+          "You hold #{keyfleet.keys_count} Keyfleet Key(s) with no paired agent. Pair an agent and schedule recurring MCP, CLI, or WebMCP check-ins.",
+          keyfleet.activate_path
+        )
+
+      "needs_automation" ->
+        maybe_step(
+          steps,
+          true,
+          "keyfleet",
+          keyfleet_automation_step_copy(keyfleet.paused_agents_count),
+          keyfleet.activate_path
+        )
+
+      "needs_presence" ->
+        maybe_step(
+          steps,
+          true,
+          "keyfleet",
+          "#{keyfleet.idle_keys_count} Keyfleet Key(s) are idle and won't count in proposals until marked present.",
+          keyfleet.activate_path
+        )
+
+      _other ->
+        steps
+    end
+  end
+
+  defp add_keyfleet_next_steps(steps, _keyfleet), do: steps
+
+  defp keyfleet_automation_step_copy(paused_count) when paused_count > 0 do
+    "Your Keyfleet agent's scheduled check-ins are paused. Restart recurring MCP, CLI, or WebMCP check-ins so your Key stays active."
+  end
+
+  defp keyfleet_automation_step_copy(_paused_count) do
+    "Your Keyfleet Key(s) have no automated check-in schedule yet. Set up recurring MCP, CLI, or WebMCP check-ins."
   end
 
   defp maybe_step(steps, false, _product, _message, _path), do: steps

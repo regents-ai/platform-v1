@@ -15,6 +15,7 @@ defmodule RegentsWeb.Account.Pages do
   alias Regents.Account.{Accounts, Ens}
   alias Regents.Account.Accounts.LinkedIdentity.Providers
   alias Regents.Account.Actors.Human
+  alias Regents.Keyfleet.Activation
   alias Regents.Products.AccountOverview
   alias RegentsWeb.Account.{AgentsPanel, MenuAgents, PairingBox}
   alias RegentsWeb.Account.Identity
@@ -34,6 +35,7 @@ defmodule RegentsWeb.Account.Pages do
     socket
     |> assign(
       account_overview: %Read{},
+      keyfleet_activation: %Read{},
       verified_connections: %Read{},
       verified_connections_notice: nil,
       connection_outcome: nil
@@ -46,6 +48,7 @@ defmodule RegentsWeb.Account.Pages do
     socket
     |> refresh_ens(route_spec)
     |> load_account_overview(route_spec)
+    |> load_keyfleet_activation(route_spec)
     |> load_verified_connections(route_spec)
   end
 
@@ -132,6 +135,8 @@ defmodule RegentsWeb.Account.Pages do
       do: send_update(PairingBox, id: "pair-pairing-box", agents_changed: true)
 
     socket
+    |> load_account_overview(socket.assigns.route_spec)
+    |> load_keyfleet_activation(socket.assigns.route_spec)
   end
 
   @doc "A verified social identity was linked, refreshed, or removed for this account."
@@ -172,6 +177,21 @@ defmodule RegentsWeb.Account.Pages do
 
   defp load_account_overview(socket, _route_spec),
     do: Read.clear(socket, :account_overview)
+
+  defp load_keyfleet_activation(socket, %{route_id: :app}) do
+    case Identity.human_actor(socket) do
+      %Human{} = actor ->
+        Read.now(socket, :keyfleet_activation, actor.human_account_id, fn ->
+          {:ok, Activation.status(actor)}
+        end)
+
+      nil ->
+        Read.clear(socket, :keyfleet_activation)
+    end
+  end
+
+  defp load_keyfleet_activation(socket, _route_spec),
+    do: Read.clear(socket, :keyfleet_activation)
 
   defp load_verified_connections(socket, %{route_id: :connections}),
     do: read_verified_connections(socket)

@@ -13,8 +13,8 @@ defmodule RegentsWeb.Components.AppSidebar do
   @techtree_paths ~w(/techtree/app /techtree/results /techtree/wallet-bench /techtree/train
     /techtree/climbs /techtree/account/orders /techtree/account/projects /techtree/docs
     /techtree/agents /techtree/formal /techtree/examples /techtree/watchdog)
-  @keyfleet_paths ~w(/keyfleet/app /keyfleet/classic /keyfleet/syndicate /keyfleet/cascade
-    /keyfleet/accelerant /keyfleet/fleets /keyfleet/docs /keyfleet/agents)
+  @keyfleet_paths ~w(/keyfleet/app /keyfleet/activate /keyfleet/classic /keyfleet/syndicate
+    /keyfleet/cascade /keyfleet/accelerant /keyfleet/fleets /keyfleet/docs /keyfleet/agents)
   @patchbay_public ~w(about blog changelog privacy terms)
 
   def workspace?("/patchbay/" <> rest) do

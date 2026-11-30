@@ -1,0 +1,484 @@
+/* Shared Keyfleet activation & returning-holder catch styles.
+   Loaded globally in app.css so the catch banner, post-pairing handoff,
+   Agents-page schedule card, /keyfleet/activate hub, and admin outreach view
+   render cleanly on both regents.sh and Keyfleet surfaces in light & dark mode.
+   Strictly adheres to Regent STYLE.md: font-weight 400, zero box-shadow,
+   hairline borders, and shared --color-* / --space-* / --font-* tokens. */
+
+@layer regents-product {
+  .kf-activate-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3, 1rem) var(--space-4, 1.5rem);
+    padding: var(--space-3, 1rem) var(--space-4, 1.5rem);
+    border: 1px solid var(--color-border);
+    border-inline-start: 3px solid var(--palette-tangerine-tango, #ff5b19);
+    background: var(--color-surface);
+    color: var(--color-fg);
+  }
+
+  .kf-activate-banner__copy {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+    flex: 1 1 20rem;
+  }
+
+  .kf-activate-banner__kicker {
+    margin: 0;
+    color: var(--color-fg-muted);
+    font-family: var(--font-family-mono);
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .kf-activate-banner__headline {
+    margin: 0;
+    font-family: var(--font-family-title);
+    font-size: 1.2rem;
+    font-weight: 400;
+    line-height: 1.25;
+  }
+
+  .kf-activate-banner__detail {
+    margin: 0;
+    color: var(--color-fg-muted);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    line-height: 1.45;
+  }
+
+  .kf-activate-banner__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2, 0.5rem);
+  }
+
+  /* Post-pairing handoff shown directly inside PairingBox once an agent pairs */
+  .account-site-paired {
+    display: grid;
+    gap: var(--space-2, 0.75rem);
+    margin-block-start: var(--space-3, 1rem);
+    padding: var(--space-3, 1rem);
+    border: 1px solid var(--color-border);
+    border-inline-start: 3px solid var(--palette-tangerine-tango, #ff5b19);
+    background: var(--color-surface);
+  }
+
+  .account-site-paired__kicker {
+    margin: 0;
+    color: var(--color-fg-muted);
+    font-family: var(--font-family-mono);
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .account-site-paired__title {
+    margin: 0;
+    font-family: var(--font-family-title);
+    font-size: 1.15rem;
+    font-weight: 400;
+    line-height: 1.25;
+  }
+
+  .account-site-paired__detail {
+    margin: 0;
+    color: var(--color-fg-muted);
+    font-size: 0.9rem;
+    font-weight: 400;
+    line-height: 1.45;
+  }
+
+  .account-site-paired__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2, 0.5rem);
+  }
+
+  /* Agents-page ScheduleCard styling (outside Keyfleet @scope) */
+  .account-agents .schedule-card {
+    margin-block-end: var(--space-4, 1.5rem);
+    border: 1px solid var(--color-border);
+    border-inline-start: 3px solid var(--palette-tangerine-tango, #ff5b19);
+    background: var(--color-surface);
+  }
+
+  .account-agents .schedule-card .rg-panel__body {
+    display: grid;
+    gap: var(--space-2, 0.75rem);
+    padding: var(--space-3, 1rem) var(--space-4, 1.5rem);
+  }
+
+  .account-agents .schedule-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2, 0.75rem);
+  }
+
+  .account-agents .schedule-card h2 {
+    margin: 0;
+    font-family: var(--font-family-title);
+    font-size: 1.25rem;
+    font-weight: 400;
+  }
+
+  .account-agents .schedule-card__words {
+    margin: 0;
+    color: var(--color-fg-muted);
+    font-size: 0.9375rem;
+    font-weight: 400;
+  }
+
+  .account-agents .schedule-card__agents {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .account-agents .schedule-card__agents li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .account-agents .schedule-card__foot {
+    display: grid;
+    gap: var(--space-2, 0.75rem);
+    justify-items: start;
+  }
+
+  .schedule-card__cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2, 0.75rem);
+  }
+
+  .schedule-card__guide {
+    color: var(--color-fg);
+    font-size: 0.875rem;
+    font-weight: 400;
+    text-underline-offset: 0.2em;
+  }
+
+  /* Dedicated /keyfleet/activate returning-holder hub */
+  .kf-activate {
+    display: grid;
+    gap: var(--space-5, 2rem);
+    max-width: 64rem;
+    margin-inline: auto;
+    padding: var(--space-5, 2rem) var(--space-4, 1.5rem);
+  }
+
+  .kf-activate__head {
+    display: grid;
+    gap: var(--space-2, 0.5rem);
+    padding-block-end: var(--space-4, 1.5rem);
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  .kf-activate__kicker {
+    margin: 0;
+    color: var(--color-fg-muted);
+    font-family: var(--font-family-mono);
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .kf-activate__head h1 {
+    margin: 0;
+    font-family: var(--font-family-title);
+    font-size: clamp(1.9rem, 3.5vw, 2.75rem);
+    font-weight: 400;
+    line-height: 1.1;
+  }
+
+  .kf-activate__lede {
+    margin: 0;
+    max-width: 44rem;
+    color: var(--color-fg-muted);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  .kf-activate__card {
+    display: grid;
+    gap: var(--space-3, 1rem);
+    padding: var(--space-4, 1.5rem);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .kf-activate__card--done {
+    border-inline-start: 3px solid var(--color-fg);
+  }
+
+  .kf-activate__card--attention {
+    border-inline-start: 3px solid var(--palette-tangerine-tango, #ff5b19);
+  }
+
+  .kf-activate__stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: var(--space-3, 1rem);
+    margin: 0;
+    padding: var(--space-3, 1rem) var(--space-4, 1.5rem);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .kf-activate__stats > div {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .kf-activate__stats dt {
+    color: var(--color-fg-muted);
+    font-family: var(--font-family-mono);
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .kf-activate__stats dd {
+    margin: 0;
+    font-family: var(--font-family-mono);
+    font-size: 1.25rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kf-activate__fleets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2, 0.5rem);
+  }
+
+  .kf-activate__fleet-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-fg-muted);
+    font-family: var(--font-family-ui);
+    font-size: 0.875rem;
+    font-weight: 400;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .kf-activate__fleet-tab[aria-current="true"],
+  .kf-activate__fleet-tab[aria-selected="true"] {
+    border-color: var(--color-fg);
+    background: var(--color-surface);
+    color: var(--color-fg);
+  }
+
+  .kf-activate__step-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2, 0.75rem);
+  }
+
+  .kf-activate__step-head h2 {
+    margin: 0;
+    font-family: var(--font-family-title);
+    font-size: 1.4rem;
+    font-weight: 400;
+    line-height: 1.2;
+  }
+
+  .kf-activate__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid var(--color-border);
+    font-family: var(--font-family-mono);
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-fg-muted);
+  }
+
+  .kf-activate__badge--done {
+    border-color: var(--color-fg);
+    color: var(--color-fg);
+  }
+
+  .kf-activate__badge--warn {
+    border-color: var(--palette-tangerine-tango, #ff5b19);
+    color: var(--palette-tangerine-tango, #ff5b19);
+  }
+
+  .kf-activate__list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .kf-activate__list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+    padding-block: 0.65rem;
+    border-block-end: 1px solid var(--color-border);
+    font-size: 0.9375rem;
+  }
+
+  .kf-activate__list strong,
+  .schedule-card__name {
+    font-weight: 400;
+  }
+
+  .kf-activate__paired-notice {
+    margin: 0;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--color-border);
+    border-inline-start: 3px solid var(--color-fg);
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-size: 0.9rem;
+    font-weight: 400;
+    line-height: 1.45;
+  }
+
+  .kf-activate__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2, 0.5rem);
+  }
+
+  .kf-activate__prompt {
+    width: 100%;
+    min-height: 11rem;
+    padding: var(--space-3, 1rem);
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-family-mono);
+    font-size: 0.84rem;
+    font-weight: 400;
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  .kf-activate__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2, 0.75rem);
+  }
+
+  .kf-activate__note {
+    margin: 0;
+    color: var(--color-fg-muted);
+    font-size: 0.9rem;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  .kf-activate__pair-wrap .rg-account__pair {
+    max-inline-size: 32rem;
+  }
+
+  /* Admin inactive holders cohort table */
+  .admin-outreach {
+    display: grid;
+    gap: var(--space-4, 1.5rem);
+    max-width: 80rem;
+    margin-inline: auto;
+    padding: var(--space-5, 2rem) var(--space-4, 1.5rem);
+  }
+
+  .admin-outreach__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-3, 1rem);
+    padding-block-end: var(--space-3, 1rem);
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  .admin-outreach__head h1 {
+    margin: 0;
+    font-family: var(--font-family-title);
+    font-size: 2rem;
+    font-weight: 400;
+  }
+
+  .admin-outreach__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2, 0.5rem);
+  }
+
+  .admin-outreach__table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .admin-outreach__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    text-align: left;
+  }
+
+  .admin-outreach__table th,
+  .admin-outreach__table td {
+    padding: 0.65rem 0.75rem;
+    border-block-end: 1px solid var(--color-border);
+    vertical-align: top;
+    font-weight: 400;
+  }
+
+  .admin-outreach__table th {
+    color: var(--color-fg-muted);
+    font-family: var(--font-family-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .admin-outreach__handles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.75rem;
+    font-family: var(--font-family-mono);
+    font-size: 0.8rem;
+  }
+
+  .admin-outreach__handles a {
+    color: var(--color-fg);
+    text-underline-offset: 0.2em;
+  }
+}

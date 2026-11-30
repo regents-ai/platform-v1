@@ -23,6 +23,7 @@ defmodule Regents.Keyfleet do
     deps: [Regents, Regents.Chain],
     exports: [
       Access,
+      Activation,
       Activity,
       Agents,
       Agents.Avatar,
@@ -79,6 +80,7 @@ defmodule Regents.Keyfleet do
       Notebooks.Pass,
       Notebooks.RecordsDownError,
       Notebooks.Runs,
+      Outreach,
       Polls,
       Polls.Errors.AgentVotingOffError,
       Polls.Errors.ChoiceUnknownError,

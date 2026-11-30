@@ -37,6 +37,7 @@ defmodule RegentsWeb do
       AgentTools,
       Capabilities,
       ClientAddress,
+      Components.KeyfleetActivationBanner,
       Components.Loading,
       Components.PageHead,
       Components.PostMath,

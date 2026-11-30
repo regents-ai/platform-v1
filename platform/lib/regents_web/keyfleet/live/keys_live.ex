@@ -23,6 +23,7 @@ defmodule RegentsWeb.Keyfleet.KeysLive do
   alias Regents.Account.Actors.Human
   alias Regents.Account.Actors.System
   alias Regents.Account.PublicIdentity
+  alias Regents.Keyfleet.Activation
   alias Regents.Keyfleet.Agents
   alias Regents.Keyfleet.Chain
   alias Regents.Keyfleet.Fleets
@@ -30,6 +31,7 @@ defmodule RegentsWeb.Keyfleet.KeysLive do
   alias Regents.Keyfleet.Keys
   alias Regents.Keyfleet.Keys.Metadata
   alias Regents.Keyfleet.Keys.Profile
+  alias RegentsWeb.Components.KeyfleetActivationBanner, as: ActivationBanner
   alias RegentsWeb.Keyfleet.AgentGuides
   alias RegentsWeb.Keyfleet.Components.AgentSetup
   alias RegentsWeb.Keyfleet.Components.KeyCard
@@ -80,6 +82,12 @@ defmodule RegentsWeb.Keyfleet.KeysLive do
         <h2>Unsold</h2>
         <p>Its holder and shards show up here once it’s sold.</p>
       </section>
+
+      <ActivationBanner.banner
+        :if={(@key.owner? and @key.activation) && @key.activation.needs_attention?}
+        id="key-activation-banner"
+        activation={@key.activation}
+      />
 
       <div :if={@key.owner_wallet} class="key-grid">
         <p :if={@key.edits_restricted?} id="key-edits-restricted" class="key-notice">
@@ -451,7 +459,8 @@ defmodule RegentsWeb.Keyfleet.KeysLive do
         match?([%{restricted: true}], Keys.latest_edits_restrictions!(fleet_id, [token_id])),
       shards: shards,
       messages: DmsLive.message_link(actor, key && key.owner_wallet, fleet_id, token_id),
-      agents: if(owner?, do: unsharded(actor, shards), else: [])
+      agents: if(owner?, do: unsharded(actor, shards), else: []),
+      activation: if(owner?, do: Activation.status(actor, fleet_id: fleet_id), else: nil)
     }
   end
 

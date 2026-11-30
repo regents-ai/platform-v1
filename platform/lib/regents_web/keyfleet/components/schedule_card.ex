@@ -17,7 +17,7 @@ defmodule RegentsWeb.Keyfleet.Components.ScheduleCard do
   """
   use RegentsWeb, :html
 
-  alias Regents.Keyfleet.Fleets
+  alias Regents.Keyfleet.{Activation, Fleets}
 
   @check_in "Check in on Keyfleet as your keyfleet skill says."
 
@@ -25,7 +25,7 @@ defmodule RegentsWeb.Keyfleet.Components.ScheduleCard do
 
   attr :agents, :list,
     required: true,
-    doc: "the agents with no scheduled check-in seen, as `Upkeep.unscheduled/2` gives them"
+    doc: "the agents needing a schedule or paused, as `Upkeep.needs_schedule/2` gives them"
 
   attr :page, :atom,
     required: true,
@@ -37,6 +37,23 @@ defmodule RegentsWeb.Keyfleet.Components.ScheduleCard do
   slot :dismiss, doc: "a button that puts the card away"
 
   def card(assigns) do
+    fleet_id = primary_fleet_id(assigns.agents)
+    transport = Activation.default_transport(assigns.agents)
+
+    prompt =
+      Activation.automation_prompt(transport,
+        fleet_id: fleet_id,
+        origin: RegentsWeb.Endpoint.url()
+      )
+
+    assigns =
+      assign(assigns,
+        fleet_id: fleet_id,
+        transport: transport,
+        prompt: prompt,
+        activate_path: Activation.activate_path(:needs_automation, fleet_id)
+      )
+
     ~H"""
     <section
       id={@id}
@@ -46,15 +63,20 @@ defmodule RegentsWeb.Keyfleet.Components.ScheduleCard do
     >
       <div class="rg-panel__body">
         <header class="schedule-card__head">
-          <h2 id={"#{@id}-title"}>Schedule</h2>
+          <h2 id={"#{@id}-title"}>{heading(@agents)}</h2>
           {render_slot(@dismiss)}
         </header>
         <p class="schedule-card__words">{words(@agents)}</p>
         <div class="schedule-card__foot">
           <.who page={@page} agents={@agents} />
-          <Regent.Primitives.copy_button id={"#{@id}-copy"} text={line()}>
-            Copy line
-          </Regent.Primitives.copy_button>
+          <div class="schedule-card__cta-row">
+            <Regent.Primitives.copy_button id={"#{@id}-copy"} text={@prompt}>
+              Copy {if @transport == :mcp, do: "MCP", else: "CLI"} prompt
+            </Regent.Primitives.copy_button>
+            <a href={@activate_path} class="schedule-card__guide">
+              MCP / WebMCP / CLI setup →
+            </a>
+          </div>
         </div>
       </div>
     </section>
@@ -111,13 +133,30 @@ defmodule RegentsWeb.Keyfleet.Components.ScheduleCard do
     cookie |> String.split(".", trim: true) |> Enum.filter(&(&1 in catalog)) |> Enum.uniq()
   end
 
-  defp words(agents) do
-    case Enum.uniq_by(agents, & &1.wallet) do
-      [_one] ->
-        "Your agent isn’t coming back on its own yet: give it this line to schedule its check-ins."
+  defp primary_fleet_id([%{fleet_id: fleet_id} | _]), do: fleet_id
+  defp primary_fleet_id(_other), do: "fleet_tech_classic"
 
-      _more ->
-        "Your agents aren’t coming back on their own yet: give each this line to schedule its check-ins."
+  defp heading(agents) do
+    if Enum.any?(agents, &(Map.get(&1, :paused?) == true)),
+      do: "Schedule paused",
+      else: "Schedule"
+  end
+
+  defp words(agents) do
+    any_paused? = Enum.any?(agents, &(Map.get(&1, :paused?) == true))
+
+    case {Enum.uniq_by(agents, & &1.wallet), any_paused?} do
+      {[_one], true} ->
+        "Scheduled check-ins paused: paste this prompt to restart automated check-ins."
+
+      {_more, true} ->
+        "Scheduled check-ins paused for your agents: paste this prompt to restart them."
+
+      {[_one], false} ->
+        "Your agent isn’t coming back on its own yet: paste this prompt to schedule its check-ins."
+
+      {_more, false} ->
+        "Your agents aren’t coming back on their own yet: paste this prompt to schedule their check-ins."
     end
   end
 end

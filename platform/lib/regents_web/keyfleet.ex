@@ -12,8 +12,9 @@ defmodule RegentsWeb.Keyfleet do
   (`/keyfleet/share/...`), by `RegentsWeb.Keyfleet.ShareCardController`.
   """
   use Boundary,
-    deps: [RegentsWeb, RegentsWeb.Chain, Regents.Chain, Regents.Keyfleet],
+    deps: [RegentsWeb, RegentsWeb.Account, RegentsWeb.Chain, Regents.Chain, Regents.Keyfleet],
     exports: [
+      ActivateLive,
       AgentActivityController,
       AgentAvatarController,
       AgentChainController,

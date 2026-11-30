@@ -25,9 +25,13 @@ defmodule RegentsWeb.Account.AgentsPanel do
 
   alias Regent.Primitives, as: P
   alias RegentAgents.{Harness, HumanBacking, PairedAgent, Person}
+  alias Regents.Account.Actors.Human
   alias Regents.Account.Agents.ActivityReading
+  alias Regents.Keyfleet.Activation
+  alias Regents.Keyfleet.Agents.Upkeep
   alias RegentsWeb.Account.AccountSite
   alias RegentsWeb.Capabilities
+  alias RegentsWeb.Components.KeyfleetActivationBanner, as: ActivationBanner
   alias RegentsWeb.Live.Session
 
   @name_refused "That name can’t be used. Use 1 to 80 characters with no hidden characters."
@@ -145,6 +149,16 @@ defmodule RegentsWeb.Account.AgentsPanel do
   def render(assigns) do
     ~H"""
     <div class="account-agents">
+      <ActivationBanner.banner
+        :if={@keyfleet_activation.state == :needs_agent}
+        id="account-agents-activation"
+        activation={@keyfleet_activation}
+      />
+      <ActivationBanner.agents_schedule_card
+        :if={@keyfleet_schedule != []}
+        id="account-agents-schedule"
+        agents={@keyfleet_schedule}
+      />
       <Regent.Account.agents
         id={@id}
         agents={rows(@agents, @now)}
@@ -319,10 +333,21 @@ defmodule RegentsWeb.Account.AgentsPanel do
           :unavailable
       end
 
+    human = Human.for_account(socket.assigns.account)
+    keyfleet_activation = Activation.status(human)
+    held_fleet_ids = Enum.map(keyfleet_activation.fleets, & &1.fleet_id)
+
+    keyfleet_schedule =
+      if held_fleet_ids != [] and is_list(agents) and agents != [],
+        do: Upkeep.needs_schedule(human, held_fleet_ids),
+        else: []
+
     socket =
       assign(socket,
         agents: agents,
         site: site(socket.assigns.account, agents),
+        keyfleet_activation: keyfleet_activation,
+        keyfleet_schedule: keyfleet_schedule,
         now: DateTime.utc_now()
       )
 
