@@ -243,8 +243,8 @@ defmodule Regents.Techtree.Factory.Order do
         end)
       end
 
-      change transition_state(:cancelled)
-      change set_attribute(:cancelled_at, &DateTime.utc_now/0)
+      change transition_state(:cancelled), always_atomic?: true
+      change atomic_update(:cancelled_at, expr(now()))
     end
 
     # Atomically transitions a paid order with materials to :running in a single
@@ -266,7 +266,7 @@ defmodule Regents.Techtree.Factory.Order do
       argument :expected_sha256, :string, allow_nil?: false
       argument :external_job_id, :string, allow_nil?: false, constraints: [max_length: 120]
 
-      change transition_state(:delivered)
+      change transition_state(:delivered), always_atomic?: true
       change DeliverPackage
     end
 

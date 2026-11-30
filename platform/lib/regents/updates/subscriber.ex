@@ -38,6 +38,8 @@ defmodule Regents.Updates.Subscriber do
       upsert? true
       upsert_identity :address
       upsert_fields []
+      upsert_condition expr(false)
+      return_skipped_upsert? true
 
       argument :address, :ci_string,
         allow_nil?: false,

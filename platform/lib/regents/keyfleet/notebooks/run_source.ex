@@ -33,6 +33,7 @@ defmodule Regents.Keyfleet.Notebooks.RunSource do
       accept [:fleet_id, :run_id, :notebook_id, :code_sha256, :files, :files_complete]
       upsert? true
       upsert_fields []
+      upsert_condition expr(false)
       return_skipped_upsert? true
     end
 

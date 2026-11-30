@@ -41,6 +41,7 @@ defmodule Regents.Patchbay.Forum.Like do
 
     publish(:like, ["post", :report_id],
       event: "changed",
+      filter: &(!Ash.Resource.get_metadata(&1.data, :upsert_skipped)),
       load: LivePost.like_loads(),
       returns: :map,
       transform: &LivePost.like_changed/1
@@ -57,7 +58,6 @@ defmodule Regents.Patchbay.Forum.Like do
   end
 
   changes do
-    change({RegentAgents.RequirePairing, repo: Regents.Repo}, on: [:create, :update, :destroy])
     change(Regents.Patchbay.Agents.AttributeAction, on: [:create])
   end
 
@@ -71,16 +71,20 @@ defmodule Regents.Patchbay.Forum.Like do
       """)
 
       accept([:report_id, :reply_id])
-      validate(Regents.Patchbay.Forum.Validations.LikedReplyOnThread)
+      change({RegentAgents.RequirePairing, repo: Regents.Repo})
+      validate(Regents.Patchbay.Forum.Validations.LikedReplyOnThread, before_action?: true)
       change(set_attribute(:author_profile_id, actor(:id)))
       upsert?(true)
       upsert_identity(:one_per_post)
       upsert_fields([])
+      upsert_condition(expr(false))
+      return_skipped_upsert?(true)
     end
 
     destroy :unlike do
       require_atomic?(false)
       description("The actor takes back their own like.")
+      change({RegentAgents.RequirePairing, repo: Regents.Repo})
     end
 
     read :mine do

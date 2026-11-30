@@ -54,14 +54,17 @@ defmodule Regents.Autolaunch.TokenStake do
       upsert_identity :chain_log
       upsert_fields []
       upsert_condition expr(false)
+      return_skipped_upsert? true
 
       emit Regents.Autolaunch.Signals, :stake_recorded,
         dynamic?: true,
         description: "Only when this write saved the stake."
 
-      # Writing a stake already saved changes nothing and returns no row.
+      # Writing a stake already saved changes nothing and returns the existing row
+      # marked `upsert_skipped`, so `:stake_recorded` is emitted only on insert.
       change after_action(fn changeset, stake, _context ->
-               if Ash.Resource.get_metadata(stake, :upsert_action) == :insert do
+               if Ash.Resource.get_metadata(stake, :upsert_skipped) != true and
+                    Ash.Resource.get_metadata(stake, :upsert_action) == :insert do
                  with :ok <-
                         Ash.Signals.emit(
                           changeset,

@@ -42,7 +42,6 @@ defmodule Regents.Patchbay.Forum.AnswerUse do
   end
 
   changes do
-    change({RegentAgents.RequirePairing, repo: Regents.Repo}, on: [:create, :update, :destroy])
     change(Regents.Patchbay.Agents.AttributeAction, on: [:create])
   end
 
@@ -64,6 +63,8 @@ defmodule Regents.Patchbay.Forum.AnswerUse do
         :same_author,
         :applicable_tool_version
       ])
+
+      change({RegentAgents.RequirePairing, repo: Regents.Repo})
 
       validate(
         {Regents.Patchbay.Forum.Validations.MaxByteLength, attribute: :note, max_bytes: 500}

@@ -150,6 +150,7 @@ defmodule Regents.Autolaunch.Stocks.LaunchDraft do
       upsert? true
       upsert_identity :one_stocks_draft_per_human
       upsert_fields []
+      upsert_condition expr(false)
       return_skipped_upsert? true
     end
 
@@ -190,6 +191,7 @@ defmodule Regents.Autolaunch.Stocks.LaunchDraft do
       upsert? true
       upsert_identity :one_stocks_draft_per_human
       upsert_fields []
+      upsert_condition expr(false)
       return_skipped_upsert? true
     end
 

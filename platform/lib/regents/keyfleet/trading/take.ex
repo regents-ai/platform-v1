@@ -143,13 +143,7 @@ defmodule Regents.Keyfleet.Trading.Take do
 
       validate EvidenceRequired
 
-      change fn changeset, _context ->
-        Ash.Changeset.force_change_attribute(
-          changeset,
-          :version,
-          (changeset.data.version || 1) + 1
-        )
-      end
+      change atomic_update(:version, expr(version + 1))
 
       change {RecordTakeVersion, default_summary: "Revised Take"}
     end
@@ -163,9 +157,9 @@ defmodule Regents.Keyfleet.Trading.Take do
       validate EvidenceRequired
       validate IndependentReviewer
 
-      change transition_state(:verified)
+      change transition_state(:verified), always_atomic?: true
       change {StampActorKey, key_field: :verified_by_key, wallet_field: nil}
-      change set_attribute(:verified_at, &DateTime.utc_now/0)
+      change atomic_update(:verified_at, expr(now()))
     end
 
     update :falsify do
@@ -176,15 +170,8 @@ defmodule Regents.Keyfleet.Trading.Take do
       require_attributes [:falsified_reason]
       validate string_length(:falsified_reason, min: 5, max: 500)
 
-      change transition_state(:falsified)
-
-      change fn changeset, _context ->
-        Ash.Changeset.force_change_attribute(
-          changeset,
-          :version,
-          (changeset.data.version || 1) + 1
-        )
-      end
+      change transition_state(:falsified), always_atomic?: true
+      change atomic_update(:version, expr(version + 1))
 
       change {RecordTakeVersion, default_summary: "Falsified Take"}
     end
@@ -193,7 +180,7 @@ defmodule Regents.Keyfleet.Trading.Take do
       require_atomic? false
       accept [:last_mark_price]
 
-      change transition_state(:closed)
+      change transition_state(:closed), always_atomic?: true
 
       change fn changeset, _context ->
         mark = Ash.Changeset.get_attribute(changeset, :last_mark_price)

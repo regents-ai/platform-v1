@@ -50,6 +50,8 @@ defmodule Regents.Keyfleet.Notebooks.SavedOutput do
       upsert? true
       upsert_identity :unique_address
       upsert_fields []
+      upsert_condition expr(false)
+      return_skipped_upsert? true
     end
 
     destroy :remove

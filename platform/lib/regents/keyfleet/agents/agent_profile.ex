@@ -58,6 +58,7 @@ defmodule Regents.Keyfleet.Agents.AgentProfile do
       upsert? true
       upsert_identity :unique_wallet
       upsert_fields []
+      upsert_condition expr(false)
       return_skipped_upsert? true
     end
 

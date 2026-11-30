@@ -53,6 +53,8 @@ defmodule Regents.Autolaunch.PaymentLink do
       upsert? true
       upsert_identity :unique_receiver_address
       upsert_fields []
+      upsert_condition expr(false)
+      return_skipped_upsert? true
     end
   end
 

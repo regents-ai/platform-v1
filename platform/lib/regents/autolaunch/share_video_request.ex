@@ -94,6 +94,8 @@ defmodule Regents.Autolaunch.ShareVideoRequest do
       upsert? true
       upsert_identity :queued_key
       upsert_fields []
+      upsert_condition expr(false)
+      return_skipped_upsert? true
       validate present(:auction_id), where: [attribute_in(:kind, [:token, :auction])]
       validate present(:subject), where: [attribute_in(:kind, [:covered_calls, :exposure])]
       change set_attribute(:state, :queued)

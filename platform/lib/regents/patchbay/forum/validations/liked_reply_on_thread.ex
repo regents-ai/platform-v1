@@ -16,8 +16,11 @@ defmodule Regents.Patchbay.Forum.Validations.LikedReplyOnThread do
     end
   end
 
+  # Lock the reply row FOR SHARE inside the like's transaction so a concurrent
+  # hide or delete cannot commit between checking `visibility: :published` and
+  # inserting the like under PostgreSQL READ COMMITTED.
   defp on_thread(reply_id, report_id) do
-    case Forum.get_reply(reply_id) do
+    case Forum.get_reply(reply_id, query: [lock: "FOR SHARE"]) do
       {:ok, %{report_id: ^report_id, visibility: :published}} -> :ok
       _other -> {:error, field: :reply_id, message: "is not a reply on this thread"}
     end

@@ -364,7 +364,7 @@ defmodule Regents.Keyfleet.Projects.Project do
       accept []
       require_atomic? false
       change filter(expr(state == :active and is_nil(key)))
-      change transition_state(:deleted)
+      change transition_state(:deleted), always_atomic?: true
       change Regents.Keyfleet.Projects.Changes.Forget
       change Regents.Keyfleet.Notebooks.Changes.ForgetScratchpads
     end
@@ -391,7 +391,7 @@ defmodule Regents.Keyfleet.Projects.Project do
       argument :key, :integer, allow_nil?: false
       require_atomic? false
       change filter(expr(state == :archived and created_by_key == ^arg(:key)))
-      change transition_state(:deleted)
+      change transition_state(:deleted), always_atomic?: true
       change Regents.Keyfleet.Projects.Changes.Forget
     end
 

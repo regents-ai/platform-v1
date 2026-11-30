@@ -90,6 +90,8 @@ defmodule Regents.Autolaunch.LaunchDiscovery do
       upsert? true
       upsert_identity :one_per_launch
       upsert_fields []
+      upsert_condition expr(false)
+      return_skipped_upsert? true
     end
 
     action :discover do

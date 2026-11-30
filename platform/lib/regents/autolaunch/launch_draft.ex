@@ -128,6 +128,7 @@ defmodule Regents.Autolaunch.LaunchDraft do
       upsert? true
       upsert_identity :one_account_owned_draft_per_human
       upsert_fields []
+      upsert_condition expr(false)
       return_skipped_upsert? true
     end
 
@@ -168,6 +169,7 @@ defmodule Regents.Autolaunch.LaunchDraft do
       upsert? true
       upsert_identity :one_account_owned_draft_per_human
       upsert_fields []
+      upsert_condition expr(false)
       return_skipped_upsert? true
     end
 

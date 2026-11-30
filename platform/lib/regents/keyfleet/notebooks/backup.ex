@@ -46,6 +46,8 @@ defmodule Regents.Keyfleet.Notebooks.Backup do
       upsert? true
       upsert_identity :one_per_change
       upsert_fields []
+      upsert_condition expr(false)
+      return_skipped_upsert? true
     end
 
     # When each of the fleet's notebooks last changed, as its newest copy says.

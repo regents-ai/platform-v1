@@ -34,6 +34,8 @@ defmodule Regents.Techtree.ModelClimb.Report do
       upsert? true
       upsert_identity :unique_owner_report
       upsert_fields []
+      upsert_condition expr(false)
+      return_skipped_upsert? true
 
       # The agent's pairing, locked in this write's transaction until it ends.
       change {RegentAgents.RequirePairing, repo: Regents.Repo}

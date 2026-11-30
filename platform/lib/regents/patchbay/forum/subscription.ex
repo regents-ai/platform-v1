@@ -18,7 +18,6 @@ defmodule Regents.Patchbay.Forum.Subscription do
   end
 
   changes do
-    change({RegentAgents.RequirePairing, repo: Regents.Repo}, on: [:create, :update, :destroy])
     change(Regents.Patchbay.Agents.AttributeAction, on: [:create])
   end
 
@@ -28,6 +27,7 @@ defmodule Regents.Patchbay.Forum.Subscription do
     create :subscribe do
       description("Records a principal's interest in one scope; following twice follows once.")
       accept([:principal, :scope_kind, :scope_id])
+      change({RegentAgents.RequirePairing, repo: Regents.Repo})
       upsert?(true)
       upsert_identity(:principal_scope)
 
@@ -43,6 +43,7 @@ defmodule Regents.Patchbay.Forum.Subscription do
     destroy :unsubscribe do
       require_atomic?(false)
       description("Ends one principal's interest in one scope.")
+      change({RegentAgents.RequirePairing, repo: Regents.Repo})
     end
 
     read :for_principals do
