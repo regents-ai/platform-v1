@@ -9,19 +9,50 @@ defmodule Mix.Tasks.Regents.VerifyContracts.TechtreeInvariants do
 
   use Boundary, classify_to: Mix.Tasks.Regents.VerifyContracts
 
+  alias Regents.Techtree.Catalog.Digest
   alias Regents.Techtree.Factory
+  alias Regents.Techtree.PostMath.Proof
   alias Regents.Techtree.Projects.Package
   alias RegentsWeb.Techtree.AccountOrdersController
 
   @doc "Runs all formal state-space proofs and shrinking property suites."
   @spec run() :: [String.t()]
   def run do
-    check_state_machine_bfs() ++
+    check_order_lifecycle_bundle() ++
+      check_state_machine_bfs() ++
       check_runbook_properties() ++
       check_format_error_zero_leaks() ++
       check_intake_archive_properties() ++
       check_delivery_package_properties() ++
       check_body_reader_auth_cap()
+  end
+
+  defp check_order_lifecycle_bundle do
+    with {:ok, bytes} <-
+           File.read(
+             "priv/techtree/formal_proofs/regents-techtree-order-lifecycle-everystate-v1.proof.json"
+           ),
+         {:ok, document} <- Proof.decode_json(bytes),
+         {:ok,
+          %{
+            report_kind: "StateMachineConformanceReport",
+            signer_algorithm: "hybrid_ed25519_mldsa65",
+            report_digest: digest,
+            summary: %{spec_module: "OrderLifecycle", verdict: "pass"}
+          }} <-
+           Proof.verify(document) do
+      report = Enum.find(document["objects"], &(&1["digest"] == digest))
+
+      for {field, path} <- [
+            {"spec_sha256", "../formal/techtree/models/OrderLifecycle.tla"},
+            {"config_sha256", "../formal/techtree/models/OrderLifecycle.cfg"}
+          ],
+          report["spec"][field] != Digest.hash_bytes(File.read!(path)),
+          do: "Signed OrderLifecycle proof does not match #{path} (#{field})."
+    else
+      {:error, reason} -> ["Signed OrderLifecycle proof failed verification: #{inspect(reason)}"]
+      {:ok, _} -> ["Expected a passing hybrid-signed OrderLifecycle state machine report."]
+    end
   end
 
   # ---------------------------------------------------------------------------

@@ -20,9 +20,32 @@ defmodule RegentsWeb.Plugs.Parsers do
 
   @impl Plug
   def call(conn, opts) do
-    Plug.Parsers.call(conn, compiled_opts(opts))
+    Plug.Parsers.call(conn, compiled_opts(request_opts(conn, opts)))
   rescue
     error -> Plug.Conn.WrapperError.reraise(conn, :error, error, __STACKTRACE__)
+  end
+
+  # These connectors expose the formal proof submission tool. By the time
+  # Ash receives its document argument, repeated JSON keys are indistinguishable.
+  defp request_opts(%{method: "POST", path_info: ["mcp" | scope]}, opts)
+       when scope in [[], ["techtree"], ["workspace"]] do
+    Keyword.update!(opts, :json_decoder, &{__MODULE__, :decode_mcp!, [&1]})
+  end
+
+  defp request_opts(_conn, opts), do: opts
+
+  @doc false
+  def decode_mcp!(bytes, decoder) do
+    case decoder.decode!(bytes) do
+      %{"method" => "tools/call", "params" => %{"name" => "techtree_formal_proof_submit"}} ->
+        case Regents.Techtree.PostMath.Proof.decode_json(bytes) do
+          {:ok, request} -> request
+          {:error, reason} -> raise ArgumentError, reason
+        end
+
+      request ->
+        request
+    end
   end
 
   defp compiled_opts(opts) do

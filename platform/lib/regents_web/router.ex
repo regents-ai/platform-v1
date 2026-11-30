@@ -3,6 +3,7 @@ defmodule RegentsWeb.Router do
   use ErrorTracker.Web, :router
 
   alias RegentsWeb.ContentSecurityPolicy
+  require RegentsWeb.Techtree
 
   # ContentSecurityPolicy builds this policy; Sobelow cannot evaluate its value.
   # sobelow_skip ["Config.CSP"]
@@ -1047,21 +1048,11 @@ defmodule RegentsWeb.Router do
     get "/account/projects/:id/package", ProjectPackageController, :show
   end
 
-  @techtree_live_options [
-    session: {RegentsWeb.Live.Session, :render_context, []},
-    layout: {RegentsWeb.Techtree.Layouts, :app},
-    on_mount: [
-      RegentsWeb.Live.LaunchGateHook,
-      {RegentsWeb.Live.Session, :load_human},
-      {RegentsWeb.Techtree.Layouts, :page}
-    ]
-  ]
-
   # Crossing the playground boundary must fetch a new document and its CSP.
   scope "/techtree", RegentsWeb.Techtree do
     pipe_through [:techtree_browser, :techtree, :swarm_verify]
 
-    live_session :swarm_verify, @techtree_live_options do
+    RegentsWeb.Techtree.live_session :swarm_verify do
       live "/services/swarm-verify", ServiceLive, :swarm_verify
     end
   end
@@ -1078,7 +1069,7 @@ defmodule RegentsWeb.Router do
     get "/agents/:agent", PublicPagesController, :show
     get "/services/security/sample-report", PublicPagesController, :show
 
-    live_session :techtree, @techtree_live_options do
+    RegentsWeb.Techtree.live_session :techtree do
       live "/app", HomeLive
       live "/changelog", ChangelogLive
       live "/services/skills", ServiceLive, :skills
@@ -1172,7 +1163,8 @@ defmodule RegentsWeb.Router do
     get "/fleets/:fleet_id/notebooks/open", NotebookOpenController, :open
 
     # Predictable collection redirects so /<fleet>/keys and /<fleet>/messages resolve cleanly.
-    for %{id: fleet_id, path: "/keyfleet" <> path} <- Regents.Keyfleet.Fleets.catalog() do
+    for %{live_action: :fleet, fleet_id: fleet_id, path_pattern: "/keyfleet" <> path} <-
+          RegentsWeb.Keyfleet.RouteCatalog.entries() do
       get path <> "/keys", DirectoryController, :keys_redirect, assigns: %{fleet_id: fleet_id}
 
       get path <> "/messages", DirectoryController, :messages_redirect,

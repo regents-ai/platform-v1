@@ -60,4 +60,22 @@ defmodule RegentsWeb.Techtree do
       WalletBenchLive.Show,
       WatchdogLive
     ]
+
+  @doc "Define a Techtree session with its shared layout and mount hooks."
+  # Pass literal options to Phoenix so it tracks layout and hook modules as
+  # runtime callbacks. Both sessions must mount the same account and page hooks.
+  defmacro live_session(name, do: routes) do
+    quote do
+      Phoenix.LiveView.Router.live_session unquote(name),
+        session: {RegentsWeb.Live.Session, :render_context, []},
+        layout: {RegentsWeb.Techtree.Layouts, :app},
+        on_mount: [
+          RegentsWeb.Live.LaunchGateHook,
+          {RegentsWeb.Live.Session, :load_human},
+          {RegentsWeb.Techtree.Layouts, :page}
+        ] do
+        unquote(routes)
+      end
+    end
+  end
 end
