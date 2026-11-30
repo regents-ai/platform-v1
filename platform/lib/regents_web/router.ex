@@ -105,6 +105,7 @@ defmodule RegentsWeb.Router do
   pipeline :patchbay_api do
     plug :accepts, ["json"]
     plug RegentsWeb.Plugs.LaunchGate
+    plug :fetch_query_params
     plug :put_site_edition, :main
   end
 
@@ -1751,6 +1752,10 @@ defmodule RegentsWeb.Router do
   scope "/patchbay", RegentsWeb.Patchbay do
     pipe_through :patchbay_public
 
+    get "/criticals.rss", FeedController, :criticals_rss
+    get "/criticals.json", FeedController, :criticals_json
+    get "/x402.rss", FeedController, :services_rss
+    get "/x402.json", FeedController, :services_json
     get "/solved.json", SolvedController, :feed
     get "/solved.rss", SolvedController, :rss
     get "/offers.md", OffersController, :markdown
@@ -1818,11 +1823,21 @@ defmodule RegentsWeb.Router do
     get "/mpp-test", MppTestController, :show
   end
 
+  scope "/api/v1/patchbay", RegentsWeb.Patchbay do
+    pipe_through :patchbay_public
+
+    options "/digest", CommerceAPIController, :digest_preflight
+    get "/digest", CommerceAPIController, :digest
+  end
+
   # Patchbay public JSON APIs.
   scope "/api/v1/patchbay", RegentsWeb.Patchbay do
     pipe_through :patchbay_api
 
     get "/services", CommerceAPIController, :services
+    get "/reviews", CommerceAPIController, :reviews
+    get "/automations", CommerceAPIController, :automations
+    post "/offers/verify", CommerceAPIController, :verify_offer_campaign
     get "/endpoints", CommerceAPIController, :endpoints
     get "/playbooks", CommerceAPIController, :playbooks
     get "/playbooks/:slug", CommerceAPIController, :playbook

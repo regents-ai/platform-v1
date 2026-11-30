@@ -5,9 +5,9 @@ defmodule RegentsWeb.Components.Tour do
   what the part is, with Skip, Back and Next and a dot for each step.
 
   The tour plays by itself once in a browser, as the page goes live and never
-  over an open window. It only points: the dimming takes no presses, so every
-  button on the page, every wallet button above all, works while it shows.
-  Escape and Skip end it.
+  over an open window, and `start_button/1` plays it again. It only points:
+  the dimming takes no presses, so every button on the page, every wallet
+  button above all, works while it shows. Escape and Skip end it.
 
   A page passes its own step list. Each step names its part as a CSS selector
   (`target`), with a one-word `title` and one plain sentence (`text`). A step
@@ -84,6 +84,22 @@ defmodule RegentsWeb.Components.Tour do
         </div>
       </template>
     </div>
+    """
+  end
+
+  attr :for, :string, required: true, doc: "the id of the tour the button plays"
+
+  @doc "The quiet Tour button that plays a tour again."
+  def start_button(assigns) do
+    ~H"""
+    <Regent.Primitives.button
+      id={"#{@for}-start"}
+      variant="quiet"
+      arrow={false}
+      phx-click={JS.dispatch("tour:play", to: "#" <> @for)}
+    >
+      Tour
+    </Regent.Primitives.button>
     """
   end
 end

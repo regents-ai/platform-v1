@@ -12,6 +12,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
     only: [cve_matches_query?: 3, filter_incidents: 2, filter_known_fixes: 3]
 
   alias Regents.Patchbay.Assist.KnownFixes
+  alias Regents.Patchbay.Automations
   alias Regents.Patchbay.Commerce.AgenticMarket
   alias Regents.Patchbay.Commerce.Catalog
   alias Regents.Patchbay.Commerce.Reviews402
@@ -106,6 +107,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
        threads: [],
        known_fixes: KnownFixes.all(),
        playbooks: Playbooks.all(),
+       automations: Automations.all(),
        onboarding_open?: false,
        onboarding_step: 1,
        onboarding_steps: @onboarding_steps,
@@ -413,6 +415,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
         known_fixes={@known_fixes}
       />
 
+      <AppDashboard.automations_section automations={@automations} />
       <AppDashboard.playbooks_section mode={@mode} playbooks={@playbooks} />
 
       <%!-- Interactive Get Started Terminal Modal --%>

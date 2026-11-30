@@ -152,6 +152,19 @@ a.pb-slot-title:focus-visible { outline: 2px solid var(--pb-accent-deep); outlin
 .pb-campaign-error { color: var(--pb-bad); font-size: var(--pb-fs-sm); }
 .pb-campaign-save { display: flex; align-items: center; gap: var(--space-2); }
 
+.pb-sandbox {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+.pb-sandbox .pb-campaign-form { width: 100%; }
+.pb-sandbox-output { display: grid; gap: var(--space-3); min-width: 0; }
+.pb-sandbox-output h3 { margin-bottom: var(--space-1); font-size: var(--pb-fs-sm); }
+.pb-sandbox-output code, .pb-sandbox-output pre { overflow-wrap: anywhere; font-size: var(--pb-fs-xs); }
+.pb-sandbox-output pre { margin: var(--space-1) 0 0; white-space: pre-wrap; }
+.pb-sandbox-output summary { cursor: pointer; }
+
 /* Refunds: one row per wallet. */
 .pb-claims { display: grid; gap: var(--space-2); }
 .pb-claim { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--pb-line); background: var(--pb-surface); }

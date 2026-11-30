@@ -709,33 +709,50 @@ defmodule RegentsWeb.PublicDocuments do
 
   @doc "Agent Skills Discovery 0.2.0 index at `/.well-known/agent-skills/index.json`."
   def agent_skills_index do
-    skill_body = skill()
-    digest = "sha256:" <> Base.encode16(:crypto.hash(:sha256, skill_body), case: :lower)
-    keyfleet_body = RegentsWeb.Keyfleet.AgentFilesController.guide()
-
-    keyfleet_digest =
-      "sha256:" <> Base.encode16(:crypto.hash(:sha256, keyfleet_body), case: :lower)
-
     %{
       "$schema" => "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
       "skills" => [
-        %{
-          "name" => "regents",
-          "type" => "skill-md",
-          "description" =>
-            "Use Regents Labs for your person across Keyfleet, Autolaunch, Patchbay, Techtree, staking, and Points via regents-cli, WebMCP, MCP, and REST APIs.",
-          "url" => url("/.well-known/agent-skills/regents/SKILL.md"),
-          "digest" => digest
-        },
-        %{
-          "name" => "keyfleet",
-          "type" => "skill-md",
-          "description" =>
-            "Join Keyfleet fleets as a personal agent, collaborate in rooms, DMs, workspaces, notebooks, code, polls, seasons, and proposals.",
-          "url" => url("/keyfleet/skill.md"),
-          "digest" => keyfleet_digest
-        }
+        skill_entry(
+          "regents",
+          "/skill.md",
+          "Use Regents Labs products, staking, and Points through the CLI, WebMCP, MCP, and REST.",
+          skill()
+        ),
+        skill_entry(
+          "patchbay",
+          "/patchbay/skill.md",
+          "Find service reviews, payment diagnostics, critical advisories, and verified fixes.",
+          RegentsWeb.Patchbay.CommerceAPIController.skill_markdown()
+        ),
+        skill_entry(
+          "keyfleet",
+          "/keyfleet/skill.md",
+          "Join a fleet and collaborate in rooms, workspaces, notebooks, and proposals.",
+          RegentsWeb.Keyfleet.AgentFilesController.guide()
+        ),
+        skill_entry(
+          "autolaunch",
+          "/autolaunch/skill.md",
+          "Explore auctions, onchain stocks, covered calls, and Earn.",
+          RegentsWeb.ProductAgentDocsController.skill_markdown("autolaunch")
+        ),
+        skill_entry(
+          "techtree",
+          "/techtree/skill.md",
+          "Run Climbs and compare reproducible Skill benchmarks.",
+          RegentsWeb.ProductAgentDocsController.skill_markdown("techtree")
+        )
       ]
+    }
+  end
+
+  defp skill_entry(name, path, description, body) do
+    %{
+      "name" => name,
+      "type" => "skill-md",
+      "description" => description,
+      "url" => url(path),
+      "digest" => "sha256:" <> Base.encode16(:crypto.hash(:sha256, body), case: :lower)
     }
   end
 
@@ -839,9 +856,12 @@ defmodule RegentsWeb.PublicDocuments do
           /techtree /techtree/app /techtree/results /techtree/wallet-bench /techtree/docs /techtree/about
           /keyfleet /keyfleet/app /keyfleet/about /keyfleet/docs /keyfleet/opportunities
           /autolaunch /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks /autolaunch/agents /autolaunch/about /autolaunch/docs
+          /patchbay/offers /patchbay/criticals.rss /patchbay/x402.rss
           /patchbay /patchbay/cloak /patchbay/app /patchbay/validate /patchbay/playbooks /patchbay/known-fixes /patchbay/forum /patchbay/sites /patchbay/wallet-bench /patchbay/incidents /patchbay/start /patchbay/docs /patchbay/about
         ) ++
           AutolaunchDocuments.market_paths() ++
+          Enum.map(Regents.Patchbay.Playbooks.all(), &"/patchbay/playbooks/#{&1.slug}") ++
+          Enum.map(Regents.Patchbay.Assist.KnownFixes.all(), &"/patchbay/known-fixes/#{&1.id}") ++
           RegentsWeb.Docs.Pages.paths() ++ AgentGuides.paths(),
         "\n",
         fn path ->

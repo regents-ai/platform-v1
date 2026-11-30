@@ -21,10 +21,9 @@
  * The tour plays by itself once in a browser, as the page goes live, never
  * over an open window, and as soon as the last one closes. Finishing or
  * skipping it marks it seen; a browser that keeps nothing shows it again on
- * its next visit.
- * While it shows, the tour's element says so to the page round it with
- * `tour:opened` and `tour:closed`, which bubble, so a page that hides parts
- * of itself can keep them in sight.
+ * its next visit. The Tour button plays it again. While it shows, the tour's
+ * element says so to the page round it with `tour:opened` and `tour:closed`,
+ * which bubble, so a page that hides parts of itself can keep them in sight.
  */
 import {animate, createScope, type JSAnimation, type Scope} from "animejs"
 
@@ -310,7 +309,8 @@ export function createTour(root: HTMLElement): TourController {
 
   const start = (moves: boolean) => {
     stopWaiting()
-    run = {steps: steps.filter(step => !step.target || partFor(step)), at: 0, opener: document.activeElement}
+    const opener = run ? run.opener : document.activeElement
+    run = {steps: steps.filter(step => !step.target || partFor(step)), at: 0, opener}
     tell("opened")
     rest([shade, edge, card])
     hide()
@@ -333,7 +333,7 @@ export function createTour(root: HTMLElement): TourController {
     moving?.cancel()
     if (layer.contains(document.activeElement)) {
       const home = opener instanceof HTMLElement && opener.isConnected && opener !== document.body ? opener : null
-      home?.focus({focusVisible: !moves})
+      ;(home ?? document.getElementById(`${root.id}-start`))?.focus({focusVisible: !moves})
     }
     if (moves) scope.methods.leave()
     else hide()
@@ -372,6 +372,7 @@ export function createTour(root: HTMLElement): TourController {
   )
   back.addEventListener("click", event => run && go(run.at - 1, byPointer(event) && !still(layer)), listen)
   skip.addEventListener("click", event => finish(byPointer(event) && !still(layer)), listen)
+  root.addEventListener("tour:play", () => start(lastInputByPointer() && !still(layer)), listen)
   const follow = watchTheme(() => {
     colours = undefined
     draw()

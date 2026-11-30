@@ -5,7 +5,8 @@ defmodule RegentsWeb.Stake.StakeLive do
   alias RegentsWeb.Components.{Loading, Tour}
   alias RegentsWeb.Stake.TokenLinks
 
-  # The tour that plays by itself the first time a browser opens this page. Each
+  # The tour that plays by itself the first time a browser opens this page, and
+  # again from the Tour button beside the heading's links. Each
   # step rings a part that is on the page whether or not a wallet is open.
   @tour [
     %{
@@ -73,6 +74,7 @@ defmodule RegentsWeb.Stake.StakeLive do
             ><span class="rg-button__label">
               <span>View Chart</span><span class="visually-hidden">, opens in a new tab</span>
             </span></a>
+            <Tour.start_button for="staking-tour" />
           </div>
         </div>
       </header>
