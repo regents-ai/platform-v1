@@ -1,18 +1,20 @@
 defmodule RegentsWeb.Techtree.FormalLive do
   @moduledoc """
-  Techtree Formal at `/techtree/formal`: what formal verification is, what a
-  proof does and doesn't establish, recent advances with their dated sources,
-  and how to send code to be proved, an email whose body already asks for what
-  we need (`mailto/0`).
+  Techtree Formal at `/techtree/formal`: the public d/acc Formal Verification
+  Registry (committed and live-submitted Lean 4 / Rocq / Isabelle & cryptographic
+  conformance bundles verified via `Regents.Techtree.PostMath.Proof`), plus what
+  a formal proof does and does not establish, recent frontier milestones, and
+  how to scope a proof engagement (`mailto/0`).
   """
 
   use RegentsWeb, :live_view
 
+  alias Regents.Techtree.PostMath.{Proof, Registry}
+  alias RegentsWeb.Components.PostMath
+  alias RegentsWeb.Techtree.Components.BookCall
   alias RegentsWeb.Techtree.Layouts
 
   import RegentsWeb.Techtree.Components.Marketing, only: [field: 1, opening: 1]
-
-  alias RegentsWeb.Techtree.Components.BookCall
 
   @frontier [
     %{
@@ -100,7 +102,12 @@ defmodule RegentsWeb.Techtree.FormalLive do
      assign(socket,
        page_title: "Formal",
        frontier: @frontier,
-       mailto: mailto()
+       mailto: mailto(),
+       proofs: Registry.list(),
+       registry_summary: Registry.summary(),
+       proof_input: "",
+       submit_result: nil,
+       submit_error: nil
      )}
   end
 
@@ -121,30 +128,230 @@ defmodule RegentsWeb.Techtree.FormalLive do
 
   defp date(day), do: Calendar.strftime(day, "%-d %B %Y")
 
-  # The page takes no presses; one sent by hand changes nothing.
   @impl true
+  def handle_event("load_sample_proof", %{"sample" => sample}, socket) do
+    case Proof.sample_bundle(sample) do
+      {:ok, bundle} ->
+        {:noreply,
+         assign(socket,
+           proof_input: Jason.encode!(bundle, pretty: true),
+           submit_result: nil,
+           submit_error: nil
+         )}
+
+      {:error, reason} ->
+        {:noreply, assign(socket, submit_error: reason, submit_result: nil)}
+    end
+  end
+
+  def handle_event("submit_formal_proof", %{"document" => raw}, socket) when is_binary(raw) do
+    trimmed = String.trim(raw)
+
+    with true <-
+           trimmed != "" || {:error, "Paste a techtree.post-math.proof.v1alpha1 JSON bundle."},
+         {:ok, doc} when is_map(doc) <- decode_json(trimmed),
+         {:ok, entry, status} <- Registry.submit(doc) do
+      {:noreply,
+       assign(socket,
+         proof_input: raw,
+         proofs: Registry.list(),
+         registry_summary: Registry.summary(),
+         submit_result: %{entry: entry, status: status},
+         submit_error: nil
+       )}
+    else
+      {:error, %{check: check, message: message}} ->
+        {:noreply,
+         assign(socket,
+           proof_input: raw,
+           submit_result: nil,
+           submit_error: "Refused (#{check}): #{message}"
+         )}
+
+      {:error, reason} when is_binary(reason) ->
+        {:noreply, assign(socket, proof_input: raw, submit_result: nil, submit_error: reason)}
+    end
+  end
+
   def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp decode_json(raw) do
+    case Jason.decode(raw) do
+      {:ok, map} when is_map(map) -> {:ok, map}
+      _ -> {:error, "Input must be a valid JSON object."}
+    end
+  end
+
+  defp short_digest("sha256:" <> rest), do: "sha256:" <> String.slice(rest, 0, 16) <> "…"
+  defp short_digest(other), do: to_string(other)
 
   @impl true
   def render(assigns) do
     ~H"""
     <Layouts.page wide flush>
       <.opening
-        eyebrow="Prove"
+        eyebrow="Prove · d/acc"
         title="Formal"
         line="A proof shows that a precise model of the code keeps a stated property for every input the model allows, not only the inputs a test tried, and a computer checks every step."
         shape={4}
         icon="sigma"
       >
         <:actions>
-          <a class="rg-button rg-button--primary" href={@mailto}>Email us</a>
+          <a class="rg-button rg-button--primary" href="#formal-registry">Browse Registry</a>
+          <a class="rg-button rg-button--secondary" href={@mailto}>Email us</a>
         </:actions>
         <p class="mk-links">
-          <Regent.Primitives.status tone="warning" class="badge">
-            Experimental
-          </Regent.Primitives.status>
+          <PostMath.badge state={:live} label="d/acc Proof Registry · Live" />
         </p>
       </.opening>
+
+      <section
+        id="formal-registry"
+        class="mk-section"
+        aria-labelledby="formal-registry-title"
+      >
+        <header class="mk-section__head">
+          <p class="mk-eyebrow">Public Verification Registry</p>
+          <h2 id="formal-registry-title">
+            <PostMath.mark size={14} /> Verified d/acc Proof Bundles
+          </h2>
+          <p>
+            Every bundle below is checked fail-closed through <code>Regents.Techtree.PostMath.Proof</code>:
+            RFC 8785 canonical digests, Ed25519 / native FIPS 204 <code>ML-DSA-65</code>
+            / hybrid
+            signatures, <code>sorry_count = 0</code>, and Lean 4 kernel <code>#print axioms</code>
+            audits. Committed proofs ship permanently in git; live submissions verify immediately and
+            can be opened as a PR into <code>priv/techtree/formal_proofs/</code>.
+          </p>
+        </header>
+
+        <dl class="mk-facts">
+          <div>
+            <dt>Verified bundles</dt>
+            <dd>
+              {@registry_summary.total_proofs} total ({@registry_summary.committed_count} committed, {@registry_summary.submitted_count} live submitted)
+            </dd>
+          </div>
+          <div>
+            <dt>Post-quantum signed</dt>
+            <dd>{@registry_summary.post_quantum_signed_count} sealed with native ML-DSA-65</dd>
+          </div>
+          <div>
+            <dt>Unconditional Lean proofs</dt>
+            <dd>{@registry_summary.unconditional_count} with 0 sorry and 0 custom axioms</dd>
+          </div>
+        </dl>
+
+        <ol class="formal-frontier__list">
+          <li :for={proof <- @proofs}>
+            <time datetime={proof.registered_at}>
+              {String.upcase(proof.source)} · {proof.signer_algorithm}
+            </time>
+            <div>
+              <strong>{proof.summary[:claim_id] || proof.summary[:target] || proof.report_kind}</strong>
+              <p :if={proof.report_kind == "FormalProofReport"}>
+                <code>{proof.summary.theorem_name}</code> —
+                prover <code>{proof.summary.prover}</code>, <code>sorry_count = {proof.summary.sorry_count}</code>,
+                classification <code>{proof.summary.claim_classification}</code>,
+                axioms <code>{Enum.join(proof.summary.axioms_used, ", ")}</code>.
+              </p>
+              <p :if={proof.report_kind == "CryptoConformanceReport"}>
+                <code>{proof.summary.target}</code>
+                —
+                verdict <code>{proof.summary.verdict}</code>
+                ({proof.summary.passed_checks}/{proof.summary.total_checks} vectors confirmed).
+              </p>
+              <p>
+                <code>{short_digest(proof.report_digest)}</code>
+                ·
+                <a
+                  class="text-link"
+                  href={"/api/v1/techtree/formal-proofs/#{URI.encode_www_form(proof.report_digest)}"}
+                >
+                  Download verifiable JSON bundle →
+                </a>
+              </p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section
+        id="formal-submit-bundle"
+        class="mk-section mk-split"
+        aria-labelledby="formal-submit-bundle-title"
+      >
+        <header class="mk-section__head">
+          <p class="mk-eyebrow">Permissionless Verification</p>
+          <h2 id="formal-submit-bundle-title">Verify &amp; Register a Proof Bundle</h2>
+          <p>
+            Paste any <code>techtree.post-math.proof.v1alpha1</code>
+            JSON bundle (or load a signed
+            sample) to verify its digests, signatures, and axioms live. API:
+            <code>POST /api/v1/techtree/formal-proofs</code>
+            · CLI: <code>regents techtree formal submit --file proof.json</code>.
+          </p>
+          <div class="mk-band__actions">
+            <button
+              type="button"
+              class="rg-button rg-button--secondary"
+              phx-click="load_sample_proof"
+              phx-value-sample="lean_unconditional"
+            >
+              Load Lean 4 Sample
+            </button>
+            <button
+              type="button"
+              class="rg-button rg-button--secondary"
+              phx-click="load_sample_proof"
+              phx-value-sample="lean_conditional_eth"
+            >
+              Load Conditional ETH Sample
+            </button>
+            <button
+              type="button"
+              class="rg-button rg-button--secondary"
+              phx-click="load_sample_proof"
+              phx-value-sample="tls_downgrade_conformance"
+            >
+              Load Conformance Sample
+            </button>
+          </div>
+        </header>
+
+        <div>
+          <form phx-submit="submit_formal_proof">
+            <label for="formal-proof-json" class="sr-only">Proof bundle JSON</label>
+            <textarea
+              id="formal-proof-json"
+              name="document"
+              rows="8"
+              style="width: 100%; font-family: monospace; font-size: 0.85rem; padding: 0.75rem;"
+              placeholder="Paste techtree.post-math.proof.v1alpha1 JSON document…"
+            >{@proof_input}</textarea>
+            <div class="mk-band__actions" style="margin-top: 0.75rem;">
+              <button type="submit" class="rg-button rg-button--primary">
+                Verify &amp; Register Bundle
+              </button>
+            </div>
+          </form>
+
+          <p :if={@submit_error} role="alert" style="margin-top: 0.75rem;">
+            <strong>{@submit_error}</strong>
+          </p>
+
+          <div :if={@submit_result} style="margin-top: 0.75rem;">
+            <p>
+              <strong>
+                Verified ({@submit_result.status}) · {@submit_result.entry.report_kind} · {@submit_result.entry.signer_algorithm}
+              </strong>
+            </p>
+            <p>
+              <code>{@submit_result.entry.report_digest}</code>
+            </p>
+          </div>
+        </div>
+      </section>
 
       <section class="mk-section mk-split" aria-labelledby="formal-basics-title">
         <header class="mk-section__head">

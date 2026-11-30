@@ -47,6 +47,7 @@ defmodule Regents.Techtree do
       Network.ResultFilters,
       Network.Verdict,
       PostMath.Proof,
+      PostMath.Registry,
       Projects,
       Projects.Manifest,
       Projects.Package,

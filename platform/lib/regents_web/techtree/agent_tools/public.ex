@@ -11,6 +11,7 @@ defmodule RegentsWeb.Techtree.AgentTools.Public do
   alias Regents.Techtree.Catalog.Digest
   alias Regents.Techtree.Catalog.Query, as: CatalogQuery
   alias Regents.Techtree.Network.{Projection, Query}
+  alias Regents.Techtree.PostMath.Registry, as: FormalRegistry
   alias Regents.Techtree.Train.Comparisons
   alias Regents.Techtree.WalletBench.Reading
 
@@ -280,6 +281,72 @@ defmodule RegentsWeb.Techtree.AgentTools.Public do
 
           nil ->
             refused("not_found", "Techtree docs could not be read.", "Try again in a moment.")
+        end
+      end
+    end
+
+    action :formal_proofs, :map do
+      description "List verified proofs in Techtree's public d/acc Formal Verification Registry."
+
+      argument :prover, :string, allow_nil?: true, constraints: [max_length: 32]
+      argument :kind, :string, allow_nil?: true, constraints: [max_length: 64]
+      argument :post_quantum_only, :boolean, allow_nil?: true
+
+      run fn %{arguments: args}, _context ->
+        proofs =
+          FormalRegistry.list(
+            prover: Map.get(args, :prover),
+            kind: Map.get(args, :kind),
+            post_quantum_only: Map.get(args, :post_quantum_only, false)
+          )
+
+        {:ok,
+         %{
+           schema_version: "techtree.post-math.registry.v1alpha1",
+           summary: FormalRegistry.summary(),
+           proofs: proofs
+         }}
+      end
+    end
+
+    action :formal_proof_show, :map do
+      description "Read one verified formal proof receipt and raw offline-verifiable bundle JSON."
+
+      argument :digest, :string,
+        allow_nil?: false,
+        constraints: [min_length: 10, max_length: 120]
+
+      run fn %{arguments: %{digest: digest}}, _context ->
+        case FormalRegistry.get(digest) do
+          {:ok, %{entry: entry, bundle: bundle}} ->
+            {:ok, %{verified: true, proof: entry, bundle: bundle}}
+
+          :error ->
+            refused(
+              "formal_proof_not_found",
+              "No verified formal proof bundle matches that report_digest.",
+              "Call techtree_formal_proofs to list available digests."
+            )
+        end
+      end
+    end
+
+    action :formal_proof_submit, :map do
+      description "Permissionlessly verify and register a techtree.post-math.proof.v1alpha1 bundle."
+
+      argument :document, :map, allow_nil?: false
+
+      run fn %{arguments: %{document: doc}}, _context ->
+        case FormalRegistry.submit(doc) do
+          {:ok, entry, status} ->
+            {:ok, %{verified: true, status: Atom.to_string(status), proof: entry}}
+
+          {:error, %{check: check, message: message}} ->
+            refused(
+              "proof_verification_failed",
+              "#{check}: #{message}",
+              "Verify RFC 8785 digests, signature, sorry_count=0, and standard kernel axioms."
+            )
         end
       end
     end

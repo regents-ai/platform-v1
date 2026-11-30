@@ -757,6 +757,9 @@ defmodule RegentsWeb.Router do
     get "/publications/:bundle_digest/bundle", PublicationController, :bundle
     get "/publication-keys/:key_id", PublicationKeyController, :show
     get "/skills/:root_digest", PublishedSkillController, :show
+    get "/formal-proofs", FormalProofsController, :index
+    get "/formal-proofs/:digest", FormalProofsController, :show
+    post "/formal-proofs", FormalProofsController, :create
   end
 
   # Techtree's signed publication and withdrawal endpoint: paired agent only,

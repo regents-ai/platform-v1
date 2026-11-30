@@ -349,6 +349,89 @@
           "description": "Skill root sha256 digest from a published Result."
         }
       ]
+    },
+    {
+      "command": "formal list",
+      "description": "List verified Lean 4 / Rocq / Isabelle formal proofs and cryptographic conformance bundles in Techtree's public d/acc Formal Verification Registry.",
+      "operation_id": "listTechtreeFormalProofs",
+      "webmcp": "techtree_formal_proofs",
+      "method": "GET",
+      "path": "/api/v1/techtree/formal-proofs",
+      "authority": "public",
+      "effect": "read",
+      "flags": [
+        {
+          "name": "prover",
+          "type": "string",
+          "in": "query",
+          "field": "prover",
+          "description": "Optional prover filter (lean4, rocq, or isabelle)."
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "in": "query",
+          "field": "kind",
+          "description": "Optional report kind filter (FormalProofReport or CryptoConformanceReport)."
+        },
+        {
+          "name": "post-quantum-only",
+          "type": "boolean",
+          "in": "query",
+          "field": "post_quantum_only",
+          "description": "Only return bundles signed with ML-DSA-65 or hybrid Ed25519+ML-DSA-65."
+        }
+      ]
+    },
+    {
+      "command": "formal show <digest>",
+      "description": "Read one verified formal proof receipt and its exact offline-verifiable techtree.post-math.proof.v1alpha1 JSON bundle by report_digest.",
+      "operation_id": "getTechtreeFormalProof",
+      "webmcp": "techtree_formal_proof_show",
+      "method": "GET",
+      "path": "/api/v1/techtree/formal-proofs/{digest}",
+      "authority": "public",
+      "effect": "read",
+      "arguments": [
+        {
+          "name": "digest",
+          "type": "string",
+          "in": "path",
+          "field": "digest",
+          "description": "Verified formal proof report_digest (sha256:<64 hex>)."
+        }
+      ]
+    },
+    {
+      "command": "formal submit",
+      "description": "Permissionlessly verify and register a signed techtree.post-math.proof.v1alpha1 bundle in Techtree's public d/acc Formal Verification Registry.",
+      "operation_id": "submitTechtreeFormalProof",
+      "webmcp": "techtree_formal_proof_submit",
+      "method": "POST",
+      "path": "/api/v1/techtree/formal-proofs",
+      "authority": "public",
+      "effect": "write",
+      "flags": [
+        {
+          "name": "file",
+          "type": "text_file",
+          "in": "body",
+          "field": "document",
+          "maximum": 1048576,
+          "description": "Path to a techtree.post-math.proof.v1alpha1 JSON bundle file (or - for stdin, max 1 MB)."
+        },
+        {
+          "name": "document",
+          "type": "string",
+          "in": "body",
+          "field": "document",
+          "description": "Inline JSON string of a techtree.post-math.proof.v1alpha1 proof bundle."
+        }
+      ],
+      "required_one_of": [
+        "file",
+        "document"
+      ]
     }
   ]
 }

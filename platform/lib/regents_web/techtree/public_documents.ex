@@ -118,6 +118,7 @@ defmodule RegentsWeb.Techtree.PublicDocuments do
     - [Techtree skill](#{origin}/techtree/skill.md): recurring check-in and evaluation workflow
     - [Capabilities manifest](#{origin}/api/v1/techtree/capabilities): Techtree WebMCP, MCP, HTTP, and CLI tool manifest (also at #{origin}/techtree/capabilities.json)
     - [Hosted MCP server](#{origin}/mcp): unified Regents Labs MCP server exposing public `techtree_*` read tools and paired-agent project, order, and Model Climb tools
+    - [d/acc Formal Verification Registry](#{origin}/techtree/formal): public verified Lean 4 / Rocq / Isabelle & cryptographic conformance proof registry (`GET/POST #{origin}/api/v1/techtree/formal-proofs`)
     - [OpenAPI specification](#{origin}/openapi.json): typed REST API contract
 
     ## Public pages (Markdown via `Accept: text/markdown`)

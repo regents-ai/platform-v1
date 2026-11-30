@@ -1111,6 +1111,152 @@
         "path": "/api/v1/techtree/model-climb/reports/{digest}",
         "accept": "application/json"
       }
+    },
+    {
+      "name": "techtree_formal_proofs",
+      "title": "List Techtree formal verification proofs",
+      "description": "List verified Lean 4 / Rocq / Isabelle formal proofs and cryptographic conformance bundles registered in Techtree's public d/acc Formal Verification Registry.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "prover": {
+            "type": "string",
+            "description": "Optional prover filter (lean4, rocq, or isabelle)."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Optional report kind filter (FormalProofReport or CryptoConformanceReport)."
+          },
+          "post_quantum_only": {
+            "type": "boolean",
+            "description": "Only return bundles signed with ML-DSA-65 or hybrid Ed25519+ML-DSA-65."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": true,
+        "consequentialHint": false
+      },
+      "requires": "none",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/v1/techtree/formal-proofs",
+      "scope": "site",
+      "operation_id": "listTechtreeFormalProofs",
+      "authentication": "public",
+      "pairing_required": false,
+      "availability": "available",
+      "effect": "read",
+      "interfaces": {
+        "mcp": "techtree_formal_proofs",
+        "http": "GET /api/v1/techtree/formal-proofs",
+        "cli": {
+          "command": "formal list"
+        },
+        "webmcp": "techtree_formal_proofs"
+      },
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/techtree/formal-proofs",
+        "accept": "application/json"
+      }
+    },
+    {
+      "name": "techtree_formal_proof_show",
+      "title": "Read one Techtree formal proof bundle",
+      "description": "Read one verified formal proof receipt and its exact offline-verifiable techtree.post-math.proof.v1alpha1 JSON bundle by report_digest.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "digest": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 120,
+            "description": "Verified formal proof report_digest (sha256:<64 hex>)."
+          }
+        },
+        "required": [
+          "digest"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": true,
+        "consequentialHint": false
+      },
+      "requires": "none",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/v1/techtree/formal-proofs/{digest}",
+      "scope": "site",
+      "operation_id": "getTechtreeFormalProof",
+      "authentication": "public",
+      "pairing_required": false,
+      "availability": "available",
+      "effect": "read",
+      "interfaces": {
+        "mcp": "techtree_formal_proof_show",
+        "http": "GET /api/v1/techtree/formal-proofs/{digest}",
+        "cli": {
+          "command": "formal show <digest>"
+        },
+        "webmcp": "techtree_formal_proof_show"
+      },
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/techtree/formal-proofs/{digest}",
+        "accept": "application/json"
+      }
+    },
+    {
+      "name": "techtree_formal_proof_submit",
+      "title": "Verify and submit a Techtree formal proof bundle",
+      "description": "Permissionlessly verify and register a signed techtree.post-math.proof.v1alpha1 bundle in Techtree's public d/acc Formal Verification Registry.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "object",
+            "description": "Decoded techtree.post-math.proof.v1alpha1 proof bundle JSON object."
+          }
+        },
+        "required": [
+          "document"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "untrustedContentHint": false,
+        "consequentialHint": false
+      },
+      "requires": "none",
+      "state_changing": true,
+      "payment": "none",
+      "route": "POST /api/v1/techtree/formal-proofs",
+      "scope": "site",
+      "operation_id": "submitTechtreeFormalProof",
+      "authentication": "public",
+      "pairing_required": false,
+      "availability": "available",
+      "effect": "write",
+      "interfaces": {
+        "mcp": "techtree_formal_proof_submit",
+        "http": "POST /api/v1/techtree/formal-proofs",
+        "cli": {
+          "command": "formal submit"
+        },
+        "webmcp": "techtree_formal_proof_submit"
+      },
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/techtree/formal-proofs",
+        "accept": "application/json"
+      }
     }
   ]
 }

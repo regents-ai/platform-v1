@@ -1,0 +1,80 @@
+{
+  "manifest": {
+    "payload": {
+      "objects": [
+        "sha256:149f6c17b874da0b2d5e632618ca8c7cbe0273bc3cec5df72eb388cb62424b8b",
+        "sha256:2bb922dc8fd28b436e38d3ccd563e70cca891414c493b1746f6f657b25758b61",
+        "sha256:95b86c10b1e35a0f35670932a2375444b225a9c9c8b9e0abf60a4ca6034f5218"
+      ],
+      "report": "sha256:95b86c10b1e35a0f35670932a2375444b225a9c9c8b9e0abf60a4ca6034f5218",
+      "schema_version": "techtree.post-math.proof.v1alpha1",
+      "signer": {
+        "algorithm": "mldsa65",
+        "key_id": "sha256:994d26b8e9ff7501509795cc384201c3b6146186447c3ed9f726e36b3a0f04ad",
+        "kind": "local_mldsa65",
+        "public_key": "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"
+      }
+    },
+    "payload_digest": "sha256:90a1d3595c2e337eada12c87c0122198d7325c13dcef100be54b324bc1dce22a",
+    "signature": {
+      "algorithm": "mldsa65",
+      "key_id": "sha256:994d26b8e9ff7501509795cc384201c3b6146186447c3ed9f726e36b3a0f04ad",
+      "signature": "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"
+    }
+  },
+  "objects": [
+    {
+      "digest": "sha256:2bb922dc8fd28b436e38d3ccd563e70cca891414c493b1746f6f657b25758b61",
+      "kind": "ToolchainPin",
+      "operational": {
+        "verified_on": "2026-11-30"
+      },
+      "schema_version": "techtree.post-math.v1alpha1",
+      "spec": {
+        "compiler_banner": "Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+        "ecosystem": "lean4",
+        "erlang_otp": "29",
+        "version": "leanprover/lean4:v4.36.0"
+      }
+    },
+    {
+      "digest": "sha256:149f6c17b874da0b2d5e632618ca8c7cbe0273bc3cec5df72eb388cb62424b8b",
+      "kind": "VerificationArtifact",
+      "operational": {
+        "axioms_output": "'Regents.PostMath.effectivePolicy_ge_agent' does not depend on any axioms\n'Regents.PostMath.effectivePolicy_ge_site' does not depend on any axioms\n'Regents.PostMath.transition_preserves_rank' does not depend on any axioms\n'Regents.PostMath.retired_algorithm_always_refused' depends on axioms: [propext]\n'Regents.PostMath.cloak_require_pq_zero_bytes_on_classical' depends on axioms: [propext]\n'Regents.PostMath.cloak_bad_pin_writes_zero_bytes' depends on axioms: [propext]"
+      },
+      "schema_version": "techtree.post-math.v1alpha1",
+      "spec": {
+        "content_digest": "sha256:260fed87da42f8d2c51512b4986bb8d0fe540e1d76fb32bf5975445cf95ff6c8",
+        "role": "lean_source_file",
+        "uri": "https://github.com/regents-ai/regents/blob/main/platform/priv/techtree/formal_proofs/PostMathInvariants.lean"
+      }
+    },
+    {
+      "digest": "sha256:95b86c10b1e35a0f35670932a2375444b225a9c9c8b9e0abf60a4ca6034f5218",
+      "kind": "FormalProofReport",
+      "operational": {
+        "sorry_count": 0,
+        "theorems_checked": 9
+      },
+      "schema_version": "techtree.post-math.v1alpha1",
+      "spec": {
+        "attestation": "participant",
+        "axioms_used": [
+          "propext"
+        ],
+        "claim_classification": "unconditional",
+        "claim_id": "regents.post-math.siwa-policy-and-cloak-require-pq-invariants",
+        "limitations": [
+          "Models SIWA v3 monotonic policy rank, retired_after fail-closed gate, and Cloak cloak-near pre-send zero-byte policy gate; wire cryptographic primitives are verified separately via 4-language FIPS 204 conformance vectors."
+        ],
+        "prover": "lean4",
+        "sorry_count": 0,
+        "source_artifact": "sha256:149f6c17b874da0b2d5e632618ca8c7cbe0273bc3cec5df72eb388cb62424b8b",
+        "theorem_name": "Regents.PostMath.{effectivePolicy_ge_agent,effectivePolicy_ge_site,transition_preserves_rank,retired_algorithm_always_refused,cloak_require_pq_zero_bytes_on_classical,cloak_bad_pin_writes_zero_bytes}",
+        "toolchain_pin": "sha256:2bb922dc8fd28b436e38d3ccd563e70cca891414c493b1746f6f657b25758b61"
+      }
+    }
+  ],
+  "schema_version": "techtree.post-math.proof.v1alpha1"
+}
