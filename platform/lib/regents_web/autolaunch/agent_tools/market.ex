@@ -13,6 +13,8 @@ defmodule RegentsWeb.Autolaunch.AgentTools.Market do
   alias Regents.Autolaunch.{Automations, Exposure, Opportunities}
   alias RegentsWeb.Autolaunch.{ApiError, ExposureAnswer, MarketAnswer, Refusal, TradeAnswer}
 
+  @observation_types [types: [json: [type: :string], object: [type: :map]]]
+
   actions do
     action :stocks, :map do
       argument :chain, :atom, constraints: [one_of: [:all, :base, :robinhood]]
@@ -176,6 +178,39 @@ defmodule RegentsWeb.Autolaunch.AgentTools.Market do
 
       run fn %{arguments: args}, _context ->
         TradeAnswer.assets(args[:chain])
+      end
+    end
+
+    action :trade_spreads, :map do
+      argument :amount, :string
+      argument :symbols, :string
+      run fn input, _ -> TradeAnswer.spreads(input.arguments) end
+    end
+
+    action :strategy_plan, :map do
+      argument :goal, :string, allow_nil?: false
+      argument :amount, :string, allow_nil?: false
+      argument :chain, :string
+      argument :sell, :string
+      argument :buy, :string
+      argument :symbol, :string
+      argument :asset, :string
+      argument :preference, :string
+      argument :gas_usd, :string
+      argument :vault_apys, :union, constraints: @observation_types
+      argument :current_product, :string
+      argument :execution_quotes, :union, constraints: @observation_types
+      argument :current_apy_bps, :integer
+      argument :slippage_bps, :integer
+
+      run fn input, _ ->
+        params =
+          Map.new(input.arguments, fn
+            {key, %Ash.Union{value: value}} -> {key, value}
+            field -> field
+          end)
+
+        TradeAnswer.plan(params)
       end
     end
 

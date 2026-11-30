@@ -100,4 +100,8 @@ The unified Regents CLI supports signed requests and private JSON on stdin. It i
 
 Use `regents autolaunch opportunities --json` for market entry points and `regents autolaunch automations list --json` for the schedules, arguments and safety checks. Hosted MCP and WebMCP expose the same reads as `autolaunch_opportunities` and `autolaunch_automations`.
 
-Choose a playbook for the market you follow: `daily-yield-rebalance`, `base-robinhood-stock-monitor`, `covered-call-friday-roll`, `after-hours-exposure-watch` or `auction-and-launch-scout`. Run the listed reads in your own UTC scheduler. Compare both chains with `autolaunch_stocks` and request a fresh `autolaunch_trade_quote` before reviewing a trade. A scheduled report never authorizes signing or moving funds.
+Each catalog entry links its portable SKILL.md in `bundle_url`. For example, download [the spread watch]({{origin}}/autolaunch/automations/cross-chain-stock-spread-watch.md) to run that read in your UTC scheduler. Subscribe to [RSS]({{origin}}/autolaunch/feed.xml) or [JSON Feed]({{origin}}/api/v1/autolaunch/feed.json) for market and playbook discovery.
+
+Use `regents autolaunch trade spreads --symbols NVDA --amount 100 --json` or `autolaunch_trade_spreads` for same-size buy quotes. Report the block times and any unavailable venue. Inspect both stock tokens with `autolaunch_stocks` and request a fresh `autolaunch_trade_quote` before reviewing a trade.
+
+Use `regents autolaunch strategies plan --goal best_stock_execution --symbol NVDA --amount 100 --json` or `autolaunch_strategy_plan` to preview execution. Verify settled proceeds before preparing the next leg. Every transaction requires separate owner review and a wallet signature.

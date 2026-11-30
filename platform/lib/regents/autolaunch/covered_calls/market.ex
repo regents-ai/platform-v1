@@ -19,7 +19,7 @@ defmodule Regents.Autolaunch.CoveredCalls.Market do
   (`Regents.Autolaunch.CoveredCalls.Answer`), and only while the site offers covered
   calls (`Regents.Autolaunch.CoveredCalls.Checks.Offered`), the steps only once the
   site has left prelaunch read-only mode
-  (`Regents.Autolaunch.CoveredCalls.Checks.LaunchesOpen`). A person's positions go only
+  (`Regents.Autolaunch.Prelaunch`). A person's positions go only
   to them, signed in here (their own route runs `:positions_answer` too), and
   to the agent paired with them; the steps only to that agent. A refusal is an
   `Regents.Autolaunch.CoveredCalls.Refused` naming its reason.
@@ -258,7 +258,7 @@ defmodule Regents.Autolaunch.CoveredCalls.Market do
     # Wallet steps wait for the site to leave prelaunch read-only mode, as the
     # HTTP steps route does (`RegentsWeb.Autolaunch.Prelaunch`).
     policy action(:prepare_answer) do
-      authorize_if Regents.Autolaunch.CoveredCalls.Checks.LaunchesOpen
+      authorize_unless Regents.Autolaunch.Prelaunch
     end
   end
 end

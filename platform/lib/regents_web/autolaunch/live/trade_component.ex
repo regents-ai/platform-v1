@@ -38,7 +38,7 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
         socket.assigns[:buy] not in [nil, assigns.buy]
 
     socket = assign(socket, assigns)
-    socket = if pair_changed?, do: closed(socket), else: socket
+    socket = if pair_changed?, do: socket |> closed() |> assign(notice: nil), else: socket
 
     {:ok, socket |> OnchainSteps.adopt() |> sync_mismatch()}
   end
@@ -55,13 +55,15 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
   end
 
   def handle_event("review", _params, socket) do
-    {:noreply, open_review(socket)}
+    if MapSet.member?(socket.assigns.landed, "swap_hop_1"),
+      do: {:noreply, socket},
+      else: {:noreply, open_review(socket)}
   end
 
   def handle_event("step_sent", params, socket) do
     if followed?(socket.assigns.presses, params["transaction_hash"]),
       do: {:noreply, socket},
-      else: {:noreply, socket |> OnchainSteps.sent(params) |> assign(notice: nil)}
+      else: {:noreply, OnchainSteps.sent(socket, params)}
   end
 
   def handle_event("step_failed", params, socket) do
@@ -83,6 +85,9 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
       do: {:noreply, OnchainSteps.check_again(socket, params["hash"])},
       else: {:noreply, socket}
   end
+
+  def handle_event("close_review", _params, %{assigns: %{review: nil}} = socket),
+    do: {:noreply, socket}
 
   def handle_event("close_review", _params, socket),
     do: {:noreply, socket |> assign(notice: nil) |> closed()}
@@ -166,13 +171,31 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
     end
   end
 
-  defp step_reverted(socket, entry) do
-    note = "The swap step did not go through and nothing moved."
+  defp step_reverted(%{assigns: %{review: %{id: id}}} = socket, %{review: %{id: id}} = entry) do
+    if MapSet.member?(socket.assigns.landed, "swap_hop_1") do
+      buy = socket.assigns.reviewed.quote.buy.symbol
 
-    OnchainSteps.rebuild_reverted(socket, entry, note, fn socket ->
-      socket |> closed() |> open_review() |> OnchainSteps.rebuilt(note)
-    end)
+      failed =
+        case entry.name do
+          "usdg_approval" -> "The USDG approval reverted."
+          "swap_hop_2" -> "The second swap reverted."
+          _step -> "A repeat transaction reverted."
+        end
+
+      notice =
+        "The first swap settled into USDG. #{failed} Check your USDG balance and any pending transactions, then request a fresh USDG → #{buy} quote to resume."
+
+      socket |> closed(socket.assigns.landed) |> assign(notice: notice)
+    else
+      note = "This step reverted."
+
+      OnchainSteps.rebuild_reverted(socket, entry, note, fn socket ->
+        socket |> closed() |> open_review() |> OnchainSteps.rebuilt(note)
+      end)
+    end
   end
+
+  defp step_reverted(socket, _earlier_review), do: socket
 
   defp finished(socket) do
     %{reviewed: prepared} = socket.assigns
@@ -191,9 +214,9 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
     closed(socket)
   end
 
-  defp closed(socket) do
+  defp closed(socket, landed \\ MapSet.new()) do
     socket
-    |> assign(reviewed: nil, landed: MapSet.new(), press_note: nil)
+    |> assign(reviewed: nil, landed: landed, press_note: nil)
     |> OnchainSteps.put_review(nil)
   end
 
@@ -294,7 +317,7 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
             id={"#{@id}-review"}
             type="button"
             class="token-swap__submit"
-            disabled={!@quote_ready?}
+            disabled={!@quote_ready? or MapSet.member?(@landed, "swap_hop_1")}
             phx-click="review"
             phx-target={@myself}
             data-press="motion"

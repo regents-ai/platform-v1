@@ -24,6 +24,11 @@ defmodule RegentsWeb.Autolaunch.OpenApi do
   @paths merge_sections.("paths")
   @components merge_sections.("components")
 
+  @documents Map.take(
+               @paths,
+               ~w(/autolaunch/feed.xml /api/v1/autolaunch/feed.json /autolaunch/automations/{slug})
+             )
+
   @doc "Publish supported operations, showing a disabled feature beside its contract."
   def document do
     pairing = %{"route" => "POST /api/agents/v1/pair", "availability" => "available"}
@@ -32,7 +37,7 @@ defmodule RegentsWeb.Autolaunch.OpenApi do
     %{
       "openapi" => "3.1.0",
       "info" => %{"title" => "Autolaunch agent API", "version" => "4.0.0"},
-      "paths" => Enum.reduce(tools, %{}, &put_operation/2),
+      "paths" => Enum.reduce(tools, @documents, &put_operation/2),
       "components" => @components
     }
   end

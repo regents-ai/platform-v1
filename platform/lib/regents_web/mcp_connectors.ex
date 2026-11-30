@@ -170,7 +170,7 @@ defmodule RegentsWeb.McpConnectors do
       registry_name: "io.github.regents-ai/autolaunch",
       title: "Autolaunch (AiFi)",
       description:
-        "Scoped Autolaunch MCP connector for Base and Robinhood CCA auctions, tokens, bid quotes, launch drafts, onchain covered calls, isolated after-hours stock exposure, multi-protocol Earn, Base and Robinhood stock trading, opportunities, recurring playbooks, and non-custodial Builder-Code transaction step preparation.",
+        "Scoped Autolaunch MCP connector for Base and Robinhood CCA auctions, tokens, bid quotes, launch drafts, onchain covered calls, isolated after-hours stock exposure, multi-protocol Earn, Base and Robinhood stock trading, cross-chain spreads, strategy previews, opportunities, downloadable recurring playbooks, and non-custodial Builder-Code transaction step preparation.",
       website_path: "/autolaunch/app",
       server_card_path: "/mcp/autolaunch/server-card",
       resource_metadata_path: "/.well-known/oauth-protected-resource/mcp/autolaunch",
@@ -369,6 +369,8 @@ defmodule RegentsWeb.McpConnectors do
     Autolaunch (AiFi) scoped MCP server at #{PublicDocuments.url("/mcp/autolaunch")}.
     Connect with OAuth or a paired SIWA agent to use this server. For anonymous discovery, read GET /api/v1/autolaunch/opportunities. For a SIWA identity check before pairing, use GET /api/agents/v1/whoami.
     Start with `autolaunch_opportunities` for public entry points and `autolaunch_automations` for recurring, read-only playbooks.
+    Compare same-size stock buy quotes with `autolaunch_trade_spreads` (CLI `trade spreads`). Use `autolaunch_strategy_plan` (CLI `strategies plan`) for a conditional plan. Confirm each settled receipt before preparing the next transaction.
+    Each playbook's bundle_url downloads its SKILL.md. Subscribe to #{PublicDocuments.url("/autolaunch/feed.xml")} (RSS) or #{PublicDocuments.url("/api/v1/autolaunch/feed.json")} (JSON Feed).
     `autolaunch_stocks` lists Base tokenized stocks and Robinhood Chain stocks. `autolaunch_stock` shows one symbol, its cross-chain sibling and available actions.
     Trade compares Uniswap V3, Aerodrome Slipstream and Aerodrome V2 on Base and supports 24/7 stock routes on Robinhood Chain. Get a fresh `autolaunch_trade_quote` for the intended size.
     Earn compares Aave V3, Morpho, Spark and Compound III vaults on Base and Morpho vaults on Robinhood Chain. Read current products with `earn_products`.

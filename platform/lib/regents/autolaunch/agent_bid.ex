@@ -264,7 +264,7 @@ defmodule Regents.Autolaunch.AgentBid do
     # Wallet steps wait for the site to leave prelaunch read-only mode, as the
     # HTTP routes do (`RegentsWeb.Autolaunch.Prelaunch`).
     policy always() do
-      authorize_if Regents.Autolaunch.CoveredCalls.Checks.LaunchesOpen
+      authorize_unless Regents.Autolaunch.Prelaunch
     end
   end
 end

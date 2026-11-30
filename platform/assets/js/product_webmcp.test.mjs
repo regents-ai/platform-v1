@@ -203,3 +203,39 @@ test("a disabled Autolaunch feature stays out of the browser registry after capa
   events.dispatchEvent(new Event("pagehide"))
   assert.equal(definitions.get("autolaunch_stocks").aborted, true)
 })
+
+test("Autolaunch research tools preserve their schema and issue public GETs offline", async () => {
+  const cases = [
+    ["autolaunch_trade_spreads", {symbols: "AAPL,NVDA", amount: "12.000001"}, "/api/v1/autolaunch/trade/spreads"],
+    ["autolaunch_strategy_plan", {goal: "optimize_yield", amount: "100", vault_apys: '{"aave-usdc":340}'}, "/api/v1/autolaunch/strategies/plan"],
+    ["autolaunch_strategy_plan", {goal: "optimize_yield", amount: "100", vault_apys: {"aave-usdc": 340}}, "/api/v1/autolaunch/strategies/plan"],
+    ["autolaunch_automations", {}, "/api/v1/autolaunch/automations"],
+  ]
+  for (const [name, args, path] of cases) {
+    const spec = PRODUCT_TOOLS.autolaunch.find(tool => tool.name === name)
+    assert.ok(spec)
+    for (const field of Object.keys(args)) assert.ok(buildSchema(spec).properties[field])
+    const result = await runSpec(spec, args, new AbortController().signal, async (route, options) => {
+      const url = new URL(route, "https://regents.sh")
+      assert.equal(url.pathname, path)
+      for (const [key, value] of Object.entries(args)) {
+        assert.equal(url.searchParams.get(key), typeof value === "string" ? value : JSON.stringify(value))
+      }
+      assert.equal(options.method, "GET")
+      assert.equal(options.credentials, "omit")
+      return Response.json({data: {ok: true}})
+    })
+    assert.deepEqual(result.body, {data: {ok: true}})
+  }
+})
+
+test("research reads reject invalid fields before sending a GET", async () => {
+  const plan = PRODUCT_TOOLS.autolaunch.find(tool => tool.name === "autolaunch_strategy_plan")
+  const required = {amount: "10", goal: "optimize_yield"}
+  for (const extra of [{amount: 10}, {vault_apys: []}, {execution_quotes: false}, {unknown: null}]) {
+    const result = await runSpec(plan, {...required, ...extra}, new AbortController().signal, () => {
+      assert.fail("Invalid arguments reached the HTTP transport")
+    })
+    assert.equal(result.error.code, "invalid_input")
+  }
+})

@@ -414,6 +414,30 @@ defmodule RegentsWeb.Autolaunch.AgentTools do
       )
     end
 
+    tool :autolaunch_trade_spreads, RegentsWeb.Autolaunch.AgentTools.Market, :trade_spreads do
+      title(@browser_tools["autolaunch_trade_spreads"]["title"])
+      description @browser_tools["autolaunch_trade_spreads"]["description"]
+
+      annotations(
+        read_only_hint: true,
+        destructive_hint: false,
+        idempotent_hint: true,
+        open_world_hint: true
+      )
+    end
+
+    tool :autolaunch_strategy_plan, RegentsWeb.Autolaunch.AgentTools.Market, :strategy_plan do
+      title(@browser_tools["autolaunch_strategy_plan"]["title"])
+      description @browser_tools["autolaunch_strategy_plan"]["description"]
+
+      annotations(
+        read_only_hint: true,
+        destructive_hint: false,
+        idempotent_hint: true,
+        open_world_hint: false
+      )
+    end
+
     tool :autolaunch_trade_prepare, RegentsWeb.Autolaunch.AgentTools.Account, :trade_prepare do
       title(@browser_tools["autolaunch_trade_prepare"]["title"])
       description @browser_tools["autolaunch_trade_prepare"]["description"]

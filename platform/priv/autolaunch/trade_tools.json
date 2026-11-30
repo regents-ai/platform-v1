@@ -192,6 +192,192 @@
         }
       },
       "effect": "prepare"
+    },
+    {
+      "name": "autolaunch_trade_spreads",
+      "title": "Stock spreads",
+      "description": "Compare equal-notional stock buys on Base and Robinhood. Positive basis points mean Base is more expensive. Partial quotes identify unavailable venues. Requote each leg before preparing it.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "symbols": {
+            "type": "string",
+            "description": "Comma-separated shared tickers, such as AAPL,NVDA. Omit for all ten."
+          },
+          "amount": {
+            "type": "string",
+            "description": "Positive decimal amount in units of the sell asset. For a spread scan this is the same USD notional on both venues (default 100)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": false,
+        "consequentialHint": false
+      },
+      "requires": "none",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/v1/autolaunch/trade/spreads",
+      "scope": "site",
+      "authentication": "public",
+      "availability": "available",
+      "pairing_required": false,
+      "effect": "read",
+      "interfaces": {
+        "mcp": "autolaunch_trade_spreads",
+        "webmcp": "autolaunch_trade_spreads",
+        "http": "GET /api/v1/autolaunch/trade/spreads",
+        "cli": {
+          "command": "trade spreads"
+        }
+      },
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/autolaunch/trade/spreads",
+        "accept": "application/json"
+      },
+      "request": {
+        "path": "/api/v1/autolaunch/trade/spreads"
+      }
+    },
+    {
+      "name": "autolaunch_strategy_plan",
+      "title": "Strategy planner",
+      "description": "Build a conditional, non-custodial plan for yield, treasury parking, stock rotation or execution. Return the comparison, ordered tool calls and wallet safeguards.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "goal": {
+            "type": "string",
+            "description": "Strategy to preview.",
+            "enum": [
+              "optimize_yield",
+              "idle_cash_to_tbill_sgov",
+              "stock_rotation",
+              "best_stock_execution"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "description": "Positive decimal amount in sell-asset units for rotation, or stablecoin units for other goals."
+          },
+          "chain": {
+            "type": "string",
+            "description": "Stock rotation network (default robinhood).",
+            "enum": [
+              "base",
+              "robinhood"
+            ]
+          },
+          "sell": {
+            "type": "string",
+            "description": "Stock to sell for a rotation."
+          },
+          "buy": {
+            "type": "string",
+            "description": "Stock to receive for a rotation."
+          },
+          "symbol": {
+            "type": "string",
+            "description": "Shared equity ticker, for example NVDA."
+          },
+          "slippage_bps": {
+            "type": "integer",
+            "description": "Maximum slippage for trade steps.",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "asset": {
+            "type": "string",
+            "description": "Deposit asset for yield comparisons.",
+            "enum": [
+              "USDC",
+              "USDG"
+            ]
+          },
+          "preference": {
+            "type": "string",
+            "description": "Parking destination on Robinhood.",
+            "enum": [
+              "sgov",
+              "steakhouse"
+            ]
+          },
+          "current_apy_bps": {
+            "type": "integer",
+            "description": "Current position APY in basis points.",
+            "minimum": 0
+          },
+          "gas_usd": {
+            "type": "string",
+            "description": "Estimated total rebalance gas cost in USD as a decimal string."
+          },
+          "vault_apys": {
+            "description": "JSON object mapping Earn product IDs to observed APY in basis points.",
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "current_product": {
+            "type": "string",
+            "description": "Current Earn product ID for an invested balance. Withdrawals and deposits require fresh quotes and confirmed funds in the same asset on the same chain."
+          },
+          "execution_quotes": {
+            "description": "Optional JSON observation for best_stock_execution. Use Unix seconds for as_of and each timestamp. Each funded venue gives its symbol, matching amount, minimum shares and gas in USD as decimal strings. Example: {\"as_of\":1700000000,\"base\":{\"symbol\":\"NVDAc\",\"amount\":\"100\",\"min_shares\":\"0.4\",\"gas_usd\":\"0.02\",\"timestamp\":1699999990,\"funded\":true}}.",
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "required": [
+          "goal",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": false,
+        "consequentialHint": false
+      },
+      "requires": "none",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/v1/autolaunch/strategies/plan",
+      "scope": "site",
+      "authentication": "public",
+      "availability": "available",
+      "pairing_required": false,
+      "effect": "read",
+      "interfaces": {
+        "mcp": "autolaunch_strategy_plan",
+        "webmcp": "autolaunch_strategy_plan",
+        "http": "GET /api/v1/autolaunch/strategies/plan",
+        "cli": {
+          "command": "strategies plan"
+        }
+      },
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/autolaunch/strategies/plan",
+        "accept": "application/json"
+      },
+      "request": {
+        "path": "/api/v1/autolaunch/strategies/plan"
+      }
     }
   ]
 }

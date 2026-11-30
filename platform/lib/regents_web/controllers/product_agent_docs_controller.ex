@@ -37,7 +37,9 @@ defmodule RegentsWeb.ProductAgentDocsController do
       cli_examples: [
         "regents autolaunch auctions list --json",
         "regents autolaunch tokens list --json",
-        "regents autolaunch earn list --json"
+        "regents autolaunch earn list --json",
+        "regents autolaunch trade spreads --symbols NVDA --amount 100 --json",
+        "regents autolaunch strategies plan --goal best_stock_execution --symbol NVDA --amount 100 --json"
       ]
     },
     "keyfleet" => %{

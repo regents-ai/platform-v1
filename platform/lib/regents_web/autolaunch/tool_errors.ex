@@ -80,15 +80,28 @@ defmodule RegentsWeb.Autolaunch.ToolErrors do
       ] or
         action == :read_offer_campaign
 
-    Enum.all?(input, &typed?(&1, arguments, strict?))
+    research? = resource == Market and action in [:strategy_plan, :trade_spreads]
+    Enum.all?(input, &typed?(&1, arguments, strict?, research?))
   end
 
   # Each value given has the JSON type its argument takes; a name the action does
   # not take is refused by the action itself.
-  defp typed?({name, value}, taken, strict?) do
+  defp typed?({name, value}, taken, strict?, research?) do
     case Enum.find(taken, &(Atom.to_string(&1.name) == name)) do
-      nil -> not strict?
-      %{type: type} -> json_type?(type, value)
+      nil ->
+        not strict?
+
+      %{allow_nil?: true} when research? and is_nil(value) ->
+        true
+
+      %{type: Ash.Type.Union} when research? and is_binary(value) ->
+        match?({:ok, %{}}, Jason.decode(value))
+
+      %{type: Ash.Type.Union} when research? ->
+        is_map(value)
+
+      %{type: type} ->
+        json_type?(type, value)
     end
   end
 
@@ -146,6 +159,9 @@ defmodule RegentsWeb.Autolaunch.ToolErrors do
 
   defp refused(Regents.Autolaunch.Exposure.Series, _exposure),
     do: text(ExposureAnswer.refusal(:invalid_request))
+
+  defp refused(Market, action) when action in [:trade_spreads, :strategy_plan],
+    do: text(RegentsWeb.Autolaunch.TradeAnswer.invalid_request())
 
   defp refused(Market, :treasury_answer),
     do: text(MarketAnswer.invalid_treasury())

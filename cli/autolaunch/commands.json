@@ -1684,7 +1684,167 @@
       "method": "GET",
       "path": "/api/v1/autolaunch/automations",
       "authority": "public",
-      "effect": "read"
+      "effect": "read",
+      "flags": []
+    },
+    {
+      "command": "trade spreads",
+      "description": "Compare equal-notional stock buys on Base and Robinhood. Positive basis points mean Base is more expensive. Partial quotes identify unavailable venues. Requote each leg before preparing it.",
+      "operation_id": "autolaunch_trade_spreads",
+      "webmcp": "autolaunch_trade_spreads",
+      "method": "GET",
+      "path": "/api/v1/autolaunch/trade/spreads",
+      "authority": "public",
+      "effect": "read",
+      "flags": [
+        {
+          "name": "symbols",
+          "field": "symbols",
+          "in": "query",
+          "type": "string",
+          "description": "Comma-separated shared tickers, such as AAPL,NVDA. Omit for all ten."
+        },
+        {
+          "name": "amount",
+          "field": "amount",
+          "in": "query",
+          "type": "string",
+          "description": "Positive decimal amount in units of the sell asset. For a spread scan this is the same USD notional on both venues (default 100)."
+        }
+      ]
+    },
+    {
+      "command": "strategies plan",
+      "description": "Build a conditional, non-custodial plan for yield, treasury parking, stock rotation or execution. Return the comparison, ordered tool calls and wallet safeguards.",
+      "operation_id": "autolaunch_strategy_plan",
+      "webmcp": "autolaunch_strategy_plan",
+      "method": "GET",
+      "path": "/api/v1/autolaunch/strategies/plan",
+      "authority": "public",
+      "effect": "read",
+      "flags": [
+        {
+          "name": "goal",
+          "field": "goal",
+          "in": "query",
+          "type": "string",
+          "description": "Strategy to preview.",
+          "enum": [
+            "optimize_yield",
+            "idle_cash_to_tbill_sgov",
+            "stock_rotation",
+            "best_stock_execution"
+          ],
+          "required": true
+        },
+        {
+          "name": "amount",
+          "field": "amount",
+          "in": "query",
+          "type": "string",
+          "description": "Positive decimal amount in sell-asset units for rotation, or stablecoin units for other goals.",
+          "required": true
+        },
+        {
+          "name": "chain",
+          "field": "chain",
+          "in": "query",
+          "type": "string",
+          "description": "Stock rotation network (default robinhood).",
+          "enum": [
+            "base",
+            "robinhood"
+          ]
+        },
+        {
+          "name": "sell",
+          "field": "sell",
+          "in": "query",
+          "type": "string",
+          "description": "Stock to sell for a rotation."
+        },
+        {
+          "name": "buy",
+          "field": "buy",
+          "in": "query",
+          "type": "string",
+          "description": "Stock to receive for a rotation."
+        },
+        {
+          "name": "symbol",
+          "field": "symbol",
+          "in": "query",
+          "type": "string",
+          "description": "Shared equity ticker, for example NVDA."
+        },
+        {
+          "name": "slippage-bps",
+          "field": "slippage_bps",
+          "in": "query",
+          "type": "integer",
+          "description": "Maximum slippage for trade steps.",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        {
+          "name": "asset",
+          "field": "asset",
+          "in": "query",
+          "type": "string",
+          "description": "Deposit asset for yield comparisons.",
+          "enum": [
+            "USDC",
+            "USDG"
+          ]
+        },
+        {
+          "name": "preference",
+          "field": "preference",
+          "in": "query",
+          "type": "string",
+          "description": "Parking destination on Robinhood.",
+          "enum": [
+            "sgov",
+            "steakhouse"
+          ]
+        },
+        {
+          "name": "current-apy-bps",
+          "field": "current_apy_bps",
+          "in": "query",
+          "type": "integer",
+          "description": "Current position APY in basis points.",
+          "minimum": 0
+        },
+        {
+          "name": "gas-usd",
+          "field": "gas_usd",
+          "in": "query",
+          "type": "string",
+          "description": "Estimated total rebalance gas cost in USD as a decimal string."
+        },
+        {
+          "name": "vault-apys",
+          "field": "vault_apys",
+          "in": "query",
+          "type": "string",
+          "description": "JSON object mapping Earn product IDs to observed APY in basis points."
+        },
+        {
+          "name": "current-product",
+          "field": "current_product",
+          "in": "query",
+          "type": "string",
+          "description": "Current Earn product ID for an invested balance. Withdrawals and deposits require fresh quotes and confirmed funds in the same asset on the same chain."
+        },
+        {
+          "name": "execution-quotes",
+          "field": "execution_quotes",
+          "in": "query",
+          "type": "string",
+          "description": "Optional JSON observation for best_stock_execution. Use Unix seconds for as_of and each timestamp. Each funded venue gives its symbol, matching amount, minimum shares and gas in USD as decimal strings. Example: {\"as_of\":1700000000,\"base\":{\"symbol\":\"NVDAc\",\"amount\":\"100\",\"min_shares\":\"0.4\",\"gas_usd\":\"0.02\",\"timestamp\":1699999990,\"funded\":true}}."
+        }
+      ]
     }
   ]
 }

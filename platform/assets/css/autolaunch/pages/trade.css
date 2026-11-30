@@ -47,4 +47,11 @@
 
 .trade__agent p { margin: 0; color: var(--color-fg-muted); font-size: .875rem; line-height: 1.5; }
 .trade__agent pre { margin: 0; padding: var(--space-2); border: 1px solid var(--hairline); overflow-x: auto; font-size: .8125rem; }
+
+.trade__research { min-width: 0; padding: var(--space-3); border: 1px solid var(--hairline); background: var(--color-surface); }
+.trade__research summary { cursor: pointer; }
+.trade__research form, .trade__research form > div { display: grid; gap: var(--space-1); }
+.trade__research form { margin-block-start: var(--space-3); }
+.trade__research input, .trade__research select { min-width: 0; width: 100%; }
+.trade__research pre { overflow-x: auto; font-size: .8125rem; }
 }

@@ -21,6 +21,10 @@ defmodule RegentsWeb.Autolaunch.TradeController do
     end
   end
 
+  def spreads(conn, params), do: TradeAnswer.send(conn, TradeAnswer.spreads(params))
+
+  def plan(conn, params), do: TradeAnswer.send(conn, TradeAnswer.plan(params))
+
   def quote(conn, params) do
     TradeAnswer.send(conn, TradeAnswer.quote(params))
   end

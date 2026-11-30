@@ -142,6 +142,15 @@ defmodule Regents.Autolaunch.Trade.Catalog do
 
   @robinhood_assets [@usdg_asset | @robinhood_stocks]
 
+  @stock_pairs for {%{"section" => "available", "ticker" => ticker, "symbol" => base}, _pools} <-
+                     @routed_stocks,
+                   %{symbol: robinhood} <- @robinhood_stocks,
+                   ticker == robinhood,
+                   do: %{ticker: ticker, base_symbol: base, robinhood_symbol: robinhood}
+
+  @doc "Admitted Base stocks with a verified pool and their routed Robinhood counterparts."
+  def stock_pairs, do: @stock_pairs
+
   @type chain :: :base | :robinhood
 
   @type asset :: %{

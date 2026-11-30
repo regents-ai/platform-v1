@@ -386,6 +386,12 @@ defmodule RegentsWeb.Router do
     plug RegentsWeb.Plugs.LaunchGate
   end
 
+  pipeline :autolaunch_documents do
+    plug :put_format, "json"
+    plug RegentsWeb.Plugs.LaunchGate
+    plug RegentsWeb.Autolaunch.Prelaunch
+  end
+
   # Autolaunch's pages under /autolaunch/...: the page is Autolaunch's (its
   # stylesheets), read inside Autolaunch's own frame (RegentsWeb.Autolaunch).
   pipeline :autolaunch_prelaunch do
@@ -1449,6 +1455,8 @@ defmodule RegentsWeb.Router do
     get "/stocks/:symbol", DiscoveryController, :stock
     get "/opportunities", DiscoveryController, :opportunities
     get "/automations", DiscoveryController, :automations
+    get "/trade/spreads", TradeController, :spreads
+    get "/strategies/plan", TradeController, :plan
     get "/trade/assets", TradeController, :assets
     get "/trade/quote", TradeController, :quote
     get "/covered-calls/:symbol", CoveredCallsController, :book
@@ -1495,6 +1503,17 @@ defmodule RegentsWeb.Router do
   scope "/api/agent/v1/autolaunch", RegentsWeb.Autolaunch do
     pipe_through [:autolaunch_agent_payments, :api, :autolaunch_prelaunch, :paired_agent]
     post "/tokens/:token_id/payment/steps", AgentPaymentController, :prepare
+  end
+
+  scope "/autolaunch", RegentsWeb.Autolaunch do
+    pipe_through :autolaunch_documents
+    get "/feed.xml", SyndicationController, :feed_xml
+    get "/automations/:slug", SyndicationController, :bundle
+  end
+
+  scope "/api/v1/autolaunch", RegentsWeb.Autolaunch do
+    pipe_through :autolaunch_documents
+    get "/feed.json", SyndicationController, :feed_json
   end
 
   scope "/autolaunch", RegentsWeb do

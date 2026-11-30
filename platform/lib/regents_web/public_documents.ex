@@ -13,6 +13,12 @@ defmodule RegentsWeb.PublicDocuments do
   @key_facts "## Key facts\n" <> String.trim_trailing(hd(String.split(facts, "\n## ", parts: 2)))
   @openapi_path Path.join(@directory, "openapi.json")
   @external_resource @openapi_path
+  @trade_contract Application.app_dir(:regents, "priv/autolaunch/contracts/trade.openapiv3.yaml")
+  @external_resource @trade_contract
+  @trade_reads @trade_contract
+               |> YamlElixir.read_from_file!()
+               |> Map.fetch!("paths")
+               |> Map.filter(fn {_path, operations} -> Map.has_key?(operations, "get") end)
   @openapi @openapi_path |> File.read!() |> Jason.decode!()
 
   # Every browser tool the pages register, described once; the browser code
@@ -488,6 +494,7 @@ defmodule RegentsWeb.PublicDocuments do
 
   def openapi do
     @openapi
+    |> Map.update!("paths", &Map.merge(&1, @trade_reads))
     |> Map.put("servers", [%{"url" => url(""), "description" => "Regents Labs unified API"}])
     |> Map.put("externalDocs", %{
       "url" => url("/docs#versioning-and-deprecation"),
@@ -773,7 +780,7 @@ defmodule RegentsWeb.PublicDocuments do
        "Record newly listed fleets and changes to the fleets you follow."},
     "autolaunch" =>
       {"opportunities", "autolaunch_opportunities", "autolaunch_opportunities",
-       "Review stock markets, available Earn products, covered calls and auctions. Fetch the five recurring playbooks with `regents autolaunch automations list --json` or `autolaunch_automations`."}
+       "Review stock markets, available Earn products, covered calls and auctions. Fetch the recurring playbooks with `regents autolaunch automations list --json` or `autolaunch_automations`."}
   }
 
   @doc "Discovery endpoints and a recurring read shared by each product's agent guides."
@@ -811,7 +818,11 @@ defmodule RegentsWeb.PublicDocuments do
 
     #{commands}
 
-    Fetch the checklist for each schedule with `GET /api/v1/autolaunch/automations`.
+    When a playbook takes arguments, pass them under `input` in Hosted MCP and directly in WebMCP.
+    Fetch each checklist and its Markdown skill at the `bundle_url` returned by `GET /api/v1/autolaunch/automations`.
+    Subscribe at `/autolaunch/feed.xml` (RSS) or `/api/v1/autolaunch/feed.json` (JSON Feed).
+    Compare markets with `regents autolaunch trade spreads` or preview a plan with
+    `regents autolaunch strategies plan --goal optimize_yield --amount 100`.
     For CLI versions that lack a listed command, use the matching HTTP operation in
     `#{url("/autolaunch/openapi.json")}` or call the named MCP tool.
     """

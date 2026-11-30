@@ -3,7 +3,7 @@ defmodule RegentsWeb.Autolaunch.TradeAnswer do
   Shared HTTP and hosted MCP response/refusal adapter for Autolaunch Trade.
   """
 
-  alias Regents.Autolaunch.Trade.Answer
+  alias Regents.Autolaunch.Trade.{Answer, Spreads, Strategy}
   alias RegentsWeb.Autolaunch.{ApiError, Refusal}
 
   @quote_keys ~w(chain sell buy amount slippage_bps)
@@ -33,6 +33,57 @@ defmodule RegentsWeb.Autolaunch.TradeAnswer do
   @doc "Sends a JSON answer or canonical API refusal on a Phoenix `conn`."
   def send(conn, {:ok, data}), do: ApiError.answer(conn, {:ok, %{data: data}})
   def send(conn, {:error, %Refusal{}} = error), do: ApiError.answer(conn, error)
+
+  def spreads(params) when is_map(params) do
+    params =
+      Map.reject(params, fn {k, v} ->
+        k in [:amount, "amount", :symbols, "symbols"] and is_nil(v)
+      end)
+
+    if Enum.all?(params, fn {_, v} -> is_binary(v) end),
+      do: research_answer(Spreads.scan(params)),
+      else: invalid_request()
+  end
+
+  def spreads(_params), do: invalid_request()
+
+  def plan(params) when is_map(params) do
+    if Enum.all?(params, &valid_plan_param?/1),
+      do: research_answer(Strategy.plan(params)),
+      else: invalid_request()
+  end
+
+  def plan(_params), do: invalid_request()
+
+  # The planner validates names and goal-specific fields even when optional values are nil.
+  defp valid_plan_param?({_key, nil}), do: true
+
+  defp valid_plan_param?({key, value})
+       when key in [:vault_apys, "vault_apys", :execution_quotes, "execution_quotes"],
+       do: is_map(value) or is_binary(value)
+
+  defp valid_plan_param?({key, value})
+       when key in [
+              :chain,
+              "chain",
+              :current_apy_bps,
+              "current_apy_bps",
+              :slippage_bps,
+              "slippage_bps"
+            ],
+       do: is_binary(value) or is_integer(value)
+
+  defp valid_plan_param?({_key, value}), do: is_binary(value)
+
+  def invalid_request, do: research_answer({:error, :invalid_request})
+
+  defp research_answer({:ok, data}), do: {:ok, data}
+
+  defp research_answer({:error, reason}) do
+    name = Atom.to_string(reason)
+    message = name |> String.replace("_", " ") |> String.capitalize()
+    {:error, Refusal.new(:unprocessable_entity, name, message <> ".")}
+  end
 
   defp wrap({:ok, data}), do: {:ok, data}
   defp wrap({:error, reason}) when is_atom(reason), do: refusal(reason)

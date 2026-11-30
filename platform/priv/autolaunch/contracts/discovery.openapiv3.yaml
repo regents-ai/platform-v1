@@ -389,6 +389,13 @@ components:
       type: object
       required:
         - id
+        - slug
+        - title
+        - timezone
+        - instructions
+        - http
+        - arguments
+        - bundle_url
         - cadence
         - cron
         - task
@@ -397,6 +404,20 @@ components:
         - webmcp
         - safety_checklist
       properties:
+        slug:
+          type: string
+        title:
+          type: string
+        timezone:
+          type: string
+        instructions:
+          type: string
+        http:
+          type: string
+        arguments:
+          type: object
+        bundle_url:
+          type: string
         id:
           type: string
         cadence:
@@ -409,6 +430,7 @@ components:
         cli:
           type: string
         mcp:
+          description: Hosted tool name and inputs. For tools/call, wrap nonempty inputs under arguments.input.
           $ref: '#/components/schemas/AgentToolCall'
         webmcp:
           $ref: '#/components/schemas/AgentToolCall'

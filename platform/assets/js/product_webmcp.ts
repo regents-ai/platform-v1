@@ -5,6 +5,7 @@
 // with a safe built-in route table so public read tools never drift or vanish
 // offline. Signed tools delegate exclusively to `window.regentsSign` via
 // `signedTools`, so keys, receipts, and signatures never enter the page.
+import tradeManifest from "../../priv/autolaunch/trade_tools.json" with {type: "json"}
 import coreManifest from "../../priv/tool_manifest.json" with {type: "json"}
 import {
   Refused,
@@ -13,9 +14,17 @@ import {
 } from "../vendor/regent_agent_access/signed_tools.ts"
 import {report, visitId} from "./visit_log.ts"
 
+type InputField = {
+  type?: string
+  anyOf?: {type: string}[]
+  description?: string
+  enum?: string[]
+  pattern?: string
+}
+
 type Schema = {
   type: "object"
-  properties: Record<string, {type?: string; description?: string; enum?: string[]; pattern?: string}>
+  properties: Record<string, InputField>
   required: string[]
   additionalProperties: false
 }
@@ -74,7 +83,7 @@ type ManifestTool = {
   request_body?: {encoding: "raw_json"; field: string; maxBytes: number}
   input_schema?: {
     type?: string
-    properties?: Record<string, {type?: string; description?: string; enum?: string[]; pattern?: string}>
+    properties?: Record<string, InputField>
     required?: string[]
     additionalProperties?: boolean
   }
@@ -109,6 +118,12 @@ const SITE_FAULTS = new Set([
   "invalid_path",
   "invalid_request_header",
   "unsupported_field_type",
+])
+
+// Public reads that remain available before capability discovery completes.
+const RESEARCH_READS = new Set(["autolaunch_trade_spreads", "autolaunch_strategy_plan"])
+const OFFLINE_TRADE_READS = new Set([
+  "autolaunch_trade_assets", "autolaunch_trade_quote", ...RESEARCH_READS,
 ])
 
 export const PRODUCT_TOOLS: Record<string, ToolSpec[]> = {
@@ -285,28 +300,17 @@ export const PRODUCT_TOOLS: Record<string, ToolSpec[]> = {
         "Compare live APY across Aave V3, Morpho, Spark Savings, and Compound III vaults on Base and Robinhood Chain.",
       path: () => "/api/v1/autolaunch/earn/products",
     },
-    {
-      name: "autolaunch_trade_assets",
-      title: "List crypto and tokenized stocks on Base and Robinhood Chain",
-      description:
-        "List Base crypto and tokenized stocks and Robinhood Chain stocks and ETFs.",
-      path: manifestPathBuilder("/api/v1/autolaunch/trade/assets"),
-    },
-    {
-      name: "autolaunch_trade_quote",
-      title: "Compare live Base DEX & Robinhood 24/7 stock swap quotes",
-      description:
-        "Compare live swap quotes across Uniswap V3, Aerodrome Slipstream, Aerodrome V2 on Base, and 24/7 tokenized stock routes on Robinhood Chain.",
-      properties: {
-        chain: {type: "string", enum: ["base", "robinhood"], description: "Target chain"},
-        sell: {type: "string", description: "Sell symbol or 0x address"},
-        buy: {type: "string", description: "Buy symbol or 0x address"},
-        amount: {type: "string", description: "Decimal sell amount"},
-        slippage_bps: {type: "integer", description: "Slippage tolerance in bps (1..1000)"},
-      },
-      required: ["chain", "sell", "buy", "amount"],
-      path: manifestPathBuilder("/api/v1/autolaunch/trade/quote"),
-    },
+    ...tradeManifest.tools.flatMap(tool => {
+      if (!OFFLINE_TRADE_READS.has(tool.name) || tool.authentication !== "public" || tool.http?.method !== "GET") return []
+      return [{
+        name: tool.name,
+        title: tool.title,
+        description: tool.description,
+        properties: Object.fromEntries(Object.entries(tool.input_schema.properties)),
+        required: tool.input_schema.required,
+        path: manifestPathBuilder(tool.http.path, RESEARCH_READS.has(tool.name)),
+      }]
+    }),
   ],
   patchbay: [
     {
@@ -503,7 +507,7 @@ export function buildSchema(spec: ToolSpec, entry?: ManifestTool): Schema {
   }
 }
 
-export function manifestPathBuilder(template: string): (input: Record<string, unknown>) => string {
+export function manifestPathBuilder(template: string, jsonQuery = false): (input: Record<string, unknown>) => string {
   return input => {
     const routeKeys = new Set<string>()
     const path = template.replace(/\{([a-zA-Z0-9_]+)\}/g, (_match, key: string) => {
@@ -515,7 +519,9 @@ export function manifestPathBuilder(template: string): (input: Record<string, un
     for (const [key, value] of Object.entries(input)) {
       if (routeKeys.has(key)) continue
       if (typeof value === "string") {
-        if (value.trim() !== "") query.set(key, value)
+        if (jsonQuery || value.trim() !== "") query.set(key, value)
+      } else if (jsonQuery && value !== null && typeof value === "object") {
+        query.set(key, JSON.stringify(value))
       } else if (typeof value === "number" || typeof value === "boolean") {
         query.set(key, String(value))
       }
@@ -726,6 +732,20 @@ export async function runSpec(
     rawInput && typeof rawInput === "object" && !Array.isArray(rawInput)
       ? (rawInput as Record<string, unknown>)
       : {}
+  if (RESEARCH_READS.has(spec.name)) {
+    if (input !== rawInput && rawInput != null) {
+      return {ok: false, error: {code: "invalid_input", message: "Pass a JSON object."}}
+    }
+    for (const [key, value] of Object.entries(input)) {
+      const fields = spec.properties ?? {}
+      const field = Object.hasOwn(fields, key) ? fields[key] : undefined
+      const types = field?.anyOf?.map(choice => choice.type) ?? [field?.type]
+      const type = Number.isInteger(value) ? "integer" : typeof value
+      if (!field || (value != null && (Array.isArray(value) || !types.includes(type)))) {
+        return {ok: false, error: {code: "invalid_input", message: `Invalid field: ${key}`}}
+      }
+    }
+  }
   for (const key of spec.required ?? []) {
     const val = input[key]
     if (val === undefined || val === null || (typeof val === "string" && val.trim() === "")) {

@@ -11,11 +11,11 @@ defmodule Regents.Autolaunch.OpportunitiesTest do
     assert {:ok, _date} = Date.from_iso8601(radar.stock_snapshot_date)
   end
 
-  test "radar offers all six products including separate Base and Robinhood trading reads" do
+  test "radar offers separate trading, spread, strategy and automation reads" do
     {:ok, %{opportunities: items}} = Opportunities.list()
 
     assert Enum.sort(Enum.map(items, & &1.category)) ==
-             ~w(auctions covered_calls earn exposure stock_pairs trade_base trade_robinhood)
+             ~w(auctions automations covered_calls earn exposure stock_pairs stock_spreads strategies trade_base trade_robinhood)
 
     assert Enum.all?(
              items,
@@ -71,7 +71,7 @@ defmodule Regents.Autolaunch.OpportunitiesTest do
     assert {:ok, %{timezone: "UTC", automations: jobs}} = Automations.list()
 
     assert Enum.sort(Enum.map(jobs, & &1.id)) ==
-             ~w(after-hours-exposure-watch auction-and-launch-scout base-robinhood-stock-monitor covered-call-friday-roll daily-yield-rebalance)
+             ~w(after-hours-exposure-watch auction-and-launch-scout auction-graduation-scout base-robinhood-stock-monitor covered-call-friday-roll cross-chain-stock-spread-watch daily-yield-rebalance sgov-treasury-park)
 
     assert Enum.all?(jobs, &(length(String.split(&1.cron)) == 5 and &1.cadence != ""))
     assert Enum.find(jobs, &(&1.id == "covered-call-friday-roll")).cron == "0 17 * * 5"
@@ -105,5 +105,35 @@ defmodule Regents.Autolaunch.OpportunitiesTest do
              {"covered_call_book", "autolaunch_covered_call_listings"}
 
     assert calls.mcp.arguments == calls.webmcp.arguments
+  end
+
+  test "opportunity discovery links each UTC schedule to its own portable bundle" do
+    {:ok, %{opportunities: items}} = Opportunities.list()
+    {:ok, %{automations: jobs}} = Automations.list()
+    links = Enum.find(items, &(&1.category == "automations")).entries
+    assert %{title: "RSS", url: "/autolaunch/feed.xml"} in links
+    assert %{title: "JSON Feed", url: "/api/v1/autolaunch/feed.json"} in links
+
+    for job <- jobs do
+      assert %{title: job.title, url: job.bundle_url} in links
+      assert job.id == job.slug
+      assert job.timezone == "UTC"
+      assert job.arguments == job.mcp.arguments
+      assert {:ok, markdown} = Automations.bundle(job.slug <> ".md")
+      assert markdown =~ job.instructions
+      assert Enum.all?(job.safety_checklist, &String.contains?(markdown, &1))
+    end
+  end
+
+  test "only the exact published filename selects an automation" do
+    for filename <- [
+          "../daily-yield-rebalance.md",
+          "%2e%2e%2fdaily-yield-rebalance.md",
+          "/daily-yield-rebalance.md",
+          "daily-yield-rebalance.md/",
+          nil
+        ] do
+      assert :error == Automations.bundle(filename)
+    end
   end
 end

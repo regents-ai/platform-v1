@@ -5,10 +5,12 @@ defmodule Regents.Autolaunch.Opportunities do
   The generation time dates this directory, never a price or a yield.
   """
 
+  alias Regents.Autolaunch.Automations
   alias Regents.Autolaunch.Earn.Catalog, as: EarnCatalog
   alias Regents.Autolaunch.Exposure.Deployment, as: Exposure
   alias Regents.Autolaunch.HomeMarket
   alias Regents.Autolaunch.Stocks.Directory
+  alias Regents.Autolaunch.Trade.{Catalog, Strategy}
 
   @doc "Summarize this site's configured markets and the next public read for each."
   def list do
@@ -19,6 +21,23 @@ defmodule Regents.Autolaunch.Opportunities do
       trades(stocks, "base"),
       trades(stocks, "robinhood"),
       pairs(stocks),
+      item(
+        "stock_spreads",
+        "/autolaunch/trade#spreads",
+        Catalog.stock_pairs(),
+        "trade spreads --amount 100",
+        "autolaunch_trade_spreads",
+        %{amount: "100"}
+      ),
+      item(
+        "strategies",
+        "/autolaunch/trade#strategy",
+        Strategy.goals(),
+        "strategies plan --goal optimize_yield --amount 100",
+        "autolaunch_strategy_plan",
+        %{goal: "optimize_yield", amount: "100"}
+      ),
+      automations(),
       covered_calls(stocks),
       exposure(),
       auctions()
@@ -30,6 +49,26 @@ defmodule Regents.Autolaunch.Opportunities do
        stock_snapshot_date: date,
        opportunities: items
      }}
+  end
+
+  defp automations do
+    {:ok, %{automations: schedules}} = Automations.list()
+
+    links =
+      [
+        %{title: "RSS", url: "/autolaunch/feed.xml"},
+        %{title: "JSON Feed", url: "/api/v1/autolaunch/feed.json"}
+      ] ++
+        Enum.map(schedules, &%{title: &1.title, url: &1.bundle_url})
+
+    item(
+      "automations",
+      "/autolaunch/trade#automations",
+      links,
+      "automations list",
+      "autolaunch_automations",
+      %{}
+    )
   end
 
   defp earn do

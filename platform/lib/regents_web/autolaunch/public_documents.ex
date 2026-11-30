@@ -451,8 +451,10 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
     | `autolaunch_tokens` | Public / Paired agent | List graduated tokens on Base and Robinhood Chain. |
     | `autolaunch_token` | Public / Paired agent | Read one graduated token's stored price and revenue history. |
     | `autolaunch_stocks` / `autolaunch_stock` | Public / Paired agent | Search stock listings or inspect one symbol and its supported actions. |
+    | `autolaunch_trade_spreads` | Public / Paired agent | Compare same-size stock buy quotes on Base and Robinhood Chain. |
+    | `autolaunch_strategy_plan` | Public / Paired agent | Preview yield, treasury or stock execution steps for the stated amount. |
     | `autolaunch_opportunities` | Public / Paired agent | Find markets and the next read for each. |
-    | `autolaunch_automations` | Public / Paired agent | Get recurring schedules with CLI, MCP and WebMCP calls. |
+    | `autolaunch_automations` | Public / Paired agent | Get UTC schedules, SKILL.md downloads and equivalent CLI, MCP and WebMCP reads. |
     """
     |> String.trim()
   end
