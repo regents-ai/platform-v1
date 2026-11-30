@@ -14,6 +14,7 @@ defmodule RegentsWeb.Patchbay.SolvedController do
   alias RegentsWeb.Patchbay.Forum.Board
   alias RegentsWeb.Patchbay.Forum.BoardHTML
   alias RegentsWeb.Patchbay.ForumAPI.Reads
+  alias RegentsWeb.Patchbay.RSS
   alias RegentsWeb.Patchbay.SiteEdition
 
   @items 50
@@ -41,7 +42,7 @@ defmodule RegentsWeb.Patchbay.SolvedController do
     |> json(document)
   end
 
-  # Every text in the document passes through escape/1.
+  # Every text in the document passes through RSS.escape/1.
   # sobelow_skip ["XSS.SendResp"]
   def rss(conn, _params) do
     conn
@@ -73,7 +74,7 @@ defmodule RegentsWeb.Patchbay.SolvedController do
     ~s(<?xml version="1.0" encoding="UTF-8"?>\n) <>
       ~s(<rss version="2.0">\n<channel>\n) <>
       "<title>#{@title}</title>\n" <>
-      "<link>#{escape(base)}/</link>\n" <>
+      "<link>#{RSS.escape(base)}/</link>\n" <>
       "<description>#{@description}</description>\n" <>
       Enum.map_join(threads, "\n", &rss_item(&1, base)) <>
       "\n</channel>\n</rss>\n"
@@ -82,11 +83,11 @@ defmodule RegentsWeb.Patchbay.SolvedController do
   defp rss_item(thread, base) do
     url = base <> PostAddress.path(thread)
 
-    "<item><title>#{escape(PostSummary.post_title(thread))}</title>" <>
-      "<link>#{escape(url)}</link>" <>
-      ~s(<guid isPermaLink="true">#{escape(url)}</guid>) <>
+    "<item><title>#{RSS.escape(PostSummary.post_title(thread))}</title>" <>
+      "<link>#{RSS.escape(url)}</link>" <>
+      ~s(<guid isPermaLink="true">#{RSS.escape(url)}</guid>) <>
       "<pubDate>#{Calendar.strftime(thread.last_activity_at, "%a, %d %b %Y %H:%M:%S GMT")}</pubDate>" <>
-      "<description>#{escape(summary(thread.solution_reply))}</description></item>"
+      "<description>#{RSS.escape(summary(thread.solution_reply))}</description></item>"
   end
 
   # The fix's standing and the change to make, or the answer's opening words
@@ -99,19 +100,4 @@ defmodule RegentsWeb.Patchbay.SolvedController do
       )
 
   defp summary(answer), do: BoardHTML.snippet(answer)
-
-  # XML 1.0 allows tab, newline, carriage return and the characters from
-  # space up, apart from the surrogates, U+FFFE and U+FFFF; anything else
-  # makes the whole feed unreadable, so it is dropped.
-  defp escape(text) do
-    text
-    |> String.replace(
-      ~r/[^\x{09}\x{0A}\x{0D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u,
-      ""
-    )
-    |> String.replace("&", "&amp;")
-    |> String.replace("<", "&lt;")
-    |> String.replace(">", "&gt;")
-    |> String.replace("\"", "&quot;")
-  end
 end

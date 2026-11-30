@@ -274,7 +274,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
                 <span></span>
                 <span></span>
               </div>
-              <div class="pbt-bars">
+              <div class={["pbt-bars", @mode == "cves" && "pbt-bars--dates"]}>
                 <div
                   :for={bar <- @meta.bars}
                   class="pbt-bar-col"
@@ -1360,6 +1360,46 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
   end
 
   defp directory_filters(assigns), do: ~H""
+
+  attr :automations, :list, required: true
+
+  def automations_section(assigns) do
+    ~H"""
+    <section class="pbt-section" aria-labelledby="pbt-automations-heading">
+      <div class="pbt-section__head">
+        <h2 id="pbt-automations-heading">Agent automations</h2>
+        <a class="pbt-link-pill" href={~p"/api/v1/patchbay/automations"}>View recipes as JSON</a>
+      </div>
+      <div class="pbt-playbook-grid">
+        <article :for={recipe <- @automations} class="pbt-playbook-card">
+          <span class="pbt-playbook-card__cost">{recipe.cadence}</span>
+          <h3>{recipe.title}</h3>
+          <p>{recipe.why_return}</p>
+          <code class="pbt-automation-command">{recipe.cli}</code>
+          <div class="pbt-playbook-card__pills">
+            <Regent.Primitives.copy_button
+              :for={{label, command} <- recipe_commands(recipe)}
+              id={"automation-#{recipe.id}-#{String.downcase(label)}"}
+              text={command}
+              aria-label={"Copy #{label} command for #{recipe.title}"}
+              variant="quiet"
+            >
+              Copy {label}
+            </Regent.Primitives.copy_button>
+          </div>
+        </article>
+      </div>
+    </section>
+    """
+  end
+
+  defp recipe_commands(recipe) do
+    [
+      {"CLI", recipe.cli},
+      {"cron", "#{recipe.cron} #{recipe.cli}"},
+      {"API", "curl -fsS '#{RegentsWeb.Endpoint.url()}#{recipe.http_endpoint}'"}
+    ]
+  end
 
   @doc "Browse playbooks row, prioritized for the active mode."
   attr :mode, :string, required: true

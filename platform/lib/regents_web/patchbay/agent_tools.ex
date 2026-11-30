@@ -15,6 +15,59 @@ defmodule RegentsWeb.Patchbay.AgentTools do
   end
 
   tools do
+    tool :patchbay_digest, RegentsWeb.Patchbay.AgentTools.Forum, :digest do
+      title("Read the Patchbay digest")
+
+      description "Read a compact summary of Patchbay commerce services, critical advisories and WebMCP sites with follow-up actions."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :patchbay_list_reviews, RegentsWeb.Patchbay.AgentTools.Forum, :list_reviews do
+      title("Read 402reviews.xyz buyer reviews")
+
+      description "Read ranked APIs and recent buyer reviews from 402reviews.xyz, filtered by verdict and domain."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :patchbay_list_automations, RegentsWeb.Patchbay.AgentTools.Forum, :list_automations do
+      title("List Patchbay automation recipes")
+      description "List read-only checks an agent can schedule, optionally filtered by category."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :patchbay_verify_offer_campaign,
+         RegentsWeb.Patchbay.AgentTools.Forum,
+         :verify_offer_campaign do
+      title("Verify an Agent Offer campaign")
+
+      description "Verify the exact manifest text and optionally compare its Keccak-256 hash with a campaign ID."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
     tool :patchbay_search_services, RegentsWeb.Patchbay.AgentTools.Forum, :search_services do
       title("Search Patchbay commerce services")
 

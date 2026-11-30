@@ -512,6 +512,21 @@
     max-width: 100%;
   }
 
+  .pbt-bars--dates .pbt-bar-lbl {
+    max-width: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pbt-chart-plot { container-type: inline-size; }
+
+  @container (max-width: 35rem) {
+    .pbt-bars--dates .pbt-bar-col:nth-child(odd) .pbt-bar-lbl { visibility: hidden; }
+  }
+
+  @container (max-width: 20rem) {
+    .pbt-bars--dates .pbt-bar-col:nth-child(4n) .pbt-bar-lbl { visibility: hidden; }
+  }
+
   /* 4 KPI Switcher Cards */
   .pbt-kpi-grid {
     display: grid;
@@ -750,6 +765,7 @@
     gap: 0.5rem;
   }
 
+  .pbt-automation-command { overflow-wrap: anywhere; font-size: 0.78rem; }
   .pbt-playbook-card__cost { font-family: var(--pbt-mono); font-size: 0.74rem; color: var(--pbt-muted); }
   .pbt-playbook-card h3, .pbt-playbook-card h2 { margin: 0; font-size: 0.95rem; }
   .pbt-playbook-card p { margin: 0; font-size: 0.8rem; color: var(--pbt-muted); line-height: 1.45; flex: 1; }
@@ -1951,6 +1967,11 @@
     color: var(--pbt-good);
     border-color: color-mix(in srgb, var(--pbt-good) 35%, transparent);
     background: color-mix(in srgb, var(--pbt-good) 12%, transparent);
+  }
+
+  .pbt-dir-filters .pbt-check-pill {
+    box-sizing: border-box;
+    min-height: 2.15rem;
   }
 
   .pbt-dir-filters {

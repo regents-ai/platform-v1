@@ -64,7 +64,7 @@ defmodule RegentsWeb.ProductAgentDocsController do
 
   def skill(conn, _params) do
     product = conn.private.product
-    send_cached(conn, "text/markdown", render_skill(product))
+    send_cached(conn, "text/markdown", skill_markdown(product))
   end
 
   defp render_llms(product) do
@@ -147,7 +147,9 @@ defmodule RegentsWeb.ProductAgentDocsController do
     """
   end
 
-  defp render_skill(product) do
+  def skill_markdown("techtree"), do: RegentsWeb.Techtree.PublicPagesController.skill_markdown()
+
+  def skill_markdown(product) do
     meta = Map.fetch!(@meta, product)
     origin = RegentsWeb.Endpoint.url()
     tools = list_tools(product)

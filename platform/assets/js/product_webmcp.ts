@@ -15,7 +15,15 @@ import {report, visitId} from "./visit_log.ts"
 
 type Schema = {
   type: "object"
-  properties: Record<string, {type?: string; description?: string; enum?: string[]; pattern?: string}>
+  properties: Record<string, {
+    type?: string
+    description?: string
+    enum?: string[]
+    pattern?: string
+    minimum?: number
+    maximum?: number
+    format?: string
+  }>
   required: string[]
   additionalProperties: false
 }
@@ -74,7 +82,7 @@ type ManifestTool = {
   request_body?: {encoding: "raw_json"; field: string; maxBytes: number}
   input_schema?: {
     type?: string
-    properties?: Record<string, {type?: string; description?: string; enum?: string[]; pattern?: string}>
+    properties?: Schema["properties"]
     required?: string[]
     additionalProperties?: boolean
   }
@@ -318,25 +326,34 @@ export const PRODUCT_TOOLS: Record<string, ToolSpec[]> = {
       manifestText: true,
       path: input => `/api/v1/patchbay/offers/campaigns/${encodeURIComponent(String(input.campaign_id ?? ""))}`,
     },
-    {
-      name: "patchbay_services",
+    ...["patchbay_search_services", "patchbay_services"].map(name => ({
+      name,
       manifestName: "patchbay_search_services",
       title: "List Patchbay commerce services",
-      description:
-        "Browse Patchbay's indexed x402, MPP (Tempo), MCP, and WebMCP agentic commerce services.",
+      description: "Search the Patchbay commerce directory by protocol, source, or listing age.",
       properties: {
-        q: {type: "string", description: "Optional search query"},
-        protocol: {type: "string", description: "Optional protocol filter (x402, mpp, mcp, webmcp)"},
+        q: {type: "string"},
+        protocol: {type: "string"},
+        rail: {type: "string"},
+        category: {type: "string"},
+        verified: {type: "boolean"},
+        sort: {type: "string"},
+        source: {type: "string", enum: ["agentic.market", "402reviews.xyz", "curated"]},
+        new: {type: "boolean"},
       },
-      path: input => {
-        const params = new URLSearchParams()
-        if (typeof input.q === "string" && input.q.trim() !== "") params.set("q", input.q)
-        if (typeof input.protocol === "string" && input.protocol.trim() !== "") {
-          params.set("protocol", input.protocol)
-        }
-        const qs = params.toString()
-        return qs ? `/api/v1/patchbay/services?${qs}` : "/api/v1/patchbay/services"
+      path: manifestPathBuilder("/api/v1/patchbay/services"),
+    })),
+    {
+      name: "patchbay_digest",
+      title: "Read the Patchbay digest",
+      description: "Read commerce, critical advisory, and WebMCP updates with suggested follow-up actions.",
+      properties: {
+        focus: {type: "string", enum: ["all", "x402", "cves", "webmcp"]},
+        limit: {type: "integer", minimum: 1, maximum: 50},
+        since: {type: "string", format: "date-time"},
       },
+      annotations: {untrustedContentHint: true},
+      path: manifestPathBuilder("/api/v1/patchbay/digest"),
     },
     {
       name: "patchbay_critical_cves",

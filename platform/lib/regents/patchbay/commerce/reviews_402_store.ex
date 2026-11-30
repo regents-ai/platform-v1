@@ -48,6 +48,43 @@ defmodule Regents.Patchbay.Commerce.Reviews402Store do
     end
   end
 
+  @doc "Filter the ranked APIs and recent reviews in the current snapshot."
+  @spec list(map()) :: {:ok, map()} | {:error, String.t()}
+  def list(params) do
+    filters = Map.new(params, fn {key, value} -> {to_string(key), value} end)
+    verdict = filters["verdict"]
+    domain = Map.get(filters, "domain", "") || ""
+    limit = if filters["limit"] in [nil, ""], do: 25, else: filters["limit"]
+
+    with true <- verdict in [nil, "", "use", "caution", "avoid"],
+         true <- is_binary(domain),
+         {:ok, n} when n in 1..100 <- Ecto.Type.cast(:integer, limit) do
+      snap = snapshot()
+      needle = domain |> String.trim() |> String.downcase()
+
+      select = fn rows ->
+        rows
+        |> Stream.filter(&matches?(&1, snap.by_domain, needle, verdict))
+        |> Enum.take(n)
+      end
+
+      {:ok,
+       snap
+       |> Map.drop([:by_domain])
+       |> Map.merge(%{top: select.(snap.top), recent: select.(snap.recent)})}
+    else
+      _ ->
+        {:error,
+         "Use a domain string, a verdict of use, caution or avoid, and a limit from 1 to 100."}
+    end
+  end
+
+  defp matches?(row, ratings, domain, verdict) do
+    host = row["domain"]
+    row_verdict = row["verdict"] || get_in(ratings, [host, "verdict"])
+    String.contains?(host, domain) and (verdict in [nil, ""] or row_verdict == verdict)
+  end
+
   @doc "Look up the 402reviews rating for an exact host or registrable domain."
   @spec rating_for_domain(String.t() | nil) :: map() | nil
   def rating_for_domain(domain) when is_binary(domain) and domain != "" do

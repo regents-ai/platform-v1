@@ -9215,10 +9215,155 @@
         "security": []
       }
     },
+    "/api/v1/patchbay/digest": {
+      "get": {
+        "operationId": "readPatchbayDigest",
+        "summary": "Read the Patchbay digest",
+        "parameters": [
+          {
+            "name": "focus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "x402",
+                "cves",
+                "webmcp"
+              ],
+              "description": "Include detail for this topic, or all topics (default)."
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "description": "Maximum items per detail list, from 1 to 50 (default 5)."
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Show detail records updated after this ISO 8601 timestamp. Totals cover the full indexed sources."
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "md"
+              ]
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read a compact summary of Patchbay commerce services, critical advisories and WebMCP sites with follow-up actions.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "generated_at",
+                    "focus",
+                    "etag",
+                    "x402",
+                    "cves",
+                    "webmcp",
+                    "offers",
+                    "next_actions"
+                  ],
+                  "properties": {
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "focus": {
+                      "type": "string",
+                      "enum": [
+                        "all",
+                        "x402",
+                        "cves",
+                        "webmcp"
+                      ],
+                      "description": "Include detail for this topic, or all topics (default)."
+                    },
+                    "etag": {
+                      "type": "string"
+                    },
+                    "x402": {
+                      "type": "object"
+                    },
+                    "cves": {
+                      "type": "object"
+                    },
+                    "webmcp": {
+                      "type": "object"
+                    },
+                    "offers": {
+                      "type": "object"
+                    },
+                    "next_actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The digest is unchanged.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/api/v1/patchbay/services": {
       "get": {
         "operationId": "listCommerceServices",
-        "summary": "List curated agentic commerce services with live probe status.",
+        "summary": "Search curated and mirrored commerce services by protocol, payment rail, source, and listing age.",
         "parameters": [
           {
             "name": "q",
@@ -9226,23 +9371,43 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Optional search query."
           },
           {
             "name": "protocol",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
-            }
+              "type": "string",
+              "enum": [
+                "x402",
+                "mpp",
+                "mcp",
+                "webmcp",
+                "siwa",
+                "llms_txt"
+              ]
+            },
+            "description": "Optional protocol filter."
           },
           {
             "name": "rail",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
-            }
+              "type": "string",
+              "enum": [
+                "base:usdc",
+                "tempo:usdc_e",
+                "tempo:pathusd",
+                "solana:usdc",
+                "polygon:usdc",
+                "stripe:link",
+                "free"
+              ]
+            },
+            "description": "Optional payment rail filter (e.g. base:usdc, tempo:usdc_e)."
           },
           {
             "name": "category",
@@ -9250,23 +9415,56 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Optional service category filter."
           },
           {
             "name": "verified",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
-            }
+              "type": "boolean"
+            },
+            "description": "Return only verified services."
           },
           {
             "name": "sort",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
-            }
+              "type": "string",
+              "enum": [
+                "featured",
+                "az",
+                "za",
+                "rated",
+                "newest"
+              ]
+            },
+            "description": "Sort by featured rank, name, buyer ratings, or new listings."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agentic.market",
+                "402reviews.xyz",
+                "curated"
+              ]
+            },
+            "description": "Filter by catalog source."
+          },
+          {
+            "name": "new",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Return only newly listed services."
           }
         ],
         "responses": {
@@ -10651,6 +10849,232 @@
           "summary": "Post a signed greeting"
         }
       }
+    },
+    "/api/v1/patchbay/reviews": {
+      "get": {
+        "operationId": "listBuyerReviews",
+        "summary": "Read ranked APIs and recent buyer reviews from 402reviews.xyz. The limit applies to each list.",
+        "parameters": [
+          {
+            "name": "verdict",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "use",
+                "caution",
+                "avoid"
+              ]
+            },
+            "description": "Filter by the API verdict."
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Match a domain by a case-insensitive substring."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            },
+            "description": "Maximum entries per list (default 25)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read 402reviews.xyz buyer reviews",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "top": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "recent": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "total_reviews": {
+                      "type": "integer"
+                    },
+                    "total_apis": {
+                      "type": "integer"
+                    },
+                    "ranked_apis": {
+                      "type": "integer"
+                    },
+                    "synced_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "top",
+                    "recent",
+                    "total_reviews",
+                    "total_apis",
+                    "ranked_apis",
+                    "synced_at"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input."
+          }
+        }
+      }
+    },
+    "/api/v1/patchbay/automations": {
+      "get": {
+        "operationId": "listAutomationRecipes",
+        "summary": "List recurring read-only checks with a schedule, command, tool and endpoint.",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "x402",
+                "cves",
+                "offers",
+                "webmcp",
+                "digest"
+              ]
+            },
+            "description": "Filter by automation category."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List Patchbay automation recipes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "automations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "required": [
+                    "automations"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patchbay/offers/verify": {
+      "post": {
+        "operationId": "verifyOfferCampaign",
+        "summary": "Validate the exact manifest text and compare its Keccak-256 hash with an optional campaign ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "manifest_json": {
+                    "type": "string",
+                    "description": "Original campaign manifest text, including whitespace, up to 65,536 UTF-8 bytes."
+                  },
+                  "expected_campaign_id": {
+                    "type": "string",
+                    "description": "Optional campaign ID to compare with the computed hash."
+                  }
+                },
+                "required": [
+                  "manifest_json"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "429": {
+            "description": "The shared diagnostic request limit was reached. Retry after the number of seconds in Retry-After.",
+            "headers": {
+              "Retry-After": {"schema": {"type": "integer"}}
+            }
+          },
+          "200": {
+            "description": "Verify an Agent Offer campaign",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "valid": {
+                      "type": "boolean"
+                    },
+                    "computed_campaign_id": {
+                      "type": "string"
+                    },
+                    "matches_expected": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "parsed": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "valid",
+                    "computed_campaign_id",
+                    "matches_expected",
+                    "errors",
+                    "parsed"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input."
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10740,6 +11164,24 @@
             "type": "string",
             "format": "date-time",
             "description": "The end of the purchase."
+          },
+          "receipt": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]{64}$",
+            "description": "Patchbay's keyed Keccak-256 commitment to campaign_id, placement_id, slot, surface, context and delivered_date."
+          },
+          "surface": {
+            "type": "string",
+            "enum": ["page", "markdown", "json", "mcp"]
+          },
+          "context": {
+            "type": "string",
+            "description": "The page or answer on which this offer appeared."
+          },
+          "delivered_date": {
+            "type": "string",
+            "format": "date",
+            "description": "UTC date of the delivery."
           }
         }
       },

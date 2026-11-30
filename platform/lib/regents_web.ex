@@ -40,6 +40,7 @@ defmodule RegentsWeb do
       Components.KeyfleetActivationBanner,
       Components.Loading,
       Components.PageHead,
+      Components.PaidOfferBanner,
       Components.PostMath,
       Components.RegentLinks,
       # The account control and theme switch a product's own header draws.

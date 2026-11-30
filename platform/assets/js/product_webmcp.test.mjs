@@ -5,6 +5,7 @@ import {
   PRODUCT_TOOLS,
   buildAnnotations,
   buildSchema,
+  installProductWebMcpTools,
   manifestPathBuilder,
   runSpec,
 } from "./product_webmcp.ts"
@@ -146,4 +147,48 @@ test("buildSchema and buildAnnotations align workspace_pulse with canonical mani
   assert.doesNotMatch(pulseEntry.description, /without notes, titles or authors/i)
   assert.match(pulseEntry.description, /agent name/i)
   assert.match(pulseEntry.description, /project title/i)
+})
+
+test("Patchbay registers commerce tools and sends their exact inputs", async t => {
+  const manifest = JSON.parse(
+    readFileSync(new URL("../../priv/patchbay/tool_manifest.json", import.meta.url), "utf8"),
+  )
+  const entries = new Map(manifest.tools.map(tool => [tool.name, tool]))
+  const registered = new Map()
+  const requests = []
+  t.mock.method(globalThis, "fetch", async (path, options) => {
+    if (path === "/api/v1/patchbay/capabilities") return Response.json(manifest)
+    requests.push({path, method: options.method, body: options.body})
+    return Response.json({})
+  })
+  globalThis.window = new EventTarget()
+  t.after(() => { delete globalThis.window })
+  installProductWebMcpTools({
+    documentElement: {dataset: {product: "patchbay"}},
+    modelContext: {registerTool(tool) { registered.set(tool.name, tool) }},
+  })
+  await new Promise(resolve => setImmediate(resolve))
+
+  const manifestText = '  {"title": "Buyer offer"}\n'
+  const cases = [
+    ["patchbay_search_services", {source: "curated", new: true}, "services?source=curated&new=true"],
+    ["patchbay_digest", {focus: "x402", limit: 3, since: "2026-11-30T00:00:00+01:00"}, "digest?focus=x402&limit=3&since=2026-11-30T00%3A00%3A00%2B01%3A00"],
+    ["patchbay_list_reviews", {verdict: "caution", domain: "api", limit: 3}, "reviews?verdict=caution&domain=api&limit=3"],
+    ["patchbay_list_automations", {category: "offers"}, "automations?category=offers"],
+    ["patchbay_verify_offer_campaign", {manifest_json: manifestText, expected_campaign_id: "expected"}, "offers/verify"],
+  ]
+
+  for (const [name, inputs, path] of cases) {
+    const tool = registered.get(name)
+    const entry = entries.get(name)
+    assert.ok(tool, name)
+    assert.deepEqual(tool.inputSchema, entry.input_schema)
+    assert.equal((await tool.execute(inputs)).ok, true)
+    const request = requests.at(-1)
+    assert.equal(request.path, "/api/v1/patchbay/" + path)
+    assert.equal(request.method, entry.http.method)
+    if (request.method === "POST") assert.deepEqual(JSON.parse(request.body), inputs)
+  }
+
+  assert.ok(registered.has("patchbay_services"))
 })
