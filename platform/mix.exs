@@ -57,7 +57,7 @@ defmodule Regents.MixProject do
       {:ash_phoenix, "~> 2.3.26"},
       {:igniter, "== 0.8.5", only: :dev, runtime: false},
       {:usage_rules, "~> 1.3", only: :dev, runtime: false},
-      {:mdex, "== 0.14.6"},
+      {:mdex, "== 0.15.0"},
       {:floki, "== 0.38.5"},
       {:ens_elixir, path: "../shared/ens"},
       # idna 8 fixes EEF-CVE-2026-117678; ethers and jsv still ask for idna 7.

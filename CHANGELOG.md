@@ -8786,3 +8786,7 @@ seasons), on the shared Points library regents.sh was already on.
 - A Redeem collection card no longer lifts on hover.
 - The Runs on control in a Patchbay campaign slides its marker to the new choice on a press.
 - The Stake page has a Tour button beside Buy REGENT and View Chart. It plays the tour again at any time; the tour still opens by itself once on a first visit.
+
+## 2026-11-30 — Markdown package
+
+- The package that turns Markdown into pages moves from mdex 0.14.6 to 0.15.0, which fixes eight security advisories published on 30 Nov. Every committed Markdown file renders to the same page as before.
