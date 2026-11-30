@@ -242,15 +242,17 @@ defmodule RegentsWeb.Components.AppSidebar do
        [{"Overview", "/app"}, {"Stake", "/stake"}, {"Redeem", "/redeem"}, {"Docs", "/docs"}]},
       {"autolaunch", "Autolaunch", "rocket",
        [
-         {"Explore", "/autolaunch/app"},
-         {"Trade", "/autolaunch/trade"},
-         {"Auctions", "/autolaunch/auctions"},
-         {"Tokens", "/autolaunch/tokens"},
-         {"Stocks", "/autolaunch/stocks"},
-         {"Portfolio", "/autolaunch/portfolio"},
-         {"Create", "/autolaunch/create"},
-         {"Docs", "/docs/autolaunch"}
-       ] ++ earn_links()},
+         {"Explore", "/autolaunch/app"}
+       ] ++
+         trade_links() ++
+         [
+           {"Auctions", "/autolaunch/auctions"},
+           {"Tokens", "/autolaunch/tokens"},
+           {"Stocks", "/autolaunch/stocks"},
+           {"Portfolio", "/autolaunch/portfolio"}
+         ] ++
+         create_links() ++
+         [{"Docs", "/docs/autolaunch"}] ++ earn_links()},
       {"keyfleet", "Keyfleet", "key-round",
        [
          {"Fleets", "/keyfleet/app"},
@@ -293,6 +295,14 @@ defmodule RegentsWeb.Components.AppSidebar do
   end
 
   def search_product(_path, product), do: product
+
+  defp trade_links do
+    if Regents.Autolaunch.Trade.Catalog.enabled?(), do: [{"Trade", "/autolaunch/trade"}], else: []
+  end
+
+  defp create_links do
+    if Regents.Autolaunch.Prelaunch.read_only?(), do: [], else: [{"Create", "/autolaunch/create"}]
+  end
 
   defp earn_links do
     if Regents.Autolaunch.Earn.Catalog.enabled?(), do: [{"Earn", "/autolaunch/earn"}], else: []

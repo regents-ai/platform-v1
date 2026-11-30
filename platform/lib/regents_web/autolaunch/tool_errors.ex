@@ -87,23 +87,31 @@ defmodule RegentsWeb.Autolaunch.ToolErrors do
   # Each value given has the JSON type its argument takes; a name the action does
   # not take is refused by the action itself.
   defp typed?({name, value}, taken, strict?, research?) do
-    case Enum.find(taken, &(Atom.to_string(&1.name) == name)) do
-      nil ->
-        not strict?
-
-      %{allow_nil?: true} when research? and is_nil(value) ->
-        true
-
-      %{type: Ash.Type.Union} when research? and is_binary(value) ->
-        match?({:ok, %{}}, Jason.decode(value))
-
-      %{type: Ash.Type.Union} when research? ->
-        is_map(value)
-
-      %{type: type} ->
-        json_type?(type, value)
-    end
+    taken
+    |> Enum.find(&(Atom.to_string(&1.name) == name))
+    |> valid_argument?(value, strict?, research?)
   end
+
+  defp valid_argument?(nil, _value, strict?, _research?), do: not strict?
+
+  defp valid_argument?(%{allow_nil?: true}, nil, _strict?, true), do: true
+
+  defp valid_argument?(%{type: Ash.Type.Union}, value, _strict?, true) when is_binary(value),
+    do: match?({:ok, %{}}, Jason.decode(value))
+
+  defp valid_argument?(%{type: Ash.Type.Union}, value, _strict?, true), do: is_map(value)
+
+  defp valid_argument?(%{type: Ash.Type.Union, name: :amount}, value, _strict?, _research?),
+    do: valid_amount_units?(value)
+
+  defp valid_argument?(%{type: type}, value, _strict?, _research?), do: json_type?(type, value)
+
+  defp valid_amount_units?(value) when is_integer(value), do: value >= 1
+
+  defp valid_amount_units?(value) when is_binary(value),
+    do: Regex.match?(~r/\A[1-9][0-9]{0,30}\z/, value)
+
+  defp valid_amount_units?(_value), do: false
 
   defp json_type?(Ash.Type.Integer, value), do: is_integer(value)
   defp json_type?(Ash.Type.String, value), do: is_binary(value)
@@ -160,7 +168,11 @@ defmodule RegentsWeb.Autolaunch.ToolErrors do
   defp refused(Regents.Autolaunch.Exposure.Series, _exposure),
     do: text(ExposureAnswer.refusal(:invalid_request))
 
-  defp refused(Market, action) when action in [:trade_spreads, :strategy_plan],
+  defp refused(Market, action)
+       when action in [:trade_assets, :trade_quote, :trade_spreads, :strategy_plan],
+       do: text(RegentsWeb.Autolaunch.TradeAnswer.invalid_request())
+
+  defp refused(Account, :trade_prepare),
     do: text(RegentsWeb.Autolaunch.TradeAnswer.invalid_request())
 
   defp refused(Market, :treasury_answer),

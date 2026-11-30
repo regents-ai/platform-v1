@@ -262,5 +262,50 @@ defmodule RegentsWeb.Autolaunch.AgentTools.Account do
     policy always() do
       authorize_if {RegentAgents.Checks.Paired, repo: Regents.Repo}
     end
+
+    policy action([
+             :revstake_draft_save,
+             :memestock_draft_save,
+             :after_hour_stocks_prepare,
+             :bid_prepare,
+             :bid_settlement_prepare,
+             :robinhood_bid_prepare,
+             :robinhood_bid_settlement_prepare,
+             :launch_prepare,
+             :finish_prepare,
+             :stake_prepare,
+             :trade_prepare
+           ]) do
+      authorize_unless Regents.Autolaunch.Prelaunch
+    end
+
+    policy action([:my_after_hour_stocks, :after_hour_stocks_prepare]) do
+      authorize_if {RegentsWeb.Autolaunch.AgentTools.FeatureEnabled, feature: :exposure}
+    end
+
+    policy action([:bid_prepare, :bid_settlement_prepare]) do
+      authorize_if {RegentsWeb.Autolaunch.AgentTools.FeatureEnabled, feature: :agent_bids}
+    end
+
+    policy action([:robinhood_bid_prepare, :robinhood_bid_settlement_prepare]) do
+      authorize_if {RegentsWeb.Autolaunch.AgentTools.FeatureEnabled,
+                    feature: :agent_robinhood_bids}
+    end
+
+    policy action(:launch_prepare) do
+      authorize_if {RegentsWeb.Autolaunch.AgentTools.FeatureEnabled, feature: :agent_launches}
+    end
+
+    policy action(:finish_prepare) do
+      authorize_if {RegentsWeb.Autolaunch.AgentTools.FeatureEnabled, feature: :agent_finish}
+    end
+
+    policy action(:stake_prepare) do
+      authorize_if {RegentsWeb.Autolaunch.AgentTools.FeatureEnabled, feature: :agent_staking}
+    end
+
+    policy action(:trade_prepare) do
+      authorize_if {RegentsWeb.Autolaunch.AgentTools.FeatureEnabled, feature: :trade}
+    end
   end
 end

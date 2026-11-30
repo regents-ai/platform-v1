@@ -39,8 +39,17 @@ defmodule Regents.Autolaunch.Earn.Product do
 
   # Upper bound in smallest units (10^30) so 18-decimal assets (WETH) and
   # 6/8-decimal assets (USDC, USDG, EURC, cbBTC) are all accepted cleanly.
+  # Agent/MCP surfaces also accept positive base-10 digit strings so 18-decimal
+  # WETH amounts above JS Number.MAX_SAFE_INTEGER (2^53 - 1) never lose precision.
   @kinds [:deposit, :withdraw]
-  @amount [min: 1, max: 1_000_000_000_000_000_000_000_000_000_000]
+  @amount_max 1_000_000_000_000_000_000_000_000_000_000
+  @amount [min: 1, max: @amount_max]
+  @amount_union [
+    types: [
+      integer: [type: :integer, constraints: @amount],
+      decimal_units: [type: :string, constraints: [match: ~r/\A[1-9][0-9]{0,30}\z/]]
+    ]
+  ]
 
   # What each input of the hosted tools is, in the browser tools' words
   # (priv/autolaunch/earn_tools.json).
@@ -129,18 +138,20 @@ defmodule Regents.Autolaunch.Earn.Product do
         constraints: [one_of: @kinds],
         description: @kind
 
-      argument :amount, :integer, constraints: @amount, description: @units
+      argument :amount, :union, constraints: @amount_union, description: @units
       argument :everything, :boolean, description: @everything
       argument :signer, :string, description: @signer
 
       run fn %{arguments: %{product: product, kind: kind} = arguments}, context ->
-        product
-        |> Earn.prepare_earn_steps(
-          kind,
-          Map.drop(arguments, [:product, :kind]),
-          Ash.Context.to_opts(context)
-        )
-        |> Answer.quote()
+        case __MODULE__.normalize_amount(Map.drop(arguments, [:product, :kind])) do
+          {:ok, args} ->
+            product
+            |> Earn.prepare_earn_steps(kind, args, Ash.Context.to_opts(context))
+            |> Answer.quote()
+
+          {:error, :invalid_amount} ->
+            {:error, Refused.exception(reason: :invalid_amount)}
+        end
       end
     end
 
@@ -154,21 +165,40 @@ defmodule Regents.Autolaunch.Earn.Product do
         constraints: [one_of: @kinds],
         description: @kind
 
-      argument :amount, :integer, constraints: @amount, description: @units
+      argument :amount, :union, constraints: @amount_union, description: @units
       argument :everything, :boolean, description: @everything
       argument :signer, :string, description: @signer
 
       run fn %{arguments: %{product: product, kind: kind} = arguments}, context ->
-        product
-        |> Earn.prepare_earn_steps(
-          kind,
-          Map.drop(arguments, [:product, :kind]),
-          Ash.Context.to_opts(context)
-        )
-        |> Answer.prepare()
+        case __MODULE__.normalize_amount(Map.drop(arguments, [:product, :kind])) do
+          {:ok, args} ->
+            product
+            |> Earn.prepare_earn_steps(kind, args, Ash.Context.to_opts(context))
+            |> Answer.prepare()
+
+          {:error, :invalid_amount} ->
+            {:error, Refused.exception(reason: :invalid_amount)}
+        end
       end
     end
   end
+
+  @doc false
+  def normalize_amount(%{amount: %Ash.Union{value: value}} = args),
+    do: normalize_amount(%{args | amount: value})
+
+  def normalize_amount(%{amount: value} = args) when is_binary(value) do
+    case Integer.parse(value) do
+      {units, ""} when units >= 1 and units <= @amount_max -> {:ok, %{args | amount: units}}
+      _other -> {:error, :invalid_amount}
+    end
+  end
+
+  def normalize_amount(%{amount: value} = args) when is_integer(value) do
+    if value >= 1 and value <= @amount_max, do: {:ok, args}, else: {:error, :invalid_amount}
+  end
+
+  def normalize_amount(args), do: {:ok, args}
 
   # Ash turns a bare `{:error, atom}` into text, so a refusal is handed over as
   # an error that keeps its atom (`Regents.Autolaunch.Earn.reason/1`).
@@ -213,11 +243,15 @@ defmodule Regents.Autolaunch.Earn.Product do
     # paired with them; a preview and the wallet steps to that agent alone, as
     # their doors say (`Regents.Autolaunch.AgentAccount` alike).
     policy action(:positions_answer) do
+      forbid_if actor_attribute_equals(:pairing, :none)
+      forbid_if actor_attribute_equals(:pairing, :person_not_here)
       authorize_if actor_attribute_equals(:role, :human)
       authorize_if actor_attribute_equals(:role, :agent)
     end
 
     policy action([:quote_answer, :prepare_answer]) do
+      forbid_if actor_attribute_equals(:pairing, :none)
+      forbid_if actor_attribute_equals(:pairing, :person_not_here)
       authorize_if actor_attribute_equals(:role, :agent)
     end
 

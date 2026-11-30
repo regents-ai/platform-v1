@@ -62,9 +62,9 @@
             "description": "deposit or withdraw."
           },
           "amount": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "The amount in the asset's smallest units (USDC/USDG/EURC have 6 decimals, cbBTC has 8, WETH has 18). Leave it out only to withdraw everything."
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,30}$",
+            "description": "The amount in the asset's smallest units as base-10 digits (USDC/USDG/EURC have 6 decimals, cbBTC has 8, WETH has 18; exact string avoids 53-bit JSON integer precision loss on WETH). Leave it out only to withdraw everything."
           },
           "everything": {
             "type": "boolean",
@@ -155,9 +155,9 @@
             "description": "deposit or withdraw."
           },
           "amount": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "The amount in the asset's smallest units (USDC/USDG/EURC have 6 decimals, cbBTC has 8, WETH has 18). Leave it out only to withdraw everything."
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,30}$",
+            "description": "The amount in the asset's smallest units as base-10 digits (USDC/USDG/EURC have 6 decimals, cbBTC has 8, WETH has 18; exact string avoids 53-bit JSON integer precision loss on WETH). Leave it out only to withdraw everything."
           },
           "everything": {
             "type": "boolean",

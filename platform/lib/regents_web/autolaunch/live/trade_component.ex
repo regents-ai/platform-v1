@@ -32,16 +32,37 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
 
   @impl true
   def update(assigns, socket) do
-    pair_changed? =
-      socket.assigns[:chain] not in [nil, assigns.chain] or
-        socket.assigns[:sell] not in [nil, assigns.sell] or
-        socket.assigns[:buy] not in [nil, assigns.buy]
+    pair_changed? = pair_changed?(socket.assigns, assigns)
+    quote_inputs_changed? = pair_changed? or quote_inputs_changed?(socket.assigns, assigns)
 
-    socket = assign(socket, assigns)
-    socket = if pair_changed?, do: socket |> closed() |> assign(notice: nil), else: socket
+    socket =
+      socket
+      |> assign(assigns)
+      |> assign(read_only?: Regents.Autolaunch.Prelaunch.read_only?())
+      |> reset_on_change(pair_changed?, quote_inputs_changed?)
 
-    {:ok, socket |> OnchainSteps.adopt() |> sync_mismatch()}
+    {:ok, socket |> OnchainSteps.adopt() |> sync_signer()}
   end
+
+  defp pair_changed?(current, incoming) do
+    current[:chain] not in [nil, incoming.chain] or
+      current[:sell] not in [nil, incoming.sell] or
+      current[:buy] not in [nil, incoming.buy]
+  end
+
+  defp quote_inputs_changed?(current, incoming) do
+    current[:amount] not in [nil, incoming.amount] or
+      current[:slippage_bps] not in [nil, incoming.slippage_bps] or
+      (not is_nil(current[:review]) and incoming[:quote_ready?] == false)
+  end
+
+  defp reset_on_change(socket, true, _quote_inputs_changed?),
+    do: socket |> closed() |> assign(notice: nil)
+
+  defp reset_on_change(socket, false, true),
+    do: socket |> closed(socket.assigns.landed) |> assign(notice: nil)
+
+  defp reset_on_change(socket, false, false), do: socket
 
   @impl true
   def handle_event("onchain_active_wallet", params, socket) do
@@ -50,14 +71,23 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
     if active == socket.assigns.active do
       {:noreply, socket}
     else
-      {:noreply, socket |> assign(active: active, press_note: nil) |> sync_mismatch()}
+      {:noreply, socket |> assign(active: active, press_note: nil) |> sync_signer()}
     end
   end
 
+  def handle_event("refresh_funds", _params, socket), do: {:noreply, socket}
+
   def handle_event("review", _params, socket) do
-    if MapSet.member?(socket.assigns.landed, "swap_hop_1"),
-      do: {:noreply, socket},
-      else: {:noreply, open_review(socket)}
+    cond do
+      MapSet.member?(socket.assigns.landed, "swap_hop_1") ->
+        {:noreply, socket}
+
+      Regents.Autolaunch.Prelaunch.read_only?() ->
+        {:noreply, assign(socket, read_only?: true, notice: "Autolaunch opens soon.")}
+
+      true ->
+        {:noreply, open_review(socket)}
+    end
   end
 
   def handle_event("step_sent", params, socket) do
@@ -223,13 +253,19 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
   defp signer(socket), do: OnchainSteps.signer(socket.assigns.linked, socket.assigns.active)
 
   defp take_account(socket, account),
-    do: OnchainSteps.take_account(socket, account, &sync_mismatch/1)
+    do: OnchainSteps.take_account(socket, account, &sync_signer/1)
 
-  defp sync_mismatch(socket),
-    do:
-      assign(socket,
-        mismatch: OnchainSteps.mismatch_note(socket.assigns.linked, socket.assigns.active)
-      )
+  defp sync_signer(socket) do
+    signer = signer(socket)
+
+    socket
+    |> assign(mismatch: OnchainSteps.mismatch_note(socket.assigns.linked, socket.assigns.active))
+    |> reviewed_for_signer(signer)
+  end
+
+  defp reviewed_for_signer(%{assigns: %{review: %{signer: signer}}} = socket, signer), do: socket
+  defp reviewed_for_signer(%{assigns: %{review: nil}} = socket, _signer), do: socket
+  defp reviewed_for_signer(socket, _signer), do: closed(socket, socket.assigns.landed)
 
   defp no_signer(%{linked: nil}), do: "Sign in to review and sign swaps from your wallet."
 
@@ -304,7 +340,7 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
       )
 
     ~H"""
-    <section id={@id} class="trade-panel" phx-hook="OnchainSteps" data-refresh-funds>
+    <section id={@id} class="trade-panel" phx-hook="OnchainSteps">
       <div
         id={"#{@id}-buttons"}
         class="token-swap__stack"
@@ -313,7 +349,16 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
       >
         <div class="trade-panel__cta" inert={!is_nil(@review)}>
           <P.button
-            :if={@linked != nil}
+            :if={@read_only?}
+            type="button"
+            variant="secondary"
+            class="token-swap__submit token-swap__submit--idle"
+            disabled
+          >
+            Swapping opens soon
+          </P.button>
+          <P.button
+            :if={!@read_only? and @linked != nil}
             id={"#{@id}-review"}
             type="button"
             class="token-swap__submit"
@@ -326,7 +371,7 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
             <span class="site-glint" aria-hidden="true"></span>Review swap steps
           </P.button>
           <P.button
-            :if={@linked == nil}
+            :if={!@read_only? and @linked == nil}
             type="button"
             class="token-swap__submit"
             data-account-target="sign-in"

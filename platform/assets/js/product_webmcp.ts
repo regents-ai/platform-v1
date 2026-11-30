@@ -97,6 +97,7 @@ type ManifestTool = {
 type CapabilitiesPayload = {
   audience: string
   proofHeaders: string[]
+  prelaunchReadOnly: boolean
   tools: Map<string, ManifestTool>
 }
 
@@ -439,16 +440,18 @@ async function fetchCapabilities(
   const byName = new Map<string, ManifestTool>()
   let audience = coreManifest.audience
   let proofHeaders = [...coreManifest.proof_headers]
+  let prelaunchReadOnly = false
   try {
     const response = await fetch(`/api/v1/${encodeURIComponent(product)}/capabilities`, {
       headers: {Accept: "application/json"},
       credentials: "omit",
       signal,
     })
-    if (!response.ok) return {audience, proofHeaders, tools: byName}
+    if (!response.ok) return {audience, proofHeaders, prelaunchReadOnly, tools: byName}
     const payload = (await response.json()) as {
       audience?: unknown
       proof_headers?: unknown
+      prelaunch_read_only?: unknown
       tools?: unknown
     }
     if (typeof payload.audience === "string" && payload.audience.trim() !== "") {
@@ -459,6 +462,9 @@ async function fetchCapabilities(
       payload.proof_headers.every(item => typeof item === "string")
     ) {
       proofHeaders = payload.proof_headers as string[]
+    }
+    if (payload.prelaunch_read_only === true) {
+      prelaunchReadOnly = true
     }
     if (Array.isArray(payload.tools)) {
       for (const raw of payload.tools) {
@@ -471,7 +477,7 @@ async function fetchCapabilities(
   } catch {
     // Offline or aborted: fall back cleanly to built-in route descriptors.
   }
-  return {audience, proofHeaders, tools: byName}
+  return {audience, proofHeaders, prelaunchReadOnly, tools: byName}
 }
 
 export function buildAnnotations(
@@ -635,12 +641,14 @@ function extraManifestSpecs(
 function signedManifestEntries(
   manifestTools: Map<string, ManifestTool>,
   registered: Set<string>,
+  prelaunchReadOnly = false,
 ): Array<{entry: ManifestTool; operation: SignedOperation}> {
   const signed: Array<{entry: ManifestTool; operation: SignedOperation}> = []
   for (const [name, entry] of manifestTools.entries()) {
     if (registered.has(name) || CORE_TOOL_NAMES.has(name)) continue
     if (entry.authentication !== "siwa_per_request") continue
     if (entry.availability && entry.availability !== "available") continue
+    if (prelaunchReadOnly && (entry.effect === "write" || entry.effect === "prepare")) continue
     const target = entryRoute(entry)
     if (!target) continue
     if (!["GET", "POST", "PATCH", "DELETE"].includes(target.method)) continue
@@ -832,7 +840,7 @@ export function installProductWebMcpTools(documentRoot: Document = document): vo
         if (spec.manifestName) seen.add(spec.manifestName)
       }
       const publicSpecs = [...available, ...extraManifestSpecs(product, manifestTools, seen)]
-      const signedSpecs = signedManifestEntries(manifestTools, seen)
+      const signedSpecs = signedManifestEntries(manifestTools, seen, capabilities.prelaunchReadOnly)
 
       const makeTransport = () =>
         signedTools({
@@ -882,10 +890,19 @@ export function installProductWebMcpTools(documentRoot: Document = document): vo
             return {ok: false, error: {code: "aborted", message: "The call was cancelled."}}
           }
           try {
-            const payload =
+            const payload: Record<string, unknown> =
               input && typeof input === "object" && !Array.isArray(input)
-                ? (input as Record<string, unknown>)
+                ? {...(input as Record<string, unknown>)}
                 : {}
+            if (
+              (operation.name === "autolaunch_earn_quote" ||
+                operation.name === "autolaunch_earn_prepare") &&
+              typeof payload.amount === "number" &&
+              Number.isSafeInteger(payload.amount) &&
+              payload.amount > 0
+            ) {
+              payload.amount = String(payload.amount)
+            }
             const response = await makeTransport().execute(operation.name, payload, signal)
             const contentType = response.headers.get("content-type") ?? ""
             const body = /(?:\/|\+)json(?:;|$)/i.test(contentType)

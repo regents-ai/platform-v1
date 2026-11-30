@@ -989,12 +989,10 @@
         },
         {
           "name": "amount",
-          "type": "integer",
+          "type": "string",
           "in": "body",
           "field": "amount",
-          "description": "The asset's smallest units. Leave it out only to withdraw everything.",
-          "minimum": 1,
-          "maximum": 9007199254740991
+          "description": "The asset's smallest units as base-10 digits (supports 6/8/18-decimal assets including WETH). Leave it out only to withdraw everything."
         },
         {
           "name": "everything",
@@ -1044,12 +1042,10 @@
         },
         {
           "name": "amount",
-          "type": "integer",
+          "type": "string",
           "in": "body",
           "field": "amount",
-          "description": "The asset's smallest units. Leave it out only to withdraw everything.",
-          "minimum": 1,
-          "maximum": 9007199254740991
+          "description": "The asset's smallest units as base-10 digits (supports 6/8/18-decimal assets including WETH). Leave it out only to withdraw everything."
         },
         {
           "name": "everything",

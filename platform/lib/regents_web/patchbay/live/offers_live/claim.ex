@@ -46,12 +46,17 @@ defmodule RegentsWeb.Patchbay.OffersLive.Claim do
   defp take_profile(socket, profile), do: assign(socket, profile: profile)
 
   @impl true
-  def handle_event("prepare_and_send", %{"step" => "claim", "wallet" => address}, socket)
-      when is_binary(address) do
-    if String.downcase(address) == socket.assigns.wallet do
-      prepare_claim(socket)
+  def handle_event("prepare_and_send", %{"step" => "claim"} = params, socket) do
+    address = params["address"] || params["wallet"]
+
+    if is_binary(address) do
+      if String.downcase(address) == socket.assigns.wallet do
+        prepare_claim(socket)
+      else
+        {:reply, %{}, failed(socket, %{"step" => "claim", "reason" => "wallet_unavailable"})}
+      end
     else
-      {:reply, %{}, failed(socket, %{"step" => "claim", "reason" => "wallet_unavailable"})}
+      {:reply, %{}, socket}
     end
   end
 

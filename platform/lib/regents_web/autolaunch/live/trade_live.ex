@@ -142,7 +142,11 @@ defmodule RegentsWeb.Autolaunch.TradeLive do
   end
 
   def handle_event("preview_strategy", params, socket) do
-    inputs = Map.reject(params, fn {_, value} -> value == "" end)
+    inputs =
+      params
+      |> Map.delete("_csrf_token")
+      |> Map.reject(fn {_, value} -> is_binary(value) and String.trim(value) == "" end)
+
     {:noreply, assign(socket, strategy_inputs: params, plan: TradeAnswer.plan(inputs))}
   end
 

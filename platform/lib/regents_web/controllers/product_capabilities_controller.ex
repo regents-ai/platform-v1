@@ -55,8 +55,11 @@ defmodule RegentsWeb.ProductCapabilitiesController do
   defp manifest("autolaunch"), do: {:ok, RegentsWeb.Autolaunch.ToolManifest.catalog()}
   defp manifest(product), do: SiteTools.manifest(product)
 
-  defp add_product_contract(manifest, "autolaunch", origin),
-    do: put_in(manifest, ["docs", "openapi"], "#{origin}/autolaunch/openapi.json")
+  defp add_product_contract(manifest, "autolaunch", origin) do
+    manifest
+    |> put_in(["docs", "openapi"], "#{origin}/autolaunch/openapi.json")
+    |> Map.put("prelaunch_read_only", Regents.Autolaunch.Prelaunch.read_only?())
+  end
 
   defp add_product_contract(manifest, _product, _origin), do: manifest
 

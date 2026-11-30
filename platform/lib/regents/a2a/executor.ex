@@ -656,6 +656,12 @@ defmodule Regents.A2A.Executor do
        "Autolaunch unsigned transaction preparation requires an OAuth or SIWA paired agent."}
 
   defp prepare_trade_steps(data, agent) do
+    if Regents.Autolaunch.Prelaunch.read_only?(),
+      do: {:error, "Autolaunch opens soon."},
+      else: do_prepare_trade_steps(data, agent)
+  end
+
+  defp do_prepare_trade_steps(data, agent) do
     req = %{
       chain: data["chain"] || "base",
       sell: data["sell"] || "USDC",
@@ -688,7 +694,7 @@ defmodule Regents.A2A.Executor do
   defp prepare_earn_steps(data, agent) do
     product = data["product"] || "aave-usdc"
     kind = parse_earn_kind(data["kind"])
-    input = Map.take(data, ["amount", "owner", "wallet"])
+    input = Map.take(data, ["amount", "everything", "signer"])
 
     case safe_call(fn -> Earn.prepare_earn(product, kind, input, actor: agent) end) do
       {:ok, {:ok, prepared}} ->

@@ -796,6 +796,7 @@ defmodule RegentsWeb.Keyfleet.WalletPanel do
       id={@id}
       class={["wallet-panel", @class]}
       phx-hook="OnchainSteps"
+      data-step-pressed
       data-webmcp-tool={@tool}
       data-webmcp-fleet={@tool && @fleet.fleet_id}
     >

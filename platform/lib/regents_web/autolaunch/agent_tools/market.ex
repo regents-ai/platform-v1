@@ -234,5 +234,13 @@ defmodule RegentsWeb.Autolaunch.AgentTools.Market do
       forbid_if actor_attribute_equals(:role, :connected_app)
       authorize_if always()
     end
+
+    policy action([:after_hour_stocks_list, :after_hour_stocks_series]) do
+      authorize_if {RegentsWeb.Autolaunch.AgentTools.FeatureEnabled, feature: :exposure}
+    end
+
+    policy action([:trade_assets, :trade_quote]) do
+      authorize_if {RegentsWeb.Autolaunch.AgentTools.FeatureEnabled, feature: :trade}
+    end
   end
 end

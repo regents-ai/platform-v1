@@ -39,9 +39,17 @@ defmodule RegentsWeb.Autolaunch.EarnAnswer do
     "product" => &is_binary/1,
     "kind" => &is_binary/1,
     "signer" => &is_binary/1,
-    "amount" => &is_integer/1,
+    "amount" => &__MODULE__.valid_amount_field?/1,
     "everything" => &is_boolean/1
   }
+
+  @doc false
+  def valid_amount_field?(value) when is_integer(value), do: true
+
+  def valid_amount_field?(value) when is_binary(value),
+    do: Regex.match?(~r/\A[1-9][0-9]{0,30}\z/, value)
+
+  def valid_amount_field?(_other), do: false
 
   @doc "Answers with the operation's answer, or with the refusal it carries."
   def send(conn, {:ok, answer}), do: json(conn, %{data: answer})

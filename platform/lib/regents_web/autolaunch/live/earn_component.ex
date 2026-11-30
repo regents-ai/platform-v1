@@ -81,7 +81,11 @@ defmodule RegentsWeb.Autolaunch.EarnComponent do
   def update(assigns, socket) do
     # A new tab starts empty, and a review open on the other one closes.
     changed? = socket.assigns[:kind] not in [nil, assigns.kind]
-    socket = assign(socket, assigns)
+
+    socket =
+      socket
+      |> assign(assigns)
+      |> assign(read_only?: Regents.Autolaunch.Prelaunch.read_only?())
 
     socket =
       if changed?,
@@ -129,8 +133,12 @@ defmodule RegentsWeb.Autolaunch.EarnComponent do
   # The form sends its amount with the press, so a figure typed a moment ago
   # is the one reviewed.
   def handle_event("review", params, socket) do
-    socket = if is_map_key(params, "amount"), do: typed(socket, params["amount"]), else: socket
-    {:noreply, reviewed(socket)}
+    if Regents.Autolaunch.Prelaunch.read_only?() do
+      {:noreply, assign(socket, read_only?: true, notice: "Autolaunch opens soon.")}
+    else
+      socket = if is_map_key(params, "amount"), do: typed(socket, params["amount"]), else: socket
+      {:noreply, reviewed(socket)}
+    end
   end
 
   # A transaction the panel already follows is being read, or has been: told of
@@ -521,7 +529,16 @@ defmodule RegentsWeb.Autolaunch.EarnComponent do
             <p id={"#{@id}-entry"} class="earn-panel__problem" role="status">{@entry_problem}</p>
             <p :if={@refused} class="earn-panel__problem" role="alert">{@refused}</p>
             <P.button
-              :if={@linked != nil}
+              :if={@read_only?}
+              type="button"
+              variant="secondary"
+              class="token-swap__submit token-swap__submit--idle"
+              disabled
+            >
+              {action_label(@kind)} opens soon
+            </P.button>
+            <P.button
+              :if={!@read_only? and @linked != nil}
               id={"#{@id}-review"}
               type="submit"
               class="token-swap__submit"
@@ -533,7 +550,7 @@ defmodule RegentsWeb.Autolaunch.EarnComponent do
               <span class="site-glint" aria-hidden="true"></span>{action_label(@kind)}
             </P.button>
             <P.button
-              :if={@linked == nil}
+              :if={!@read_only? and @linked == nil}
               type="button"
               class="token-swap__submit"
               data-account-target="sign-in"

@@ -151,7 +151,7 @@ export const OnchainSteps: Hook = {
             refreshAfter()
           })
       } else {
-        void push("step_pressed", {step: name, form})
+        if ("stepPressed" in this.el.dataset) void push("step_pressed", {step: name, form})
         void press(this.review, name, push).finally(() => {
           release()
           refreshAfter()

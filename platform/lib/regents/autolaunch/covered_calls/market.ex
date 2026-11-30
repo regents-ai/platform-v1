@@ -247,11 +247,15 @@ defmodule Regents.Autolaunch.CoveredCalls.Market do
     # paired with them; the wallet steps to that agent alone, as their doors say
     # (`Regents.Autolaunch.AgentAccount` alike).
     policy action(:positions_answer) do
+      forbid_if actor_attribute_equals(:pairing, :none)
+      forbid_if actor_attribute_equals(:pairing, :person_not_here)
       authorize_if actor_attribute_equals(:role, :human)
       authorize_if actor_attribute_equals(:role, :agent)
     end
 
     policy action(:prepare_answer) do
+      forbid_if actor_attribute_equals(:pairing, :none)
+      forbid_if actor_attribute_equals(:pairing, :person_not_here)
       authorize_if actor_attribute_equals(:role, :agent)
     end
 

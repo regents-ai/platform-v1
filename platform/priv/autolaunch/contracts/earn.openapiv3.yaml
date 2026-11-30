@@ -387,9 +387,12 @@ components:
           - deposit
           - withdraw
         amount:
-          type: integer
-          minimum: 1
-          description: The asset's smallest units. Leave it out only to withdraw everything.
+          oneOf:
+          - type: integer
+            minimum: 1
+          - type: string
+            pattern: '^[1-9][0-9]{0,30}$'
+          description: The asset's smallest units (integer or base-10 digit string for 18-decimal assets like WETH). Leave it out only to withdraw everything.
         everything:
           type: boolean
           description: Only for withdraw, and never with an amount.

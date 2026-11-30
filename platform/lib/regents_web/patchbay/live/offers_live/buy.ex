@@ -77,20 +77,21 @@ defmodule RegentsWeb.Patchbay.OffersLive.Buy do
     {:noreply, if(now != wallet, do: read_figures(socket), else: socket)}
   end
 
-  def handle_event(
-        "prepare_and_send",
-        %{"step" => name, "form" => form, "wallet" => address},
-        socket
-      )
-      when is_binary(address) do
-    socket = choose(socket, form["campaign"], form["amount"] || "")
+  def handle_event("prepare_and_send", %{"step" => name, "form" => form} = params, socket) do
+    address = params["address"] || params["wallet"]
 
-    case prepare(socket, name, String.downcase(address)) do
-      {:ok, review, socket} ->
-        {:reply, %{review: review, send: name}, OnchainSteps.prepared(socket, review)}
+    if is_binary(address) do
+      socket = choose(socket, form["campaign"], form["amount"] || "")
 
-      {:none, socket} ->
-        {:reply, %{}, socket}
+      case prepare(socket, name, String.downcase(address)) do
+        {:ok, review, socket} ->
+          {:reply, %{review: review, send: name}, OnchainSteps.prepared(socket, review)}
+
+        {:none, socket} ->
+          {:reply, %{}, socket}
+      end
+    else
+      {:reply, %{}, socket}
     end
   end
 
