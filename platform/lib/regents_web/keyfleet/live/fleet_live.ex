@@ -497,7 +497,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
           />
         </div>
 
-        <Tour.tour holder={@fleet.held != nil} main={@view == :hall} />
+        <Tour.tour holder={@fleet.held != nil} />
       </div>
 
       <KeyProfileLive.dialog

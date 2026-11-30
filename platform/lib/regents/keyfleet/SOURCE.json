@@ -57,7 +57,10 @@
     {
       "from": "platform/assets/js/hooks/tour.ts",
       "to": "platform/assets/js/keyfleet/hooks/tour.ts",
-      "changes": "its imports only: the site's canvas_island, theme, tour/place, tour/renderer, hooks/motion/slides and hooks/theme_switch, one or two folders further up (K3 b)"
+      "changes": [
+        "its imports: the site's canvas_island, theme, tour/place, tour/renderer, hooks/motion/slides and hooks/theme_switch, one or two folders further up (K3 b)",
+        "a tour opens only when the Tour button is pressed, never by itself: the start on the fleet's first view, the wait for windows to close, the seen marks in the browser's storage and the hand-on to the holder's tour go (30 Nov)"
+      ]
     },
     {
       "from": "platform/assets/js/hooks/modal_dialog.ts",

@@ -299,6 +299,40 @@ export const MotionTick: Hook = {
   },
 }
 
+type StepHook = {el: HTMLElement; scope?: Scope; done?: boolean}
+
+/**
+ * One step of a wallet review, whose mark is a tick (`RegentsWeb.Motion.tick/1`)
+ * once its `data-state` is `done`. The tick draws itself in when an update
+ * first shows the step done while the reader watches. A step that is already
+ * done when it first shows, when the page opens or when its connection comes
+ * back shows its tick whole and still, and so does one drawn again or moved
+ * in the list. The page leaves the tick's line alone while it draws, so an
+ * update that lands mid-draw lets it finish.
+ */
+export const MotionStep: Hook = {
+  mounted(this: StepHook) {
+    const scope = createScope({root: this.el})
+
+    this.scope = scope.add(() => {
+      scope.add("draw", () => drawTick(this.el.querySelector(".motion-tick path")!))
+    })
+  },
+
+  beforeUpdate(this: StepHook) {
+    this.done = this.el.dataset.state === "done"
+  },
+
+  updated(this: StepHook) {
+    if (this.done || this.el.dataset.state !== "done") return
+    if (watched(this.el) && !still(this.el)) this.scope?.methods.draw()
+  },
+
+  destroyed(this: StepHook) {
+    this.scope?.revert()
+  },
+}
+
 const drawStepTick = (path: SVGGeometryElement) =>
   play(createDrawable(path), {draw: "0 1", duration: SLOW, ease: EASE_OUT})
 

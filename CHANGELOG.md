@@ -8777,3 +8777,11 @@ seasons), on the shared Points library regents.sh was already on.
 ## 2026-11-28 — Cloak landing page
 
 - Remove the Post-Math badge and its crypto audit link from the Cloak landing page.
+
+## 2026-11-30 — Motion pass
+
+- Keyfleet's fleet tour opens only when its Tour button is pressed. It no longer opens by itself on a first visit.
+- A finished wallet step on Stake and on a token swap draws its tick in.
+- The Stake page's Buy REGENT button no longer sweeps a highlight across itself on hover, and its new-tab arrow sits after the label.
+- A Redeem collection card no longer lifts on hover.
+- The Runs on control in a Patchbay campaign slides its marker to the new choice on a press.

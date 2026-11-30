@@ -19,12 +19,9 @@
  * a tour shows and only when the ring moves; without WebGPU, or with less
  * motion, the ring is the page's own lines alone.
  *
- * Each tour plays by itself once in a browser: on the fleet's first view, once
- * the page is live and while no window (Buy Key, pairing) is open, and as soon
- * as the last one closes. Finishing or skipping it marks it seen; a browser
- * that keeps nothing shows it again on its next page. A visitor who buys a Key
- * on the page goes on to the holder's tour. The Tour button plays the reader's
- * own tour again.
+ * A tour never opens by itself: a press on the Tour button in the fleet's bar
+ * opens it, every time, and plays the reader's own tour, the holder's once
+ * they hold a Key here and the visitor's before that.
  */
 import {animate, createScope, type JSAnimation, type Scope} from "animejs"
 
@@ -53,8 +50,6 @@ type Step = {target?: string; title: string; text: string; copy?: string}
 type Run = {kind: Kind; steps: Step[]; at: number; opener: Element | null}
 type Frame = {hole: Box; card: Spot}
 
-const SEEN: Record<Kind, string> = {visitor: "keyfleet:tour:visitor", holder: "keyfleet:tour:holder"}
-
 // A phone docks the card along the foot of the screen (components/tour.css).
 const PHONE = "(max-width: 47.99rem)"
 
@@ -64,22 +59,6 @@ const KEEP_CLEAR = "#fleet-get-key, #shell-get-key, [data-onchain-step], .toast"
 
 // How far beyond its part a ring starts as a tour opens, before it closes in.
 const OPENING = 24
-
-function seen(kind: Kind) {
-  try {
-    return localStorage.getItem(SEEN[kind]) === "seen"
-  } catch {
-    return false
-  }
-}
-
-function markSeen(kind: Kind) {
-  try {
-    localStorage.setItem(SEEN[kind], "seen")
-  } catch {
-    // A browser that keeps nothing plays the tour again on its next page.
-  }
-}
 
 /** The part a step points at, if it is on the page and drawn. */
 function partFor(step: Step) {
@@ -125,7 +104,7 @@ function stepsOf(root: HTMLElement, kind: Kind): Step[] {
 }
 
 export type TourController = {
-  /** Reads the page's state again after the server changed it. */
+  /** Places the ring and the card again after the server changed the page. */
   update(): void
   destroy(): void
 }
@@ -161,7 +140,6 @@ export function createTour(root: HTMLElement): TourController {
   const readColour = colourReader()
 
   let run: Run | undefined
-  let state = {tour: root.dataset.tour, main: root.dataset.main}
   // What is on the screen now, and where the move to the next step set off from.
   let shown: Frame | undefined
   let from: Frame | undefined
@@ -170,7 +148,6 @@ export function createTour(root: HTMLElement): TourController {
   let moving: JSAnimation | undefined
   let colours: TourPicture["colours"] | undefined
   let draw = () => {}
-  let windows: MutationObserver | undefined
 
   const view = () => ({w: layer.clientWidth, h: layer.clientHeight})
   const cardSize = () => ({w: spot.offsetWidth, h: spot.offsetHeight})
@@ -345,7 +322,6 @@ export function createTour(root: HTMLElement): TourController {
   }
 
   const start = (kind: Kind, moves: boolean) => {
-    stopWaiting()
     const opener = run ? run.opener : document.activeElement
     run = {kind, steps: tours[kind].filter(step => !step.target || partFor(step)), at: 0, opener}
     rest([shade, edge, card])
@@ -356,14 +332,12 @@ export function createTour(root: HTMLElement): TourController {
     watch()
     if (!still(layer) && !forced.matches) island.mount()
     go(0, moves, true)
-    // Next takes focus, so Enter goes on, with its ring only after a key press:
-    // a tour that starts by itself on a page with no input yet shows none.
+    // Next takes focus, so Enter goes on, with its ring only after a key press.
     next.focus({preventScroll: true, focusVisible: lastInputByKey()})
   }
 
   const finish = (moves: boolean) => {
     if (!run) return
-    markSeen(run.kind)
     const {opener} = run
     run = undefined
     unwatch()
@@ -375,28 +349,6 @@ export function createTour(root: HTMLElement): TourController {
     }
     if (moves) scope.methods.leave()
     else hide()
-  }
-
-  const stopWaiting = () => {
-    windows?.disconnect()
-    windows = undefined
-  }
-
-  // Plays the reader's tour by itself when it is theirs to see: once, on the
-  // fleet's first view, and never over a window. One waiting on a window
-  // starts as the last window closes.
-  const consider = () => {
-    const kind = root.dataset.tour as Kind
-    if (run?.kind === "visitor" && kind === "holder") finish(false)
-    if (run || seen(kind) || root.dataset.main !== "true") return
-    if (!windowOpen()) return start(kind, lastInputByPointer() && !still(layer))
-    if (windows) return
-    windows = new MutationObserver(() => {
-      if (windowOpen()) return
-      stopWaiting()
-      consider()
-    })
-    windows.observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ["open"]})
   }
 
   const events = new AbortController()
@@ -422,18 +374,13 @@ export function createTour(root: HTMLElement): TourController {
     draw()
   })
 
-  consider()
-
   return {
     update() {
-      const next = {tour: root.dataset.tour, main: root.dataset.main}
+      // A visitor who buys a Key mid-tour is past its last step, so it closes.
+      if (run?.kind === "visitor" && root.dataset.tour === "holder") finish(false)
       render()
-      if (next.tour === state.tour && next.main === state.main) return
-      state = next
-      consider()
     },
     destroy() {
-      stopWaiting()
       unwatch()
       events.abort()
       follow()

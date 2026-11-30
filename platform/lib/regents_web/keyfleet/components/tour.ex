@@ -6,10 +6,10 @@ defmodule RegentsWeb.Keyfleet.Components.Tour do
 
   A visitor's tour ends at creating an account and buying a Key. A holder's
   goes on from their Key to pairing an agent, giving it the Keyfleet skill,
-  setting its daily run and having it introduce itself. Each plays by itself
-  once in a browser, on the fleet's first view, and the Tour button in the
-  fleet's bar plays the reader's own again. The tour only points: the dimming
-  takes no presses, so Buy Key and every wallet button work while it shows.
+  setting its daily run and having it introduce itself. Neither opens by
+  itself: a press on the Tour button in the fleet's bar plays the reader's
+  own, every time. The tour only points: the dimming takes no presses, so Buy
+  Key and every wallet button work while it shows.
 
   Both lists are drawn here for the browser's `KeyfleetTour` hook
   (`assets/js/keyfleet/hooks/tour.ts`), which keeps them as they were first drawn: a
@@ -73,10 +73,6 @@ defmodule RegentsWeb.Keyfleet.Components.Tour do
     required: true,
     doc: "whether the reader holds a Key in this fleet, which makes the holder's tour theirs"
 
-  attr :main, :boolean,
-    required: true,
-    doc: "whether the fleet's first view is on show, the only view the tour starts by itself on"
-
   def tour(assigns) do
     assigns = assign(assigns, tours: [visitor: steps(:visitor), holder: steps(:holder)])
 
@@ -87,7 +83,6 @@ defmodule RegentsWeb.Keyfleet.Components.Tour do
       phx-hook="KeyfleetTour"
       phx-update="ignore"
       data-tour={if @holder, do: "holder", else: "visitor"}
-      data-main={to_string(@main)}
     >
       <template :for={{name, steps} <- @tours} data-tour-steps={name}>
         <div
@@ -152,7 +147,7 @@ defmodule RegentsWeb.Keyfleet.Components.Tour do
     """
   end
 
-  @doc "The quiet button in the fleet's bar that plays the reader's tour again."
+  @doc "The quiet button in the fleet's bar that plays the reader's tour."
   def start_button(assigns) do
     ~H"""
     <Regent.Primitives.button

@@ -677,6 +677,7 @@ defmodule RegentsWeb.Patchbay.OffersLive do
           id="campaign-audience"
           label="Runs on"
           name={@form[:audience].name}
+          phx-hook="MotionTravel"
           value={@audience}
           options={[
             %{value: "all", label: "All sites"},

@@ -640,9 +640,7 @@
   color: var(--color-fg);
   text-align: left;
   text-decoration: none;
-  transition:
-    translate 180ms var(--ease-out),
-    border-color 180ms var(--ease-out);
+  transition: border-color 180ms var(--ease-out);
 }
 
 .redeem-nft-art {
@@ -849,12 +847,6 @@
   .redeem-contract-details summary:hover {
     color: var(--color-fg);
     background: color-mix(in oklch, var(--color-fg) 5%, transparent);
-  }
-}
-
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .redeem-nft-card:hover {
-    translate: 0 -0.2rem;
   }
 }
 
