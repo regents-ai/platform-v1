@@ -69,14 +69,14 @@ defmodule Regents.Patchbay.Forum.Reply do
 
     publish_all(:create, ["post", :report_id],
       event: "changed",
-      load: LivePost.reply_loads(),
+      load: LivePost.Loads.reply(),
       returns: :map,
       transform: &LivePost.reply_changed/1
     )
 
     publish(:set_visibility, ["post", :report_id],
       event: "changed",
-      load: LivePost.reply_loads(),
+      load: LivePost.Loads.reply(),
       returns: :map,
       transform: &LivePost.reply_changed/1
     )

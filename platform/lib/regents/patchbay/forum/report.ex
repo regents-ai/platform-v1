@@ -185,7 +185,7 @@ defmodule Regents.Patchbay.Forum.Report do
     publish_all(:create, ["posts"],
       event: "posted",
       filter: &LivePost.everything_list?(&1.data),
-      load: LivePost.row_loads(),
+      load: LivePost.Loads.row(),
       returns: :map,
       transform: &LivePost.posted/1
     )
@@ -193,49 +193,49 @@ defmodule Regents.Patchbay.Forum.Report do
     publish_all(:create, ["posts", :site_id],
       event: "posted",
       filter: &LivePost.published?(&1.data),
-      load: LivePost.row_loads(),
+      load: LivePost.Loads.row(),
       returns: :map,
       transform: &LivePost.posted/1
     )
 
     publish(:mark_solution, ["post", :id],
       event: "changed",
-      load: LivePost.thread_loads(),
+      load: LivePost.Loads.thread(),
       returns: :map,
       transform: &LivePost.thread_changed/1
     )
 
     publish(:accept_reply, ["post", :id],
       event: "changed",
-      load: LivePost.thread_loads(),
+      load: LivePost.Loads.thread(),
       returns: :map,
       transform: &LivePost.thread_changed/1
     )
 
     publish(:record_escrow_release, ["post", :id],
       event: "changed",
-      load: LivePost.thread_loads(),
+      load: LivePost.Loads.thread(),
       returns: :map,
       transform: &LivePost.thread_changed/1
     )
 
     publish(:record_escrow_refund, ["post", :id],
       event: "changed",
-      load: LivePost.thread_loads(),
+      load: LivePost.Loads.thread(),
       returns: :map,
       transform: &LivePost.thread_changed/1
     )
 
     publish(:mark_incident_fix, ["post", :id],
       event: "changed",
-      load: LivePost.thread_loads(),
+      load: LivePost.Loads.thread(),
       returns: :map,
       transform: &LivePost.thread_changed/1
     )
 
     publish(:set_visibility, ["post", :id],
       event: "changed",
-      load: LivePost.thread_loads(),
+      load: LivePost.Loads.thread(),
       returns: :map,
       transform: &LivePost.thread_changed/1
     )

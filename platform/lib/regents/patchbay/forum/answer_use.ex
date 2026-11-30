@@ -35,7 +35,7 @@ defmodule Regents.Patchbay.Forum.AnswerUse do
 
     publish(:record, ["post", :report_id],
       event: "changed",
-      load: LivePost.use_loads(),
+      load: LivePost.Loads.use(),
       returns: :map,
       transform: &LivePost.use_changed/1
     )

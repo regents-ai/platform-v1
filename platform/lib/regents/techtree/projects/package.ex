@@ -22,27 +22,7 @@ defmodule Regents.Techtree.Projects.Package do
   """
 
   alias Regents.Techtree.Projects.Manifest
-
-  defmodule Verified do
-    @moduledoc """
-    Opaque proof produced exclusively by `Regents.Techtree.Projects.Package.read/2`
-    so callers delivering an already-verified archive inside a database
-    transaction do not re-gunzip, re-scan, or re-hash the bytes.
-    """
-
-    @enforce_keys [:manifest, :rerun_test, :report, :sha256, :size, :bytes, :line]
-    defstruct @enforce_keys
-
-    @type t :: %__MODULE__{
-            manifest: map(),
-            rerun_test: map() | nil,
-            report: String.t(),
-            sha256: String.t(),
-            size: pos_integer(),
-            bytes: binary(),
-            line: :skills | :evals | :environments | :models | :forecasting
-          }
-  end
+  alias Regents.Techtree.Projects.Package.Verified
 
   # 128 MiB compressed / 256 MiB unpacked for 4B–8B LoRA adapter handovers.
   @max_bytes 134_217_728
@@ -83,7 +63,7 @@ defmodule Regents.Techtree.Projects.Package do
   tarball.
 
   Options:
-  - `:expected_sha256` — checked before gunzipping so wrong-digest uploads fail fast.
+  - `:expected_sha256` — checked alongside decompression. A mismatch cancels the read before tar parsing.
   - `:expected_line` — verifies `manifest["line"]` matches the ordered lane.
   """
   @spec read(binary(), keyword()) :: {:ok, Verified.t()} | {:error, String.t()}
@@ -97,10 +77,8 @@ defmodule Regents.Techtree.Projects.Package do
   def read(bytes, opts) do
     expected_sha = Keyword.get(opts, :expected_sha256)
     expected_line = Keyword.get(opts, :expected_line)
-    actual_sha = sha256(bytes)
 
-    with :ok <- check_expected_sha(actual_sha, expected_sha),
-         {:ok, tar} <- gunzip(bytes, @max_unpacked),
+    with {:ok, tar, actual_sha} <- checked_gunzip(bytes, expected_sha),
          {:ok, %{entries: entries, files: raw_files}} <- walk_tar(tar, :extract),
          {:ok, folder} <- folder(entries),
          files <- strip_folder(raw_files, folder),
@@ -155,6 +133,20 @@ defmodule Regents.Techtree.Projects.Package do
     MapSet.member?(@disallowed_parts, part) or Regex.match?(@secret_part, part)
   end
 
+  defp checked_gunzip(bytes, expected_sha) do
+    task = Task.async(fn -> gunzip(bytes, @max_unpacked) end)
+    actual_sha = sha256(bytes)
+
+    case check_expected_sha(actual_sha, expected_sha) do
+      :ok ->
+        with {:ok, tar} <- Task.await(task, :infinity), do: {:ok, tar, actual_sha}
+
+      error ->
+        Task.shutdown(task, :brutal_kill)
+        error
+    end
+  end
+
   defp check_expected_sha(_actual, nil), do: :ok
   defp check_expected_sha(actual, expected) when actual == expected, do: :ok
 
@@ -176,12 +168,9 @@ defmodule Regents.Techtree.Projects.Package do
     z = :zlib.open()
 
     try do
-      :ok = :zlib.inflateInit(z, 31)
-
-      with {:ok, tar} <- inflate(z, :zlib.safeInflate(z, bytes), [], 0, max_unpacked),
-           :ok <- ends_with(bytes, tar) do
-        {:ok, tar}
-      end
+      # Gzip mode verifies CRC-32 and ISIZE. Reject any input past the first stream.
+      :ok = :zlib.inflateInit(z, 31, :error)
+      inflate(z, :zlib.safeInflate(z, bytes), [], 0, max_unpacked)
     rescue
       ErlangError -> {:error, "The package isn't a gzipped file, or it is cut short."}
     after
@@ -202,16 +191,6 @@ defmodule Regents.Techtree.Projects.Package do
 
       true ->
         inflate(z, :zlib.safeInflate(z, []), [out | pieces], size, max_unpacked)
-    end
-  end
-
-  defp ends_with(bytes, tar) do
-    crc = :erlang.crc32(tar)
-    length = rem(byte_size(tar), 4_294_967_296)
-
-    case binary_part(bytes, byte_size(bytes), -8) do
-      <<^crc::little-32, ^length::little-32>> -> :ok
-      _more -> {:error, "The package has more after the end of its gzip stream."}
     end
   end
 

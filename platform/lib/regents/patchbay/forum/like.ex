@@ -42,7 +42,7 @@ defmodule Regents.Patchbay.Forum.Like do
     publish(:like, ["post", :report_id],
       event: "changed",
       filter: &(!Ash.Resource.get_metadata(&1.data, :upsert_skipped)),
-      load: LivePost.like_loads(),
+      load: LivePost.Loads.like(),
       returns: :map,
       transform: &LivePost.like_changed/1
     )
@@ -51,7 +51,7 @@ defmodule Regents.Patchbay.Forum.Like do
     # notice leaves this like out of what it read (`LivePost.like_taken_back/1`).
     publish(:unlike, ["post", :report_id],
       event: "changed",
-      load: LivePost.like_loads(),
+      load: LivePost.Loads.like(),
       returns: :map,
       transform: &LivePost.like_taken_back/1
     )

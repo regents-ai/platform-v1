@@ -17,6 +17,8 @@ defmodule Regents.Techtree.Projects.Manifest do
 
   @most 1_000_000
   @most_items 2_000
+  # Keep the JSON integer token bound used by the existing package format.
+  @integer_limit Application.compile_env(:jason, :decoding_integer_digit_limit, 1024)
   # 128 MiB per file so 4B–8B LoRA adapter safetensors fit cleanly.
   @most_file_bytes 134_217_728
   @candidates ["original", "rewrite", "skillopt"]
@@ -120,7 +122,6 @@ defmodule Regents.Techtree.Projects.Manifest do
           ]}
 
   @uuid ~r/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/
-  @sha256 ~r/\A[0-9a-f]{64}\z/
   @decimal ~r/\A(?:0|[1-9][0-9]*)(?:\.[0-9]+)?\z/
 
   @service_shape [
@@ -178,38 +179,43 @@ defmodule Regents.Techtree.Projects.Manifest do
 
   @doc false
   def decode_unique(json, filename) do
-    case Jason.decode(json, objects: :ordered_objects) do
-      {:ok, decoded} -> plain(decoded, filename)
-      {:error, _error} -> {:error, "#{filename} isn't valid JSON."}
+    decoders = [
+      integer: &json_integer/1,
+      array_push: &push_item/2,
+      array_finish: &finish_array/2,
+      object_start: fn _parent -> %{} end,
+      object_push: &put_unique/3,
+      object_finish: fn object, parent -> {object, parent} end
+    ]
+
+    case JSON.decode(IO.iodata_to_binary(json), nil, decoders) do
+      {{:duplicate, key}, nil, ""} -> {:error, "#{filename} names #{key} twice in one object."}
+      {decoded, nil, ""} -> {:ok, decoded}
+      _invalid -> {:error, "#{filename} isn't valid JSON."}
     end
+  catch
+    :integer_too_large -> {:error, "#{filename} isn't valid JSON."}
   end
 
-  defp plain(%Jason.OrderedObject{values: pairs}, filename) do
-    Enum.reduce_while(pairs, {:ok, %{}}, fn {key, value}, {:ok, map} ->
-      with false <- Map.has_key?(map, key),
-           {:ok, value} <- plain(value, filename) do
-        {:cont, {:ok, Map.put(map, key, value)}}
-      else
-        true -> {:halt, {:error, "#{filename} names #{key} twice in one object."}}
-        error -> {:halt, error}
-      end
-    end)
-  end
+  # Carry the first duplicate through its enclosing containers so malformed JSON
+  # still gets a syntax error, even when it also contains a repeated key.
+  defp put_unique(_key, _value, {:duplicate, _} = error), do: error
+  defp put_unique(key, _value, map) when is_map_key(map, key), do: {:duplicate, key}
+  defp put_unique(_key, {:duplicate, _} = error, _map), do: error
+  defp put_unique(key, value, map), do: Map.put(map, key, value)
 
-  defp plain(list, filename) when is_list(list) do
-    Enum.reduce_while(list, {:ok, []}, fn value, {:ok, values} ->
-      case plain(value, filename) do
-        {:ok, value} -> {:cont, {:ok, [value | values]}}
-        error -> {:halt, error}
-      end
-    end)
-    |> case do
-      {:ok, values} -> {:ok, Enum.reverse(values)}
-      error -> error
-    end
-  end
+  defp push_item(_value, {:duplicate, _} = error), do: error
+  defp push_item({:duplicate, _} = error, _items), do: error
+  defp push_item(value, items), do: [value | items]
 
-  defp plain(value, _filename), do: {:ok, value}
+  defp finish_array({:duplicate, _} = error, parent), do: {error, parent}
+  defp finish_array(items, parent), do: {:lists.reverse(items), parent}
+
+  defp json_integer(token) when byte_size(token) <= @integer_limit, do: String.to_integer(token)
+  defp json_integer(_token), do: throw(:integer_too_large)
+
+  defp check(files, @file_list, at) when is_list(files) and length(files) <= @most_items,
+    do: check_files(files, at, 0)
 
   defp check(value, {:object, fields}, at) when is_map(value) do
     keys = Enum.map(fields, &elem(&1, 0))
@@ -252,7 +258,9 @@ defmodule Regents.Techtree.Projects.Manifest do
     do: text(value, most, RegentFormat.Text.pattern(), at, {:text, most})
 
   defp check(value, :uuid, at) when is_binary(value), do: matches(value, @uuid, at, :uuid)
-  defp check(value, :sha256, at) when is_binary(value), do: matches(value, @sha256, at, :sha256)
+
+  defp check(value, :sha256, at) when is_binary(value),
+    do: if(sha256?(value), do: :ok, else: wrong(at, :sha256))
 
   defp check(value, :decimal, at) when is_binary(value),
     do: matches(value, @decimal, at, :decimal)
@@ -293,11 +301,65 @@ defmodule Regents.Techtree.Projects.Manifest do
   defp matches(value, pattern, at, shape),
     do: if(Regex.match?(pattern, value), do: :ok, else: wrong(at, shape))
 
-  defp path?(value) do
-    byte_size(value) <= 255 and Regex.match?(RegentFormat.Name.pattern(), value) and
-      not String.contains?(value, "\\") and
-      value |> String.split("/") |> Enum.all?(&(&1 not in ["", ".", ".."]))
+  defp check_files([], _at, _index), do: :ok
+
+  defp check_files(
+         [%{"path" => path, "sha256" => sha, "size_bytes" => size} = file | rest],
+         at,
+         index
+       )
+       when map_size(file) == 3 and is_binary(path) and is_binary(sha) and
+              is_integer(size) and size >= 0 and size <= @most_file_bytes do
+    cond do
+      not path?(path) -> wrong(at ++ [index, "path"], :path)
+      not sha256?(sha) -> wrong(at ++ [index, "sha256"], :sha256)
+      true -> check_files(rest, at, index + 1)
+    end
   end
+
+  defp check_files([file | rest], at, index) do
+    # Use the field definitions for precise errors on malformed entries.
+    {:list, file_shape} = @file_list
+
+    with :ok <- check(file, file_shape, at ++ [index]) do
+      check_files(rest, at, index + 1)
+    end
+  end
+
+  defp sha256?(value), do: byte_size(value) == 64 and lower_hex?(value)
+  defguardp is_lower_hex(c) when c in ?0..?9 or c in ?a..?f
+
+  defp lower_hex?(<<a, b, c, d, rest::binary>>)
+       when is_lower_hex(a) and is_lower_hex(b) and is_lower_hex(c) and is_lower_hex(d),
+       do: lower_hex?(rest)
+
+  defp lower_hex?(<<>>), do: true
+  defp lower_hex?(_), do: false
+
+  # Printable ASCII needs only the segment checks. For Unicode paths the shared
+  # name rule also checks hidden characters and contextual joiners.
+  defp path?(path) when byte_size(path) <= 255 do
+    case scan_segment(path, :ascii) do
+      :ascii -> true
+      :unicode -> Regex.match?(RegentFormat.Name.pattern(), path)
+      :invalid -> false
+    end
+  end
+
+  defp path?(_path), do: false
+
+  defp scan_segment(path, _) when path in ["", ".", ".."], do: :invalid
+  defp scan_segment("/" <> _, _), do: :invalid
+  defp scan_segment("./" <> _, _), do: :invalid
+  defp scan_segment("../" <> _, _), do: :invalid
+  defp scan_segment(path, encoding), do: scan_name(path, encoding)
+
+  defp scan_name(<<>>, encoding), do: encoding
+  defp scan_name("/" <> rest, encoding), do: scan_segment(rest, encoding)
+  defp scan_name("\\" <> _, _), do: :invalid
+  defp scan_name(<<c, rest::binary>>, encoding) when c in 32..126, do: scan_name(rest, encoding)
+  defp scan_name(<<c, rest::binary>>, _) when c >= 128, do: scan_name(rest, :unicode)
+  defp scan_name(_path, _encoding), do: :invalid
 
   defp within_attempts(%{"schema" => "uplift-package/2"}), do: :ok
 
@@ -335,15 +397,14 @@ defmodule Regents.Techtree.Projects.Manifest do
          "files" => files,
          "verdict" => verdict
        }) do
-    paths = Enum.map(files, & &1["path"])
-    folders = Map.get(@service_folders, line, @folders)
+    paths = Enum.map(files, fn %{"path" => path} -> path end)
     required = required_files(schema, line)
 
     cond do
-      paths != Enum.sort(Enum.uniq(paths)) ->
+      not ordered?(paths) ->
         {:error, "In manifest.json, files must be in path order, each path once."}
 
-      outside = Enum.find(paths, &(&1 != "report.md" and not String.starts_with?(&1, folders))) ->
+      outside = Enum.find(paths, &(not in_layout?(line, &1))) ->
         {:error,
          "In manifest.json, files lists #{outside}, which is outside the package's layout."}
 
@@ -354,6 +415,18 @@ defmodule Regents.Techtree.Projects.Manifest do
         service_files(line, verdict, paths)
     end
   end
+
+  defp ordered?([left | [right | _] = rest]) when left < right, do: ordered?(rest)
+  defp ordered?([_, _ | _]), do: false
+  defp ordered?(_), do: true
+
+  defp in_layout?(_line, "report.md"), do: true
+
+  for {line, folders} <- @service_folders, folder <- folders do
+    defp in_layout?(unquote(line), unquote(folder) <> _rest), do: true
+  end
+
+  defp in_layout?(_line, _path), do: false
 
   defp required_files("uplift-package/1", "skills"), do: @required_files
   defp required_files(_, "models"), do: @service_files ++ @model_adapter_files
