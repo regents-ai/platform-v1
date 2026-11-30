@@ -21,6 +21,7 @@ defmodule Regents.Patchbay.Probes.CryptoEndpoint do
   """
 
   alias RegentHttp.Public
+  alias Regents.Patchbay.Security.CryptoGuidance
 
   @max_url_bytes 512
   @connect_timeout_ms 5_000
@@ -145,7 +146,9 @@ defmodule Regents.Patchbay.Probes.CryptoEndpoint do
       checked_at: checked_at
     }
 
-    Map.put(result, :report_prefill, build_report_prefill(result))
+    guidance = CryptoGuidance.for_probe_result(result)
+    enriched = Map.put(result, :guidance, guidance)
+    Map.put(enriched, :report_prefill, build_report_prefill(enriched))
   end
 
   @doc """
@@ -488,6 +491,11 @@ defmodule Regents.Patchbay.Probes.CryptoEndpoint do
       auth_check(auth_status, cert_info)
     ]
     |> Enum.reject(&is_nil/1)
+    |> Enum.map(fn chk ->
+      chk
+      |> Map.put(:urgency_tier, CryptoGuidance.urgency_for_check(chk.code))
+      |> Map.put(:defend_recipe, CryptoGuidance.defend_recipe_for_check(chk.code))
+    end)
   end
 
   defp downgrade_check(%{tested?: false}), do: nil
@@ -613,8 +621,22 @@ defmodule Regents.Patchbay.Probes.CryptoEndpoint do
   defp build_report_prefill(result) do
     summary =
       Enum.map_join(result.checks, "\n", fn chk ->
-        "- [#{String.upcase(to_string(chk.level))}] `#{chk.code}`: #{chk.message}"
+        base = "- [#{String.upcase(to_string(chk.level))}] `#{chk.code}`: #{chk.message}"
+
+        case chk[:defend_recipe] do
+          %{command: cmd} -> base <> "\n  - Local fix when ready: `#{cmd}`"
+          _ -> base
+        end
       end)
+
+    guidance_line =
+      case result[:guidance] do
+        %{urgency_tier: tier, headline: headline} ->
+          "- **Urgency tier:** `#{tier}` (#{headline})"
+
+        _ ->
+          nil
+      end
 
     title =
       case result.verdict do
@@ -632,7 +654,7 @@ defmodule Regents.Patchbay.Probes.CryptoEndpoint do
     ### Patchbay Live Crypto & PQC Probe
     - **Target:** `#{result.url}`
     - **Verdict:** `#{result.verdict}`
-    - **Confidentiality (Key Exchange):** `#{result.confidentiality.status}` (PQ group: `#{result.confidentiality.negotiated_pq_group || "none"}`, TLS: `#{result.confidentiality.tls_protocol || "unknown"}`)
+    #{if guidance_line, do: guidance_line <> "\n", else: ""}- **Confidentiality (Key Exchange):** `#{result.confidentiality.status}` (PQ group: `#{result.confidentiality.negotiated_pq_group || "none"}`, TLS: `#{result.confidentiality.tls_protocol || "unknown"}`)
     - **Downgrade Simulation (TLS 1.2):** `#{result.downgrade.status}`
     - **Authentication (Leaf Cert):** `#{result.authentication.status}`
     - **Verification Digest:** `#{result.verification_digest}`

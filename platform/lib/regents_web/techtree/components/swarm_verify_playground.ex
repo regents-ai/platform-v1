@@ -6,7 +6,7 @@ defmodule RegentsWeb.Techtree.Components.SwarmVerifyPlayground do
 
   @doc "Renders the checker with its models and trace examples for offline use."
   def playground(assigns) do
-    assigns = assign(assigns, :specs, SwarmVerifySpecs.all())
+    assigns = Map.put(assigns, :specs, SwarmVerifySpecs.all())
 
     ~H"""
     <section
@@ -18,10 +18,10 @@ defmodule RegentsWeb.Techtree.Components.SwarmVerifyPlayground do
       data-specs={Jason.encode!(@specs)}
     >
       <header class="mk-section__head">
-        <h2 id="sv-title">Verification playground</h2>
+        <h2 id="sv-title">Verification workbench</h2>
         <p>
-          Switch off a guard to find the shortest path to a broken invariant, or replay
-          a recorded trace. Everystate runs both checks in your browser.
+          Edit a model, follow a counterexample, or check a recorded trace.
+          Everystate runs locally in your browser.
         </p>
       </header>
       <noscript><p>Enable JavaScript to run the checker and edit traces.</p></noscript>
@@ -86,8 +86,17 @@ defmodule RegentsWeb.Techtree.Components.SwarmVerifyPlayground do
               <button type="button" class="rg-button" data-run disabled>Check Conformance</button>
             </div>
             <details class="sv-source">
-              <summary>View TLA+ specification</summary>
-              <pre tabindex="0" aria-label="TLA+ specification"><code data-source>{hd(@specs).tla}</code></pre>
+              <summary>Edit specification and configuration</summary>
+              <label for="sv-tla">TLA+ module (.tla)</label>
+              <textarea id="sv-tla" rows="12" wrap="off" spellcheck="false" autocapitalize="off">{hd(@specs).tla}</textarea>
+              <label for="sv-cfg">Configuration (.cfg)</label>
+              <textarea id="sv-cfg" rows="8" wrap="off" spellcheck="false" autocapitalize="off">{hd(@specs).config}</textarea>
+              <div class="sv-actions">
+                <button type="button" class="rg-button rg-button--secondary" id="sv-reset" disabled>
+                  Reset to canonical
+                </button>
+                <span id="sv-edit-status" role="status">Canonical source</span>
+              </div>
             </details>
           </div>
         </div>
@@ -98,6 +107,26 @@ defmodule RegentsWeb.Techtree.Components.SwarmVerifyPlayground do
           </div>
           <dl class="sv-metrics" aria-label="Run measurements"></dl>
           <div id="sv-details"></div>
+          <section id="sv-proof" aria-labelledby="sv-proof-title" hidden>
+            <div class="sv-result-head">
+              <h4 id="sv-proof-title">Proof draft <code>(StateMachineConformanceReport)</code></h4>
+              <span id="sv-verdict"></span>
+            </div>
+            <dl class="sv-hashes">
+              <div>
+                <dt>Module SHA-256</dt><dd><code data-hash="tla"></code></dd>
+              </div>
+              <div>
+                <dt>Config SHA-256</dt><dd><code data-hash="cfg"></code></dd>
+              </div>
+            </dl>
+            <div class="sv-actions">
+              <button type="button" class="rg-button rg-button--secondary" id="sv-copy">Copy JSON</button>
+              <button type="button" class="rg-button rg-button--secondary" id="sv-download">Download .json</button>
+              <span id="sv-export-status" role="status"></span>
+            </div>
+            <a href="/techtree/formal">Browse signed post-quantum proofs in Techtree Formal →</a>
+          </section>
         </div>
       </Regent.Structure.panel>
     </section>

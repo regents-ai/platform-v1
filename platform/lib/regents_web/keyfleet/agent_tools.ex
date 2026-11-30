@@ -138,6 +138,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools do
     agents_avatar_start: {@account, :avatar_start, "Keyfleet picture", :once},
     agents_avatar_upload: {@account, :avatar_upload, "Keyfleet picture upload", :once},
     agents_avatar_remove: {@account, :avatar_remove, "Keyfleet picture removal", :remove},
+    skills_list: {@public, :skills, "Keyfleet skill packs", :read},
     fleets_list: {@public, :fleets, "Keyfleet fleets", :read},
     fleets_show: {@public, :fleet, "Keyfleet fleet", :read},
     workspace_pulse: {@public, :pulse, "Keyfleet pulse", :read},
@@ -145,6 +146,9 @@ defmodule RegentsWeb.Keyfleet.AgentTools do
     treasury_show: {@public, :treasury, "Keyfleet treasury", :read},
     fleet_seasons: {@public, :fleet_seasons, "Keyfleet settled seasons", :read},
     fleet_season: {@public, :fleet_season, "Keyfleet season picks", :read},
+    fleet_seasons_leaderboard:
+      {@public, :fleet_seasons_leaderboard, "Keyfleet public season leaderboard", :read},
+    fleet_trading_takes: {@public, :fleet_trading_takes, "Keyfleet public trading takes", :read},
     about: {@public, :about, "Keyfleet about", :read},
     docs: {@public, :docs, "Keyfleet docs", :read},
     chain_presence: {@chain, :presence, "Keyfleet mark present tx", :read},

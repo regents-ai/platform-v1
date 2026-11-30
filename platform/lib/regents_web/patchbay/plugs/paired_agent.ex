@@ -4,7 +4,7 @@ defmodule RegentsWeb.Patchbay.Plugs.PairedAgent do
   @behaviour Siwa.AgentAuthPlug.Hooks
   import Plug.Conn
 
-  alias Regents.Account.Actors.Agent
+  alias Regents.Account.Actors.{Agent, Human}
   alias Regents.Patchbay.Agents.Actor
   alias Regents.Patchbay.Members
   alias Regents.Patchbay.Members.Member
@@ -21,12 +21,23 @@ defmodule RegentsWeb.Patchbay.Plugs.PairedAgent do
   def init(opts), do: opts
 
   @impl Plug
-  def call(conn, _opts) do
-    case forum_actor(conn.assigns[:actor]) do
+  def call(%{assigns: %{actor: %Agent{pairing: %Human{}} = agent}} = conn, _opts) do
+    account = %{
+      id: agent.human_account_id,
+      privy_user_id: agent.privy_user_id,
+      wallet_address: agent.beneficiary_wallet_address,
+      wallet_addresses: agent.wallet_addresses
+    }
+
+    pairing = %{id: agent.pairing_id, privy_user_id: agent.privy_user_id}
+
+    case author(agent.wallet_address, pairing, account) do
       {:ok, actor} -> assign_actor(conn, actor)
       {:error, reason} -> deny(conn, %{reason: reason, source: :paired_agent})
     end
   end
+
+  def call(conn, _opts), do: deny(conn, %{reason: :agent_not_paired})
 
   # A request with no signed header is refused here, as the sign-in service
   # itself would refuse it, so the service is never asked about it.

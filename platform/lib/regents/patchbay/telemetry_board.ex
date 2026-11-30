@@ -48,6 +48,7 @@ defmodule Regents.Patchbay.TelemetryBoard do
       end)
       |> Enum.take(10)
 
+    cve_chart = criticals_bars(cves)
     cve_ticker = build_cve_ticker(cves, incidents)
     x402_ticker = build_x402_ticker(all_services, bounties)
     webmcp_ticker = build_webmcp_ticker(webmcp.tracked)
@@ -107,9 +108,9 @@ defmodule Regents.Patchbay.TelemetryBoard do
       },
       charts: %{
         x402: x402_category_bars(all_services),
-        cves: criticals_bars(cves, incidents),
+        cves: cve_chart,
         webmcp: webmcp_category_bars(webmcp.category_counts),
-        criticals: criticals_bars(cves, incidents),
+        criticals: cve_chart,
         commerce: commerce_bars(commerce),
         fixes: fixes_bars(activity, length(KnownFixes.all()), length(bounties)),
         wallets: bench.bars
@@ -493,21 +494,7 @@ defmodule Regents.Patchbay.TelemetryBoard do
   defp short_category_label("Finance & Crypto"), do: "Finance"
   defp short_category_label(other), do: other
 
-  defp criticals_bars([], incidents) when incidents != [] do
-    incidents
-    |> Enum.take(8)
-    |> Enum.map(fn inc ->
-      label =
-        inc.post_site
-        |> to_string()
-        |> String.replace(~r/\.[a-z]{2,}$/i, "")
-        |> String.slice(0, 12)
-
-      %{label: label, value: 1, primary: 1, secondary: 0, tone: "critical"}
-    end)
-  end
-
-  defp criticals_bars(cves, _incidents) do
+  defp criticals_bars(cves) do
     today = Date.utc_today()
 
     by_day =
@@ -525,7 +512,7 @@ defmodule Regents.Patchbay.TelemetryBoard do
       {kev_n, other_n} = Map.get(by_day, day, {0, 0})
 
       %{
-        label: Calendar.strftime(day, "%b %d"),
+        label: Calendar.strftime(day, "%m/%d"),
         value: kev_n + other_n,
         primary: kev_n,
         secondary: other_n,

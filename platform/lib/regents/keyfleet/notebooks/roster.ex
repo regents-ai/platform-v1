@@ -91,6 +91,19 @@ defmodule Regents.Keyfleet.Notebooks.Roster do
   # now, and the agents paired with a person who holds one. An agent's pairing
   # is read as each request reads it, from the person the profile last named;
   # the gateway's own check on every request is still what lets it in.
+  defp holders("pf_" <> _ = fleet_id) do
+    case Regents.Keyfleet.Fleets.get_fleet(fleet_id, actor: %System{}) do
+      {:ok, %{archived_at: nil, kind: :personal, owner_human_account_id: id}} ->
+        personal_holders(%Human{human_account_id: id})
+
+      {:ok, _archived_or_missing} ->
+        {:ok, MapSet.new()}
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
   defp holders(fleet_id) do
     wallets =
       Regents.Keyfleet.Keys.KeyAttachment
@@ -136,6 +149,27 @@ defmodule Regents.Keyfleet.Notebooks.Roster do
         {:error, error} -> {:halt, {:error, error}}
       end
     end)
+  end
+
+  defp personal_holders(owner) do
+    with {:ok, account} when not is_nil(account) <-
+           Regents.Account.Accounts.get_human_account(owner.human_account_id, actor: owner),
+         {:ok, paired} <-
+           RegentAgents.list_my_agents(
+             actor: %RegentAgents.Person{privy_user_id: account.privy_user_id}
+           ),
+         {:ok, profiles} <-
+           Regents.Keyfleet.Agents.agents_by_wallets(Enum.map(paired, & &1.wallet),
+             actor: %System{}
+           ) do
+      {:ok,
+       MapSet.new([
+         Notebooks.subject(owner) | Enum.map(profiles, &Notebooks.agent_subject(&1.id))
+       ])}
+    else
+      {:ok, nil} -> {:ok, MapSet.new()}
+      {:error, error} -> {:error, error}
+    end
   end
 
   defp sync(fleet_id, holders, members, users) do

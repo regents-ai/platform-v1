@@ -5,6 +5,8 @@ defmodule RegentsWeb.Patchbay.PagesHTML do
 
   import RegentsWeb.Patchbay.Chrome, only: [board_header: 1]
 
+  alias RegentsWeb.Components.AgentReturnKit
+
   embed_templates("pages_html/*")
 
   @doc """

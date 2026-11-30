@@ -89,6 +89,9 @@ defmodule RegentsWeb.Patchbay.OffersLive.Words do
   def refusal(:not_accepted, campaign, _placement),
     do: ["Patchbay hasn't accepted ", {:address, campaign.advertiser}, " as an advertiser yet."]
 
+  def refusal(:unsafe_offer, _campaign, _placement),
+    do: ["This campaign failed the offer safety check."]
+
   def refusal(:other_policy, _campaign, _placement),
     do: ["This placement takes offers on other terms."]
 

@@ -9,7 +9,7 @@ defmodule Regents.Patchbay.Offers.Campaign.Seal do
 
   alias Ash.Changeset
   alias Regents.Patchbay.Forum.{Origin, TopicTag}
-  alias Regents.Patchbay.Offers.Campaign
+  alias Regents.Patchbay.Offers.{Campaign, Safety}
 
   @address ~r/\A0x[0-9a-f]{40}\z/
 
@@ -87,10 +87,18 @@ defmodule Regents.Patchbay.Offers.Campaign.Seal do
   defp seal(changeset) do
     fields = Map.new(Campaign.manifest_fields(), &{&1, Changeset.get_attribute(changeset, &1)})
 
-    Changeset.force_change_attribute(
-      changeset,
-      :campaign_id,
-      Regents.Patchbay.Offers.hash(Campaign.manifest(fields))
-    )
+    case Safety.check(fields) do
+      :ok ->
+        Changeset.force_change_attribute(
+          changeset,
+          :campaign_id,
+          Regents.Patchbay.Offers.hash(Campaign.manifest(fields))
+        )
+
+      {:error, reasons} ->
+        Enum.reduce(reasons, changeset, fn reason, acc ->
+          Changeset.add_error(acc, field: reason.field, message: reason.detail)
+        end)
+    end
   end
 end

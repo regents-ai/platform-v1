@@ -54,8 +54,8 @@ defmodule RegentsWeb.Keyfleet.ToolErrors do
     fleet_id = Ash.ActionInput.get_argument(input, :fleet_id)
 
     if Ash.Resource.Info.domain(resource) == Regents.Keyfleet.Graph and
-         fleet_id in Fleets.catalog_ids() and
-         Fleets.coming_soon?(fleet_id, Fleets.get_fleet!(fleet_id)),
+         Fleets.known?(fleet_id) and
+         Fleets.coming_soon?(fleet_id, nil),
        do: [ComingSoonFleetError.exception(fleet_id: fleet_id)],
        else: []
   end

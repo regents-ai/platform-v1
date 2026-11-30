@@ -17,6 +17,11 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public do
   @fleet [max_length: 63, trim?: false]
 
   actions do
+    action :skills, :map do
+      description "List the public return playbooks, install URLs and scheduler recipes."
+      run {Run, tool: "skills_list"}
+    end
+
     action :fleets, :map do
       description "Every fleet: its price, Keys sold, next Key's price and what its members do."
       run {Run, tool: "fleets_list"}
@@ -58,6 +63,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public do
       description "A fleet's settled seasons, newest first, up to 20 per page."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :before, :string, constraints: [max_length: 512, trim?: false]
+      argument :horizon, :string, constraints: [max_length: 8]
       run {Run, tool: "fleet_seasons"}
     end
 
@@ -70,7 +76,23 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public do
         constraints: [match: ~r/\A[1-9][0-9]{0,18}\z/, max_length: 19, trim?: false]
 
       argument :after, :string, constraints: [max_length: 512, trim?: false]
+      argument :horizon, :string, constraints: [max_length: 8]
       run {Run, tool: "fleet_season"}
+    end
+
+    action :fleet_seasons_leaderboard, :map do
+      description "Settled season returns for an open fleet."
+      argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
+      argument :horizon, :string, constraints: [max_length: 8]
+      run {Run, tool: "fleet_seasons_leaderboard"}
+    end
+
+    action :fleet_trading_takes, :map do
+      description "Recent trading takes in an open fleet."
+      argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
+      argument :state, :string, constraints: [max_length: 16]
+      argument :symbol, :string, constraints: [max_length: 32]
+      run {Run, tool: "fleet_trading_takes"}
     end
 
     action :about, :map do
@@ -86,6 +108,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public do
 
   policies do
     policy always() do
+      authorize_if actor_attribute_equals(:role, :public)
       authorize_if actor_attribute_equals(:role, :agent)
       authorize_if {RegentAgents.Checks.Paired, repo: Regents.Repo}
     end

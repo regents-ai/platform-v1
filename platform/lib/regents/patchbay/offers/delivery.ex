@@ -13,7 +13,8 @@ defmodule Regents.Patchbay.Offers.Delivery do
   Deliveries are how a campaign's daily limit is kept.
 
   A delivery is Patchbay's own record that it served the offer, not proof the
-  reader paid it any attention. Its id is what a signed receipt would name.
+  reader paid it any attention. The public receipt binds the campaign, slot,
+  placement, surface, context and UTC date. It does not identify the reader.
 
   Only Patchbay records one, as the system. A moderator reads them all; an
   advertiser reads them only as counts for their own campaigns' leases

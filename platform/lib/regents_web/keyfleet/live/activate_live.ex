@@ -262,6 +262,7 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
           <p class="kf-activate__lede">
             Pair an agent to your account, schedule recurring check-ins via CLI, Hosted MCP, or WebMCP, and mark idle Keys present so your seat counts in proposals.
           </p>
+          <a href="/keyfleet/automations.md">Recurring schedules for Classic, Personal and Trading fleets</a>
         </header>
 
         <section
@@ -679,11 +680,11 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
 
   defp transport_summary(:cli),
     do:
-      "Recommended for unattended schedules (OpenClaw, Claude Code, Codex, Hermes, Pi, IronClaw, cron/launchd) and optional shard-based presence."
+      "For unattended schedules (OpenClaw, Claude Code, Codex, Hermes, Pi, IronClaw, cron/launchd) and optional shard-based presence."
 
   defp transport_summary(:mcp),
     do:
-      "Zero-install OAuth setup for ChatGPT and Claude at #{RegentsWeb.Endpoint.url()}/mcp using keyfleet_* tools."
+      "Zero-install OAuth setup for ChatGPT and Claude at #{RegentsWeb.Endpoint.url()}/mcp/keyfleet using keyfleet_* tools."
 
   defp transport_summary(:webmcp),
     do:

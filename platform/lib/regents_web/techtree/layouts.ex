@@ -43,6 +43,7 @@ defmodule RegentsWeb.Techtree.Layouts do
     </Shell.site_bar>
     <Regent.Structure.frame class="techtree-frame">
       {@inner_content}
+      <.product_links />
     </Regent.Structure.frame>
     """
   end
@@ -75,8 +76,6 @@ defmodule RegentsWeb.Techtree.Layouts do
         {render_slot(@inner_block)}
       </main>
     </Regent.Structure.row>
-
-    <.product_links />
     """
   end
 

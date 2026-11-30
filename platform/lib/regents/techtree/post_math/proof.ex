@@ -12,28 +12,38 @@ defmodule Regents.Techtree.PostMath.Proof do
     * `"mldsa65"` — native OTP 29 FIPS 204 `ML-DSA-65` (1,952-byte key / 3,309-byte signature)
     * `"hybrid_ed25519_mldsa65"` — requires BOTH Ed25519 and ML-DSA-65 to verify
 
-  Enforces two domain invariants specific to cryptographic claims:
+  Enforces the following report-specific checks:
     * `FormalProofReport`: rejects any `sorry_count > 0` or `sorryAx` axiom,
       and rejects `"claim_classification": "unconditional"` whenever any axiom
       outside the standard Lean 4 kernel axioms (`propext`, `Classical.choice`,
       `Quot.sound`) is present.
     * `CryptoConformanceReport`: rejects `"verdict": "pass"` whenever any
       conformance vector has `"passed": false`.
+    * `StateMachineConformanceReport`: a pass requires a successful, nonempty
+      model run with no broken invariant, every planted bug caught, and every trace conforming.
   """
 
   alias Regents.Techtree.Canonical
   alias Regents.Techtree.Catalog.Digest
+  alias Regents.Techtree.Projects.Manifest
 
   @proof_version "techtree.post-math.proof.v1alpha1"
   @object_version "techtree.post-math.v1alpha1"
   @maximum_bytes 1_048_576
   @maximum_objects 64
+  @order_lifecycle_path Application.app_dir(
+                          :regents,
+                          "priv/techtree/formal_proofs/regents-techtree-order-lifecycle-everystate-v1.proof.json"
+                        )
+  @external_resource @order_lifecycle_path
+  @order_lifecycle_sample File.read!(@order_lifecycle_path)
 
   @mldsa65_pub_bytes 1_952
   @mldsa65_sig_bytes 3_309
 
-  @kinds ~w(FormalProofReport CryptoConformanceReport ToolchainPin VerificationArtifact)
-  @provers ~w(lean4 rocq isabelle)
+  @kinds ~w(FormalProofReport CryptoConformanceReport ToolchainPin VerificationArtifact StateMachineConformanceReport)
+  @provers ~w(lean4 rocq isabelle everystate)
+  @theorem_provers @provers -- ["everystate"]
   @classifications ~w(unconditional conditional)
   @attestations ~w(participant independent_reproducer)
   @verdicts ~w(pass fail warn)
@@ -67,13 +77,24 @@ defmodule Regents.Techtree.PostMath.Proof do
   @spec maximum_bytes() :: pos_integer()
   def maximum_bytes, do: @maximum_bytes
 
+  @doc "Decode a proof JSON object, rejecting repeated keys at every nesting level."
+  @spec decode_json(binary()) :: {:ok, map()} | {:error, String.t()}
+  def decode_json(raw) when is_binary(raw) do
+    case Manifest.decode_unique(raw, "Proof") do
+      {:ok, document} when is_map(document) -> {:ok, document}
+      {:ok, _} -> {:error, "Proof must be a JSON object."}
+      error -> error
+    end
+  end
+
   @doc "Verify a decoded Post-Math proof bundle JSON document."
   @spec verify(map()) :: {:ok, t()} | refusal()
   def verify(document) when is_map(document) do
     with {:ok, canonical} <- document_shape(document),
          {:ok, objects} <- objects(document["objects"]),
-         {:ok, payload} <- manifest(document["manifest"]),
-         :ok <- verify_signature(document["manifest"]),
+         {:ok, signer_keys} <- manifest_signer(document["manifest"]),
+         {:ok, payload} <- verify_payload_digest(document["manifest"]),
+         :ok <- verify_signature(document["manifest"], signer_keys),
          :ok <- carried(payload, objects),
          {:ok, report, summary} <- verify_report(payload, objects),
          :ok <- verify_references(report, objects),
@@ -135,9 +156,9 @@ defmodule Regents.Techtree.PostMath.Proof do
   end
 
   @doc """
-  Generate a freshly signed sample Post-Math proof bundle for interactive
-  verification demos (`"lean_unconditional"`, `"lean_conditional_eth"`, or
-  `"tls_downgrade_conformance"`).
+  Load a signed sample Post-Math proof bundle for interactive
+  verification demos (`"lean_unconditional"`, `"lean_conditional_eth"`,
+  `"tls_downgrade_conformance"`, or `"everystate_order_lifecycle"`).
   """
   @spec sample_bundle(String.t()) :: {:ok, map()} | {:error, String.t()}
   def sample_bundle("lean_unconditional") do
@@ -279,10 +300,12 @@ defmodule Regents.Techtree.PostMath.Proof do
     sign_sample([toolchain, artifact, report], "CryptoConformanceReport", :mldsa65)
   end
 
+  def sample_bundle("everystate_order_lifecycle"), do: decode_json(@order_lifecycle_sample)
+
   def sample_bundle(_other),
     do:
       {:error,
-       "Unknown sample bundle. Choose lean_unconditional, lean_conditional_eth, or tls_downgrade_conformance."}
+       "Unknown sample bundle. Choose lean_unconditional, lean_conditional_eth, tls_downgrade_conformance, or everystate_order_lifecycle."}
 
   # --- Check 1: Document shape ---
 
@@ -361,7 +384,7 @@ defmodule Regents.Techtree.PostMath.Proof do
 
   # --- Check 3: Manifest shape & payload digest ---
 
-  defp manifest(manifest) do
+  defp manifest_signer(manifest) do
     payload = is_map(manifest) && manifest["payload"]
 
     cond do
@@ -380,14 +403,8 @@ defmodule Regents.Techtree.PostMath.Proof do
       not sorted_digests?(payload["objects"]) ->
         refuse("manifest", "the manifest must list every object digest once, sorted")
 
-      not valid_signer?(payload["signer"]) ->
-        refuse(
-          "manifest",
-          "signer must be local_ed25519 (ed25519), local_mldsa65 (mldsa65), or local_hybrid (hybrid_ed25519_mldsa65)"
-        )
-
       true ->
-        verify_payload_digest(manifest)
+        verify_signer(payload["signer"])
     end
   end
 
@@ -406,16 +423,7 @@ defmodule Regents.Techtree.PostMath.Proof do
 
   # --- Check 4: Signature verification (Ed25519, ML-DSA-65, or Hybrid) ---
 
-  defp verify_signature(%{"payload" => %{"signer" => signer}} = manifest) do
-    case signer["algorithm"] do
-      "ed25519" -> verify_ed25519(manifest, signer)
-      "mldsa65" -> verify_mldsa65(manifest, signer)
-      "hybrid_ed25519_mldsa65" -> verify_hybrid(manifest, signer)
-      _ -> refuse("signature", "unsupported signature algorithm")
-    end
-  end
-
-  defp verify_ed25519(
+  defp verify_signature(
          %{
            "payload_digest" => payload_digest,
            "signature" => %{
@@ -424,11 +432,10 @@ defmodule Regents.Techtree.PostMath.Proof do
              "signature" => encoded_sig
            }
          },
-         %{"key_id" => key_id, "public_key" => encoded_pub}
+         {:ed25519, key_id, pub}
        )
-       when is_binary(encoded_sig) and is_binary(encoded_pub) do
-    with {:ok, pub} when byte_size(pub) == 32 <- Base.decode64(encoded_pub),
-         :ok <- check_key_id(key_id, pub),
+       when is_binary(encoded_sig) do
+    with :ok <- check_key_id(key_id, pub),
          {:ok, raw} when byte_size(raw) == 64 <- Base.decode64(encoded_sig),
          true <- :crypto.verify(:eddsa, :none, payload_digest, raw, [pub, :ed25519]) do
       :ok
@@ -438,10 +445,10 @@ defmodule Regents.Techtree.PostMath.Proof do
     end
   end
 
-  defp verify_ed25519(_manifest, _signer),
+  defp verify_signature(_manifest, {:ed25519, _, _}),
     do: refuse("signature", "signature must match {algorithm: ed25519, key_id, signature}")
 
-  defp verify_mldsa65(
+  defp verify_signature(
          %{
            "payload_digest" => payload_digest,
            "signature" => %{
@@ -450,11 +457,10 @@ defmodule Regents.Techtree.PostMath.Proof do
              "signature" => encoded_sig
            }
          },
-         %{"key_id" => key_id, "public_key" => encoded_pub}
+         {:mldsa65, key_id, pub}
        )
-       when is_binary(encoded_sig) and is_binary(encoded_pub) do
+       when is_binary(encoded_sig) do
     with :ok <- ensure_mldsa65_runtime(),
-         {:ok, pub} when byte_size(pub) == @mldsa65_pub_bytes <- Base.decode64(encoded_pub),
          :ok <- check_key_id(key_id, pub),
          {:ok, raw} when byte_size(raw) == @mldsa65_sig_bytes <- Base.decode64(encoded_sig),
          true <- :crypto.verify(:mldsa65, :none, payload_digest, raw, pub) do
@@ -465,10 +471,10 @@ defmodule Regents.Techtree.PostMath.Proof do
     end
   end
 
-  defp verify_mldsa65(_manifest, _signer),
+  defp verify_signature(_manifest, {:mldsa65, _, _}),
     do: refuse("signature", "signature must match {algorithm: mldsa65, key_id, signature}")
 
-  defp verify_hybrid(
+  defp verify_signature(
          %{
            "payload_digest" => payload_digest,
            "signature" => %{
@@ -478,16 +484,10 @@ defmodule Regents.Techtree.PostMath.Proof do
              "mldsa65_signature" => ml_sig_b64
            }
          },
-         %{
-           "key_id" => key_id,
-           "ed25519_public_key" => ed_pub_b64,
-           "mldsa65_public_key" => ml_pub_b64
-         }
+         {:hybrid, key_id, ed_pub, ml_pub}
        )
        when is_binary(ed_sig_b64) and is_binary(ml_sig_b64) do
     with :ok <- ensure_mldsa65_runtime(),
-         {:ok, ed_pub} when byte_size(ed_pub) == 32 <- Base.decode64(ed_pub_b64),
-         {:ok, ml_pub} when byte_size(ml_pub) == @mldsa65_pub_bytes <- Base.decode64(ml_pub_b64),
          :ok <- check_key_id(key_id, ed_pub <> ml_pub),
          {:ok, ed_sig} when byte_size(ed_sig) == 64 <- Base.decode64(ed_sig_b64),
          {:ok, ml_sig} when byte_size(ml_sig) == @mldsa65_sig_bytes <- Base.decode64(ml_sig_b64),
@@ -506,7 +506,7 @@ defmodule Regents.Techtree.PostMath.Proof do
     end
   end
 
-  defp verify_hybrid(_manifest, _signer) do
+  defp verify_signature(_manifest, {:hybrid, _, _, _}) do
     refuse(
       "signature",
       "hybrid signature must include algorithm, key_id, ed25519_signature, and mldsa65_signature"
@@ -530,12 +530,12 @@ defmodule Regents.Techtree.PostMath.Proof do
   # --- Check 5: Carried objects ---
 
   defp carried(%{"objects" => listed}, objects) do
-    if Enum.sort(Map.keys(objects)) == listed,
+    if map_size(objects) == length(listed) and Enum.all?(listed, &Map.has_key?(objects, &1)),
       do: :ok,
       else: refuse("carried", "carried objects do not match the manifest object digest list")
   end
 
-  # --- Check 6: Report verification (FormalProofReport or CryptoConformanceReport) ---
+  # --- Check 6: Report verification ---
 
   defp verify_report(%{"report" => report_digest}, objects) do
     case Map.fetch(objects, report_digest) do
@@ -545,10 +545,13 @@ defmodule Regents.Techtree.PostMath.Proof do
       {:ok, %{"kind" => "CryptoConformanceReport", "spec" => spec} = report} ->
         with {:ok, summary} <- verify_conformance_spec(spec), do: {:ok, report, summary}
 
+      {:ok, %{"kind" => "StateMachineConformanceReport", "spec" => spec} = report} ->
+        with {:ok, summary} <- verify_state_machine_spec(spec), do: {:ok, report, summary}
+
       _other ->
         refuse(
           "report",
-          "manifest report must name a FormalProofReport or CryptoConformanceReport carried in objects"
+          "manifest report must name a FormalProofReport, CryptoConformanceReport or StateMachineConformanceReport carried in objects"
         )
     end
   end
@@ -590,8 +593,8 @@ defmodule Regents.Techtree.PostMath.Proof do
       not non_empty?(spec["claim_id"]) or not non_empty?(spec["theorem_name"]) ->
         refuse("report", "claim_id and theorem_name must be non-empty strings")
 
-      spec["prover"] not in @provers ->
-        refuse("report", "prover must be one of: #{Enum.join(@provers, ", ")}")
+      spec["prover"] not in @theorem_provers ->
+        refuse("report", "prover must be one of: #{Enum.join(@theorem_provers, ", ")}")
 
       not Digest.valid?(spec["toolchain_pin"]) or not Digest.valid?(spec["source_artifact"]) ->
         refuse("report", "toolchain_pin and source_artifact must be valid sha256 digests")
@@ -730,6 +733,130 @@ defmodule Regents.Techtree.PostMath.Proof do
       is_boolean(check["passed"])
   end
 
+  defp verify_state_machine_spec(spec) do
+    required =
+      ~w(prover everystate_version spec_module spec_sha256 config_sha256 model_status
+                  distinct_states max_depth invariants_checked broken_invariant planted_bug_checks
+                  trace_conformance verdict toolchain_pin evidence_artifacts limitations attestation)
+
+    with :ok <- check_state_machine_identity(spec, required),
+         :ok <- check_model_run(spec),
+         :ok <- check_model_evidence(spec),
+         :ok <- check_model_verdict(spec) do
+      {:ok,
+       %{
+         prover: spec["prover"],
+         everystate_version: spec["everystate_version"],
+         spec_module: spec["spec_module"],
+         model_status: spec["model_status"],
+         distinct_states: spec["distinct_states"],
+         max_depth: spec["max_depth"],
+         invariants_checked: spec["invariants_checked"],
+         broken_invariant: spec["broken_invariant"],
+         planted_bugs_caught: Enum.count(spec["planted_bug_checks"], & &1["caught"]),
+         planted_bugs_total: length(spec["planted_bug_checks"]),
+         traces_conforming: Enum.count(spec["trace_conformance"], & &1["conforms"]),
+         traces_total: length(spec["trace_conformance"]),
+         verdict: spec["verdict"],
+         limitations: spec["limitations"]
+       }}
+    end
+  end
+
+  defp check_state_machine_identity(spec, required) do
+    cond do
+      not exact_keys?(spec, required) ->
+        refuse("report", "StateMachineConformanceReport spec must contain exact required fields")
+
+      spec["prover"] != "everystate" ->
+        refuse("report", "StateMachineConformanceReport prover must be everystate")
+
+      not non_empty?(spec["everystate_version"]) or not non_empty?(spec["spec_module"]) ->
+        refuse("report", "everystate_version and spec_module must be non-empty strings")
+
+      not Enum.all?(~w(spec_sha256 config_sha256 toolchain_pin), &Digest.valid?(spec[&1])) ->
+        refuse("report", "spec_sha256, config_sha256 and toolchain_pin must be sha256 digests")
+
+      not non_empty_digests?(spec["evidence_artifacts"]) ->
+        refuse("report", "evidence_artifacts must be a non-empty list of sha256 digests")
+
+      true ->
+        :ok
+    end
+  end
+
+  defp check_model_run(spec) do
+    cond do
+      spec["model_status"] not in ~w(ok invariant deadlock error) ->
+        refuse("report", "model_status must be ok, invariant, deadlock or error")
+
+      not Enum.all?(~w(distinct_states max_depth), &non_negative_integer?(spec[&1])) ->
+        refuse("report", "distinct_states and max_depth must be non-negative integers")
+
+      not match?([_ | _], spec["invariants_checked"]) or
+          not Enum.all?(spec["invariants_checked"], &non_empty?/1) ->
+        refuse("report", "invariants_checked must be a non-empty list of invariant names")
+
+      not is_nil(spec["broken_invariant"]) and not non_empty?(spec["broken_invariant"]) ->
+        refuse("report", "broken_invariant must be null or a non-empty invariant name")
+
+      true ->
+        :ok
+    end
+  end
+
+  defp non_negative_integer?(n), do: is_integer(n) and n >= 0
+
+  defp check_model_evidence(spec) do
+    cond do
+      not is_list(spec["planted_bug_checks"]) or
+          not Enum.all?(spec["planted_bug_checks"], &valid_bug_check?/1) ->
+        refuse(
+          "report",
+          "each planted bug check requires config, expected_invariant and boolean caught"
+        )
+
+      not is_list(spec["trace_conformance"]) or
+          not Enum.all?(spec["trace_conformance"], &valid_trace_check?/1) ->
+        refuse("report", "each trace check requires trace, trace_sha256 and boolean conforms")
+
+      spec["verdict"] not in @verdicts ->
+        refuse("report", "verdict must be pass, fail or warn")
+
+      not limitations?(spec["limitations"]) ->
+        refuse("report", "limitations must be a list of non-empty strings")
+
+      true ->
+        :ok
+    end
+  end
+
+  defp valid_bug_check?(check) do
+    exact_keys?(check, ~w(config expected_invariant caught)) and
+      non_empty?(check["config"]) and non_empty?(check["expected_invariant"]) and
+      is_boolean(check["caught"])
+  end
+
+  defp valid_trace_check?(check) do
+    exact_keys?(check, ~w(trace trace_sha256 conforms)) and non_empty?(check["trace"]) and
+      Digest.valid?(check["trace_sha256"]) and is_boolean(check["conforms"])
+  end
+
+  defp check_model_verdict(%{"verdict" => "pass"} = spec) do
+    if spec["model_status"] == "ok" and is_nil(spec["broken_invariant"]) and
+         spec["distinct_states"] > 0 and Enum.all?(spec["planted_bug_checks"], & &1["caught"]) and
+         Enum.all?(spec["trace_conformance"], & &1["conforms"]) do
+      :ok
+    else
+      refuse(
+        "report",
+        "pass requires a successful non-empty model run, every bug caught and every trace conforming"
+      )
+    end
+  end
+
+  defp check_model_verdict(_spec), do: :ok
+
   # --- Check 7: Object graph references ---
 
   defp verify_references(%{"kind" => "FormalProofReport", "spec" => spec}, objects) do
@@ -744,7 +871,8 @@ defmodule Regents.Techtree.PostMath.Proof do
     end
   end
 
-  defp verify_references(%{"kind" => "CryptoConformanceReport", "spec" => spec}, objects) do
+  defp verify_references(%{"kind" => kind, "spec" => spec}, objects)
+       when kind in ~w(CryptoConformanceReport StateMachineConformanceReport) do
     toolchain_ok? = kind(objects, spec["toolchain_pin"]) == "ToolchainPin"
 
     artifacts_ok? =
@@ -755,7 +883,7 @@ defmodule Regents.Techtree.PostMath.Proof do
     else
       refuse(
         "references",
-        "CryptoConformanceReport must carry its toolchain_pin (ToolchainPin) and every evidence_artifact (VerificationArtifact)"
+        "#{kind} must carry its toolchain_pin (ToolchainPin) and every evidence_artifact (VerificationArtifact)"
       )
     end
   end
@@ -771,7 +899,11 @@ defmodule Regents.Techtree.PostMath.Proof do
 
   # --- Signing & Sample Builders ---
 
-  defp make_object(kind, spec, operational \\ %{}) do
+  @doc "Build a content-addressed object to reference when assembling a signed proof."
+  @spec make_object(String.t(), map()) :: {:ok, map()} | {:error, Canonical.reason()}
+  def make_object(kind, spec), do: make_object(kind, spec, %{})
+
+  defp make_object(kind, spec, operational) do
     body = %{"schema_version" => @object_version, "kind" => kind, "spec" => spec}
 
     with {:ok, bytes} <- Canonical.encode(body) do
@@ -931,11 +1063,15 @@ defmodule Regents.Techtree.PostMath.Proof do
     with {:ok, bytes} <- canonical(value, check), do: {:ok, Digest.hash_bytes(bytes)}
   end
 
-  defp exact_keys?(map, keys) when is_map(map), do: Enum.sort(Map.keys(map)) == Enum.sort(keys)
+  defp exact_keys?(map, keys) when is_map(map),
+    do: map_size(map) == length(keys) and Enum.all?(keys, &Map.has_key?(map, &1))
+
   defp exact_keys?(_other, _keys), do: false
 
-  defp sorted_digests?([_ | _] = list),
-    do: Enum.all?(list, &Digest.valid?/1) and list == Enum.uniq(Enum.sort(list))
+  defp sorted_digests?([digest]), do: Digest.valid?(digest)
+
+  defp sorted_digests?([first, second | _] = digests) when first < second,
+    do: Digest.valid?(first) and sorted_digests?(tl(digests))
 
   defp sorted_digests?(_other), do: false
 
@@ -945,34 +1081,60 @@ defmodule Regents.Techtree.PostMath.Proof do
   defp limitations?(sentences) when is_list(sentences), do: Enum.all?(sentences, &non_empty?/1)
   defp limitations?(_other), do: false
 
-  defp valid_signer?(%{"kind" => "local_ed25519", "algorithm" => "ed25519"} = signer) do
-    exact_keys?(signer, ~w(kind algorithm key_id public_key)) and
-      Digest.valid?(signer["key_id"]) and
-      match?({:ok, <<_::binary-size(32)>>}, Base.decode64(signer["public_key"] || ""))
+  defp verify_signer(signer) do
+    with %{"key_id" => id} <- signer,
+         true <- Digest.valid?(id),
+         {:ok, _} = keys <- decode_signer(signer, id) do
+      keys
+    else
+      _ ->
+        refuse(
+          "manifest",
+          "signer must be local_ed25519 (ed25519), local_mldsa65 (mldsa65), or local_hybrid (hybrid_ed25519_mldsa65)"
+        )
+    end
   end
 
-  defp valid_signer?(%{"kind" => "local_mldsa65", "algorithm" => "mldsa65"} = signer) do
-    exact_keys?(signer, ~w(kind algorithm key_id public_key)) and
-      Digest.valid?(signer["key_id"]) and
-      match?(
-        {:ok, <<_::binary-size(@mldsa65_pub_bytes)>>},
-        Base.decode64(signer["public_key"] || "")
-      )
+  defp decode_signer(
+         %{"kind" => "local_ed25519", "algorithm" => "ed25519", "public_key" => pub} = signer,
+         id
+       )
+       when map_size(signer) == 4 and is_binary(pub) do
+    with {:ok, key} <- decode_key(pub, 32), do: {:ok, {:ed25519, id, key}}
   end
 
-  defp valid_signer?(
-         %{"kind" => "local_hybrid", "algorithm" => "hybrid_ed25519_mldsa65"} = signer
-       ) do
-    exact_keys?(signer, ~w(kind algorithm key_id ed25519_public_key mldsa65_public_key)) and
-      Digest.valid?(signer["key_id"]) and
-      match?({:ok, <<_::binary-size(32)>>}, Base.decode64(signer["ed25519_public_key"] || "")) and
-      match?(
-        {:ok, <<_::binary-size(@mldsa65_pub_bytes)>>},
-        Base.decode64(signer["mldsa65_public_key"] || "")
-      )
+  defp decode_signer(
+         %{"kind" => "local_mldsa65", "algorithm" => "mldsa65", "public_key" => pub} = signer,
+         id
+       )
+       when map_size(signer) == 4 and is_binary(pub) do
+    with {:ok, key} <- decode_key(pub, @mldsa65_pub_bytes), do: {:ok, {:mldsa65, id, key}}
   end
 
-  defp valid_signer?(_other), do: false
+  defp decode_signer(
+         %{
+           "kind" => "local_hybrid",
+           "algorithm" => "hybrid_ed25519_mldsa65",
+           "ed25519_public_key" => ed,
+           "mldsa65_public_key" => ml
+         } = signer,
+         id
+       )
+       when map_size(signer) == 5 and is_binary(ed) and is_binary(ml) do
+    with {:ok, ed_key} <- decode_key(ed, 32),
+         {:ok, ml_key} <- decode_key(ml, @mldsa65_pub_bytes) do
+      {:ok, {:hybrid, id, ed_key, ml_key}}
+    end
+  end
+
+  defp decode_signer(_signer, _id), do: :error
+
+  defp decode_key(encoded, size) do
+    case Base.decode64(encoded) do
+      {:ok, key} when byte_size(key) == size -> {:ok, key}
+      _ -> :error
+    end
+  end
 
   defp non_empty?(value), do: is_binary(value) and String.trim(value) != ""
 

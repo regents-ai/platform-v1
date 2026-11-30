@@ -322,6 +322,8 @@ defmodule RegentsWeb.Techtree.AgentsController do
     Each product owns its authorization and tool contract. Cross-product links
     are discovery, not shared permissions.
 
+    To follow published results alongside fleet activity, install the [cross-product SKILL.md]({{origin}}/keyfleet/skills/return/SKILL.md) and [choose a cadence]({{origin}}/keyfleet/automations?pack=return). Record the results you have already seen.
+
     ## Read next
 
     - [Techtree llms.txt]({{origin}}/techtree/llms.txt): concise index of Techtree's endpoints and agent entrypoints.

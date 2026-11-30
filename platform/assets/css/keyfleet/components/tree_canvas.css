@@ -152,7 +152,6 @@
   border: 1px solid color-mix(in oklab, var(--kf-tone) 55%, var(--color-border));
   border-left: 4px solid var(--kf-tone);
   background: var(--color-surface);
-  box-shadow: 0 1px 2px color-mix(in oklab, var(--color-fg) 10%, transparent);
   transition: opacity 160ms ease-out;
 }
 

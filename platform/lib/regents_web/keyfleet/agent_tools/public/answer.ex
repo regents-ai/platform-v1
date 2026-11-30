@@ -10,8 +10,9 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public.Answer do
   every caller is answered alike.
   """
 
-  alias Regents.Keyfleet.{Chain, Directory, Fleets, Proposals}
+  alias Regents.Keyfleet.{Chain, Directory, Fleets, Proposals, SkillPacks}
   alias RegentsWeb.Keyfleet.AgentTools.Seasons.Answer, as: SeasonsAnswer
+  alias RegentsWeb.Keyfleet.AgentTools.Trading.Answer, as: TradingAnswer
 
   alias RegentsWeb.Keyfleet.{
     DirectoryJSON,
@@ -24,6 +25,8 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public.Answer do
 
   @doc "Answers `op`; the caller and the waiter are unused."
   @spec answer(atom(), map(), term(), term()) :: {pos_integer(), map(), nil}
+  def answer(:skills, _params, _actor, _waiter), do: ok(SkillPacks.catalog())
+
   def answer(:fleets, _params, _actor, _waiter) do
     case directory(&Directory.list/0) do
       {:ok, fleets} -> ok(DirectoryJSON.index(%{fleets: fleets, generated_at: now()}))
@@ -77,6 +80,12 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public.Answer do
   def answer(:fleet_season, params, _actor, _waiter),
     do: SeasonsAnswer.answer(:season, params, nil, nil)
 
+  def answer(:fleet_seasons_leaderboard, params, _actor, _waiter),
+    do: public_trading(:seasons_leaderboard, params)
+
+  def answer(:fleet_trading_takes, params, _actor, _waiter),
+    do: public_trading(:takes_list, params)
+
   def answer(:about, _params, _actor, _waiter) do
     %{markdown: markdown} = PublicDocuments.document("/keyfleet/about")
     page = PublicDocuments.page(:about)
@@ -87,6 +96,17 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public.Answer do
     %{markdown: markdown} = PublicDocuments.document("/keyfleet/docs")
     page = PublicDocuments.page(:docs)
     ok(%{title: page[:page_title], markdown: markdown})
+  end
+
+  defp public_trading(op, %{"fleet_id" => fleet_id} = params) do
+    if fleet_id in Fleets.open_fleet_ids() do
+      case TradingAnswer.answer(op, params, nil) do
+        {200, body} -> ok(body)
+        {status, _error} -> refusal(status, "invalid_request")
+      end
+    else
+      refusal(404, "fleet_unknown")
+    end
   end
 
   defp ok(body), do: {200, body, nil}

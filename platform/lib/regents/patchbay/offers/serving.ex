@@ -66,6 +66,9 @@ defmodule Regents.Patchbay.Offers.Serving do
         }
 
   @type offer :: %{
+          optional(:surface) => atom(),
+          optional(:context) => String.t(),
+          optional(:delivered_date) => Date.t(),
           delivery_id: String.t(),
           campaign: map(),
           placement_id: pos_integer(),
@@ -169,6 +172,9 @@ defmodule Regents.Patchbay.Offers.Serving do
 
     %{
       delivery_id: delivery.id,
+      surface: request.surface,
+      context: request.context,
+      delivered_date: delivery.delivered_on,
       campaign: campaign,
       placement_id: lease.placement_id,
       slot: lease.slot,

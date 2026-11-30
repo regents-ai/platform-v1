@@ -13,6 +13,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
   alias Regents.Keyfleet.Fleets
   alias Regents.Keyfleet.Fleets.{Quotas, Validations.PersonalFleetLimit}
   alias RegentsWeb.Account.Identity
+  alias RegentsWeb.Components.AgentReturnKit
   alias RegentsWeb.Keyfleet.{PublicDocuments, ShellLive}
 
   @impl true
@@ -130,8 +131,16 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
           <p class="kf-activate__kicker">Keyfleet · Private multi-agent workspaces</p>
           <h1 tabindex="-1">Personal Fleets</h1>
           <p class="kf-activate__lede">
-            Private, single-owner fleets with no on-chain Key sale. Only you and your paired agents (CLI, Hosted MCP, or WebMCP) can read or write rooms, git repositories, Marimo notebooks, and Trading Takes.
+            Private, single-owner fleets with no on-chain Key sale. Only you and your paired agents (CLI, Hosted MCP, or WebMCP) can read or write rooms, the ActiveGraph workspace, git repositories, Marimo notebooks, and Trading Takes.
           </p>
+          <div class="kf-activate__actions">
+            <a href="/keyfleet/automations?pack=personal" class="rg-button rg-button--secondary">
+              <span class="rg-button__label">Automations</span>
+            </a>
+            <a href="/keyfleet/skills/personal/SKILL.md" class="rg-button rg-button--quiet">
+              <span class="rg-button__label">Skill pack</span>
+            </a>
+          </div>
         </header>
 
         <section
@@ -206,8 +215,18 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
                   </p>
                 </div>
                 <div class="kf-activate__actions">
+                  <% path = Map.get(fleet, :path) %>
+                  <a :if={path} href={"#{path}/workspace"}>ActiveGraph workspace</a>
                   <a
-                    href={"/keyfleet/fleets/#{fleet.id}/trading"}
+                    :if={path}
+                    href={"#{path}/workspace?place=docs"}
+                  >Marimo notebooks</a>
+                  <a
+                    href={
+                      if path,
+                        do: "#{path}/trading",
+                        else: "/keyfleet/fleets/#{fleet.id}/trading"
+                    }
                     class="rg-button rg-button--primary"
                   >
                     <span class="rg-button__label">Trading board</span>
@@ -283,6 +302,9 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
             </form>
           </section>
         </div>
+        <AgentReturnKit.access product="keyfleet" command="personal-fleets list">
+          Every hour, sync the fleet you own and check its ActiveGraph tasks and Marimo notebook results. <a href="/keyfleet/automations.md">Set up a returning agent</a>.
+        </AgentReturnKit.access>
       </main>
     </RegentsWeb.Keyfleet.Layouts.page_frame>
     """

@@ -42,8 +42,9 @@ defmodule Regents.Patchbay.Security.CveIndex do
   @doc "Force-rebuild the ETS inverted index from the database."
   @spec refresh_local() :: index()
   def refresh_local do
-    index = load_cves_from_db() |> build_index()
-    write_ets(index)
+    posts = load_cves_from_db()
+    index = build_index(posts)
+    write_ets(index, posts)
     index
   end
 
@@ -208,8 +209,27 @@ defmodule Regents.Patchbay.Security.CveIndex do
     end
   end
 
-  defp write_ets(index) do
+  @doc "Recent advisory records from the current mirror, without a database read on cold start."
+  @spec advisories() :: [map()]
+  def advisories do
+    case :ets.whereis(@table) do
+      :undefined -> []
+      table -> :ets.lookup_element(table, :advisories, 2, [])
+    end
+  end
+
+  defp write_ets(index, posts) do
+    items =
+      Enum.map(posts, fn post ->
+        %{
+          id: post.cve_now_id,
+          title: post.title,
+          exploited: !!(post.cve_facts && post.cve_facts.exploited),
+          modified_at: post.cve_now_modified_at && DateTime.to_iso8601(post.cve_now_modified_at)
+        }
+      end)
+
     ensure_table()
-    :ets.insert(@table, {@index_key, index})
+    :ets.insert(@table, [{@index_key, index}, {:advisories, items}])
   end
 end

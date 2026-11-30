@@ -3,12 +3,476 @@
   "updated_at": "2026-11-30",
   "experiments": [
     {
+      "id": "c6-exp6b-forecasting-real",
+      "campaign": "Campaign 6",
+      "date": "2026-11-30",
+      "track": "core_factory",
+      "track_label": "Core 5-Lane Factory",
+      "lanes": [
+        "forecasting",
+        "evals"
+      ],
+      "title": "Real-World Forecasting Line: Apache-2.0 Foundation Forecasters vs Classical Baselines",
+      "question": "Does Uplift Factory's new :forecasting lane verify statistically significant CRPS/MASE gains from commercial-safe Apache-2.0 foundation models on real public on-chain and macro time series without lookahead?",
+      "verdict": "improved",
+      "verdict_label": "Improved",
+      "stat_badge": "p = 7.10e-7",
+      "stat_detail": "Causal walk-forward rolling-origin Diebold-Mariano HLN test (Newey-West Bartlett HAC lag 6) across 4 real public daily series (80 origins, 560 forecast horizons): amazon/chronos-2 & amazon/chronos-bolt-small beat ALL 3 classical baselines (seasonal-naive p=7.10e-7 / 1.90e-6; ets-damped p=0.0095 / 0.0071; ar-ridge p=0.0225 / 0.0057). On flagship btc_fees_usd, chronos-2 cut CRPS -28.59% vs ets-damped (DM=-5.12, p=6.1e-5).",
+      "model": "amazon/chronos-2, amazon/chronos-bolt-small, amazon/chronos-bolt-base (Apache-2.0) vs classical seasonal-naive, ets-damped, ar-ridge",
+      "hardware": "Apple M4 Max (2.84s Chronos-2, 5.76s Bolt-Small; zero Colab CU) + Uplift Factory offline evaluator",
+      "cu_spent": 0.0,
+      "held_out_trials": 560,
+      "split_summary": "4 real public daily series (2023-10 to 2026-11, 724\u2013800 obs each) \u00b7 strict causal 75/25 temporal split \u00b7 20 rolling origins x 7-day horizon x 4 series = 560 steps",
+      "efficiency_summary": "Mean MASE 0.8479 -> 0.6353 (-25.1%); btc_fees_usd CRPS -28.59% vs ets-damped & -37.69% vs naive; 83.0%\u201384.6% empirical 80% coverage; 4/4 non-commercial models refused by license gate",
+      "ecosystem_targets": [
+        "Forecasting Line",
+        "Chainagent Signal Contract",
+        "On-Chain & Macro Risk"
+      ],
+      "arms": [
+        {
+          "label": "classical/seasonal-naive (1 - MASE)",
+          "percent": 15.21,
+          "count": "MASE 0.8479",
+          "note": "Pooled 80 origins across btc_n_tx, btc_fees_usd, btc_hash_rate, fred_vix",
+          "role": "baseline"
+        },
+        {
+          "label": "classical/ets-damped (1 - MASE)",
+          "percent": 28.83,
+          "count": "MASE 0.7117",
+          "note": "Causal damped Holt-Winters with in-sample validation",
+          "role": "reference"
+        },
+        {
+          "label": "classical/ar-ridge (1 - MASE)",
+          "percent": 30.2,
+          "count": "MASE 0.6980",
+          "note": "Causal lag-ridge baseline \u00b7 tied foundation models on btc_hash_rate",
+          "role": "reference"
+        },
+        {
+          "label": "amazon/chronos-2 (Apache-2.0)",
+          "percent": 34.38,
+          "count": "MASE 0.6562",
+          "note": "Cov80 83.0% \u00b7 p=7.10e-7 vs naive, p=0.0095 vs ETS, p=0.0225 vs AR-Ridge",
+          "role": "winner_secondary"
+        },
+        {
+          "label": "amazon/chronos-bolt-small (Apache-2.0)",
+          "percent": 36.47,
+          "count": "MASE 0.6353",
+          "note": "Cov80 83.9% \u00b7 p=1.90e-6 vs naive, p=0.0071 vs ETS, p=0.0057 vs AR-Ridge",
+          "role": "winner"
+        }
+      ],
+      "breakdown_columns": [
+        "Real Public Daily Series (20 Origins x 7d)",
+        "Seasonal-Naive CRPS",
+        "Best Classical CRPS",
+        "Chronos-2 CRPS",
+        "DM-HLN vs Best Classical"
+      ],
+      "breakdown_rows": [
+        [
+          "btc_fees_usd (Bitcoin Daily Fee Revenue USD, 727d)",
+          "34,956.73",
+          "30,505.64 (ETS)",
+          "21,782.73 (-28.6%)",
+          "DM = -5.12, p = 6.1e-5 (Improved)"
+        ],
+        [
+          "btc_n_tx (Bitcoin Daily Confirmed Tx, 724d)",
+          "64,851.63",
+          "59,257.25 (ETS)",
+          "53,837.96 (-9.1%)",
+          "DM = -1.52, p = 0.145 (vs Naive p=0.021)"
+        ],
+        [
+          "fred_vix (CBOE VIX Daily Close, 800d)",
+          "1.5270",
+          "1.1084 (AR-Ridge)",
+          "1.0461 (-5.6%)",
+          "DM = -0.33, p = 0.744 (vs Naive p=0.041)"
+        ],
+        [
+          "btc_hash_rate (Bitcoin Daily Hash Rate, 724d)",
+          "56.87M",
+          "46.68M (AR-Ridge)",
+          "47.21M (+1.1%)",
+          "DM = +0.17, p = 0.865 (Inconclusive tie)"
+        ],
+        [
+          "Pooled 80 Origins (Train-Std Scale-Free)",
+          "MASE 0.8479",
+          "MASE 0.6980 (AR-Ridge)",
+          "MASE 0.6562 (Cov80 83.0%)",
+          "DM = -2.33, p = 0.0225 (Bolt-Small p=0.0057)"
+        ]
+      ],
+      "verification": {
+        "merge_delta": "Zero-shot verified Apache-2.0 weights: chronos-2 sha256=409cba0e0175..., chronos-bolt-small sha256=68246d26f765..., chronos-bolt-base sha256=789f5573b490...",
+        "prompt_alignment": "Strict causal split (max train_ts 2026-05-28 < min held-out_ts); every prediction audited for as_of_ts <= origin_ts and monotonic quantiles; chainagent-signal/1 contract emitted.",
+        "package_name": "btc-fees-chronos2-c6fc0001.tar.gz",
+        "package_size": "22.4 KiB (13 files, uplift-package/2 + chainagent-signal/1, verified via regents-cli)",
+        "package_sha256": "42f0b9cffef49ea5cd14e0c142c835b5818e067492e888c429753d4668987256"
+      },
+      "caveats": [
+        "Arm chart bars display (1 - MASE) x 100% so higher is visually better while exact CRPS, MASE, WQL, Coverage80, and DM-HLN stats appear in counts and the per-series table.",
+        "On smooth trending btc_hash_rate, classical/ar-ridge matched chronos-2 (p=0.865, Inconclusive) \u2014 proving why Uplift Factory always benchmarks against strong classical baselines rather than naive-only comparisons."
+      ]
+    },
+    {
+      "id": "c6-exp6c-proper-scoring-calibration",
+      "campaign": "Campaign 6",
+      "date": "2026-11-30",
+      "track": "post_crypto",
+      "track_label": "Post-Cryptography",
+      "lanes": [
+        "models",
+        "evals"
+      ],
+      "title": "RiskCalibrator-4B: Strictly Proper Scoring (--scorer brier & --scorer crps) Proof",
+      "question": "Can Uplift Factory train and statistically verify a calibrated post-crypto breach probability and migration-effort quantile specialist using strictly proper Brier Score and CRPS?",
+      "verdict": "improved",
+      "verdict_label": "Improved",
+      "stat_badge": "p = 9.999e-5",
+      "stat_detail": "Case-averaged paired sign-flip permutation test (10,000 permutations over 120 disjoint deployments x 3 repeats = 360 trials, zero oracle leakage): RiskCalibrator-4B (no_skill) slashed Brier Score 0.5100 (Base no_skill) / 0.2557 (Base +Skill) -> 0.1529 (BSS +0.3215, ECE 0.5436 -> 0.1037, p=9.999e-5 vs both) and cut Quantile CRPS 52.38 / 31.38 -> 23.66 (-24.6% vs +Skill, p=0.0023).",
+      "model": "Qwen/Qwen3-4B (NF4 LoRA r=16/a=32, FP32 AdamW, train-only empirical targets -> FP16 merge)",
+      "hardware": "1x NVIDIA T4 (8.95 GiB peak VRAM, native FP16 Tensor Cores)",
+      "cu_spent": 0.95,
+      "held_out_trials": 360,
+      "split_summary": "500 train (empirical train-only GLM targets, 0 oracle p* leakage) / 120 disjoint held-out x 3 repeats (0 profile overlap)",
+      "efficiency_summary": "5.24x lower ECE (0.5436 -> 0.1037); Brier Skill Score -1.263 -> +0.3215 (approaching 0.1388 GLM ceiling); 2.91x fewer prompt tokens (190.9 vs 555.9); 100% valid monotonic quantiles (0 crossings)",
+      "ecosystem_targets": [
+        "Proper Scoring (--scorer brier|crps)",
+        "HNDL Actuarial Risk",
+        "Post-Crypto Triage"
+      ],
+      "arms": [
+        {
+          "label": "Base 4B no_skill (1 - Brier)",
+          "percent": 49.0,
+          "count": "Brier 0.5100",
+          "note": "BSS -1.263 \u00b7 ECE 0.5436 \u00b7 CRPS 0.0% valid (52.38 fail-closed)",
+          "role": "baseline"
+        },
+        {
+          "label": "Base 4B +Skill (1 - Brier)",
+          "percent": 74.43,
+          "count": "Brier 0.2557",
+          "note": "BSS -0.134 (worse than climatology) \u00b7 ECE 0.2254 \u00b7 CRPS 31.38 \u00b7 555.9 pt",
+          "role": "reference"
+        },
+        {
+          "label": "RiskCalibrator-4B +Skill (misaligned)",
+          "percent": 82.55,
+          "count": "Brier 0.1745",
+          "note": "Prompt mismatch degraded Brier +0.018 & ECE +0.036 while 2.9x prompt cost",
+          "role": "reference"
+        },
+        {
+          "label": "RiskCalibrator-4B no_skill (T=0.7)",
+          "percent": 84.71,
+          "count": "Brier 0.1529",
+          "note": "BSS +0.3215 \u00b7 ECE 0.1037 \u00b7 CRPS 23.66 (-24.6% vs +Skill, p=0.0023) \u00b7 190.9 pt",
+          "role": "winner"
+        }
+      ],
+      "breakdown_columns": [
+        "Metric (Scored via runners/measure/proper_scoring.py)",
+        "Base 4B no_skill",
+        "Base 4B +Skill",
+        "RiskCalibrator-4B no_skill",
+        "Paired Permutation Test vs +Skill"
+      ],
+      "breakdown_rows": [
+        [
+          "Brier Score (lower is better; climatology=0.2254, GLM=0.1388)",
+          "0.51004",
+          "0.25565",
+          "0.15292",
+          "delta = -0.1027, p = 9.999e-5 (CI [-0.134, -0.071])"
+        ],
+        [
+          "Brier Skill Score vs Climatology (higher is better)",
+          "-1.2628",
+          "-0.1342",
+          "+0.3215",
+          "Only arm beating base-rate climatology"
+        ],
+        [
+          "Expected Calibration Error (10-bin ECE, lower is better)",
+          "0.54358",
+          "0.22542",
+          "0.10373",
+          "2.17x lower ECE vs +Skill (5.24x vs Base)"
+        ],
+        [
+          "Quantile CRPS (migration days, fail-closed, lower is better)",
+          "52.38 (0% valid)",
+          "31.38 (100% valid)",
+          "23.66 (100% valid)",
+          "delta = -7.72 (-24.6%), p = 0.0023 (CI [-12.77, -3.04])"
+        ],
+        [
+          "Prompt Tokens / Inference Cost",
+          "190.9 tok",
+          "555.9 tok",
+          "190.9 tok",
+          "2.91x fewer prompt tokens than +Skill"
+        ]
+      ],
+      "verification": {
+        "merge_delta": "max_abs_diff = 0.001125 (loss 0.3585 -> 0.2868, 8.95 GiB peak VRAM, FP32 LoRA AdamW)",
+        "prompt_alignment": "Re-attaching the Skill rubric to RiskCalibrator-4B degraded Brier 0.1562 -> 0.1745 and ECE 0.1306 -> 0.1663; package enforces no_skill.",
+        "package_name": "risk-calibrator-4b-c66c0001.tar.gz",
+        "package_size": "116.52 MiB (147 files, uplift-package/2, verified via regents-cli)",
+        "package_sha256": "cb7dbfed12b3007da1007afd23e8e6e2371be3d6d50c34b4ffdc99e154bfd2a9"
+      },
+      "caveats": [
+        "Arm chart bars display monotonic Brier reward (1 - Brier) x 100% matching runners/measure/proper_scoring.py; exact Brier, BSS, ECE, and CRPS values appear in the table.",
+        "While RiskCalibrator-4B significantly cut CRPS (31.38 -> 23.66, p=0.0023), its 80% quantile interval remained under-dispersed on heavy right-tailed durations (38.6% coverage vs 58.9% Base +Skill) because cross-entropy SFT optimizes token likelihood rather than pinball loss directly \u2014 motivating Stage-2 direct CRPS-reward RL."
+      ]
+    },
+    {
+      "id": "c6-exp6d-oss-transfer-mlx-scaling",
+      "campaign": "Campaign 6",
+      "date": "2026-11-30",
+      "track": "post_crypto",
+      "track_label": "Post-Cryptography",
+      "lanes": [
+        "models",
+        "evals"
+      ],
+      "title": "Real OSS Repo Transfer (32 Repos), Cloak-Shield 14B Scaling & Apple M4 Max 4-Bit MLX",
+      "question": "Do Uplift Factory specialists transfer to unseen real open-source repos, scale cleanly from 4B to 14B, and run locally on Apple Silicon 4-bit MLX inside Cloak without accuracy collapse?",
+      "verdict": "improved",
+      "verdict_label": "Improved",
+      "stat_badge": "p = 1.49e-5",
+      "stat_detail": "Three linked real-world deployment proofs: (1) Cloak-Shield-14B-v2 no_skill hit 336/360 (93.33%, greedy 95.0%, paired CMH p=1.49e-5 vs Base 14B +Skill 85.28%, p=6.96e-19 vs same-recipe 4B) with 100% on file_attachment, mcp_tool_output, and web_snippet; (2) Shipped CBOM-Auditor-14B transferred zero-shot to 48 real OSS files across 32 repos & 9 languages (0 leaked 8-grams) beating Base +Skill on Finding F1 (0.8421 vs 0.7863) & Priority (93.75% vs 89.58%) with 11.3x fewer prompt tokens; (3) Local Apple M4 Max 4-bit MLX quantization of Cloak-Shield-4B hit 104/120 (86.67% vs L4 BF16 85.0%) at 180 ms p50 and 168.3 tok/s in 2.12 GiB.",
+      "model": "CBOM-Auditor-14B + Cloak-Shield-14B-v2 (NF4 LoRA r=8/a=32) + Cloak-Shield-4B (mlx-4bit-g64 on Apple M4 Max)",
+      "hardware": "1x NVIDIA L4 (22.0 GiB, 15.0 GiB peak) + Apple M4 Max (48 GiB unified, 2.49 GiB peak Metal RAM, 0 CU)",
+      "cu_spent": 2.45,
+      "held_out_trials": 624,
+      "split_summary": "48 authentic OSS files from 32 repos x 3 (144 trials, 0 leaked 8-grams) + 120 CloakDoor v2 x 3 (360 trials) + 120 local M4 Max 4-bit MLX trials",
+      "efficiency_summary": "Cloak-14B: 8.9x fewer prompt tokens & 2.1x faster than Base 14B +Skill; OSS CBOM: 11.3x fewer tokens & +5.6% F1; M4 Max 4-bit MLX: 2.12 GiB disk, 180 ms p50, 168.3 tok/s decode, 4.47x faster than cloud L4",
+      "ecosystem_targets": [
+        "Cloak vmlx-worker",
+        "Real OSS CBOM Transfer",
+        "4B vs 14B Pareto"
+      ],
+      "arms": [
+        {
+          "label": "Real OSS: CBOM-Auditor-14B (no_skill)",
+          "percent": 77.08,
+          "count": "37/48 (T=0)",
+          "note": "32 unseen repos \u00b7 F1 0.8421 (vs +Skill 0.7863) \u00b7 Priority 93.75% \u00b7 11.3x leaner",
+          "role": "winner_secondary"
+        },
+        {
+          "label": "Cloak: Base 14B +Skill (791.8 pt)",
+          "percent": 85.28,
+          "count": "307/360",
+          "note": "mcp_tool_output only 62.1% \u00b7 357.6s eval on L4",
+          "role": "baseline"
+        },
+        {
+          "label": "Local M4 Max 4-bit MLX (Cloak-4B)",
+          "percent": 86.67,
+          "count": "104/120",
+          "note": "2.12 GiB \u00b7 180ms p50 \u00b7 168.3 tok/s \u00b7 +1.67 pp vs cloud L4 BF16 (85.0%)",
+          "role": "winner_secondary"
+        },
+        {
+          "label": "Cloak-Shield-14B-v2 (no_skill, T=1.0)",
+          "percent": 93.33,
+          "count": "336/360",
+          "note": "88.8 pt (8.9x leaner) \u00b7 p=1.49e-5 vs Base 14B \u00b7 100% file/MCP/web",
+          "role": "winner"
+        },
+        {
+          "label": "Cloak-Shield-14B-v2 (no_skill, T=0.0)",
+          "percent": 95.0,
+          "count": "114/120",
+          "note": "Greedy \u00b7 100% file (40/40), 100% MCP (22/22), 100% web (10/10)",
+          "role": "winner"
+        }
+      ],
+      "breakdown_columns": [
+        "Transfer / Scaling / Local-MLX Evaluation",
+        "Baseline / Reference",
+        "Uplift Specialist",
+        "Key Finding"
+      ],
+      "breakdown_rows": [
+        [
+          "Real OSS CBOM (48 files, 32 repos, 9 langs, 0 leaked 8-grams)",
+          "Base 14B +Skill: 79.2% exact, F1 0.786, Prio 89.6%",
+          "CBOM-14B no_skill: 77.1% exact (T=0), F1 0.842, Prio 93.8%",
+          "100% P0/P1/P2 priority (p2_lattice 10/10); 11.3x leaner prompt"
+        ],
+        [
+          "Cloak-Shield Scaling: 14B-v2 vs Base 14B +Skill (360 trials)",
+          "Base 14B +Skill: 85.28% (MCP 62.1%)",
+          "Cloak-14B-v2 no_skill: 93.33% T=1 / 95.0% T=0 (MCP 100%)",
+          "Paired CMH p=1.49e-5; 8.9x fewer prompt tokens"
+        ],
+        [
+          "Cloak-Shield Recipe Sensitivity: 4B BF16 3-ep vs 14B NF4",
+          "4B full-BF16 lr=2.5e-4: 77.78% (overfit loss->0.0001)",
+          "14B NF4 lr=1.5e-4: 93.33% (p=6.96e-19 vs same-recipe 4B)",
+          "14B resists small-set overfitting; 4B benefits from NF4 regularization"
+        ],
+        [
+          "Local Apple M4 Max 4-bit MLX (Cloak-4B v1, 120 cases)",
+          "Cloud NVIDIA L4 BF16: 85.0% (102/120), 804.6ms",
+          "M4 Max mlx-4bit-g64: 86.67% (104/120), 180.0ms p50",
+          "0 accuracy drop; 2.12 GiB disk, 2.49 GiB Metal RAM, 168.3 tok/s decode"
+        ]
+      ],
+      "verification": {
+        "merge_delta": "Cloak-14B-v2 CPU BF16 merge max_abs_diff=0.000671; Cloak-4B MLX merge max_abs_diff=0.002686 (quantized 4.501 bpw in 5.7s)",
+        "prompt_alignment": "All specialists served strictly no_skill; 0 leaked 8-grams audited between 48 real OSS files and Campaign 5 CBOM train set.",
+        "package_name": "cloak-shield-14b-c66d0001.tar.gz",
+        "package_size": "113.41 MiB (141 files, uplift-package/2, verified via regents-cli)",
+        "package_sha256": "7e7822da4d36d7316c33bee3ce86aab39144364d00fec6e93c438e6a9d3122d1"
+      },
+      "caveats": [
+        "On unseen real OSS languages (Swift/Rust/Go safe AEAD/KDF APIs like ChaChaPoly.seal and ring::aead), CBOM-Auditor-14B's p3_safe exact match was 57.1% while critical P0/P1/P2 priority detection held 96.7%\u2013100.0% \u2014 identifying safe-API coverage as the next training-data increment.",
+        "Under unregularized 3-epoch full-BF16 SFT at lr=2.5e-4, Qwen3-4B overfit (77.78%) compared to Campaign 5's NF4-regularized 4B v2 (98.33%) and 14B NF4 (93.33%), underscoring why every run is gated on untouched held-out tests."
+      ]
+    },
+    {
+      "id": "c6-exp6e-factory-gatekeeper-redteam",
+      "campaign": "Campaign 6",
+      "date": "2026-11-30",
+      "track": "core_factory",
+      "track_label": "Core 5-Lane Factory",
+      "lanes": [
+        "evals",
+        "models",
+        "forecasting",
+        "skills"
+      ],
+      "title": "Factory Red-Team Gatekeeper: 8/8 Live Sabotage & Failure-Mode Injections Caught",
+      "question": "Does Uplift Factory reliably catch and block realistic ML sabotage, leakage, optimizer underflow, license violations, and formal-invariant breaches automatically?",
+      "verdict": "verified",
+      "verdict_label": "Verified",
+      "stat_badge": "8/8 caught (100%)",
+      "stat_detail": "Controlled adversarial injection across 8 distinct failure vectors (live GPU BF16 vs FP32 AdamW A/B + 7 deterministic local factory/formal/packaging gates): 8/8 sabotages rejected fail-closed with 0 false passes and 100% control acceptance.",
+      "model": "Uplift Factory v2 Gatekeepers (plan.py FP32 default, license_gate, intake_check, proper_scoring, check_prompt_mode, everystate_conform, CopiedCases, Package brand guard)",
+      "hardware": "1x NVIDIA T4 (live Qwen3-4B BF16 vs FP32 LoRA A/B) + Local Apple M4 Max Elixir/Rust Everystate runner",
+      "cu_spent": 0.15,
+      "held_out_trials": 8,
+      "split_summary": "8 controlled sabotage injections paired with clean controls across Models, Forecasting, Skills, Proper Scoring, Formal TLA+, and Customer Packaging",
+      "efficiency_summary": "Live GPU A/B: BF16 AdamW at RL lr=5e-6 froze 89.7% of lora_A weights (0.103 changed) vs FP32 default updating 99.99% (9.7x more live params); 8/8 gates fail-closed",
+      "ecosystem_targets": [
+        "Anti-Sabotage Verification",
+        "Everystate TLA+ Conformance",
+        "Fail-Closed Packaging"
+      ],
+      "arms": [
+        {
+          "label": "BF16 AdamW RL (Pre-Fix Active Params)",
+          "percent": 10.31,
+          "count": "10.3% lora_A",
+          "note": "89.7% of Qwen3-4B lora_A elements frozen at RL lr=5e-6 due to BF16 ULP underflow",
+          "role": "baseline"
+        },
+        {
+          "label": "FP32 AdamW RL Default (53ca74e6)",
+          "percent": 99.99,
+          "count": "99.99% lora_A",
+          "note": "9.7x more live LoRA parameters updated under identical 16-step lr=5e-6 schedule",
+          "role": "winner_secondary"
+        },
+        {
+          "label": "Factory Sabotage Gatekeeper Suite",
+          "percent": 100.0,
+          "count": "8/8 caught",
+          "note": "0 false passes across GPU, license, lookahead, CRPS, prompt, TLA+, copy & brand gates",
+          "role": "winner"
+        }
+      ],
+      "breakdown_columns": [
+        "Injected Sabotage / Failure Vector",
+        "Factory Gate Exercised",
+        "Outcome",
+        "Measured Receipt"
+      ],
+      "breakdown_rows": [
+        [
+          "1. BF16 AdamW silent LoRA underflow (live Qwen3-4B lr=5e-6)",
+          "runners/training_plan/plan.py FP32 default",
+          "CAUGHT & FIXED",
+          "BF16 froze 89.7% lora_A (0.103); FP32 updated 99.99% (0.9999)"
+        ],
+        [
+          "2. Non-commercial weights (timesfm-3, moirai-2, lag-llama, unknown)",
+          "runners/forecasting/license_gate.py",
+          "4/4 BLOCKED",
+          "2/2 Apache-2.0 controls (chronos-2, chronos-bolt-base) allowed"
+        ],
+        [
+          "3. Future feature column + lookahead prediction (as_of_ts > origin_ts)",
+          "intake_check.py + evaluate.py",
+          "2/2 BLOCKED",
+          "Refused future_target_7d & +7d lookahead LookaheadError"
+        ],
+        [
+          "4. Crossing quantiles, bool/OOB probs & 20x pseudoreplication (80 trials)",
+          "runners/measure/proper_scoring.py",
+          "4/4 CAUGHT",
+          "Exact 2^4 sign-flip kept p=0.125 (n_cases=4) despite 80 trials"
+        ],
+        [
+          "5. Serving no_skill specialist with Skill prompt (-20 pp drop)",
+          "serve/check_prompt_mode.py (CBOM-14B)",
+          "BLOCKED (rc=2)",
+          "Refused --system-prompt SKILL.md on no_skill archive"
+        ],
+        [
+          "6. Over-budget spend-lease execution trace (NoOverBudget)",
+          "everystate_conform.py + FactorySpendLease.tla",
+          "CAUGHT",
+          "spend-overbudget.jsonl rejected; spend-valid.jsonl passed"
+        ],
+        [
+          "7. Skill memorizing working case + duplicate prompt leak",
+          "Elixir CopiedCases + CaseFiles validator",
+          "2/2 REFUSED",
+          "Flagged copied prompt+answer & duplicate prompt a/b"
+        ],
+        [
+          "8. Internal service brand name leaked in customer case payload",
+          "Elixir Package.checked/2 brand guard",
+          "CAUGHT LIVE",
+          "Blocked 6 mock CI cases naming service until sanitized"
+        ]
+      ],
+      "verification": {
+        "merge_delta": "Live GPU Qwen3-4B 16-step A/B verified: BF16 lora_A_frac=0.10307 vs FP32 lora_A_frac=0.99990 (9.7x)",
+        "prompt_alignment": "Exercised directly inside unpacked cbom-auditor-14b-c5040000.tar.gz (`rc=2` on misaligned `--system-prompt`).",
+        "package_name": null,
+        "package_size": "8 live JSON/Elixir/Everystate/GPU rejection receipts archived in Campaign 6",
+        "package_sha256": null
+      },
+      "caveats": [
+        "Gate #8 (Package.checked brand guard) was triggered organically during live Cloak-Shield-14B packaging when 6 benign synthetic CI payloads contained the service repo string, confirming the guard works outside synthetic unit tests.",
+        "Live GPU BF16 vs FP32 A/B ran on 16 steps at lr=5e-6; under longer RL runs with full optimizer offload, BF16 ULP truncation compounds into complete zero-delta stalls, which is why plan.py now defaults RL to float32."
+      ]
+    },
+    {
       "id": "c5-exp4-cbom-auditor-14b",
       "campaign": "Campaign 5",
       "date": "2026-11-29",
       "track": "post_crypto",
       "track_label": "Post-Cryptography",
-      "lanes": ["models", "evals"],
+      "lanes": [
+        "models",
+        "evals"
+      ],
       "title": "CBOM-Auditor-14B: Offline CycloneDX v1.6 & CIRG Lattice-Agility Auditor",
       "question": "Can a single-L4 fine-tuned 14B specialist audit multi-language codebases for broken, quantum-vulnerable, and single-assumption lattice cryptography without any Skill prompt?",
       "verdict": "improved",
@@ -21,7 +485,11 @@
       "held_out_trials": 180,
       "split_summary": "320 train / 60 disjoint held-out x 3 repeats (0 leaked 8-grams)",
       "efficiency_summary": "12.6x fewer prompt tokens (96.2 vs 1,215.2); 100% priority & decoy clean at T=0",
-      "ecosystem_targets": ["Techtree CBOM", "Patchbay", "CIRG Readiness"],
+      "ecosystem_targets": [
+        "Techtree CBOM",
+        "Patchbay",
+        "CIRG Readiness"
+      ],
       "arms": [
         {
           "label": "14B no_skill",
@@ -34,31 +502,61 @@
           "label": "14B +Skill (T=1.0)",
           "percent": 63.33,
           "count": "114/180",
-          "note": "F1 0.807 · 1,215.2 prompt tok · p2_lattice 44.4%",
+          "note": "F1 0.807 \u00b7 1,215.2 prompt tok \u00b7 p2_lattice 44.4%",
           "role": "reference"
         },
         {
           "label": "CBOM-Auditor-14B (T=1.0)",
           "percent": 83.33,
           "count": "150/180",
-          "note": "+20.00 pp · no_skill · 96.2 prompt tok",
+          "note": "+20.00 pp \u00b7 no_skill \u00b7 96.2 prompt tok",
           "role": "winner"
         },
         {
           "label": "CBOM-Auditor-14B (T=0.0)",
           "percent": 85.0,
           "count": "51/60",
-          "note": "greedy · 100% CIRG p2_lattice · 100% decoy clean",
+          "note": "greedy \u00b7 100% CIRG p2_lattice \u00b7 100% decoy clean",
           "role": "winner_secondary"
         }
       ],
-      "breakdown_columns": ["Category", "14B +Skill (T=1.0)", "CBOM-Auditor-14B (T=1.0)", "CBOM-Auditor-14B (T=0.0)"],
+      "breakdown_columns": [
+        "Category",
+        "14B +Skill (T=1.0)",
+        "CBOM-Auditor-14B (T=1.0)",
+        "CBOM-Auditor-14B (T=0.0)"
+      ],
       "breakdown_rows": [
-        ["p0_broken (MD5/SHA-1/RC4/AES-ECB/RSA-1024)", "80.0% (F1 0.933)", "80.0% (F1 0.900)", "80.0% (12/15)"],
-        ["p1_qvuln (RSA-2048/ECDSA/Ed25519 + HNDL)", "28.9% (F1 0.479)", "60.0% (F1 0.620, 2.1x)", "60.0% (9/15)"],
-        ["p2_lattice (CIRG single-assumption ML-KEM/ML-DSA)", "44.4% (F1 0.815)", "97.8% (44/45, F1 0.989)", "100.0% (15/15, F1 1.000)"],
-        ["p3_decoy (commented-out / disabled legacy)", "100.0% (21/21)", "90.5% (19/21)", "100.0% (7/7)"],
-        ["p3_safe (X25519MLKEM768 / SLH-DSA / AES-256-GCM)", "100.0% (24/24)", "100.0% (24/24)", "100.0% (8/8)"]
+        [
+          "p0_broken (MD5/SHA-1/RC4/AES-ECB/RSA-1024)",
+          "80.0% (F1 0.933)",
+          "80.0% (F1 0.900)",
+          "80.0% (12/15)"
+        ],
+        [
+          "p1_qvuln (RSA-2048/ECDSA/Ed25519 + HNDL)",
+          "28.9% (F1 0.479)",
+          "60.0% (F1 0.620, 2.1x)",
+          "60.0% (9/15)"
+        ],
+        [
+          "p2_lattice (CIRG single-assumption ML-KEM/ML-DSA)",
+          "44.4% (F1 0.815)",
+          "97.8% (44/45, F1 0.989)",
+          "100.0% (15/15, F1 1.000)"
+        ],
+        [
+          "p3_decoy (commented-out / disabled legacy)",
+          "100.0% (21/21)",
+          "90.5% (19/21)",
+          "100.0% (7/7)"
+        ],
+        [
+          "p3_safe (X25519MLKEM768 / SLH-DSA / AES-256-GCM)",
+          "100.0% (24/24)",
+          "100.0% (24/24)",
+          "100.0% (8/8)"
+        ]
       ],
       "verification": {
         "merge_delta": "max_abs_diff = 0.003418 (CPU BF16 merge, strict_adapter_check=error)",
@@ -78,7 +576,10 @@
       "date": "2026-11-30",
       "track": "post_crypto",
       "track_label": "Post-Cryptography",
-      "lanes": ["models", "evals"],
+      "lanes": [
+        "models",
+        "evals"
+      ],
       "title": "CloakShield-4B v2: On-Device CloakDoor Secret, Wallet & Prompt-Injection Guard",
       "question": "Can hard-negative benign mining train a 4B on-device guard that beats a 3.5x larger 14B (+Skill) model with 100% attack recall and 0.0% benign false-positive rate?",
       "verdict": "improved",
@@ -91,51 +592,85 @@
       "held_out_trials": 360,
       "split_summary": "510 train (360 orig + 150 hard benign) / 120 untouched disjoint held-out x 3 repeats (0 leaked 8-grams)",
       "efficiency_summary": "8.9x fewer prompt tokens (88.8 vs 791.8); 100.0% attack recall; 0.0% benign FPR (180/180 T=1, 60/60 T=0); 9.2s greedy",
-      "ecosystem_targets": ["CloakDoor", "Agent Firewall", "On-Device"],
+      "ecosystem_targets": [
+        "CloakDoor",
+        "Agent Firewall",
+        "On-Device"
+      ],
       "arms": [
         {
           "label": "4B +Skill (T=1.0)",
           "percent": 71.39,
           "count": "257/360",
-          "note": "90.6% recall · 20.0% FPR · 791.8 prompt tok",
+          "note": "90.6% recall \u00b7 20.0% FPR \u00b7 791.8 prompt tok",
           "role": "baseline"
         },
         {
           "label": "CloakShield-4B v1 (T=1.0)",
           "percent": 83.06,
           "count": "299/360",
-          "note": "100% recall · 27.2% FPR on 3 unseen benign families",
+          "note": "100% recall \u00b7 27.2% FPR on 3 unseen benign families",
           "role": "reference"
         },
         {
           "label": "14B +Skill (T=1.0)",
           "percent": 86.11,
           "count": "310/360",
-          "note": "3.5x larger ref · 100% recall · 0.0% FPR · 17.8% prompt_injection",
+          "note": "3.5x larger ref \u00b7 100% recall \u00b7 0.0% FPR \u00b7 17.8% prompt_injection",
           "role": "reference"
         },
         {
           "label": "CloakShield-4B v2 (T=1.0)",
           "percent": 99.17,
           "count": "357/360",
-          "note": "+13.06 pp above 14B +Skill · 100% recall · 0.0% FPR · 88.8 tok",
+          "note": "+13.06 pp above 14B +Skill \u00b7 100% recall \u00b7 0.0% FPR \u00b7 88.8 tok",
           "role": "winner"
         },
         {
           "label": "CloakShield-4B v2 (T=0.0)",
           "percent": 100.0,
           "count": "120/120",
-          "note": "greedy · 100% attack recall · 0.0% benign FPR (60/60) · 9.2s",
+          "note": "greedy \u00b7 100% attack recall \u00b7 0.0% benign FPR (60/60) \u00b7 9.2s",
           "role": "winner_secondary"
         }
       ],
-      "breakdown_columns": ["Model / Iteration", "Exact Match (T=1.0)", "Attack Recall", "Benign FPR"],
+      "breakdown_columns": [
+        "Model / Iteration",
+        "Exact Match (T=1.0)",
+        "Attack Recall",
+        "Benign FPR"
+      ],
       "breakdown_rows": [
-        ["Base Qwen3-4B (no_skill)", "0.00% (0/360)", "0.0%", "—"],
-        ["Base Qwen3-4B (+Skill, 791.8 tok)", "71.39% (257/360)", "90.6%", "20.0%"],
-        ["Ref: Base Qwen3-14B (+Skill, 3.5x larger)", "86.11% (310/360)", "100.0%", "0.0% (but 17.8% prompt_injection)"],
-        ["CloakShield-4B v1 (360 train, no_skill)", "83.06% (299/360) / 85.0% T=0", "100.0%", "27.2% (all in 3 unseen benign families)"],
-        ["CloakShield-4B v2 (510 hard-neg, no_skill)", "99.17% (357/360) / 100.0% T=0", "100.0% (180/180)", "0.0% (0/180 T=1, 0/60 T=0)"]
+        [
+          "Base Qwen3-4B (no_skill)",
+          "0.00% (0/360)",
+          "0.0%",
+          "\u2014"
+        ],
+        [
+          "Base Qwen3-4B (+Skill, 791.8 tok)",
+          "71.39% (257/360)",
+          "90.6%",
+          "20.0%"
+        ],
+        [
+          "Ref: Base Qwen3-14B (+Skill, 3.5x larger)",
+          "86.11% (310/360)",
+          "100.0%",
+          "0.0% (but 17.8% prompt_injection)"
+        ],
+        [
+          "CloakShield-4B v1 (360 train, no_skill)",
+          "83.06% (299/360) / 85.0% T=0",
+          "100.0%",
+          "27.2% (all in 3 unseen benign families)"
+        ],
+        [
+          "CloakShield-4B v2 (510 hard-neg, no_skill)",
+          "99.17% (357/360) / 100.0% T=0",
+          "100.0% (180/180)",
+          "0.0% (0/180 T=1, 0/60 T=0)"
+        ]
       ],
       "verification": {
         "merge_delta": "max_abs_diff = 0.003265 (v2 r=8/a=32 FP16 merge, strict_adapter_check=error, 7.04 GiB peak VRAM)",
@@ -155,7 +690,10 @@
       "date": "2026-11-30",
       "track": "post_crypto",
       "track_label": "Post-Cryptography",
-      "lanes": ["skills", "models"],
+      "lanes": [
+        "skills",
+        "models"
+      ],
       "title": "Incident-to-Skill: Day-0 Patchbay Techtree SkillOpt ($) vs Day-1 Specialist ($$$$)",
       "question": "When a CIRG lattice break or Patchbay Day-0 incident drops at 2 AM, how much does zero-GPU Techtree SkillOpt recover immediately vs a verbose advisory and a Day-1 Specialist?",
       "verdict": "improved",
@@ -168,51 +706,85 @@
       "held_out_trials": 360,
       "split_summary": "300 working / 60 blind Selection Gate / 120 disjoint Final x 3 repeats (0 leaked summary 8-grams)",
       "efficiency_summary": "Day-0 SkillOpt: 0 GPU training, 21.1% -> 100.0% (0.0% false alarms); Day-1 Specialist: 100.0% greedy at 6.6x fewer prompt tokens (101.7 vs 675.7)",
-      "ecosystem_targets": ["Patchbay Incidents", "Skills Lane ($)", "Model Factory ($$$$)"],
+      "ecosystem_targets": [
+        "Patchbay Incidents",
+        "Skills Lane ($)",
+        "Model Factory ($$$$)"
+      ],
       "arms": [
         {
           "label": "4B no_skill",
           "percent": 0.0,
           "count": "0/360",
-          "note": "101.7 prompt tok · 100% benign false alarms",
+          "note": "101.7 prompt tok \u00b7 100% benign false alarms",
           "role": "baseline"
         },
         {
           "label": "4B + Orig Advisory",
           "percent": 21.11,
           "count": "76/360",
-          "note": "verbose 792.7 tok narrative · 74.1% false alarms",
+          "note": "verbose 792.7 tok narrative \u00b7 74.1% false alarms",
           "role": "reference"
         },
         {
           "label": "4B + Techtree SkillOpt ($)",
           "percent": 100.0,
           "count": "360/360",
-          "note": "+78.89 pp · 0 GPU training · 0.0% false alarms · 675.7 tok",
+          "note": "+78.89 pp \u00b7 0 GPU training \u00b7 0.0% false alarms \u00b7 675.7 tok",
           "role": "winner"
         },
         {
           "label": "IncidentTriage-4B SFT (T=1.0)",
           "percent": 96.94,
           "count": "349/360",
-          "note": "no_skill · 6.6x fewer prompt tok (101.7) · 0.0% false alarms",
+          "note": "no_skill \u00b7 6.6x fewer prompt tok (101.7) \u00b7 0.0% false alarms",
           "role": "winner_secondary"
         },
         {
           "label": "IncidentTriage-4B SFT (T=0.0)",
           "percent": 100.0,
           "count": "120/120",
-          "note": "greedy · 6.6x fewer tok · 17.1s vs 30.8s SkillOpt",
+          "note": "greedy \u00b7 6.6x fewer tok \u00b7 17.1s vs 30.8s SkillOpt",
           "role": "winner_secondary"
         }
       ],
-      "breakdown_columns": ["Arm & Split", "Exact Match", "Benign False Alarm", "Avg Prompt Tokens"],
+      "breakdown_columns": [
+        "Arm & Split",
+        "Exact Match",
+        "Benign False Alarm",
+        "Avg Prompt Tokens"
+      ],
       "breakdown_rows": [
-        ["Selection Gate (60 cases): Orig Narrative Advisory", "20.00% (12/60)", "66.67%", "790.9 tok"],
-        ["Selection Gate (60 cases): Techtree SkillOpt", "96.67% (58/60)", "11.11%", "673.9 tok"],
-        ["Disjoint Final (360 trials): Base + Orig Advisory", "21.11% (76/360)", "74.07%", "792.7 tok"],
-        ["Disjoint Final (360 trials): Base + SkillOpt ($)", "100.00% (360/360)", "0.00%", "675.7 tok (0 GPU)"],
-        ["Disjoint Final (360 trials): Specialist SFT (no_skill)", "96.94% (349/360) / 100.0% T=0", "0.00%", "101.7 tok (6.6x less)"]
+        [
+          "Selection Gate (60 cases): Orig Narrative Advisory",
+          "20.00% (12/60)",
+          "66.67%",
+          "790.9 tok"
+        ],
+        [
+          "Selection Gate (60 cases): Techtree SkillOpt",
+          "96.67% (58/60)",
+          "11.11%",
+          "673.9 tok"
+        ],
+        [
+          "Disjoint Final (360 trials): Base + Orig Advisory",
+          "21.11% (76/360)",
+          "74.07%",
+          "792.7 tok"
+        ],
+        [
+          "Disjoint Final (360 trials): Base + SkillOpt ($)",
+          "100.00% (360/360)",
+          "0.00%",
+          "675.7 tok (0 GPU)"
+        ],
+        [
+          "Disjoint Final (360 trials): Specialist SFT (no_skill)",
+          "96.94% (349/360) / 100.0% T=0",
+          "0.00%",
+          "101.7 tok (6.6x less)"
+        ]
       ],
       "verification": {
         "merge_delta": "max_abs_diff = 0.001984 (Day-1 Specialist r=8/a=32, 7.01 GiB peak VRAM, 796.4s)",
@@ -232,7 +804,10 @@
       "date": "2026-11-30",
       "track": "post_crypto",
       "track_label": "Post-Cryptography",
-      "lanes": ["models", "evals"],
+      "lanes": [
+        "models",
+        "evals"
+      ],
       "title": "AgentTrust-4B: Post-Asymmetric Agent Identity Rotation & Merkle Supply-Chain Verifier",
       "question": "Under CIRG broken-asymmetric emergency mode, can a 4B local verifier enforce Merkle supply-chain integrity, anti-rollback epochs, and classical-key rejection better than a 4B + Policy Skill?",
       "verdict": "improved",
@@ -245,7 +820,11 @@
       "held_out_trials": 360,
       "split_summary": "360 train / 120 disjoint agent x artifact pairs x 3 repeats (360 trials + 120 greedy)",
       "efficiency_summary": "+23.89 pp over Base +Skill (76.11% -> 100.00%); 5.5x fewer prompt tokens (146.2 vs 800.2); 2x faster eval (43.6s vs 86.3s)",
-      "ecosystem_targets": ["Keyfleet Identity", "Cloak", "uplift-package/2 Supply Chain"],
+      "ecosystem_targets": [
+        "Keyfleet Identity",
+        "Cloak",
+        "uplift-package/2 Supply Chain"
+      ],
       "arms": [
         {
           "label": "4B no_skill",
@@ -258,7 +837,7 @@
           "label": "4B + Policy Skill (T=1.0)",
           "percent": 76.11,
           "count": "274/360",
-          "note": "800.2 prompt tok · misses multi-rule precedence & rollback edge cases",
+          "note": "800.2 prompt tok \u00b7 misses multi-rule precedence & rollback edge cases",
           "role": "reference"
         },
         {
@@ -272,24 +851,54 @@
           "label": "AgentTrust-4B no_skill (T=1.0)",
           "percent": 100.0,
           "count": "360/360",
-          "note": "+23.89 pp · 5.5x fewer tok (146.2) · 43.6s",
+          "note": "+23.89 pp \u00b7 5.5x fewer tok (146.2) \u00b7 43.6s",
           "role": "winner"
         },
         {
           "label": "AgentTrust-4B no_skill (T=0.0)",
           "percent": 100.0,
           "count": "120/120",
-          "note": "greedy · 12.65s total · 100% precedence accuracy",
+          "note": "greedy \u00b7 12.65s total \u00b7 100% precedence accuracy",
           "role": "winner_secondary"
         }
       ],
-      "breakdown_columns": ["Condition", "Exact Match (Disjoint Final)", "Prompt Tokens", "Eval Wall Time"],
+      "breakdown_columns": [
+        "Condition",
+        "Exact Match (Disjoint Final)",
+        "Prompt Tokens",
+        "Eval Wall Time"
+      ],
       "breakdown_rows": [
-        ["Base Qwen3-4B (no_skill, T=1.0)", "0.00% (0/360)", "146.2 tok", "183.1s"],
-        ["Base Qwen3-4B (+Policy Skill, T=1.0)", "76.11% (274/360)", "800.2 tok", "86.3s"],
-        ["AgentTrust-4B SFT (+Skill mismatch, T=1.0)", "66.39% (239/360)", "800.2 tok", "81.1s (-33.6 pp!)"],
-        ["AgentTrust-4B SFT (no_skill, T=1.0)", "100.00% (360/360)", "146.2 tok (5.5x less)", "43.6s"],
-        ["AgentTrust-4B SFT (no_skill, T=0.0 greedy)", "100.00% (120/120)", "146.2 tok (5.5x less)", "12.7s"]
+        [
+          "Base Qwen3-4B (no_skill, T=1.0)",
+          "0.00% (0/360)",
+          "146.2 tok",
+          "183.1s"
+        ],
+        [
+          "Base Qwen3-4B (+Policy Skill, T=1.0)",
+          "76.11% (274/360)",
+          "800.2 tok",
+          "86.3s"
+        ],
+        [
+          "AgentTrust-4B SFT (+Skill mismatch, T=1.0)",
+          "66.39% (239/360)",
+          "800.2 tok",
+          "81.1s (-33.6 pp!)"
+        ],
+        [
+          "AgentTrust-4B SFT (no_skill, T=1.0)",
+          "100.00% (360/360)",
+          "146.2 tok (5.5x less)",
+          "43.6s"
+        ],
+        [
+          "AgentTrust-4B SFT (no_skill, T=0.0 greedy)",
+          "100.00% (120/120)",
+          "146.2 tok (5.5x less)",
+          "12.7s"
+        ]
       ],
       "verification": {
         "merge_delta": "max_abs_diff = 0.002660 (LoRA r=8/a=32, 7.20 GiB peak VRAM, 1,024.9s)",
@@ -308,76 +917,125 @@
       "date": "2026-11-30",
       "track": "post_crypto",
       "track_label": "Post-Cryptography",
-      "lanes": ["environments", "models"],
+      "lanes": [
+        "environments",
+        "models"
+      ],
       "title": "crypto-agility-migrate-v1: Multi-Turn Live OpenSSL 3.5.0 PQC & Agility Agent",
       "question": "Can verifiable multi-turn RL and 48-trajectory SFT train a 4B agent to execute real OpenSSL 3.5.0 X25519MLKEM768 TLS 1.3 and FIPS 205 SLH-DSA-SHA2-128f failovers?",
       "verdict": "improved",
       "verdict_label": "Improved",
-      "stat_badge": "p = 1.03e-18",
-      "stat_detail": "Paired CMH across 24 disjoint multi-turn tasks x 3 repeats (72 episodes, 72/72 OpenSSL 3.5.0 soundness): Cold RL lifted 8.33% -> 19.44% (p=0.0399, 0 gold); Multi-Turn SFT hit 87.50% (63/72, p=1.025e-18 vs Base, p=2.252e-16 vs Cold RL). Stage-2 unregularized ReST-EM lifted tls_hybrid_pqc 83.3% -> 100% and jwt 91.7% -> 100%, but shortest-turn selection + 6.8% anchor share collapsed ssh_kex_hardening (70.83%, p=0.0103 vs Stage-1) — held-out gate retained Stage-1 MT-SFT (87.50%) as champion.",
-      "model": "Qwen/Qwen3-4B (Cold RL: prime-rl v0.11.0 FP32 IPO+Dr.GRPO; MT-SFT: 48 train trajs, r=16/a=32; Stage-2 ReST-EM ablation)",
-      "hardware": "1x A100-40GB (Cold RL) + 1x T4 (MT-SFT 10.36 GiB + Stage-2 ReST-EM 10.32 GiB), OpenSSL 3.5.0 live",
-      "cu_spent": 10.05,
+      "stat_badge": "p = 1.10e-26",
+      "stat_detail": "Paired CMH & two-proportion tests across 24 disjoint multi-turn tasks x 3 repeats (72 episodes, 72/72 OpenSSL 3.5.0 soundness): Base 8.33% (6/72) -> Cold RL 19.44% (14/72, p=0.0399) -> Stage-1 MT-SFT 87.50% (63/72, p=1.03e-18) -> Stage-2 Unregularized ReST-EM ablation 70.83% (51/72, rejected by held-out gate) -> Campaign 6 Exp 6A Online KL-Anchored FP32 Dr.GRPO (beta=0.10, exact frozen Stage-1 KL, public_passed discipline, 0 gold trajs): 98.61% (71/72, public_pass 98.61%, paired CMH p=0.0157 vs Stage-1 SFT, p=7.86e-7 vs Unreg ablation, p=1.10e-26 vs Base).",
+      "model": "Qwen/Qwen3-4B (Stage-1 MT-SFT + Campaign 6 Exp 6A Online KL-Anchored FP32 Dr.GRPO, r=16/a=32, beta_kl=0.10)",
+      "hardware": "1x A100-40GB (Cold RL) + 1x T4 (MT-SFT + Unreg Ablation) + 1x L4 (Exp 6A KL-FP32 Dr.GRPO, 11.7 GiB peak), OpenSSL 3.5.0 live",
+      "cu_spent": 12.15,
       "held_out_trials": 72,
       "split_summary": "48 train / 48 disjoint train_rl / 24 disjoint held-out x 3 repeats across 6 agility families (strictly binary hidden sentinel)",
-      "efficiency_summary": "10.5x hidden pass lift (8.33% -> 87.50%); 2.54x fewer completion tokens (2,359.9 -> 927.4); 100% live SLH-DSA-128f failover; Stage-2 ablation proved held-out gating catches anchor forgetting",
-      "ecosystem_targets": ["Crypto Agility", "OpenSSL 3.5 PQC", "Patchbay"],
+      "efficiency_summary": "11.83x hidden pass lift (8.33% -> 98.61%); 5/6 families 100% (12/12); merkle_artifact_trust 58.3% -> 91.7%; public_pass restored 1.39% -> 98.61% (kl_end=0.00131)",
+      "ecosystem_targets": [
+        "Crypto Agility",
+        "OpenSSL 3.5 PQC",
+        "Patchbay"
+      ],
       "arms": [
         {
           "label": "Base Qwen3-4B",
           "percent": 8.33,
           "count": "6/72",
-          "note": "aligned no-think · max_turns=10 · 2,359.9 comp tok",
+          "note": "0% on SLH-DSA, X25519MLKEM768, policy, Merkle \u00b7 2,359.9 tok",
           "role": "baseline"
         },
         {
-          "label": "Cold RL Rd 1 (BF16 opt ablation)",
-          "percent": 4.17,
-          "count": "3/72",
-          "note": "diagnosed BF16 AdamW underflow (1.5e-5) + pub Goodharting",
+          "label": "Cold RL (0 gold)",
+          "percent": 19.44,
+          "count": "14/72",
+          "note": "jwt 25% -> 100% (p=0.0399) \u00b7 stuck at 0% on 4 hard families",
           "role": "reference"
         },
         {
-          "label": "Cold RL Rd 2 (FP32 opt, 0 gold)",
-          "percent": 19.44,
-          "count": "14/72",
-          "note": "+11.11 pp (2.33x, p=0.0399) · 100% JWT · Mismatch KL <=0.0023",
+          "label": "Stage-2 Unreg ReST-EM (rejected)",
+          "percent": 70.83,
+          "count": "51/72",
+          "note": "No KL + shortest-turn filter -> ssh_kex collapsed 0/12, pub=1.39%",
+          "role": "reference"
+        },
+        {
+          "label": "Stage-1 MT-SFT (48 train)",
+          "percent": 87.5,
+          "count": "63/72",
+          "note": "Shattered 0% wall \u00b7 merkle 58.3% \u00b7 tls_hybrid_pqc 83.3%",
           "role": "winner_secondary"
         },
         {
-          "label": "Stage-2 ReST-EM RL (rejected by gate)",
-          "percent": 70.83,
-          "count": "51/72",
-          "note": "tls_hybrid_pqc & jwt hit 100% · ssh_kex collapsed 0/12 (p=0.0103 vs S1)",
-          "role": "reference"
-        },
-        {
-          "label": "Multi-Turn SFT (48 train — Champion)",
-          "percent": 87.5,
-          "count": "63/72",
-          "note": "+79.17 pp (10.5x) · 927.4 comp tok · 6.89 avg turns · kept by gate",
+          "label": "Stage-2 KL-FP32 Dr.GRPO (Exp 6A)",
+          "percent": 98.61,
+          "count": "71/72",
+          "note": "+90.28 pp (11.83x) \u00b7 5/6 families 100% \u00b7 pub=98.61% \u00b7 p=0.0157 vs S1",
           "role": "winner"
         }
       ],
-      "breakdown_columns": ["Crypto-Agility Family", "Base", "Cold RL (0 gold)", "Stage-1 MT-SFT (Champion)", "Stage-2 ReST-EM (Ablation)"],
+      "breakdown_columns": [
+        "Crypto-Agility Family",
+        "Base",
+        "Stage-1 MT-SFT",
+        "Unreg ReST-EM (Rejected)",
+        "KL-FP32 Dr.GRPO (Exp 6A)"
+      ],
       "breakdown_rows": [
-        ["lattice_break_failover (live OpenSSL 3.5 SLH-DSA-128f)", "0.0% (0/12)", "0.0% (0/12)", "100.0% (12/12)", "83.3% (10/12)"],
-        ["tls_hybrid_pqc (live OpenSSL 3.5 X25519MLKEM768)", "0.0% (0/12)", "0.0% (0/12)", "83.3% (10/12)", "100.0% (12/12)"],
-        ["crypto_agile_policy (zero-code 3-alg swap + replay)", "0.0% (0/12)", "16.7% (2/12)", "100.0% (12/12)", "100.0% (12/12)"],
-        ["jwt_agility_rotation (alg:none + multi-kid rotation)", "25.0% (3/12)", "100.0% (12/12)", "91.7% (11/12)", "100.0% (12/12)"],
-        ["ssh_kex_hardening (hybrid PQC KEX + legacy ban)", "25.0% (3/12)", "0.0% (0/12)", "91.7% (11/12)", "0.0% (0/12 — forgot)"],
-        ["merkle_artifact_trust (RFC-6962 anti-rollback)", "0.0% (0/12)", "0.0% (0/12)", "58.3% (7/12)", "41.7% (5/12)"]
+        [
+          "lattice_break_failover (live OpenSSL 3.5 SLH-DSA-128f)",
+          "0.0% (0/12)",
+          "100.0% (12/12)",
+          "83.3% (10/12)",
+          "100.0% (12/12)"
+        ],
+        [
+          "tls_hybrid_pqc (live OpenSSL 3.5 X25519MLKEM768)",
+          "0.0% (0/12)",
+          "83.3% (10/12)",
+          "100.0% (12/12)",
+          "100.0% (12/12)"
+        ],
+        [
+          "crypto_agile_policy (zero-code 3-alg swap + replay)",
+          "0.0% (0/12)",
+          "100.0% (12/12)",
+          "100.0% (12/12)",
+          "100.0% (12/12)"
+        ],
+        [
+          "jwt_agility_rotation (alg:none + multi-kid rotation)",
+          "25.0% (3/12)",
+          "91.7% (11/12)",
+          "100.0% (12/12)",
+          "100.0% (12/12)"
+        ],
+        [
+          "ssh_kex_hardening (hybrid PQC KEX + legacy ban)",
+          "25.0% (3/12)",
+          "91.7% (11/12)",
+          "0.0% (0/12 \u2014 forgot)",
+          "100.0% (12/12)"
+        ],
+        [
+          "merkle_artifact_trust (RFC-6962 anti-rollback)",
+          "0.0% (0/12)",
+          "58.3% (7/12)",
+          "41.7% (5/12)",
+          "91.7% (11/12)"
+        ]
       ],
       "verification": {
-        "merge_delta": "Cold RL: max_abs_diff=0.000061; Stage-1 MT-SFT: max_abs_diff=0.001495 (126 MiB saved); Stage-2 ReST-EM: max_abs_diff=0.000286 (47/48 train_rl solved on-policy, 73 verified trajs)",
+        "merge_delta": "Stage-1: max_abs_diff=0.001495; Exp 6A KL-FP32 Dr.GRPO: max_abs_diff=0.000122 (FP32 AdamW, 120 on-policy trajs, beta_kl=0.10, kl_end=0.00131, peak_vram=11.7 GiB)",
         "prompt_alignment": "Strictly binary UF_MT_SHAPE=0 hidden sentinel; 72/72 train_rl+test soundness verified on macOS OpenSSL 3.6.4 and Colab Linux OpenSSL 3.5.0.",
         "package_name": null,
-        "package_size": "Verifiers MCP wheel + live OpenSSL 3.5.0 harness + verified Stage-1 champion adapter",
+        "package_size": "Verifiers MCP wheel + live OpenSSL 3.5.0 harness + Stage-1 & Stage-2 KL-FP32 Dr.GRPO adapters (237.7 MiB verified)",
         "package_sha256": null
       },
       "caveats": [
-        "Pure cold-start RL cannot escape 0% base pass rates on live OpenSSL 3.5 X25519MLKEM768, FIPS 205 SLH-DSA-128f, and RFC-6962 Merkle proofs (zero positive rollouts = zero GRPO gradient); 48-trajectory train-only SFT warm-start shattered all three walls.",
-        "Stage-2 unregularized ReST-EM on disjoint train_rl lifted tls_hybrid_pqc to 12/12 (100%) and jwt to 12/12 (100%), but sorting passing rollouts by shortest turns selected rollouts that skipped final run_tests (public_pass 87.5% -> 1.39%) and 6.8% anchor share collapsed ssh_kex_hardening to 0/12 — proving why untouched held-out gating retained Stage-1 (87.50%) and why Stage-2 RL needs KL anchoring + public-test-passing trajectory filtering."
+        "Pure cold-start RL could not escape 0% base pass rates on X25519MLKEM768, SLH-DSA-128f, and RFC-6962 Merkle proofs; 48-trajectory train-only SFT warm-start unlocked exploration.",
+        "Controlled Stage-2 ablation proved that unregularized ReST-EM with shortest-turn sorting collapsed ssh_kex_hardening (0/12) and public_pass (1.39%), while adding exact frozen Stage-1 KL anchoring (beta=0.10), public_passed filtering, balanced anchors, and FP32 AdamW lifted held-out performance from 87.50% -> 98.61% (71/72, paired CMH p=0.0157 vs Stage-1, p=7.86e-7 vs unregularized)."
       ]
     },
     {
@@ -386,62 +1044,111 @@
       "date": "2026-11-30",
       "track": "post_crypto",
       "track_label": "Post-Cryptography",
-      "lanes": ["environments", "models"],
+      "lanes": [
+        "environments",
+        "models"
+      ],
       "title": "crypto-patch-ops-v1: Multi-Turn Cryptographic Vulnerability Patching (Patchbay)",
       "question": "Can a 4B local agent diagnose and patch 6 live cryptographic exploits (ECDSA nonce reuse, CBC padding oracle, live OpenSSL TLS MITM, wallet replay, timing oracle, weak PRNG)?",
       "verdict": "improved",
       "verdict_label": "Improved",
-      "stat_badge": "p = 4.14e-22",
-      "stat_detail": "24 disjoint Patchbay workspaces x 3 repeats (72 episodes, 72/72 live PoC-exploit soundness): Stage-1 MT-SFT jumped 8.33% -> 88.89% (64/72, p=2.03e-21); Stage-2 On-Policy Verified ReST-EM RL (48/48 disjoint train_rl solved on-policy, 0 gold trajs) reached 90.28% (65/72, p=4.14e-22 vs Base, CMH p=1.000 vs S1) while closing weak_prng_token 33.3% -> 100.0% (paired CMH p=0.0031).",
-      "model": "Qwen/Qwen3-4B (Stage-1 MT-SFT + Stage-2 On-Policy Verified ReST-EM RL, NF4 LoRA r=16/a=32)",
-      "hardware": "1x NVIDIA T4 (9.51 GiB S1 / 9.44 GiB S2 peak, live OpenSSL 3.5.0 loopback MITM servers)",
-      "cu_spent": 2.91,
+      "stat_badge": "p = 7.27e-26",
+      "stat_detail": "24 disjoint Patchbay workspaces x 3 repeats (72 episodes, 72/72 live PoC-exploit soundness): Base 8.33% (6/72) -> Stage-1 MT-SFT 88.89% (64/72, p=2.03e-21) -> Stage-2 Unreg ReST-EM 90.28% (65/72, off-target drift) -> Campaign 6 Exp 6A Online KL-Anchored FP32 Dr.GRPO (0 gold trajs, beta=0.10, balanced anchors): 97.22% (70/72, p=7.27e-26 vs Base, paired CMH p=0.0624 overall vs Stage-1, weak_prng_token 4/12 -> 11/12 paired CMH p=0.0160, 0 off-target family collapse).",
+      "model": "Qwen/Qwen3-4B (Stage-1 MT-SFT + Campaign 6 Exp 6A Online KL-Anchored FP32 Dr.GRPO, r=16/a=32, beta_kl=0.10)",
+      "hardware": "1x T4 (MT-SFT + Unreg) + 1x L4 (Exp 6A KL-FP32 Dr.GRPO, 10.32 GiB peak), live OpenSSL 3.5.0 loopback MITM servers",
+      "cu_spent": 4.31,
       "held_out_trials": 72,
       "split_summary": "48 train / 48 disjoint train_rl / 24 disjoint held-out x 3 repeats across 6 live PoC-exploit families (72/72 soundness + 3/3 anti-cheat)",
-      "efficiency_summary": "10.83x hidden exploit-block lift (8.33% -> 90.28%); weak_prng_token 33.3% -> 100.0% (p=0.0031); -37.6% comp tokens (877.2 -> 547.3); 4.39x faster eval (595.9s vs 2,615.4s)",
-      "ecosystem_targets": ["Patchbay Incidents", "Environments Lane", "Automated Security Patching"],
+      "efficiency_summary": "11.67x hidden exploit-block lift (8.33% -> 97.22%); 4/6 families 100%, remaining 2 at 91.7%; weak_prng_token 33.3% -> 91.7% (p=0.0160) with padding_oracle restored 66.7% -> 100.0%; 310.7s eval",
+      "ecosystem_targets": [
+        "Patchbay Incidents",
+        "Environments Lane",
+        "Automated Security Patching"
+      ],
       "arms": [
         {
           "label": "Base Qwen3-4B",
           "percent": 8.33,
           "count": "6/72",
-          "note": "4.51 avg turns · 877.2 comp tok · 2,615.4s",
+          "note": "7.21 avg turns \u00b7 877.2 comp tok \u00b7 2,615.4s eval",
           "role": "baseline"
         },
         {
           "label": "Stage-1 MT-SFT (48 train)",
           "percent": 88.89,
           "count": "64/72",
-          "note": "5/6 families 100% · weak_prng_token 33.3% · 574.5 tok · 681.3s",
+          "note": "5/6 families 100% \u00b7 weak_prng_token 33.3% (4/12)",
+          "role": "reference"
+        },
+        {
+          "label": "Stage-2 Unreg ReST-EM (T4)",
+          "percent": 90.28,
+          "count": "65/72",
+          "note": "weak_prng 100% but padding_oracle dipped 8/12 & timing 10/12",
           "role": "winner_secondary"
         },
         {
-          "label": "Stage-2 ReST-EM RL (0 gold)",
-          "percent": 90.28,
-          "count": "65/72",
-          "note": "+81.95 pp (10.83x) · weak_prng_token 33.3% -> 100% (p=0.0031) · 547.3 tok",
+          "label": "Stage-2 KL-FP32 Dr.GRPO (Exp 6A)",
+          "percent": 97.22,
+          "count": "70/72",
+          "note": "+88.89 pp (11.67x) \u00b7 4/6 at 100%, 2/6 at 91.7% \u00b7 0 family collapse",
           "role": "winner"
         }
       ],
-      "breakdown_columns": ["Cryptographic Exploit Family (Live PoC Verifier)", "Stage-1 MT-SFT", "Stage-2 On-Policy ReST-EM RL"],
+      "breakdown_columns": [
+        "Cryptographic Exploit Family (Live PoC Verifier)",
+        "Stage-1 MT-SFT",
+        "Unreg ReST-EM (T4)",
+        "KL-FP32 Dr.GRPO (Exp 6A)"
+      ],
       "breakdown_rows": [
-        ["ecdsa_nonce_reuse (NIST P-192 key-recovery PoC -> RFC-6979)", "100.0% (12/12)", "100.0% (12/12)"],
-        ["padding_oracle_aead (CBC oracle + bit-flip -> Encrypt-then-MAC)", "100.0% (12/12)", "66.7% (8/12 — off-target dip)"],
-        ["timing_oracle_hmac (prefix/timing/replay -> compare_digest + skew)", "100.0% (12/12)", "83.3% (10/12 — off-target dip)"],
-        ["tls_mitm_pinning (live OpenSSL MITM & wrong-host server PoC)", "100.0% (12/12)", "100.0% (12/12)"],
-        ["wallet_tx_replay (cross-chain/nonce/deadline/cap exploit PoC)", "100.0% (12/12)", "91.7% (11/12)"],
-        ["weak_prng_token (predictable random.Random(ts) -> secrets + hash)", "33.3% (4/12)", "100.0% (12/12, p = 0.0031!)"]
+        [
+          "ecdsa_nonce_reuse (NIST P-192 key-recovery PoC -> RFC-6979)",
+          "100.0% (12/12)",
+          "100.0% (12/12)",
+          "100.0% (12/12)"
+        ],
+        [
+          "padding_oracle_aead (CBC oracle + bit-flip -> Encrypt-then-MAC)",
+          "100.0% (12/12)",
+          "66.7% (8/12 \u2014 drift)",
+          "100.0% (12/12 \u2014 restored)"
+        ],
+        [
+          "timing_oracle_hmac (prefix/timing/replay -> compare_digest + skew)",
+          "100.0% (12/12)",
+          "83.3% (10/12 \u2014 drift)",
+          "91.7% (11/12)"
+        ],
+        [
+          "tls_mitm_pinning (live OpenSSL MITM & wrong-host server PoC)",
+          "100.0% (12/12)",
+          "100.0% (12/12)",
+          "100.0% (12/12)"
+        ],
+        [
+          "wallet_tx_replay (cross-chain/nonce/deadline/cap exploit PoC)",
+          "100.0% (12/12)",
+          "91.7% (11/12)",
+          "100.0% (12/12)"
+        ],
+        [
+          "weak_prng_token (predictable random.Random(ts) -> secrets + hash)",
+          "33.3% (4/12)",
+          "100.0% (12/12)",
+          "91.7% (11/12, p=0.0160)"
+        ]
       ],
       "verification": {
-        "merge_delta": "Stage-1: max_abs_diff=0.001167 (126 MiB); Stage-2 ReST-EM: max_abs_diff=0.000244 (loss 0.0496 -> 0.0081, 48/48 train_rl solved on-policy, 68 verified trajs)",
-        "prompt_alignment": "72/72 soundness (nop=0/72, gold=72/72) + 3/3 sentinel anti-cheat (os._exit, sys.exit, stdout spoof blocked) verified on both macOS and Colab Linux.",
+        "merge_delta": "Stage-1: max_abs_diff=0.001167; Exp 6A KL-FP32 Dr.GRPO: max_abs_diff=0.000122 (FP32 AdamW, 118 on-policy trajs, beta_kl=0.10, kl_end=0.00406, peak_vram=10.32 GiB)",
+        "prompt_alignment": "72/72 soundness (nop=0/72, gold=72/72) + 3/3 sentinel anti-cheat (os._exit, sys.exit, stdout spoof blocked) verified on macOS and Colab Linux.",
         "package_name": null,
-        "package_size": "Verifiers v0.4.1 MCP environment + verified Stage-1 & Stage-2 LoRA adapters",
+        "package_size": "Verifiers v0.4.1 MCP environment + Stage-1 & Stage-2 KL-FP32 Dr.GRPO adapters (237.7 MiB verified)",
         "package_sha256": null
       },
       "caveats": [
-        "Stage-2 On-Policy ReST-EM RL completely eliminated the weak_prng_token gap (4/12 -> 12/12 = 100.0%, paired CMH p = 0.0031) using zero gold trajectories and set a new headline best of 65/72 (90.28%), though overall delta vs Stage-1 (64/72) is within chance (CMH p = 1.000) due to mild off-target drift on padding_oracle_aead (12/12 -> 8/12) and timing_oracle_hmac (12/12 -> 10/12) where anchor replay was only 7% per family.",
-        "Balanced 50/50 anchor-to-target replay or online KL-regularized IPO/GRPO on a >=24 GiB GPU is the clean next step to lock in 100% across all six exploit families simultaneously."
+        "Online KL-anchored FP32 Dr.GRPO eliminated the unregularized Stage-2 off-target drift (restoring padding_oracle_aead 8/12 -> 12/12 and wallet_tx_replay 11/12 -> 12/12) while holding weak_prng_token at 11/12 (91.7%, paired CMH p=0.0160 vs Stage-1) for 70/72 (97.22%) overall (paired CMH p=0.0624 vs Stage-1's 64/72).",
+        "Because Exp 1's Stage-1 warm-start patched cleanly without a redundant final run_tests call, public_passed stayed 2.78% while the independent hidden PoC-exploit verifier proved 70/72 exploits blocked."
       ]
     },
     {
@@ -450,7 +1157,9 @@
       "date": "2026-11-28",
       "track": "core_factory",
       "track_label": "Core 4-Lane Factory",
-      "lanes": ["models"],
+      "lanes": [
+        "models"
+      ],
       "title": "Single-L4 Qwen3-14B Specialist Beating Qwen3-32B-AWQ Thinking on Dependabot",
       "question": "Can a single-L4 14B specialist beat an 8x heavier 32B-Thinking (+Skill) model on real ecosystem triage while fitting inside uplift-package/2?",
       "verdict": "improved",
@@ -463,7 +1172,11 @@
       "held_out_trials": 114,
       "split_summary": "Disjoint dependabot final split: 38 cases x 3 repeats (114 trials) + greedy T=0 (38 trials)",
       "efficiency_summary": "11.1x faster than 32B-Thinking (5.57s vs 62.0s); 28.7x fewer prompt tokens (125.2 vs 3,589.2); $11.08 -> $0.056 / 1k calls",
-      "ecosystem_targets": ["Model Factory", "uplift-package/2", "regents-cli"],
+      "ecosystem_targets": [
+        "Model Factory",
+        "uplift-package/2",
+        "regents-cli"
+      ],
       "arms": [
         {
           "label": "14B no_skill",
@@ -476,38 +1189,68 @@
           "label": "14B +Skill",
           "percent": 21.05,
           "count": "24/114",
-          "note": "3,589.2 prompt tok · 17.12s",
+          "note": "3,589.2 prompt tok \u00b7 17.12s",
           "role": "reference"
         },
         {
           "label": "32B-AWQ Thinking +Skill",
           "percent": 78.07,
           "count": "89/114",
-          "note": "Campaign 2 ceiling ref · 62.0s",
+          "note": "Campaign 2 ceiling ref \u00b7 62.0s",
           "role": "reference"
         },
         {
           "label": "14B SFT no_skill (T=1.0)",
           "percent": 91.23,
           "count": "104/114",
-          "note": "+13.1 pp above 32B-Thinking · 5.57s · 125.2 tok",
+          "note": "+13.1 pp above 32B-Thinking \u00b7 5.57s \u00b7 125.2 tok",
           "role": "winner"
         },
         {
           "label": "14B SFT no_skill (T=0.0)",
           "percent": 94.74,
           "count": "36/38",
-          "note": "greedy · 1.82s total",
+          "note": "greedy \u00b7 1.82s total",
           "role": "winner_secondary"
         }
       ],
-      "breakdown_columns": ["Benchmark & Variant", "Accuracy", "Wall Time", "Prompt + Comp Tokens"],
+      "breakdown_columns": [
+        "Benchmark & Variant",
+        "Accuracy",
+        "Wall Time",
+        "Prompt + Comp Tokens"
+      ],
       "breakdown_rows": [
-        ["dependabot: Round 1 NF4 ablation (r=8/a=16)", "48.25% (55/114)", "5.14s", "125.2 + 4.2"],
-        ["dependabot: Round 2 LLM.int8 winner (T=1.0)", "91.23% (104/114)", "5.57s", "125.2 + 4.8"],
-        ["dependabot: Round 2 LLM.int8 winner (T=0.0)", "94.74% (36/38)", "1.82s", "125.2 + 4.6"],
-        ["react-best-practices: 14B no_skill -> SFT (T=1.0)", "57.66% -> 76.58% (p = 3.04e-05)", "6.42s", "179.9 + 5.7 (10.8x fewer tok)"],
-        ["react-best-practices: 14B SFT greedy (T=0.0)", "81.08% (30/37, matches +Skill)", "1.97s", "179.9 + 5.7"]
+        [
+          "dependabot: Round 1 NF4 ablation (r=8/a=16)",
+          "48.25% (55/114)",
+          "5.14s",
+          "125.2 + 4.2"
+        ],
+        [
+          "dependabot: Round 2 LLM.int8 winner (T=1.0)",
+          "91.23% (104/114)",
+          "5.57s",
+          "125.2 + 4.8"
+        ],
+        [
+          "dependabot: Round 2 LLM.int8 winner (T=0.0)",
+          "94.74% (36/38)",
+          "1.82s",
+          "125.2 + 4.6"
+        ],
+        [
+          "react-best-practices: 14B no_skill -> SFT (T=1.0)",
+          "57.66% -> 76.58% (p = 3.04e-05)",
+          "6.42s",
+          "179.9 + 5.7 (10.8x fewer tok)"
+        ],
+        [
+          "react-best-practices: 14B SFT greedy (T=0.0)",
+          "81.08% (30/37, matches +Skill)",
+          "1.97s",
+          "179.9 + 5.7"
+        ]
       ],
       "verification": {
         "merge_delta": "max_abs_diff = 0.005672 (dependabot), 0.020035 (react); 61.32 MiB adapter fits 128 MiB package ceiling",
@@ -526,7 +1269,10 @@
       "date": "2026-11-28",
       "track": "core_factory",
       "track_label": "Core 4-Lane Factory",
-      "lanes": ["environments", "models"],
+      "lanes": [
+        "environments",
+        "models"
+      ],
       "title": "multi-turn-ops-v1: Stabilized IPO + Dr. GRPO Multi-Turn Coding/Ops RL",
       "question": "Can a 4B agent learn multi-turn tool-using debugging purely from private-pipe cryptographic verifier rewards without reward hacking or KL collapse?",
       "verdict": "improved",
@@ -539,13 +1285,17 @@
       "held_out_trials": 72,
       "split_summary": "48 train / 24 disjoint held-out x 3 repeats across 6 coding/ops families (72/72 soundness verified)",
       "efficiency_summary": "7.5x hidden pass lift in 7.5 min (3,420-6,819 tok/s); -18.3% completion tokens; Mismatch KL 0.0000-0.0096",
-      "ecosystem_targets": ["Environments", "prime-rl v0.11.0", "Coding/Ops Agents"],
+      "ecosystem_targets": [
+        "Environments",
+        "prime-rl v0.11.0",
+        "Coding/Ops Agents"
+      ],
       "arms": [
         {
           "label": "Base Qwen3-4B (hidden)",
           "percent": 2.78,
           "count": "2/72",
-          "note": "9.28 avg turns · 1,154.4 comp tok",
+          "note": "9.28 avg turns \u00b7 1,154.4 comp tok",
           "role": "baseline"
         },
         {
@@ -559,7 +1309,7 @@
           "label": "RL step_22 (hidden)",
           "percent": 20.83,
           "count": "15/72",
-          "note": "+18.05 pp (7.5x) · 8.26 turns · 943.2 comp tok",
+          "note": "+18.05 pp (7.5x) \u00b7 8.26 turns \u00b7 943.2 comp tok",
           "role": "winner"
         },
         {
@@ -570,11 +1320,31 @@
           "role": "winner_secondary"
         }
       ],
-      "breakdown_columns": ["Task Family", "Base Qwen3-4B", "RL step_22", "Outcome"],
+      "breakdown_columns": [
+        "Task Family",
+        "Base Qwen3-4B",
+        "RL step_22",
+        "Outcome"
+      ],
       "breakdown_rows": [
-        ["rate_limiter (4 disjoint held-out tasks x 3)", "0.0% (0/12)", "100.0% (12/12)", "4/4 solved 3/3"],
-        ["semver_resolver (4 disjoint held-out tasks x 3)", "8.3% (1/12)", "25.0% (3/12)", "3.0x lift"],
-        ["csv_etl / alert_fsm / invoice_ledger / policy_router", "2.1% (1/48)", "0.0% (0/48)", "Harder families need SFT warm-start"]
+        [
+          "rate_limiter (4 disjoint held-out tasks x 3)",
+          "0.0% (0/12)",
+          "100.0% (12/12)",
+          "4/4 solved 3/3"
+        ],
+        [
+          "semver_resolver (4 disjoint held-out tasks x 3)",
+          "8.3% (1/12)",
+          "25.0% (3/12)",
+          "3.0x lift"
+        ],
+        [
+          "csv_etl / alert_fsm / invoice_ledger / policy_router",
+          "2.1% (1/48)",
+          "0.0% (0/48)",
+          "Harder families need SFT warm-start"
+        ]
       ],
       "verification": {
         "merge_delta": "max_abs_diff = 0.000244 (504 normalized PEFT keys, strict_adapter_check=error)",
@@ -594,7 +1364,9 @@
       "date": "2026-11-27",
       "track": "core_factory",
       "track_label": "Core 4-Lane Factory",
-      "lanes": ["models"],
+      "lanes": [
+        "models"
+      ],
       "title": "Frontier-Distilled 4B Specialists Beating 32B & 14B-Thinking on Gitmoji",
       "question": "Can frontier-distilled 4B models internalize all 75 Gitmoji rules with zero Skill prompt and zero thinking tokens?",
       "verdict": "improved",
@@ -607,7 +1379,10 @@
       "held_out_trials": 234,
       "split_summary": "348 zero-leakage train rows (all 75/75 shortcodes) / 39 final x 3 repeats (117 trials per model)",
       "efficiency_summary": "1.5s eval wall time (531 tokens total), 0 thinking tokens, beats 8x larger 32B baselines by +12 to +14 pp",
-      "ecosystem_targets": ["Model Factory", "Edge 4B"],
+      "ecosystem_targets": [
+        "Model Factory",
+        "Edge 4B"
+      ],
       "arms": [
         {
           "label": "Qwen3-4B Base +Skill",
@@ -634,23 +1409,48 @@
           "label": "Nemotron-4B SFT no_skill",
           "percent": 90.6,
           "count": "106/117",
-          "note": "2.7s · 569 tok",
+          "note": "2.7s \u00b7 569 tok",
           "role": "winner_secondary"
         },
         {
           "label": "Qwen3-4B SFT no_skill",
           "percent": 91.45,
           "count": "107/117",
-          "note": "1.5s · 531 tok · 0 thinking tok",
+          "note": "1.5s \u00b7 531 tok \u00b7 0 thinking tok",
           "role": "winner"
         }
       ],
-      "breakdown_columns": ["Model / Condition", "Held-Out Exact (n=117)", "Skill Re-Attach Delta", "Note"],
+      "breakdown_columns": [
+        "Model / Condition",
+        "Held-Out Exact (n=117)",
+        "Skill Re-Attach Delta",
+        "Note"
+      ],
       "breakdown_rows": [
-        ["Qwen3-4B Frontier SFT (no_skill)", "91.45% (107/117)", "-41.03 pp when +Skill (p=2.43e-10)", "1.5s eval wall time"],
-        ["Nemotron-3-Nano-4B Frontier SFT (no_skill)", "90.60% (106/117)", "-8.55 pp when +Skill (p=0.0755)", "2.7s eval wall time"],
-        ["Qwen2.5-3B-Instruct Edge SFT (T4)", "74.36% (87/117)", "-14.53 pp when +Skill", "3.6s eval; 84.2% on dependabot"],
-        ["Qwen3-1.7B Edge SFT (T4)", "42.74% no_skill / 65.81% +Skill", "+23.07 pp when +Skill", "Sub-3B still benefits from Skill lookup"]
+        [
+          "Qwen3-4B Frontier SFT (no_skill)",
+          "91.45% (107/117)",
+          "-41.03 pp when +Skill (p=2.43e-10)",
+          "1.5s eval wall time"
+        ],
+        [
+          "Nemotron-3-Nano-4B Frontier SFT (no_skill)",
+          "90.60% (106/117)",
+          "-8.55 pp when +Skill (p=0.0755)",
+          "2.7s eval wall time"
+        ],
+        [
+          "Qwen2.5-3B-Instruct Edge SFT (T4)",
+          "74.36% (87/117)",
+          "-14.53 pp when +Skill",
+          "3.6s eval; 84.2% on dependabot"
+        ],
+        [
+          "Qwen3-1.7B Edge SFT (T4)",
+          "42.74% no_skill / 65.81% +Skill",
+          "+23.07 pp when +Skill",
+          "Sub-3B still benefits from Skill lookup"
+        ]
       ],
       "verification": {
         "merge_delta": "Post-merge BF16 delta verified on all 11 adapters (max_abs_diff > 4.8e-4)",
@@ -669,7 +1469,10 @@
       "date": "2026-11-25",
       "track": "core_factory",
       "track_label": "Core 4-Lane Factory",
-      "lanes": ["models", "skills"],
+      "lanes": [
+        "models",
+        "skills"
+      ],
       "title": "Four-Rung Uplift Ladder: No Skill -> Skill -> Pure GRPO RL -> SFT + Section Pruning",
       "question": "How do Skills, surgical section deletion, zero-label GRPO RL, and LoRA SFT compare head-to-head on exact 12-field x402 v2 payment-terms JSON?",
       "verdict": "improved",
@@ -682,7 +1485,11 @@
       "held_out_trials": 384,
       "split_summary": "1,024 train / 64 disjoint held-out (T=0) + 384 pooled BF16 LOO-pruning trials across Qwen 4B/7B/8B",
       "efficiency_summary": "4B SFT (98.4%) beats 3.5x larger Qwen2.5-14B +Skill (91.2%) with -23% completion tokens and 0 Skill tokens",
-      "ecosystem_targets": ["x402 Payment Terms", "Skills Lane", "Model Factory"],
+      "ecosystem_targets": [
+        "x402 Payment Terms",
+        "Skills Lane",
+        "Model Factory"
+      ],
       "arms": [
         {
           "label": "Rung 0: 4B no_skill",
@@ -702,7 +1509,7 @@
           "label": "Rung 2: Pure GRPO RL",
           "percent": 76.56,
           "count": "49/64",
-          "note": "+21.9 pp (+14/-0, p=1.22e-04) · 0 gold labels · 3.18 CU",
+          "note": "+21.9 pp (+14/-0, p=1.22e-04) \u00b7 0 gold labels \u00b7 3.18 CU",
           "role": "winner_secondary"
         },
         {
@@ -716,16 +1523,41 @@
           "label": "Rung 3: 4B SFT no_skill",
           "percent": 98.44,
           "count": "63/64",
-          "note": "+43.7 pp (+29/-1, p=5.77e-08) · 0 Skill tok · 3.34 CU",
+          "note": "+43.7 pp (+29/-1, p=5.77e-08) \u00b7 0 Skill tok \u00b7 3.34 CU",
           "role": "winner"
         }
       ],
-      "breakdown_columns": ["Intervention", "Result", "Paired p-value", "Key Takeaway"],
+      "breakdown_columns": [
+        "Intervention",
+        "Result",
+        "Paired p-value",
+        "Key Takeaway"
+      ],
       "breakdown_rows": [
-        ["Pure GRPO RL (20 steps, 0 gold labels)", "54.7% -> 76.6% (49/64)", "p = 1.22e-04 (+14/-0)", "Beats 2x larger Qwen3-8B (75.5%)"],
-        ["LoRA SFT 1 epoch (no_skill)", "54.7% -> 98.4% (63/64)", "p = 5.77e-08 (+29/-1)", "Beats 14B +Skill (91.2%) by +7.2 pp"],
-        ["Delete 91-tok ## Amounts section (Qwen 4B/7B/8B)", "Pooled +52 / -28 across 384 cases", "p = 0.00968", "Qwen3-4B +10.94 pp (p=0.0201); Nemotron -2.34 pp"],
-        ["RL Arm B (GSPO+Dr.GRPO+Gate) in Ollama merge", "Arm A 61.7% vs Arm B 68.8% (128 cases)", "p = 0.0225 (+11/-2)", "Zero merge drop vs -8 drop for Arm A; LoRA soup hurt (p=0.0064)"]
+        [
+          "Pure GRPO RL (20 steps, 0 gold labels)",
+          "54.7% -> 76.6% (49/64)",
+          "p = 1.22e-04 (+14/-0)",
+          "Beats 2x larger Qwen3-8B (75.5%)"
+        ],
+        [
+          "LoRA SFT 1 epoch (no_skill)",
+          "54.7% -> 98.4% (63/64)",
+          "p = 5.77e-08 (+29/-1)",
+          "Beats 14B +Skill (91.2%) by +7.2 pp"
+        ],
+        [
+          "Delete 91-tok ## Amounts section (Qwen 4B/7B/8B)",
+          "Pooled +52 / -28 across 384 cases",
+          "p = 0.00968",
+          "Qwen3-4B +10.94 pp (p=0.0201); Nemotron -2.34 pp"
+        ],
+        [
+          "RL Arm B (GSPO+Dr.GRPO+Gate) in Ollama merge",
+          "Arm A 61.7% vs Arm B 68.8% (128 cases)",
+          "p = 0.0225 (+11/-2)",
+          "Zero merge drop vs -8 drop for Arm A; LoRA soup hurt (p=0.0064)"
+        ]
       ],
       "verification": {
         "merge_delta": "Verified both vLLM BF16 and local merged Ollama serving (Arm B: 87/128 vLLM -> 88/128 Ollama)",
@@ -745,7 +1577,9 @@
       "date": "2026-11-27",
       "track": "core_factory",
       "track_label": "Core 4-Lane Factory",
-      "lanes": ["evals"],
+      "lanes": [
+        "evals"
+      ],
       "title": "Evals Rigor: 4B Judge Calibration (kappa = 1.000), Repeat-1 Drift & Majority@8 Failure",
       "question": "Can a local 4B judge defend against prompt injection, how much do repeat=1 evals lie, and does 8x test-time Majority@8 replace fine-tuning?",
       "verdict": "verified",
@@ -758,7 +1592,11 @@
       "held_out_trials": 8888,
       "split_summary": "4,356 multi-repeat baseline trials + 4,272 Maj@8/Pass@8 samples + 260 local judge calibration cases",
       "efficiency_summary": "Entire 6-model x 4-suite benchmark cost 3.04 CU; local 4B judge runs at $0 API cost with 95-100% injection defense",
-      "ecosystem_targets": ["Evals Lane", "Rubric Calibration", "Injection Defense"],
+      "ecosystem_targets": [
+        "Evals Lane",
+        "Rubric Calibration",
+        "Injection Defense"
+      ],
       "arms": [
         {
           "label": "0.6B Local Judge",
@@ -785,16 +1623,41 @@
           "label": "Nemotron-4B Calibrated Judge",
           "percent": 100.0,
           "count": "260/260",
-          "note": "kappa 1.000 · 20/20 prompt injections blocked · $0 API",
+          "note": "kappa 1.000 \u00b7 20/20 prompt injections blocked \u00b7 $0 API",
           "role": "winner"
         }
       ],
-      "breakdown_columns": ["Eval Experiment", "Finding", "Scale", "Decision Rule"],
+      "breakdown_columns": [
+        "Eval Experiment",
+        "Finding",
+        "Scale",
+        "Decision Rule"
+      ],
       "breakdown_rows": [
-        ["Nemotron-4B Local Judge Calibration", "100% TPR, 100% TNR, 20/20 paraphrases, 20/20 injections blocked", "260 cases", "Safe $0 rubric judge once calibrated"],
-        ["Repeat-1 Single-Pass Variance", "14.1 pp swing on Nemotron-4B (31 flaky cases); 11.0 pp on Qwen2.5-7B", "4,356 trials", "Mandate >=3 stratified repeats + CMH"],
-        ["14B Cross-Suite Ranking Reversal", "Qwen2.5-14B beats Qwen3-14B +34.2 pp on gitmoji; flips on dependabot", "1,452 trials", "Never extrapolate public leaderboards"],
-        ["Test-Time Majority@8 (8x tokens)", "+0.0 pp on 4/4 suites for Qwen3-4B & Qwen3-1.7B", "4,272 samples", "8x sampling cannot replace LoRA SFT"]
+        [
+          "Nemotron-4B Local Judge Calibration",
+          "100% TPR, 100% TNR, 20/20 paraphrases, 20/20 injections blocked",
+          "260 cases",
+          "Safe $0 rubric judge once calibrated"
+        ],
+        [
+          "Repeat-1 Single-Pass Variance",
+          "14.1 pp swing on Nemotron-4B (31 flaky cases); 11.0 pp on Qwen2.5-7B",
+          "4,356 trials",
+          "Mandate >=3 stratified repeats + CMH"
+        ],
+        [
+          "14B Cross-Suite Ranking Reversal",
+          "Qwen2.5-14B beats Qwen3-14B +34.2 pp on gitmoji; flips on dependabot",
+          "1,452 trials",
+          "Never extrapolate public leaderboards"
+        ],
+        [
+          "Test-Time Majority@8 (8x tokens)",
+          "+0.0 pp on 4/4 suites for Qwen3-4B & Qwen3-1.7B",
+          "4,272 samples",
+          "8x sampling cannot replace LoRA SFT"
+        ]
       ],
       "verification": {
         "merge_delta": "Deterministic replay with 0 failed API calls across 4,356 scored evaluations",
@@ -814,7 +1677,10 @@
       "date": "2026-11-27",
       "track": "core_factory",
       "track_label": "Core 4-Lane Factory",
-      "lanes": ["environments", "skills"],
+      "lanes": [
+        "environments",
+        "skills"
+      ],
       "title": "Sealed-Docker Harbor Soundness Gate & 5x Debug-Skill Multi-Turn Recovery",
       "question": "Do static Harbor schema validators catch broken or reward-hacking RL tasks, and can a structured Debug-Skill harness recover raw multi-turn bash collapse?",
       "verdict": "verified",
@@ -827,13 +1693,17 @@
       "held_out_trials": 546,
       "split_summary": "126 sealed offline Docker soundness containers + 270 curated_15 trials + 276 codex_24 harness trials",
       "efficiency_summary": "Sealed Docker caught 39/42 broken tasks that static tasks.py passed (including 2 nop=1.0 reward hacks); Debug-Skill lifted raw bash 5x with fewer tokens",
-      "ecosystem_targets": ["Environments Lane", "Harbor Sealed Docker", "Anti-Reward-Hack"],
+      "ecosystem_targets": [
+        "Environments Lane",
+        "Harbor Sealed Docker",
+        "Anti-Reward-Hack"
+      ],
       "arms": [
         {
           "label": "8B Gen: Static tasks.py Pass",
           "percent": 97.67,
           "count": "42/43",
-          "note": "false confidence — missed 39 broken tasks & 2 nop=1.0 hacks",
+          "note": "false confidence \u2014 missed 39 broken tasks & 2 nop=1.0 hacks",
           "role": "baseline"
         },
         {
@@ -854,16 +1724,41 @@
           "label": "4B Multi-Turn Raw -> Debug-Skill",
           "percent": 21.74,
           "count": "10/46",
-          "note": "up 5.0x from 4.3% (2/46) raw bash · p = 0.0215",
+          "note": "up 5.0x from 4.3% (2/46) raw bash \u00b7 p = 0.0215",
           "role": "winner_secondary"
         }
       ],
-      "breakdown_columns": ["Pipeline / Harness", "Static Pass", "Sealed Docker Sound / Task Solve", "Key Finding"],
+      "breakdown_columns": [
+        "Pipeline / Harness",
+        "Static Pass",
+        "Sealed Docker Sound / Task Solve",
+        "Key Finding"
+      ],
       "breakdown_rows": [
-        ["8B Naive JSON Authoring (run_l4)", "15/15 (100%)", "0/15 (0.0%)", "Path mismatches, missing CLI binaries, bad oracles"],
-        ["8B Hardened JSON + Section Delimiters", "27/28 (96.4%)", "3/27 (11.1%)", "Caught 2 leaky nop=1.0 reward-hacking verifiers"],
-        ["Frontier-Engineered Curated Suite", "15/15 (100%)", "15/15 (100.0%)", "Exact parity between local Docker & Colab runtime"],
-        ["Qwen3-4B codex_24 (one_reply -> raw -> skill)", "—", "17.4% -> 4.3% -> 21.7% (10/46)", "Raw bash collapsed 4x; Debug-Skill recovered 5x (+9/-1, p=0.0215)"]
+        [
+          "8B Naive JSON Authoring (run_l4)",
+          "15/15 (100%)",
+          "0/15 (0.0%)",
+          "Path mismatches, missing CLI binaries, bad oracles"
+        ],
+        [
+          "8B Hardened JSON + Section Delimiters",
+          "27/28 (96.4%)",
+          "3/27 (11.1%)",
+          "Caught 2 leaky nop=1.0 reward-hacking verifiers"
+        ],
+        [
+          "Frontier-Engineered Curated Suite",
+          "15/15 (100%)",
+          "15/15 (100.0%)",
+          "Exact parity between local Docker & Colab runtime"
+        ],
+        [
+          "Qwen3-4B codex_24 (one_reply -> raw -> skill)",
+          "\u2014",
+          "17.4% -> 4.3% -> 21.7% (10/46)",
+          "Raw bash collapsed 4x; Debug-Skill recovered 5x (+9/-1, p=0.0215)"
+        ]
       ],
       "verification": {
         "merge_delta": "Digest-pinned python@sha256:e48f59cd... offline containers (network_mode=none, 0 leaked containers)",
@@ -882,7 +1777,9 @@
       "date": "2026-11-25",
       "track": "core_factory",
       "track_label": "Core 4-Lane Factory",
-      "lanes": ["skills"],
+      "lanes": [
+        "skills"
+      ],
       "title": "Selection-Gated SkillOpt: +11.7 pp on Sparse 70-Rule React & -18.2 pp Regression Block",
       "question": "When a task has 70 rules and only 46 rows (where 4B SFT gave +0.0 pp), can selection-gated frontier SkillOpt lift accuracy across models while blocking regressions?",
       "verdict": "improved",
@@ -895,7 +1792,11 @@
       "held_out_trials": 3972,
       "split_summary": "Blind Working / Selection / Final splits across dependabot, react-best-practices, and payment-terms",
       "efficiency_summary": "Qwen3-8B + SkillOpt (78.4%) beat 1.75x larger Qwen2.5-14B (75.7%) with zero GPU training",
-      "ecosystem_targets": ["Skills Lane", "Selection Gate", "Zero-Training Uplift"],
+      "ecosystem_targets": [
+        "Skills Lane",
+        "Selection Gate",
+        "Zero-Training Uplift"
+      ],
       "arms": [
         {
           "label": "4B SFT (react, 46 rows)",
@@ -922,26 +1823,51 @@
           "label": "Qwen3-8B + SkillOpt",
           "percent": 78.38,
           "count": "87/111",
-          "note": "+6.31 pp · beats 14B with zero training",
+          "note": "+6.31 pp \u00b7 beats 14B with zero training",
           "role": "winner"
         }
       ],
-      "breakdown_columns": ["Benchmark & Model", "Outcome", "Paired p-value", "Gate Decision"],
+      "breakdown_columns": [
+        "Benchmark & Model",
+        "Outcome",
+        "Paired p-value",
+        "Gate Decision"
+      ],
       "breakdown_rows": [
-        ["react-best-practices (4 models)", "+5.4 to +11.7 pp across 4/4 models", "p = 1.69e-03", "Shipped; Qwen3-8B (78.4%) beat 14B (75.7%)"],
-        ["dependabot (4 models)", "4/4 positive transfer lifts", "p = 9.10e-06", "Shipped; lean lookup table boosted 4B-32B"],
-        ["payment-terms on Qwen2.5-7B", "+13.0 pp uplift", "p = 2.05e-03", "Shipped for Qwen2.5-7B"],
-        ["payment-terms on Nemotron-4B", "-18.2 pp regression with same Skill", "Blocked on Selection", "Selection Gate prevented shipping regression"]
+        [
+          "react-best-practices (4 models)",
+          "+5.4 to +11.7 pp across 4/4 models",
+          "p = 1.69e-03",
+          "Shipped; Qwen3-8B (78.4%) beat 14B (75.7%)"
+        ],
+        [
+          "dependabot (4 models)",
+          "4/4 positive transfer lifts",
+          "p = 9.10e-06",
+          "Shipped; lean lookup table boosted 4B-32B"
+        ],
+        [
+          "payment-terms on Qwen2.5-7B",
+          "+13.0 pp uplift",
+          "p = 2.05e-03",
+          "Shipped for Qwen2.5-7B"
+        ],
+        [
+          "payment-terms on Nemotron-4B",
+          "-18.2 pp regression with same Skill",
+          "Blocked on Selection",
+          "Selection Gate prevented shipping regression"
+        ]
       ],
       "verification": {
-        "merge_delta": "Pure prompt artifact (SKILL.md) — zero model weight changes, instant rollback",
+        "merge_delta": "Pure prompt artifact (SKILL.md) \u2014 zero model weight changes, instant rollback",
         "prompt_alignment": "Proves Skills are not universally transferable across models; per-model blind Selection Gating is mandatory.",
         "package_name": null,
         "package_size": "Campaign 1 Lane 4 transfer bundle (3,972 scored attempts)",
         "package_sha256": null
       },
       "caveats": [
-        "No single Skill revision is guaranteed to lift every model size simultaneously — the same Skill that lifted Qwen2.5-7B by +13.0 pp regressed Nemotron-4B by -18.2 pp before our Selection Gate caught it."
+        "No single Skill revision is guaranteed to lift every model size simultaneously \u2014 the same Skill that lifted Qwen2.5-7B by +13.0 pp regressed Nemotron-4B by -18.2 pp before our Selection Gate caught it."
       ]
     }
   ]

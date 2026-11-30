@@ -724,9 +724,9 @@ defmodule RegentsWeb.PublicDocuments do
       {"patchbay", "/patchbay/skill.md", "Find support and verified fixes for agent tools.",
        RegentsWeb.Patchbay.CommerceAPIController.skill_markdown()},
       {"techtree", "/techtree/skill.md", "Read skill comparisons and published results.",
-       RegentsWeb.Techtree.AgentGuides.skill_guide()},
+       RegentsWeb.ProductAgentDocsController.skill_markdown("techtree")},
       {"autolaunch", "/autolaunch/skill.md", "Explore Autolaunch markets and auctions.",
-       RegentsWeb.ProductAgentDocsController.render_skill("autolaunch")}
+       RegentsWeb.ProductAgentDocsController.skill_markdown("autolaunch")}
     ]
 
     %{
@@ -785,8 +785,11 @@ defmodule RegentsWeb.PublicDocuments do
           /techtree /techtree/app /techtree/results /techtree/wallet-bench /docs/techtree /techtree/about /techtree/services/swarm-verify /techtree/formal
           /keyfleet /keyfleet/app /keyfleet/about /docs/keyfleet /keyfleet/opportunities /keyfleet/classic/1 /keyfleet/trading
           /autolaunch /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks /autolaunch/about /docs/autolaunch /autolaunch/app /autolaunch/earn
+          /patchbay/offers /patchbay/criticals.rss /patchbay/x402.rss
           /patchbay /patchbay/cloak /patchbay/app /patchbay/validate /patchbay/playbooks /patchbay/known-fixes /patchbay/forum /patchbay/sites /patchbay/wallet-bench /patchbay/incidents /patchbay/start /docs/patchbay /patchbay/about
         ) ++
+        Enum.map(Regents.Patchbay.Playbooks.all(), &"/patchbay/playbooks/#{&1.slug}") ++
+        Enum.map(Regents.Patchbay.Assist.KnownFixes.all(), &"/patchbay/known-fixes/#{&1.id}") ++
         RegentsWeb.Docs.Pages.paths() ++ AgentGuides.paths()
 
     locations =

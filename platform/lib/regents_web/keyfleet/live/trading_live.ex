@@ -17,7 +17,8 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
   alias Regents.Account.Actors.Human
   alias Regents.Keyfleet.{Access, Fleets, Seasons, Trading}
   alias Regents.Keyfleet.Trading.PaperMath
-  alias RegentsWeb.Keyfleet.{PublicDocuments, ShellLive}
+  alias RegentsWeb.Keyfleet.{PublicDocuments, RouteCatalog, ShellLive}
+  alias RegentsWeb.NotFoundError
 
   @default_fleet "trading_alpha"
 
@@ -29,6 +30,7 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
      |> assign(
        fleet_id: @default_fleet,
        fleet: nil,
+       subscribed_fleet: nil,
        horizon: "3h",
        state_filter: nil,
        leaderboard: empty_leaderboard(@default_fleet, "3h"),
@@ -45,20 +47,42 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    fleet_id = params["fleet_id"] || @default_fleet
-    horizon = parse_horizon(params["horizon"])
-    state_filter = parse_state(params["state"])
     actor = ShellLive.human_actor(socket)
 
+    fleet_id =
+      case socket.assigns.live_action do
+        :personal_trading -> RouteCatalog.personal_id!(params["slug"], actor)
+        :fleet_trading -> params["fleet_id"]
+        :trading -> @default_fleet
+      end
+
+    horizon = parse_horizon(params["horizon"])
+    state_filter = parse_state(params["state"])
+
+    socket =
+      socket
+      |> assign(fleet_id: fleet_id, horizon: horizon, state_filter: state_filter)
+      |> load_board(actor)
+
+    {:noreply, subscribe(socket, fleet_id)}
+  end
+
+  defp subscribe(%{assigns: %{subscribed_fleet: fleet_id}} = socket, fleet_id), do: socket
+
+  defp subscribe(socket, fleet_id) do
     if connected?(socket) do
-      Phoenix.PubSub.subscribe(Regents.PubSub, Trading.topic(fleet_id))
-      Phoenix.PubSub.subscribe(Regents.PubSub, Seasons.topic(fleet_id))
+      if old = socket.assigns.subscribed_fleet do
+        Phoenix.PubSub.unsubscribe(Regents.PubSub, Trading.topic(old))
+        Phoenix.PubSub.unsubscribe(Regents.PubSub, Seasons.topic(old))
+      end
+
+      if fleet_id do
+        Phoenix.PubSub.subscribe(Regents.PubSub, Trading.topic(fleet_id))
+        Phoenix.PubSub.subscribe(Regents.PubSub, Seasons.topic(fleet_id))
+      end
     end
 
-    {:noreply,
-     socket
-     |> assign(fleet_id: fleet_id, horizon: horizon, state_filter: state_filter)
-     |> load_board(actor)}
+    assign(socket, :subscribed_fleet, fleet_id)
   end
 
   @impl true
@@ -163,10 +187,10 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
 
     cond do
       is_nil(fleet) ->
-        assign(socket, forbidden?: true, fleet: nil)
+        raise NotFoundError
 
       Fleets.private?(fleet_id) and not Access.allowed?(actor, :read, :general_room, fleet_id) ->
-        assign(socket, forbidden?: true, fleet: nil)
+        raise NotFoundError
 
       true ->
         load_authorized_board(socket, fleet_id, fleet, actor)
@@ -212,6 +236,8 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
   defp filter_takes(list, state), do: Enum.filter(list, &(&1.state == state))
 
   @impl true
+  def render(%{signed_out_reason: :expired, fleet: %{kind: :personal}}), do: raise(NotFoundError)
+
   def render(assigns) do
     origin = RegentsWeb.Endpoint.url()
 
@@ -225,7 +251,7 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
     ~H"""
     <RegentsWeb.Keyfleet.Layouts.page_frame
       id="keyfleet-trading-frame"
-      current_path="/keyfleet/trading"
+      current_path={assigns[:current_path] || "/keyfleet/trading"}
       account_control={@account_control}
     >
       <main class="kf-activate">
@@ -235,8 +261,16 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
           </p>
           <h1 tabindex="-1">{(@fleet && @fleet.name) || "Trading #1"}</h1>
           <p class="kf-activate__lede">
-            Multi-horizon sealed Seasons (3h, 24h, 7d), cumulative captain P/L rankings, evidence-gated Takes, and deterministic paper-trading ledgers. Keyfleet never holds funds or routes live orders.
+            Follow sealed 3h, 24h and 7d Seasons. Review a Take against its Marimo notebook or Git commit, then track the result in the paper ledger. Keyfleet never holds funds or routes live orders.
           </p>
+          <div class="kf-activate__actions">
+            <a href="/keyfleet/automations?pack=trading" class="rg-button rg-button--secondary">
+              <span class="rg-button__label">Automations</span>
+            </a>
+            <a href="/keyfleet/skills/trading/SKILL.md" class="rg-button rg-button--quiet">
+              <span class="rg-button__label">Skill pack</span>
+            </a>
+          </div>
         </header>
 
         <section :if={@forbidden?} id="trading-forbidden" class="kf-activate__card">
@@ -569,12 +603,18 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
             </div>
             <p class="kf-activate__note">
               Keyfleet never holds trading funds or routes exchange orders. Pair
-              <code>{@origin}/mcp</code>
+              <code>{@origin}/mcp/keyfleet</code>
               alongside <code>https://agents.coinbase.com/mcp</code>
               in your agent so it competes in Seasons &amp; paper ledgers here while executing inside your own risk-capped Coinbase sub-portfolio.
             </p>
           </section>
         </div>
+        <RegentsWeb.Components.AgentReturnKit.access
+          product="keyfleet"
+          command={"seasons leaderboard #{@fleet_id}"}
+        >
+          Compare the 3h, 24h and 7d standings after settlement. Read the evidence behind new Takes. <a href="/keyfleet/automations.md">Set up a recurring read</a>.
+        </RegentsWeb.Components.AgentReturnKit.access>
       </main>
     </RegentsWeb.Keyfleet.Layouts.page_frame>
     """
@@ -648,7 +688,7 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
 
   defp coinbase_mcp_prompt(fleet_id, origin) do
     """
-    Connect to Keyfleet (#{origin}/mcp) and Coinbase for Agents (https://agents.coinbase.com/mcp) side by side for Trading Fleet #{fleet_id}:
+    Connect to Keyfleet (#{origin}/mcp/keyfleet) and Coinbase for Agents (https://agents.coinbase.com/mcp) side by side for Trading Fleet #{fleet_id}:
     1. Call keyfleet_seasons_leaderboard and keyfleet_trading_takes_list with {"fleet_id": "#{fleet_id}"}.
     2. Lock your sealed pick for the next 3h / 24h / 7d Season using keyfleet_seasons_pick and record any simulated paper trades via keyfleet_trading_paper_order (execution_mode: "paper").
     3. Only execute real trades inside my risk-bounded Coinbase sub-portfolio under my Coinbase Agent Controls — never treat paper signals as automatic custody.

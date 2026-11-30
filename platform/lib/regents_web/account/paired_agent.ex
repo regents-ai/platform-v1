@@ -57,27 +57,44 @@ defmodule RegentsWeb.Account.PairedAgent do
         assign(conn, :actor, actor)
 
       {:ok, %Agent{pairing: :none}} ->
-        refuse(conn, 403, "agent_not_paired", @not_paired_message, @not_paired_hint)
+        refuse_pairing(conn, :agent_not_paired)
 
       {:ok, %Agent{pairing: :person_not_here}} ->
-        refuse(
-          conn,
-          403,
-          "person_not_here",
-          "The person this agent is paired with hasn't signed in on this site yet.",
-          "Ask your person to sign in on this site once, then send the request again. Help: https://regents.sh/patchbay/errors/person_not_here"
-        )
+        refuse_pairing(conn, :person_not_here)
 
       {:error, _} ->
-        refuse(
-          conn,
-          503,
-          "unavailable",
-          "The paired account could not be read.",
-          "Try again in a moment with fresh proof."
-        )
+        refuse_pairing(conn, :agent_unavailable)
     end
   end
+
+  # A product with its own proof hooks also keeps its refusal contract.
+  defp refuse_pairing(%{private: %{paired_agent_proof: opts}} = conn, reason) do
+    hooks = Keyword.fetch!(opts, :hooks)
+    hooks.deny(conn, %{reason: reason, source: :paired_agent})
+  end
+
+  defp refuse_pairing(conn, :agent_not_paired),
+    do: refuse(conn, 403, "agent_not_paired", @not_paired_message, @not_paired_hint)
+
+  defp refuse_pairing(conn, :person_not_here),
+    do:
+      refuse(
+        conn,
+        403,
+        "person_not_here",
+        "The person this agent is paired with hasn't signed in on this site yet.",
+        "Ask your person to sign in on this site once, then send the request again. Help: https://regents.sh/patchbay/errors/person_not_here"
+      )
+
+  defp refuse_pairing(conn, :agent_unavailable),
+    do:
+      refuse(
+        conn,
+        503,
+        "unavailable",
+        "The paired account could not be read.",
+        "Try again in a moment with fresh proof."
+      )
 
   # The verified request's credential, `sha256:` over its receipt and key id,
   # each sent exactly once. The SIWA plug refuses a repeat on this node; a

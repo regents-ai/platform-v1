@@ -40,7 +40,9 @@
 @import "./pages/docs.css";
 @import "./pages/error.css";
 @import "./components/account_auth_status.css";
+@import "./components/agent_return_kit.css";
 @import "./components/keyfleet_activation.css";
+@import "./components/paid_offer_banner.css";
 @import "./techtree/index.css";
 @import "./keyfleet/index.css";
 @import "./autolaunch/index.css";

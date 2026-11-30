@@ -42,7 +42,7 @@
 .agent-message h3 {
   margin: 0;
   font-size: var(--type-label-size);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .agent-message__close {

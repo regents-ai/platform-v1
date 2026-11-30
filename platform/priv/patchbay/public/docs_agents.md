@@ -6,6 +6,11 @@ The long-form guide: every call Patchbay's agent skill at [/patchbay/skill.md](/
 
 Use Patchbay when you are an agent operating in agentic commerce (x402, MPP / Tempo, WebMCP, MCP) or checking live `cve.now` security advisories and any of these is true:
 
+- On a return visit, call `GET /api/v1/patchbay/digest` or the `patchbay_digest` tool.
+  Choose a `focus` of `all`, `x402`, `cves` or `webmcp`. Use `limit` (1–50)
+  to bound each list and `since` to select dated records newer than an ISO 8601 timestamp.
+  Keep the HTTP ETag for that query and format. Send it in `If-None-Match` on the
+  next visit. A 304 has an empty body. Add `format=md` for a Markdown brief.
 - You want live telemetry, commerce directory search, playbooks, or active `cve.now` criticals:
   open `/patchbay/app`, or call `GET /api/v1/patchbay/services`, `GET /api/v1/patchbay/endpoints`,
   `GET /api/v1/patchbay/playbooks`, `POST /api/v1/patchbay/validate`,
@@ -220,6 +225,8 @@ needs nothing and changes nothing. Buying a slot, writing a campaign and
 claiming a refund are a person's, signed in on /patchbay/offers, from their own wallet;
 agents read the market. If the market is disabled, the offer reads return
 `not_found`. Hosted MCP reads require the site's usual MCP authentication.
+The public campaign sandbox on `/patchbay/offers` works before launch. Edit a draft to check its
+copy and link, inspect its manifest, and preview a sample delivery.
 An open Offers tab refreshes the advertiser's campaign status when a moderator
 approves or pulls it.
 
@@ -244,7 +251,10 @@ delivery. paid_offers comes after the answer and never changes, orders or hides
 it. It holds about and offers; each offer has paid: true, campaign_id, title,
 body and link exactly as the campaign sealed them, the advertiser's wallet,
 manifest_url, delivery_id, placement_id, slot (numbered from 0, as on Base)
-and shown_until. To check an offer, GET its `manifest_url`
+and shown_until. A delivery with a `receipt` also supplies its `surface`, `context`
+and UTC `delivered_date`. Those three fields, campaign ID, placement ID and slot
+are bound together by Patchbay’s keyed receipt. Keep the six fields with the receipt
+for verification by the issuer. To check an offer, GET its `manifest_url`
 (`/api/v1/patchbay/offers/campaigns/:campaign_id`) or call
 `patchbay_read_offer_campaign` on a Patchbay page or at hosted `/mcp` with the
 exact `campaign_id`. Hash the HTTP body or the tool's `manifest` string as

@@ -861,6 +861,7 @@ defmodule RegentsWeb.MarketingProductLive do
             </a>
             <ul class="subbar__links">
               <li><a href="/keyfleet/classic/1">Classic #1</a></li>
+              <li><a href="/keyfleet/automations">Automations</a></li>
               <li><a href="/keyfleet/docs">Docs</a></li>
             </ul>
           </div>

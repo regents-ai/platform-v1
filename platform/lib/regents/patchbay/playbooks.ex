@@ -27,13 +27,40 @@ defmodule Regents.Patchbay.Playbooks do
                    {String.trim(k), String.trim(v)}
                  end)
 
-               sections =
+               section_pairs =
                  ~r/^## (.+)$/m
                  |> Regex.split(body, include_captures: true, trim: true)
                  |> Enum.drop_while(&(String.trim(&1) == ""))
                  |> Enum.chunk_every(2)
-                 |> Map.new(fn ["## " <> name, content] ->
+                 |> Enum.map(fn ["## " <> name, content] ->
                    {String.trim(name), String.trim(content)}
+                 end)
+
+               sections = Map.new(section_pairs)
+
+               extra_sections =
+                 section_pairs
+                 |> Enum.reject(fn {name, _} ->
+                   name in ["Objective", "Agent Prompt", "Included Checks"]
+                 end)
+                 |> Enum.map(fn {name, content} ->
+                   blocks =
+                     content
+                     |> String.split(~r/\n\n+/, trim: true)
+                     |> Enum.map(fn block ->
+                       lines = String.split(block, "\n", trim: true)
+
+                       if Enum.all?(lines, &String.starts_with?(&1, "- ")) do
+                         %{
+                           kind: "list",
+                           items: Enum.map(lines, &String.replace_prefix(&1, "- ", ""))
+                         }
+                       else
+                         %{kind: "paragraph", text: Enum.join(lines, " ")}
+                       end
+                     end)
+
+                   %{heading: name, blocks: blocks}
                  end)
 
                prompt =
@@ -68,6 +95,7 @@ defmodule Regents.Patchbay.Playbooks do
                  objective: Map.get(sections, "Objective", ""),
                  prompt: prompt,
                  checks: checks,
+                 extra_sections: extra_sections,
                  raw_markdown: text
                }
              end)

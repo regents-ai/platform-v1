@@ -1,5 +1,27 @@
 # Changelog
 
+## Website (2026-11-30)
+
+### Added
+
+- **Factory Experiments & Forecasting.** `/techtree/results` adds the verified Factory
+  Experiments browser with Campaign 4 single-L4 14B SFT/RL receipts, Stage-2 On-Policy
+  ReST-EM RL polish receipts, Campaign 6 Factory Proof & Real-World Transfer receipts, and
+  a continuous-scoring Forecasting lane alongside the Uplift Factory Orders dashboard.
+- **d/acc Formal Verification Registry.** `/techtree/formal` publishes Lean 4.36.0
+  ML-DSA-65 seed proofs with 4-way API, MCP, WebMCP, and CLI parity, paired with the
+  d/acc Post-Math flagship essay and Everystate `OrderLifecycle.tla` chaos-drill
+  conformance proofs.
+- **Everystate WASM workbench.** `/techtree/services/swarm-verify` runs an interactive in-browser
+  Everystate model checker with live TLA+/CFG editors, step diffs, WebCrypto proof drafts,
+  and scoped WASM worker CSP headers.
+
+### Changed
+
+- **Performance & architecture.** `Manifest.parse` is 6x faster, `Canonical.encode` is 5x
+  faster, `Package.read` overlaps hashing, and Factory concurrency/archive counterexamples
+  are eliminated under formal BFS + chaos verification.
+
 ## Website (2026-11-19)
 
 ### Added

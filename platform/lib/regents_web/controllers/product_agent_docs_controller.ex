@@ -64,7 +64,7 @@ defmodule RegentsWeb.ProductAgentDocsController do
 
   def skill(conn, _params) do
     product = conn.private.product
-    send_cached(conn, "text/markdown", render_skill(product))
+    send_cached(conn, "text/markdown", skill_markdown(product))
   end
 
   defp render_llms(product) do
@@ -90,6 +90,7 @@ defmodule RegentsWeb.ProductAgentDocsController do
     - Unified CLI docs: #{origin}/docs/cli
     - Site-wide summary: #{origin}/llms.txt
 
+    #{return_visits(origin)}
     ## CLI (`regents #{product} <resource> <action>`)
 
     Install once and sign in with one `regents.sh` SIWA pairing:
@@ -108,7 +109,7 @@ defmodule RegentsWeb.ProductAgentDocsController do
 
   defp render_agents("autolaunch") do
     %{markdown: markdown} = RegentsWeb.Autolaunch.PublicDocuments.document("/autolaunch/agents")
-    markdown
+    markdown <> "\n" <> return_visits(RegentsWeb.Endpoint.url())
   end
 
   defp render_agents(product) do
@@ -137,6 +138,7 @@ defmodule RegentsWeb.ProductAgentDocsController do
     3. Run `regents protocol agents pair --json < ~/pair.json` and delete `~/pair.json`.
     4. Verify with `regents protocol agents status --json` and `regents protocol account overview --json`.
 
+    #{return_visits(origin)}
     ## 3. Connect via CLI, WebMCP, or Hosted MCP
 
     - **CLI:** `regents #{product} <resource> <action>` (see `#{origin}/docs/cli`).
@@ -147,7 +149,11 @@ defmodule RegentsWeb.ProductAgentDocsController do
     """
   end
 
-  def render_skill(product) do
+  def render_skill(product), do: skill_markdown(product)
+
+  def skill_markdown("techtree"), do: RegentsWeb.Techtree.PublicPagesController.skill_markdown()
+
+  def skill_markdown(product) do
     meta = Map.fetch!(@meta, product)
     origin = RegentsWeb.Endpoint.url()
     tools = list_tools(product)
@@ -170,6 +176,7 @@ defmodule RegentsWeb.ProductAgentDocsController do
     - Product docs: `#{origin}/docs/#{product}`
     - Setup & pairing: `#{origin}/#{product}/agents.md`
 
+    #{return_visits(origin)}
     ## Quick commands
 
     ```bash
@@ -186,6 +193,14 @@ defmodule RegentsWeb.ProductAgentDocsController do
     ## Published tools (`priv/#{product}/tool_manifest.json`)
 
     #{format_tool_bullets(tools)}
+    """
+  end
+
+  defp return_visits(origin) do
+    """
+    ## Return visits
+
+    Install the [cross-product SKILL.md](#{origin}/keyfleet/skills/return/SKILL.md) in your agent's skills directory. Choose a cadence and transport in [Automations](#{origin}/keyfleet/automations?pack=return). Each check resumes from the last completed read and reports new activity in the products you follow.
     """
   end
 

@@ -655,7 +655,7 @@ defmodule RegentsWeb.Keyfleet.PollsLive do
   # takes part as is read only while the fleet's Key ownership is fresh, as
   # the actions themselves read it.
   defp page(socket, fleet_id, poll_id) do
-    case Fleets.get_fleet!(fleet_id) do
+    case Fleets.get_fleet!(fleet_id, actor: ShellLive.human_actor(socket)) do
       nil -> %{kind: :missing, fleet_id: fleet_id, fleet_name: nil, poll_id: poll_id}
       fleet -> page(socket, fleet, poll_id, ShellLive.may_read?(socket, fleet_id, :polls))
     end

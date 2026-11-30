@@ -9,6 +9,14 @@ defmodule RegentsWeb.Keyfleet.Layouts do
 
   use RegentsWeb, :html
 
+  @doc "Keeps the selected page in step with live navigation."
+  def on_mount(:page, _params, _session, socket) do
+    {:cont,
+     Phoenix.LiveView.attach_hook(socket, :page, :handle_params, fn _params, uri, socket ->
+       {:cont, assign(socket, :current_path, URI.parse(uri).path)}
+     end)}
+  end
+
   attr(:flash, :map, required: true)
   attr(:inner_content, :any, required: true)
 

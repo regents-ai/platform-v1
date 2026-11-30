@@ -11,12 +11,6 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Trading.Answer do
   alias Regents.Keyfleet.Trading.PaperMath
 
   @directions %{"long" => :long, "short" => :short, "neutral" => :neutral}
-  @states %{
-    "active" => :active,
-    "verified" => :verified,
-    "falsified" => :falsified,
-    "closed" => :closed
-  }
   @critique_kinds %{
     "critique" => :critique,
     "rerun_confirm" => :rerun_confirm,
@@ -84,15 +78,12 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Trading.Answer do
   end
 
   def answer(:takes_list, %{"fleet_id" => fleet_id} = params, actor) do
-    args =
-      %{fleet_id: fleet_id}
-      |> maybe_put(:state, parse_enum(params["state"], @states))
+    filters =
+      %{}
+      |> maybe_put(:state, params["state"])
       |> maybe_put(:symbol, non_empty(params["symbol"]))
 
-    case Trading.list_takes(args.fleet_id,
-           query: filter_takes_query(args),
-           actor: actor
-         ) do
+    case Trading.list_takes(fleet_id, filters, actor: actor) do
       {:ok, takes} ->
         {200, %{fleet_id: fleet_id, takes: Enum.map(takes, &serialize_take/1)}}
 
@@ -178,8 +169,10 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Trading.Answer do
       rerun_commit_ref: non_empty(params["rerun_commit_ref"])
     }
 
-    case Trading.post_critique(attrs, actor: actor) do
-      {:ok, critique} -> {201, %{critique: serialize_critique(critique)}}
+    with {:ok, _take} <- fetch_take(fleet_id, take_id, actor),
+         {:ok, critique} <- Trading.post_critique(attrs, actor: actor) do
+      {201, %{critique: serialize_critique(critique)}}
+    else
       {:error, error} -> error_response(error)
     end
   end
@@ -206,24 +199,27 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Trading.Answer do
       execution_mode: :paper
     }
 
-    case Trading.place_paper_order(attrs, actor: actor) do
-      {:ok, order} -> {201, %{order: serialize_order(order)}}
+    with :ok <- check_order_take(attrs, actor),
+         {:ok, order} <- Trading.place_paper_order(attrs, actor: actor) do
+      {201, %{order: serialize_order(order)}}
+    else
       {:error, error} -> error_response(error)
     end
   end
 
   def answer(:paper_ledger, %{"fleet_id" => fleet_id} = params, actor) do
-    case Trading.list_paper_orders(fleet_id, actor: actor) do
+    filters = maybe_put(%{}, :symbol, non_empty(params["symbol"]))
+
+    case Trading.list_paper_orders(fleet_id, filters, actor: actor) do
       {:ok, orders} ->
-        filtered = filter_orders(orders, non_empty(params["symbol"]))
-        ranked = PaperMath.rank_by_key(filtered)
+        ranked = PaperMath.rank_by_key(orders)
 
         {200,
          %{
            fleet_id: fleet_id,
            execution_mode: "paper",
            leaderboard: Enum.map(ranked, &serialize_paper_rank/1),
-           orders: Enum.map(filtered, &serialize_order/1)
+           orders: Enum.map(orders, &serialize_order/1)
          }}
 
       {:error, error} ->
@@ -232,11 +228,17 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Trading.Answer do
   end
 
   defp fetch_take(fleet_id, take_id, actor) do
-    case Trading.get_take(take_id, actor: actor) do
-      {:ok, %{fleet_id: ^fleet_id} = take} -> {:ok, take}
-      {:ok, _other} -> {:error, :not_found}
+    case Trading.list_takes(fleet_id, query: [filter: [id: take_id]], actor: actor) do
+      {:ok, [take]} -> {:ok, take}
+      {:ok, []} -> {:error, :not_found}
       {:error, error} -> {:error, error}
     end
+  end
+
+  defp check_order_take(%{take_id: nil}, _actor), do: :ok
+
+  defp check_order_take(%{fleet_id: fleet_id, take_id: take_id}, actor) do
+    with {:ok, _take} <- fetch_take(fleet_id, take_id, actor), do: :ok
   end
 
   defp build_revise_attrs(params) do
@@ -257,14 +259,6 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Trading.Answer do
     |> maybe_put(:evidence_url, non_empty(params["evidence_url"]))
     |> maybe_put(:notebook_commit_ref, non_empty(params["notebook_commit_ref"]))
   end
-
-  defp filter_takes_query(%{state: nil, symbol: nil}), do: []
-
-  defp filter_takes_query(args),
-    do: [filter: Map.take(args, [:state, :symbol]) |> Enum.reject(fn {_, v} -> is_nil(v) end)]
-
-  defp filter_orders(orders, nil), do: orders
-  defp filter_orders(orders, symbol), do: Enum.filter(orders, &(&1.symbol == symbol))
 
   defp parse_leaderboard_horizon("all"), do: "all"
   defp parse_leaderboard_horizon(h), do: Seasons.normalize_horizon(h)

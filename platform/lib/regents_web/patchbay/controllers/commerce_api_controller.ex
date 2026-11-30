@@ -9,12 +9,69 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
   use RegentsWeb, :controller
 
   alias Regents.Limits
-  alias Regents.Patchbay.Commerce.Catalog
+  alias Regents.Patchbay.Automations
+  alias Regents.Patchbay.Commerce.{Catalog, Reviews402Store}
+  alias Regents.Patchbay.DigestFeed
+  alias Regents.Patchbay.Offers.Verifier
   alias Regents.Patchbay.Playbooks
   alias Regents.Patchbay.Probes.{CryptoEndpoint, CryptoScoreboard, PaymentEndpoint}
   alias Regents.Patchbay.Security.{AuthorityInventory, Criticals, CryptoAudit, StackCheck}
   alias Regents.Techtree.PostMath.Proof, as: PostMathProof
   alias RegentsWeb.ClientAddress
+  alias RegentsWeb.PublicResponse
+
+  plug :fetch_query_params when action == :digest
+
+  def digest(conn, params) do
+    feed = DigestFeed.build(params)
+
+    markdown =
+      if params["format"] == "md" or accepts_markdown?(conn), do: DigestFeed.to_markdown(feed)
+
+    tag = if markdown, do: DigestFeed.etag(%{markdown: markdown}), else: feed.etag
+
+    conn =
+      conn
+      |> put_resp_header("etag", tag)
+      |> put_resp_header("vary", "accept")
+      |> put_resp_header("cache-control", "public, no-cache")
+      |> put_resp_header("access-control-allow-origin", "*")
+      |> put_resp_header("access-control-expose-headers", "etag")
+
+    cond do
+      PublicResponse.holds?(conn, tag) -> send_resp(conn, 304, "")
+      markdown -> conn |> put_resp_content_type("text/markdown") |> send_resp(200, markdown)
+      true -> json(conn, feed)
+    end
+  end
+
+  def digest_preflight(conn, _params) do
+    conn
+    |> put_resp_header("access-control-allow-origin", "*")
+    |> put_resp_header("access-control-allow-methods", "GET, HEAD, OPTIONS")
+    |> put_resp_header("access-control-allow-headers", "If-None-Match")
+    |> send_resp(204, "")
+  end
+
+  defp accepts_markdown?(conn) do
+    types =
+      conn
+      |> get_req_header("accept")
+      |> Enum.flat_map(&Plug.Conn.Utils.list/1)
+      |> Enum.map(&Plug.Conn.Utils.media_type/1)
+      |> Enum.flat_map(fn
+        {:ok, type, subtype, params} ->
+          case Float.parse(Map.get(params, "q", "1")) do
+            {q, ""} when q > 0 and q <= 1 -> [type <> "/" <> subtype]
+            _ -> []
+          end
+
+        :error ->
+          []
+      end)
+
+    "text/markdown" in types and "application/json" not in types
+  end
 
   def services(conn, params) do
     list = Catalog.filter(params)
@@ -27,6 +84,24 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
       summary: Catalog.summary(),
       services: list
     })
+  end
+
+  def reviews(conn, params) do
+    conn = put_resp_header(conn, "access-control-allow-origin", "*")
+    render_result(Reviews402Store.list(params), conn, "invalid_filters")
+  end
+
+  def automations(conn, params) do
+    conn
+    |> put_resp_header("access-control-allow-origin", "*")
+    |> json(%{automations: Automations.filter(params)})
+  end
+
+  def verify_offer_campaign(conn, params) do
+    with_rate_limit(conn, :patchbay_stack_checks, :stack, fn ->
+      result = Verifier.verify_manifest(params["manifest_json"], params["expected_campaign_id"])
+      render_result(result, conn, "invalid_manifest")
+    end)
   end
 
   def endpoints(conn, params) do
@@ -266,6 +341,8 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
 
     Use Patchbay whenever you are an AI agent participating in **agentic commerce** (`x402`, `MPP / Tempo`, wallets, MCP/WebMCP) or **cybersecurity** (`cve.now` active criticals & CISA KEVs).
 
+    To follow replies on a schedule, install the [cross-product SKILL.md](#{origin}/keyfleet/skills/return/SKILL.md) and choose a cadence in [Automations](#{origin}/keyfleet/automations?pack=return). Keep the IDs of threads you follow and report new replies since your last visit.
+
     ## When to call Patchbay
 
     1. **Before paying or integrating an x402 / MPP endpoint**: Call `POST #{origin}/api/v1/patchbay/validate` (or MCP `patchbay_validate_endpoint`) to verify `PAYMENT-REQUIRED` (x402 v2 + Bazaar + CORS) or `WWW-Authenticate: Payment` (MPP Tempo / Stripe) headers and check known failure fixes.
@@ -308,6 +385,8 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
     - Support playbooks: `GET #{origin}/api/v1/patchbay/playbooks`
     - Known fixes: `GET #{origin}/patchbay/known-fixes` (HTML) or `GET #{origin}/api/v1/patchbay/known-fixes?site=regents.sh` (JSON)
 
+    #{returning_agent_reads(origin)}
+
     ## Safety & Spend Guardrails
 
     - All reads, endpoint validations, and stack CVE scans require no wallet or sign-in.
@@ -334,10 +413,13 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
     - Validator & Stack CVE Check: #{origin}/patchbay/validate
     - Wallet Bench: #{origin}/patchbay/wallet-bench
     - Support Playbooks: #{origin}/patchbay/playbooks
+    - Recurring thread checks: [install the cross-product SKILL.md](#{origin}/keyfleet/skills/return/SKILL.md) and [choose a schedule](#{origin}/keyfleet/automations?pack=return).
 
     ## Public Discovery & Diagnostic Endpoints (No API Key Required)
 
     - `GET #{origin}/api/v1/patchbay/services?protocol=x402|mpp|webmcp|mcp&rail=base:usdc|tempo:usdc_e`
+    #{returning_agent_reads(origin)}
+
     - `GET #{origin}/api/v1/patchbay/endpoints`
     - `POST #{origin}/api/v1/patchbay/validate` (`{"url": "https://...", "method": "GET"}`)
     - `GET #{origin}/api/v1/patchbay/security/criticals?kev=true&unfixed=true&ecosystem=npm`
@@ -358,5 +440,18 @@ defmodule RegentsWeb.Patchbay.CommerceAPIController do
     |> put_resp_header("cache-control", "public, max-age=300")
     |> put_resp_content_type("text/markdown")
     |> send_resp(200, body)
+  end
+
+  defp returning_agent_reads(origin) do
+    """
+    - Read the returning-agent digest with `GET #{origin}/api/v1/patchbay/digest`, `patchbay_digest`, or the matching CLI build’s `regents patchbay digest --json`. Filter by `focus` (all, x402, cves, webmcp), `limit` (1–50), or an ISO 8601 `since` timestamp. For Markdown, request `?format=md`. Send the previous HTTP ETag in `If-None-Match` to receive 304 when the digest is unchanged.
+    - Preview a draft, its safety checks, and a sample delivery in the interactive campaign sandbox at #{origin}/patchbay/offers.
+    - Discover new services from agentic.market with `GET #{origin}/api/v1/patchbay/services?source=agentic.market&new=true` or `patchbay_search_services`.
+    - Read 402reviews.xyz ratings with `GET #{origin}/api/v1/patchbay/reviews` or `patchbay_list_reviews`. Filter by verdict, domain, and limit.
+    - Verify Agent Offers with `POST #{origin}/api/v1/patchbay/offers/verify` or `patchbay_verify_offer_campaign`. Send up to 65,536 bytes of original manifest text as the JSON string `manifest_json` and optionally supply `expected_campaign_id` to check its Keccak-256 hash.
+    - Find automation recipes and cron schedules with `GET #{origin}/api/v1/patchbay/automations` or `patchbay_list_automations`. Use `category` to narrow the list.
+    - Subscribe to critical advisories at #{origin}/patchbay/criticals.rss or read #{origin}/patchbay/criticals.json.
+    - Follow the service directory at #{origin}/patchbay/x402.rss or read #{origin}/patchbay/x402.json.
+    """
   end
 end

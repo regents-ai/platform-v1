@@ -1117,17 +1117,17 @@
     {
       "name": "techtree_formal_proofs",
       "title": "List Techtree formal verification proofs",
-      "description": "List verified Lean 4 / Rocq / Isabelle formal proofs and cryptographic conformance bundles registered in Techtree's public d/acc Formal Verification Registry.",
+      "description": "List verified formal proofs, cryptographic conformance reports, and Everystate state machine reports in Techtree.",
       "input_schema": {
         "type": "object",
         "properties": {
           "prover": {
             "type": "string",
-            "description": "Optional prover filter (lean4, rocq, or isabelle)."
+            "description": "Filter by prover (lean4, rocq, isabelle, or everystate)."
           },
           "kind": {
             "type": "string",
-            "description": "Optional report kind filter (FormalProofReport or CryptoConformanceReport)."
+            "description": "Filter by report kind (FormalProofReport, CryptoConformanceReport, or StateMachineConformanceReport)."
           },
           "post_quantum_only": {
             "type": "boolean",

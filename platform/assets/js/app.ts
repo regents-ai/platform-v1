@@ -52,6 +52,7 @@ import {installAgentTools} from "./agent_tools"
 import {installCopyButtons} from "./copy_buttons"
 import {Docs} from "./docs"
 import {installLiteratureChart} from "./literature_chart"
+import {installWebMcpReadiness} from "./hooks/webmcp_readiness"
 import {installProductWebMcpTools} from "./product_webmcp"
 import {installPublicTools} from "./public_tools"
 import {arriveAt, installShellPanels} from "./shell_panels"
@@ -269,6 +270,7 @@ else installAccountAuthLazyLoader()
 syncTheme()
 installThemeSwitchFallback()
 installPublicTools()
+installWebMcpReadiness()
 installProductWebMcpTools()
 installCrossTabCsrf()
 installCopyButtons()

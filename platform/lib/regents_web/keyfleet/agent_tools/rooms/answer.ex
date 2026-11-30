@@ -509,6 +509,9 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Rooms.Answer do
   # edits, since its review would be refused.
   defp reviews(_fleet_id, _token_id, true, _actor, _within), do: {:ok, %{results: [], count: 0}}
 
+  defp reviews("pf_" <> _id = fleet_id, 1, false, actor, within),
+    do: Graph.review_queue(fleet_id, 1, 1, actor.wallet_address, within, actor: actor)
+
   defp reviews(fleet_id, token_id, false, actor, within) do
     case Keys.current_key(fleet_id, token_id, actor: actor) do
       {:ok, %{ownership_epoch: epoch}} ->

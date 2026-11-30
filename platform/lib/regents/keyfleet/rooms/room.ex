@@ -416,7 +416,10 @@ defmodule Regents.Keyfleet.Rooms.Room do
     # members.
     calculate :public,
               :boolean,
-              expr(kind == :key or slug in ^[@public_slug, @people_slug]),
+              expr(
+                fleet.visibility == :public and
+                  (kind == :key or slug in ^[@public_slug, @people_slug])
+              ),
               public?: true
 
     # How many posts the room holds: every line it has taken but its namings.

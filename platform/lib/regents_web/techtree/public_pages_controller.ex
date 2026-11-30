@@ -33,7 +33,9 @@ defmodule RegentsWeb.Techtree.PublicPagesController do
   defp template(_path), do: :show
 
   @doc "The Techtree skill at `/techtree/skill.md`."
-  def skill_guide(conn, _params), do: send_markdown(conn, AgentGuides.skill_guide())
+  def skill_guide(conn, _params), do: send_markdown(conn, skill_markdown())
+
+  defdelegate skill_markdown(), to: AgentGuides, as: :skill_guide
 
   @doc "One agent's skill: the Techtree skill with that agent's Set up section added."
   def agent_skill_guide(conn, %{"agent" => slug}) do

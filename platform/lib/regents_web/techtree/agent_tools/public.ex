@@ -286,10 +286,19 @@ defmodule RegentsWeb.Techtree.AgentTools.Public do
     end
 
     action :formal_proofs, :map do
-      description "List verified proofs in Techtree's public d/acc Formal Verification Registry."
+      description "List verified formal proofs, cryptographic conformance reports, and Everystate state machine reports in Techtree."
 
-      argument :prover, :string, allow_nil?: true, constraints: [max_length: 32]
-      argument :kind, :string, allow_nil?: true, constraints: [max_length: 64]
+      argument :prover, :string,
+        allow_nil?: true,
+        constraints: [max_length: 32],
+        description: "Filter by prover (lean4, rocq, isabelle, or everystate)."
+
+      argument :kind, :string,
+        allow_nil?: true,
+        constraints: [max_length: 64],
+        description:
+          "Filter by report kind (FormalProofReport, CryptoConformanceReport, or StateMachineConformanceReport)."
+
       argument :post_quantum_only, :boolean, allow_nil?: true
 
       run fn %{arguments: args}, _context ->
@@ -345,7 +354,7 @@ defmodule RegentsWeb.Techtree.AgentTools.Public do
             refused(
               "proof_verification_failed",
               "#{check}: #{message}",
-              "Verify RFC 8785 digests, signature, sorry_count=0, and standard kernel axioms."
+              "Check the reported field, ensure each JSON key appears once, and verify the bundle digests and signature."
             )
         end
       end

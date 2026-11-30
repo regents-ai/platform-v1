@@ -16,7 +16,7 @@ defmodule Regents.Patchbay.Security.CryptoAudit do
      migration verification.
   """
 
-  alias Regents.Patchbay.Security.StackCheck
+  alias Regents.Patchbay.Security.{CryptoGuidance, StackCheck}
 
   @max_input_bytes 2 * 1024 * 1024
 
@@ -444,6 +444,7 @@ defmodule Regents.Patchbay.Security.CryptoAudit do
       pqc_ready_count: length(ready),
       findings: sorted_findings,
       ready_packages: ready,
+      guidance: CryptoGuidance.for_audit_findings(sorted_findings),
       playbook_slug: "ecc-pqc-migration-audit",
       verification_digest: digest,
       audited_at: DateTime.to_iso8601(now)
@@ -584,6 +585,8 @@ defmodule Regents.Patchbay.Security.CryptoAudit do
 
   defp build_evaluation(pkg, rule, package_names) do
     {status, severity, note} = classify_pkg(pkg, rule, package_names)
+    exposure = Atom.to_string(rule.exposure)
+    boundary = Atom.to_string(rule.boundary)
 
     %{
       package: pkg.name,
@@ -593,9 +596,11 @@ defmodule Regents.Patchbay.Security.CryptoAudit do
       algorithms: rule.algorithms,
       status: status,
       severity: severity,
-      exposure: Atom.to_string(rule.exposure),
-      boundary: Atom.to_string(rule.boundary),
-      remediation: note
+      exposure: exposure,
+      boundary: boundary,
+      remediation: note,
+      urgency_tier: CryptoGuidance.urgency_for_finding(status, boundary, exposure),
+      defend_recipe: CryptoGuidance.defend_recipe_for_finding(pkg.name, status, boundary)
     }
   end
 

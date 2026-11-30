@@ -26,7 +26,6 @@
 .toast .toast__notice {
   margin: 0;
   padding-inline-end: 2.75rem;
-  box-shadow: var(--rg-layer-tip-shadow);
   overflow-wrap: anywhere;
 }
 

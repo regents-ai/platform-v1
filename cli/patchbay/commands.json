@@ -1400,8 +1400,49 @@
       "webmcp": "read_offer_campaign"
     },
     {
+      "command": "digest",
+      "description": "Read a compact summary of Patchbay commerce services, critical advisories and WebMCP sites with follow-up actions.",
+      "operation_id": "readPatchbayDigest",
+      "webmcp": "patchbay_digest",
+      "method": "GET",
+      "path": "/api/v1/patchbay/digest",
+      "authority": "public",
+      "effect": "read",
+      "flags": [
+        {
+          "name": "focus",
+          "type": "string",
+          "in": "query",
+          "field": "focus",
+          "enum": [
+            "all",
+            "x402",
+            "cves",
+            "webmcp"
+          ],
+          "description": "Include detail for this topic, or all topics (default)."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "in": "query",
+          "field": "limit",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "Maximum items per detail list, from 1 to 50 (default 5)."
+        },
+        {
+          "name": "since",
+          "type": "string",
+          "in": "query",
+          "field": "since",
+          "description": "Show detail records updated after this ISO 8601 timestamp. Totals cover the full indexed sources."
+        }
+      ]
+    },
+    {
       "command": "services list",
-      "description": "List Patchbay's curated agentic commerce services (x402, MPP / Tempo, WebMCP, MCP) with live observed probe status, latency, and payment rails.",
+      "description": "Search curated and mirrored commerce services by protocol, payment rail, source, and listing age.",
       "operation_id": "listCommerceServices",
       "webmcp": "patchbay_search_services",
       "method": "GET",
@@ -1414,13 +1455,14 @@
           "type": "string",
           "in": "query",
           "field": "q",
-          "description": "Filter by service name, domain, capability, or endpoint description."
+          "description": "Optional search query."
         },
         {
           "name": "protocol",
           "type": "string",
           "in": "query",
           "field": "protocol",
+          "description": "Optional protocol filter.",
           "enum": [
             "x402",
             "mpp",
@@ -1428,30 +1470,30 @@
             "webmcp",
             "siwa",
             "llms_txt"
-          ],
-          "description": "Filter by protocol."
+          ]
         },
         {
           "name": "rail",
           "type": "string",
           "in": "query",
           "field": "rail",
+          "description": "Optional payment rail filter (e.g. base:usdc, tempo:usdc_e).",
           "enum": [
             "base:usdc",
             "tempo:usdc_e",
             "tempo:pathusd",
             "solana:usdc",
+            "polygon:usdc",
             "stripe:link",
             "free"
-          ],
-          "description": "Filter by payment rail."
+          ]
         },
         {
           "name": "category",
           "type": "string",
           "in": "query",
           "field": "category",
-          "description": "Filter by service category (payments, search, inference, data, infra, security, commerce, media)."
+          "description": "Optional service category filter."
         },
         {
           "name": "verified",
@@ -1465,12 +1507,33 @@
           "type": "string",
           "in": "query",
           "field": "sort",
+          "description": "Sort by featured rank, name, buyer ratings, or new listings.",
           "enum": [
             "featured",
             "az",
-            "za"
-          ],
-          "description": "Sort order (featured, az, za)."
+            "za",
+            "rated",
+            "newest"
+          ]
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "in": "query",
+          "field": "source",
+          "description": "Filter by catalog source.",
+          "enum": [
+            "agentic.market",
+            "402reviews.xyz",
+            "curated"
+          ]
+        },
+        {
+          "name": "new",
+          "type": "boolean",
+          "in": "query",
+          "field": "new",
+          "description": "Return only newly listed services."
         }
       ]
     },
@@ -1994,6 +2057,99 @@
       "effect": "read",
       "arguments": [],
       "flags": []
+    },
+    {
+      "command": "reviews list",
+      "description": "Read ranked APIs and recent buyer reviews from 402reviews.xyz. The limit applies to each list.",
+      "operation_id": "listBuyerReviews",
+      "webmcp": "patchbay_list_reviews",
+      "method": "GET",
+      "path": "/api/v1/patchbay/reviews",
+      "authority": "public",
+      "effect": "read",
+      "flags": [
+        {
+          "name": "verdict",
+          "type": "string",
+          "in": "query",
+          "field": "verdict",
+          "description": "Filter by the API verdict.",
+          "enum": [
+            "use",
+            "caution",
+            "avoid"
+          ]
+        },
+        {
+          "name": "domain",
+          "type": "string",
+          "in": "query",
+          "field": "domain",
+          "description": "Match a domain by a case-insensitive substring."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "in": "query",
+          "field": "limit",
+          "description": "Maximum entries per list (default 25).",
+          "minimum": 1,
+          "maximum": 100
+        }
+      ]
+    },
+    {
+      "command": "automations list",
+      "description": "List recurring read-only checks with a schedule, command, tool and endpoint.",
+      "operation_id": "listAutomationRecipes",
+      "webmcp": "patchbay_list_automations",
+      "method": "GET",
+      "path": "/api/v1/patchbay/automations",
+      "authority": "public",
+      "effect": "read",
+      "flags": [
+        {
+          "name": "category",
+          "type": "string",
+          "in": "query",
+          "field": "category",
+          "description": "Filter by automation category.",
+          "enum": [
+            "x402",
+            "cves",
+            "offers",
+            "webmcp",
+            "digest"
+          ]
+        }
+      ]
+    },
+    {
+      "command": "offers verify",
+      "description": "Validate the exact manifest text and compare its Keccak-256 hash with an optional campaign ID.",
+      "operation_id": "verifyOfferCampaign",
+      "webmcp": "patchbay_verify_offer_campaign",
+      "method": "POST",
+      "path": "/api/v1/patchbay/offers/verify",
+      "authority": "public",
+      "effect": "read",
+      "flags": [
+        {
+          "name": "manifest-json",
+          "type": "string",
+          "in": "body",
+          "field": "manifest_json",
+          "description": "Original campaign manifest text, including whitespace, up to 65,536 UTF-8 bytes.",
+          "required": true
+        },
+        {
+          "name": "expected-campaign-id",
+          "type": "string",
+          "in": "body",
+          "field": "expected_campaign_id",
+          "description": "Optional campaign ID to compare with the computed hash."
+        }
+      ]
     }
   ]
 }

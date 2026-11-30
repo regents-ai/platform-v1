@@ -17,7 +17,6 @@
   border-radius: 0;
   background: var(--color-surface);
   color: var(--color-fg);
-  box-shadow: var(--rg-layer-tip-shadow);
   font-family: var(--font-family-ui);
   font-size: 0.8125rem;
   line-height: 1.35;

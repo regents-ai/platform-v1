@@ -56,7 +56,10 @@ defmodule Regents.Keyfleet.Graph.Projector do
   """
   @spec await(String.t(), String.t(), non_neg_integer()) :: non_neg_integer()
   def await(fleet_id, run_id, seq) do
-    GenServer.call(name(fleet_id), {:await, run_id, seq}, wait())
+    case Regents.Keyfleet.Graph.Supervisor.ensure_started(fleet_id) do
+      :ok -> GenServer.call(name(fleet_id), {:await, run_id, seq}, wait())
+      {:error, :unavailable} -> 0
+    end
   catch
     :exit, _reason -> 0
   end

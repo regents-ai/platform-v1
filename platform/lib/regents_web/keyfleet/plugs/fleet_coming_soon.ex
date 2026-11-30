@@ -12,7 +12,7 @@ defmodule RegentsWeb.Keyfleet.Plugs.FleetComingSoon do
 
   import Plug.Conn
 
-  alias Regents.Keyfleet.Fleets
+  alias Regents.Keyfleet.{Access, Fleets}
   alias RegentsWeb.Keyfleet.Refusal
 
   @impl Plug
@@ -20,10 +20,15 @@ defmodule RegentsWeb.Keyfleet.Plugs.FleetComingSoon do
 
   @impl Plug
   def call(%{path_params: %{"fleet_id" => fleet_id}} = conn, _opts) do
-    if Fleets.coming_soon?(fleet_id, Fleets.get_fleet!(fleet_id)) do
-      conn |> Refusal.json(404, "fleet_coming_soon") |> halt()
-    else
-      conn
+    cond do
+      not Access.visible?(conn.assigns[:actor], fleet_id) ->
+        conn |> Refusal.json(404, "fleet_unknown") |> halt()
+
+      Fleets.coming_soon?(fleet_id, nil) ->
+        conn |> Refusal.json(404, "fleet_coming_soon") |> halt()
+
+      true ->
+        conn
     end
   end
 
