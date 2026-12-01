@@ -8849,3 +8849,5 @@ seasons), on the shared Points library regents.sh was already on.
 - Cloak's page keeps its own typeface and look.
 - An empty list's line ("No proposals yet.") reads in Geist Sans, and on Keyfleet it no longer sits in a cramped outlined box.
 - Releasing the site cleans up after itself: the practice database and the practice image are removed when the release ends.
+- On the Create pages a long opening price stays inside its summary card, and on a phone the token image prompt fits its box.
+- On a phone, Techtree's results stack each arm's name, bar and score, so a long name no longer runs into its score.

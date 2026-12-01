@@ -433,9 +433,11 @@
   .exp-filter-label { min-height: 2rem; }
   .exp-card__head { grid-template-columns: minmax(0, 1fr); }
   .exp-card__status { justify-items: start; text-align: left; }
-  .exp-bar { grid-template-columns: minmax(0, 1fr) auto; }
-  .exp-bar__track { grid-column: 1 / -1; grid-row: 2; }
-  .exp-bar__note { grid-column: 1 / -1; grid-row: 3; }
+  /* On a phone each arm stacks: its name, its bar, the score and count on one line, then its note. */
+  .exp-bar { grid-template-columns: minmax(0, 1fr); }
+  .exp-bar__label { overflow-wrap: anywhere; }
+  .exp-bar__figure { flex-wrap: wrap; justify-content: space-between; }
+  .exp-bar__note { grid-column: 1; }
   .exp-facts { grid-template-columns: minmax(0, 1fr); }
 }
 
