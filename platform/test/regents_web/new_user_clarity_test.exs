@@ -84,9 +84,15 @@ defmodule RegentsWeb.NewUserClarityTest do
     assert {"Start", "/start"} in regents_links
 
     {_, _, _, keyfleet_links} = Enum.find(AppSidebar.groups(), &(elem(&1, 0) == "keyfleet"))
-    assert {"Personal Fleets", "/keyfleet/personal"} in keyfleet_links
-    assert {"Trading #1", "/keyfleet/trading"} in keyfleet_links
-    assert {"Automations", "/keyfleet/automations"} in keyfleet_links
+
+    assert keyfleet_links == [
+             {"Home", "/keyfleet/app"},
+             {"Personal Fleet", "/keyfleet/personal"},
+             {"Fleet #1", "/keyfleet/classic/1"},
+             {"Purchase Keys", "/keyfleet/app?buy=1"},
+             {"Automation", "/keyfleet/automations"},
+             {"Docs", "/docs/keyfleet"}
+           ]
 
     {_, _, _, patchbay_links} = Enum.find(AppSidebar.groups(), &(elem(&1, 0) == "patchbay"))
     assert {"CVE Security", "/patchbay/incidents"} in patchbay_links

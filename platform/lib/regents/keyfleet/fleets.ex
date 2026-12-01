@@ -158,12 +158,20 @@ defmodule Regents.Keyfleet.Fleets do
       define :list_fleets, action: :read
       define :list_public_fleets, action: :public_catalog
       define :list_trading_fleets, action: :trading_fleets
+      define :list_influencer_fleets, action: :influencer_fleets
       define :my_personal_fleets, action: :my_personal
       define :get_fleet, action: :read, get_by: [:id], not_found_error?: false
       define :get_fleet_by_path, action: :by_path, args: [:path], not_found_error?: false
+
+      define :get_fleet_by_influencer_address,
+        action: :by_influencer_address,
+        args: [:influencer_address],
+        not_found_error?: false
+
       define :list_deployed_fleets, action: :deployed
       define :list_seasons_fleets, action: :seasons_enabled
       define :record_deployment, action: :record_deployment
+      define :register_influencer_fleet, action: :register_influencer
       define :create_personal_fleet, action: :create_personal
       define :update_personal_fleet, action: :update_personal
       define :archive_personal_fleet, action: :archive_personal
@@ -216,6 +224,33 @@ defmodule Regents.Keyfleet.Fleets do
   end
 
   def personal?(_other), do: false
+
+  @doc "Whether `fleet_id` is a public v2 Influencer Fleet backed by `KeyfleetInfluencer.sol`."
+  def influencer?("inf_" <> _), do: true
+
+  def influencer?(fleet_id) when is_binary(fleet_id) do
+    case get_fleet_record(fleet_id) do
+      %{kind: :influencer} -> true
+      _ -> false
+    end
+  end
+
+  def influencer?(_other), do: false
+
+  @doc "Fetches a public Influencer Fleet record by slug, or nil."
+  def get_influencer_by_slug(slug) when is_binary(slug) and slug != "" do
+    if repo_ready?() do
+      case get_fleet_by_path("/keyfleet/influencer/" <> slug, actor: %System{}) do
+        {:ok, %Fleet{kind: :influencer, archived_at: nil} = fleet} -> fleet
+        _ -> nil
+      end
+    end
+  end
+
+  def get_influencer_by_slug(_other), do: nil
+
+  @doc "PubSub topic for public Influencer Fleet directory changes."
+  def influencer_topic, do: "keyfleet:fleets:influencer"
 
   @doc "Whether `fleet_id` has private visibility (only owner & paired agents may read or write)."
   def private?("pf_" <> _), do: true
@@ -283,6 +318,9 @@ defmodule Regents.Keyfleet.Fleets do
   def at_path("/keyfleet/personal/" <> _rest = path, actor),
     do: find_personal_by_path(path, actor)
 
+  def at_path("/keyfleet/influencer/" <> _rest = path, _actor),
+    do: find_influencer_by_path(path)
+
   def at_path(path, _actor) when is_binary(path), do: find_in_catalog(path)
   def at_path(_other, _actor), do: nil
 
@@ -296,6 +334,9 @@ defmodule Regents.Keyfleet.Fleets do
     case get_fleet_record(fleet_id) do
       %{kind: :personal} ->
         "PERSONAL—" <> padded(token_id, 3)
+
+      %{kind: :influencer} ->
+        "INFLUENCER—" <> padded(token_id, 3)
 
       %{card_label: card, type_number: number} when is_binary(card) ->
         Enum.join([card, padded(number || 1, 3), padded(token_id, 3)], "—")
@@ -317,12 +358,14 @@ defmodule Regents.Keyfleet.Fleets do
   deployment (`manager_address`) is recorded.
   """
   def coming_soon?(_fleet_id, %{kind: :personal}), do: false
+  def coming_soon?(_fleet_id, %{kind: :influencer}), do: false
   def coming_soon?(_fleet_id, %{coming_soon: false}), do: false
   def coming_soon?(_fleet_id, %{manager_address: addr}) when is_binary(addr), do: false
 
   def coming_soon?(fleet_id, nil) do
     case get_fleet_record(fleet_id) do
       %{kind: :personal} -> false
+      %{kind: :influencer} -> false
       %{coming_soon: false} -> false
       %{coming_soon?: false} -> false
       %{manager_address: addr} when is_binary(addr) -> false
@@ -512,7 +555,14 @@ defmodule Regents.Keyfleet.Fleets do
       trading_enabled: fleet.trading_enabled,
       season_horizons: pick_present(fleet.season_horizons, ["3h"]),
       evidence_gate_required: fleet.evidence_gate_required,
-      description: pick_present(fleet.description, seed[:description])
+      description: pick_present(fleet.description, seed[:description]),
+      influencer_address: fleet.influencer_address,
+      influencer_factory_address: fleet.influencer_factory_address,
+      creator_address: fleet.creator_address,
+      influencer_id: fleet.influencer_id,
+      influencer_base_price: fleet.influencer_base_price,
+      influencer_quad_slope: fleet.influencer_quad_slope,
+      forked_from_fleet_id: fleet.forked_from_fleet_id
     }
   end
 
@@ -538,6 +588,19 @@ defmodule Regents.Keyfleet.Fleets do
     end
   end
 
+  defp find_influencer_by_path("/keyfleet/influencer/" <> rest) do
+    slug = rest |> String.split("/", parts: 2) |> hd()
+
+    case get_influencer_by_slug(slug) do
+      %Fleet{} = fleet -> to_catalog_entry(fleet)
+      nil -> nil
+    end
+  end
+
   defp fallback_path("pf_" <> rest), do: "/keyfleet/personal/" <> String.replace(rest, "_", "-")
+
+  defp fallback_path("inf_" <> rest),
+    do: "/keyfleet/influencer/" <> String.replace(rest, "_", "-")
+
   defp fallback_path(fleet_id), do: "/keyfleet/app/fleets/#{fleet_id}"
 end

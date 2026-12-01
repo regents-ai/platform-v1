@@ -1176,6 +1176,9 @@ defmodule RegentsWeb.Router do
       live "/automations", AutomationsLive, :automations
       live "/skills", AutomationsLive, :skills
       live "/personal", PersonalFleetsLive, :personal
+      live "/personal/:slug/trading", TradingLive, :personal_trading
+      live "/influencer", InfluencerLive, :index
+      live "/influencer/:slug/curve", InfluencerLive, :curve
       live "/trading", TradingLive, :trading
       live "/fleets/:fleet_id/trading", TradingLive, :fleet_trading
     end
@@ -1212,8 +1215,6 @@ defmodule RegentsWeb.Router do
       live "/agents/:agent", ShellLive, :agent
       live "/privacy", ShellLive, :privacy
       live "/terms", ShellLive, :terms
-
-      live "/personal/:slug/trading", TradingLive, :personal_trading
 
       # Every fleet's pages, at the fleet's own address (RouteCatalog).
       for %{fleet_id: fleet_id, live_action: action, path_pattern: "/keyfleet" <> path}

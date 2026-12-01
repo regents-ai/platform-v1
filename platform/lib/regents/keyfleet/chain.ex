@@ -22,11 +22,14 @@ defmodule Regents.Keyfleet.Chain do
   @doc """
   Whether the fleet's key ownership was read recently enough to act on.
 
-  Private single-owner personal fleets have no on-chain Key contract and are
-  always fresh for their owner and paired agents.
+  Private single-owner personal fleets have no on-chain Key contract, and
+  Influencer Fleets verify key holdings live against their Base contract; both
+  are always fresh.
   """
   def fresh?(fleet_id) do
-    Regents.Keyfleet.Fleets.personal?(fleet_id) or fresh_cursor!(fleet_id) != nil
+    Regents.Keyfleet.Fleets.personal?(fleet_id) or
+      Regents.Keyfleet.Fleets.influencer?(fleet_id) or
+      fresh_cursor!(fleet_id) != nil
   end
 
   @doc "The fleet's sales so far and what its next key costs, in atomic USDC."

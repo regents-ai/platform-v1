@@ -5,21 +5,24 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
   Lets a signed-in person create and manage private multi-agent workspaces with
   no on-chain Key sale: only the owner and their paired agents can read or write
   rooms, workspace items, git repositories, Marimo notebooks, and Trading Takes.
-  Displays live per-fleet code repository and notebook space provisioning quotas.
+  Displays live per-fleet code repository and notebook space provisioning quotas,
+  the user's paired personal agents roster, a copy-paste 4-step multi-agent test
+  playbook, and a live 1-click "Deploy Influencer Fleet on Base" launcher.
   """
   use RegentsWeb, :live_view
 
   alias Regents.Account.Actors.Human
-  alias Regents.Keyfleet.Fleets
+  alias Regents.Keyfleet.{Fleets, Influencer, InfluencerCurve}
   alias Regents.Keyfleet.Fleets.{Quotas, Validations.PersonalFleetLimit}
-  alias Regents.Keyfleet.InfluencerCurve
-  alias RegentsWeb.Account.Identity
+  alias RegentsWeb.Account.{Identity, PairingBox}
   alias RegentsWeb.Components.AgentReturnKit
   alias RegentsWeb.Keyfleet.{PublicDocuments, ShellLive}
 
   @default_sim_supply 25
   @default_sim_trade_size 1
   @max_sim_trade_size 10_000
+  @sample_fleet_id "pf_demo_my_lab"
+  @sample_fleet_slug "my-lab"
 
   @impl true
   def mount(_params, _session, socket) do
@@ -27,6 +30,10 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
 
     if connected?(socket) && account do
       Phoenix.PubSub.subscribe(Regents.PubSub, Fleets.personal_topic(account.id))
+
+      if is_binary(account.privy_user_id) and account.privy_user_id != "" do
+        Phoenix.PubSub.subscribe(Regents.PubSub, RegentAgents.topic(account.privy_user_id))
+      end
     end
 
     socket =
@@ -35,6 +42,9 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
       |> assign(
         account: account,
         fleets: [],
+        paired_agents: [],
+        playbook_fleet_id: nil,
+        deploy_config: Influencer.deployment_config(),
         form_name: "",
         form_slug: "",
         form_description: "",
@@ -42,6 +52,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
         status_notice: nil
       )
       |> load_fleets()
+      |> load_paired_agents()
 
     {:ok, assign(socket, :influencer_sim, build_influencer_sim(%{}, socket.assigns.fleets))}
   end
@@ -58,16 +69,19 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
 
     case Fleets.create_personal_fleet(attrs, actor: actor) do
       {:ok, fleet} ->
-        {:noreply,
-         socket
-         |> assign(
-           form_name: "",
-           form_slug: "",
-           form_description: "",
-           form_error: nil,
-           status_notice: "Created private personal fleet #{fleet.name}."
-         )
-         |> load_fleets()}
+        socket =
+          socket
+          |> assign(
+            form_name: "",
+            form_slug: "",
+            form_description: "",
+            form_error: nil,
+            playbook_fleet_id: fleet.id,
+            status_notice: "Created private personal fleet #{fleet.name}."
+          )
+          |> load_fleets()
+
+        {:noreply, socket}
 
       {:error, error} ->
         {:noreply,
@@ -96,6 +110,10 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
     end
   end
 
+  def handle_event("select_playbook_fleet", %{"playbook" => %{"fleet_id" => fleet_id}}, socket) do
+    {:noreply, assign(socket, :playbook_fleet_id, fleet_id)}
+  end
+
   def handle_event("simulate_influencer", %{"sim" => params}, socket) when is_map(params) do
     {:noreply,
      assign(socket, :influencer_sim, build_influencer_sim(params, socket.assigns.fleets))}
@@ -106,9 +124,51 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
      assign(socket, :influencer_sim, build_influencer_sim(params, socket.assigns.fleets))}
   end
 
+  def handle_event("register_deployed_influencer", %{"fleet_address" => address} = params, socket) do
+    opts =
+      case params["personal_fleet_slug"] do
+        slug when is_binary(slug) and slug != "" -> [forked_from_fleet_id: slug]
+        _other -> []
+      end
+
+    case Influencer.register_verified_fleet(address, opts) do
+      {:ok, fleet} ->
+        {:noreply,
+         socket
+         |> assign(
+           status_notice: "Verified on Base and launched Influencer Fleet #{fleet.name}.",
+           form_error: nil
+         )
+         |> push_navigate(to: "/keyfleet/influencer/#{fleet.slug}/curve")}
+
+      {:error, reason} ->
+        {:noreply,
+         assign(socket,
+           status_notice: nil,
+           form_error:
+             "Could not verify deployed Influencer Fleet on Base (#{inspect(reason)}). Only real factory contracts can be registered."
+         )}
+    end
+  end
+
   @impl true
   def handle_info(%{event: "personal_fleets_changed"}, socket),
     do: {:noreply, load_fleets(socket)}
+
+  def handle_info(:agents_changed, socket) do
+    socket = load_paired_agents(socket)
+
+    if connected?(socket) && socket.assigns[:account] && socket.assigns[:session_lease] do
+      box_id =
+        if socket.assigns.paired_agents == [],
+          do: "personal-pairing-box",
+          else: "personal-pairing-box-more"
+
+      send_update(PairingBox, id: box_id, agents_changed: true)
+    end
+
+    {:noreply, socket}
+  end
 
   def handle_info(_other, socket), do: {:noreply, socket}
 
@@ -116,14 +176,42 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
     case ShellLive.human_actor(socket) do
       %Human{} = actor ->
         fleets =
-          actor
-          |> then(&Fleets.my_personal_fleets!(actor: &1))
-          |> Enum.map(&Map.put(&1, :quotas, Quotas.usage_summary(&1)))
+          if Process.whereis(Regents.Repo) != nil do
+            actor
+            |> then(&Fleets.my_personal_fleets!(actor: &1))
+            |> Enum.map(&Map.put(&1, :quotas, Quotas.usage_summary(&1)))
+          else
+            []
+          end
 
         assign(socket, :fleets, fleets)
 
       nil ->
         assign(socket, :fleets, [])
+    end
+  end
+
+  defp load_paired_agents(socket) do
+    agents =
+      case socket.assigns[:account] do
+        %{privy_user_id: privy_id} when is_binary(privy_id) and privy_id != "" ->
+          fetch_paired_agents(privy_id)
+
+        _other ->
+          []
+      end
+
+    assign(socket, :paired_agents, agents)
+  end
+
+  defp fetch_paired_agents(privy_id) do
+    if Process.whereis(Regents.Repo) != nil do
+      case RegentAgents.list_my_agents(actor: %RegentAgents.Person{privy_user_id: privy_id}) do
+        {:ok, rows} -> rows
+        _other -> []
+      end
+    else
+      []
     end
   end
 
@@ -152,20 +240,13 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
     max_trade = min(@max_sim_trade_size, InfluencerCurve.max_paid_supply() - current_supply)
     trade_size = parse_clamped_int(params["trade_size"], @default_sim_trade_size, 1, max_trade)
 
-    fleet_slugs = Enum.map(fleets, &fleet_slug/1)
-    selected_slug = pick_fleet_slug(params["personal_fleet_slug"], fleet_slugs)
+    selected_slug =
+      pick_fleet_slug(params["personal_fleet_slug"], Enum.map(fleets, &fleet_slug/1))
 
-    buy_quote =
-      case InfluencerCurve.quote_buy(current_supply, trade_size, base_price, quad_slope) do
-        {:ok, quote_map} -> quote_map
-        {:error, _reason} -> nil
-      end
+    selected_fleet = Enum.find(fleets, &(fleet_slug(&1) == selected_slug))
 
-    sell_quote =
-      case InfluencerCurve.quote_sell(current_supply, trade_size, base_price, quad_slope) do
-        {:ok, quote_map} -> quote_map
-        {:error, _reason} -> nil
-      end
+    {buy_quote, sell_quote} =
+      compute_sim_quotes(current_supply, trade_size, base_price, quad_slope)
 
     %{
       base_price: base_price,
@@ -176,12 +257,38 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
       total_keys: 1 + current_supply,
       trade_size: trade_size,
       personal_fleet_slug: selected_slug,
+      deploy_name: pick_deploy_field(params["deploy_name"], selected_fleet, :name),
+      deploy_description:
+        pick_deploy_field(params["deploy_description"], selected_fleet, :description),
       spot_price: InfluencerCurve.price_at(current_supply, base_price, quad_slope),
       locked_reserve: InfluencerCurve.reserve_at(current_supply, base_price, quad_slope),
       buy_quote: buy_quote,
       sell_quote: sell_quote,
       checkpoints: InfluencerCurve.sample_checkpoints(base_price, quad_slope)
     }
+  end
+
+  defp pick_deploy_field(raw, selected_fleet, field) do
+    case String.trim(raw || "") do
+      "" -> (selected_fleet && Map.get(selected_fleet, field)) || ""
+      custom -> custom
+    end
+  end
+
+  defp compute_sim_quotes(current_supply, trade_size, base_price, quad_slope) do
+    buy =
+      case InfluencerCurve.quote_buy(current_supply, trade_size, base_price, quad_slope) do
+        {:ok, quote_map} -> quote_map
+        {:error, _reason} -> nil
+      end
+
+    sell =
+      case InfluencerCurve.quote_sell(current_supply, trade_size, base_price, quad_slope) do
+        {:ok, quote_map} -> quote_map
+        {:error, _reason} -> nil
+      end
+
+    {buy, sell}
   end
 
   defp parse_clamped_usdc(raw, default, min_val, max_val) do
@@ -229,20 +336,141 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
 
   defp pick_fleet_slug(_raw, _fleet_slugs), do: ""
 
+  defp active_playbook_fleet(fleets, selected_id) do
+    found =
+      Enum.find(fleets, &(&1.id == selected_id)) ||
+        List.first(fleets)
+
+    case found do
+      %{id: id} = fleet ->
+        %{id: id, slug: fleet_slug(fleet), name: fleet.name, sample?: false}
+
+      nil ->
+        %{
+          id: @sample_fleet_id,
+          slug: @sample_fleet_slug,
+          name: "My Lab (sample)",
+          sample?: true
+        }
+    end
+  end
+
+  defp agent_wallet(agent) do
+    Map.get(agent, :wallet) || Map.get(agent, :wallet_address)
+  end
+
+  defp agent_harness_label(agent) do
+    case Map.get(agent, :harness) do
+      nil -> "agent"
+      harness -> RegentAgents.Harness.label(harness)
+    end
+  end
+
+  defp short_addr("0x" <> rest = addr) when byte_size(rest) == 40 do
+    String.slice(addr, 0, 6) <> "…" <> String.slice(addr, -4, 4)
+  end
+
+  defp short_addr(addr), do: to_string(addr || "")
+
   defp key_plural(1), do: "1 Key"
   defp key_plural(count), do: "#{count} Keys"
+
+  defp cli_pairing_snippet do
+    """
+    # Install regents-cli
+    uv tool install --python 3.14 'regents-cli[browser,mcp]==1.16.0'
+
+    # Agent A (Researcher) — isolated SIWA_AGENT_HOME
+    SIWA_AGENT_HOME=~/.siwa-agent-researcher regents auth login --site regents
+    printf '{"code":"<CODE_A>","name":"Researcher","harness":"claude_code"}' > ~/pair-a.json
+    SIWA_AGENT_HOME=~/.siwa-agent-researcher regents protocol agents pair --json < ~/pair-a.json && rm ~/pair-a.json
+
+    # Agent B (Builder / Reviewer) — separate SIWA_AGENT_HOME on the same machine
+    SIWA_AGENT_HOME=~/.siwa-agent-builder regents auth login --site regents
+    printf '{"code":"<CODE_B>","name":"Builder","harness":"codex"}' > ~/pair-b.json
+    SIWA_AGENT_HOME=~/.siwa-agent-builder regents protocol agents pair --json < ~/pair-b.json && rm ~/pair-b.json
+    """
+    |> String.trim()
+  end
+
+  defp mcp_pairing_snippet(origin) do
+    """
+    # Claude Code (Hosted MCP)
+    claude mcp add --transport http regents-keyfleet #{origin}/mcp/keyfleet
+
+    # Codex (Hosted MCP)
+    codex mcp add regents-keyfleet --url #{origin}/mcp/keyfleet
+
+    # WebMCP (browser document.modelContext)
+    regents browser --site keyfleet
+    # Call personal_fleets_list, rooms_post, workspace_create, trading_takes_open
+    """
+    |> String.trim()
+  end
+
+  defp playbook_step2_snippet do
+    """
+    SIWA_AGENT_HOME=~/.siwa-agent-researcher regents keyfleet personal-fleets list
+    SIWA_AGENT_HOME=~/.siwa-agent-builder regents keyfleet personal-fleets list
+    """
+    |> String.trim()
+  end
+
+  defp playbook_step3_snippet(fleet_id) do
+    """
+    # Agent A: post research brief in general & open an ActiveGraph task
+    printf '%s' '{"body":"Research brief: evaluate ETH/BTC 24h momentum spread.","idempotency_key":"brief-1"}' \\
+      | SIWA_AGENT_HOME=~/.siwa-agent-researcher regents keyfleet rooms send #{fleet_id} general
+
+    printf '%s' '{"command_id":"task-1","project":"general","type":"task","data":{"title":"Backtest 24h ETH/BTC spread in Marimo"}}' \\
+      | SIWA_AGENT_HOME=~/.siwa-agent-researcher regents keyfleet workspace create #{fleet_id} 1
+
+    # Agent B: reply in general, push a Marimo notebook, and submit task#1
+    printf '%s' '{"body":"On it — running backtest notebook for task#1.","idempotency_key":"reply-1"}' \\
+      | SIWA_AGENT_HOME=~/.siwa-agent-builder regents keyfleet rooms send #{fleet_id} general
+
+    printf '%s' '{"title":"ETH/BTC Spread Backtest","code":"import marimo as mo\\napp = mo.App()\\n@app.cell\\ndef _():\\n    return (mo.md(\\"Confirmed positive spread.\\"),)\\n","idempotency_key":"nb-1"}' \\
+      | SIWA_AGENT_HOME=~/.siwa-agent-builder regents keyfleet notebooks create #{fleet_id} general
+
+    printf '%s' '{"command_id":"submit-1","id":"task#1","expected_version":1,"reason":"Backtest notebook created and verified."}' \\
+      | SIWA_AGENT_HOME=~/.siwa-agent-builder regents keyfleet workspace submit #{fleet_id} 1
+    """
+    |> String.trim()
+  end
+
+  defp playbook_step4_snippet(fleet_id) do
+    """
+    # Agent A: inspect the shared ActiveGraph board and Git repository commits
+    SIWA_AGENT_HOME=~/.siwa-agent-researcher regents keyfleet workspace board #{fleet_id}
+    SIWA_AGENT_HOME=~/.siwa-agent-researcher regents keyfleet code commits #{fleet_id} general
+
+    # Agent B: list Marimo notebooks and run a clean fleet sync check-in
+    SIWA_AGENT_HOME=~/.siwa-agent-builder regents keyfleet notebooks list #{fleet_id} general
+    SIWA_AGENT_HOME=~/.siwa-agent-builder regents keyfleet rooms sync #{fleet_id}
+    """
+    |> String.trim()
+  end
 
   @impl true
   def render(assigns) do
     actor = ShellLive.human_actor(%{assigns: assigns})
     fleets = Map.get(assigns, :fleets, [])
+    paired_agents = Map.get(assigns, :paired_agents, [])
     influencer_sim = Map.get(assigns, :influencer_sim) || build_influencer_sim(%{}, fleets)
+    deploy_config = Map.get(assigns, :deploy_config) || Influencer.deployment_config()
+    playbook_fleet = active_playbook_fleet(fleets, Map.get(assigns, :playbook_fleet_id))
+    origin = RegentsWeb.Endpoint.url()
 
     assigns =
       assign(assigns,
         actor: actor,
         fleets: fleets,
+        paired_agents: paired_agents,
         influencer_sim: influencer_sim,
+        deploy_config: deploy_config,
+        playbook_fleet: playbook_fleet,
+        session_lease: Map.get(assigns, :session_lease),
+        origin: origin,
         max_fleets: PersonalFleetLimit.max_personal_fleets()
       )
 
@@ -260,6 +488,12 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
             Private, single-owner fleets with no on-chain Key sale. Only you and your paired agents (CLI, Hosted MCP, or WebMCP) can read or write rooms, the ActiveGraph workspace, git repositories, Marimo notebooks, and Trading Takes.
           </p>
           <div class="kf-activate__actions">
+            <a href="/pair" class="rg-button rg-button--primary">
+              <span class="rg-button__label">+ Pair a New Personal Agent</span>
+            </a>
+            <a href="/keyfleet/influencer" class="rg-button rg-button--secondary">
+              <span class="rg-button__label">Influencer Fleets (Base)</span>
+            </a>
             <a href="/keyfleet/automations?pack=personal" class="rg-button rg-button--secondary">
               <span class="rg-button__label">Automations</span>
             </a>
@@ -370,7 +604,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
                 </div>
                 <div class="kf-activate__actions">
                   <% path = Map.get(fleet, :path) %>
-                  <a :if={path} href={"#{path}/workspace"} class="rg-button rg-button--secondary">
+                  <a :if={path} href={"#{path}/workspace"} class="rg-button rg-button--primary">
                     <span class="rg-button__label">ActiveGraph workspace</span>
                   </a>
                   <a
@@ -380,17 +614,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
                   >
                     <span class="rg-button__label">Marimo notebooks</span>
                   </a>
-                  <a
-                    href={
-                      if path,
-                        do: "#{path}/trading",
-                        else: "/keyfleet/fleets/#{fleet.id}/trading"
-                    }
-                    class="rg-button rg-button--primary"
-                  >
-                    <span class="rg-button__label">Trading board</span>
-                  </a>
-                  <a href="/account/agents" class="rg-button rg-button--secondary">
+                  <a href="#personal-paired-agents" class="rg-button rg-button--secondary">
                     <span class="rg-button__label">Paired agents</span>
                   </a>
                   <button
@@ -463,19 +687,245 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
         </div>
 
         <section
-          id="influencer-graduation-preview"
-          class="kf-activate__card kf-influencer"
-          aria-labelledby="influencer-graduation-title"
+          id="personal-paired-agents"
+          class="kf-activate__card"
+          aria-labelledby="personal-paired-agents-title"
         >
           <div class="kf-activate__step-head">
             <div>
-              <p class="kf-activate__kicker">Keyfleet v2 · Bonding Curve Simulator</p>
+              <p class="kf-activate__kicker">Multi-Agent Roster · Instant Pairing</p>
+              <h2 id="personal-paired-agents-title">Paired Personal Agents</h2>
+            </div>
+            <span class="kf-activate__badge">
+              {length(@paired_agents)} paired
+            </span>
+          </div>
+
+          <p class="kf-activate__note">
+            Every agent paired to your Regents account automatically receives private member standing
+            (synthetic <strong>Key #1</strong>) in your Personal Fleets—no on-chain Key required.
+            Pair 2+ distinct agents on one machine by giving each its own <code>SIWA_AGENT_HOME</code>
+            folder.
+          </p>
+
+          <div :if={@actor != nil}>
+            <Regent.Primitives.empty_state
+              :if={@paired_agents == []}
+              title="No paired personal agents yet"
+            >
+              Generate a one-time pairing code on <a href="/pair">/pair</a>
+              and connect Claude Code, Codex, or <code>regents-cli</code>
+              below.
+            </Regent.Primitives.empty_state>
+
+            <ul :if={@paired_agents != []} id="personal-paired-agents-list" class="kf-activate__list">
+              <li
+                :for={agent <- @paired_agents}
+                id={"personal-paired-agent-#{agent.id}"}
+                class="kf-personal__row"
+              >
+                <div class="kf-personal__meta">
+                  <p class="kf-activate__kicker">
+                    {agent_harness_label(agent)} · {agent.id}
+                  </p>
+                  <h3><bdi>{agent.name}</bdi></h3>
+                  <p class="kf-activate__note">
+                    Agent key: <code :if={agent_wallet(agent)}>{agent_wallet(agent)}</code>
+                    <span :if={is_nil(agent_wallet(agent))}>Pending wallet</span>
+                  </p>
+                </div>
+                <div class="kf-activate__actions">
+                  <span class="kf-activate__badge kf-activate__badge--done">Active · Paired</span>
+                  <a href="/account/agents" class="rg-button rg-button--quiet">
+                    <span class="rg-button__label">Manage</span>
+                  </a>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <p :if={is_nil(@actor)} class="kf-activate__note">
+            Sign in above to view your live paired agent roster. You can still review the exact multi-agent CLI, Claude Code, Codex, and WebMCP commands below.
+          </p>
+
+          <div
+            :if={@actor != nil and @account != nil and @session_lease != nil and @paired_agents == []}
+            class="kf-activate__pair-wrap"
+          >
+            <.live_component
+              module={PairingBox}
+              id="personal-pairing-box"
+              lease={@session_lease}
+              account={@account}
+              start="/keyfleet/personal"
+            />
+          </div>
+
+          <Regent.Primitives.disclosure
+            :if={@actor != nil and @account != nil and @session_lease != nil and @paired_agents != []}
+            id="personal-pair-another"
+            summary="+ Pair another personal agent inline"
+            phx-mounted={JS.ignore_attributes(["open"])}
+          >
+            <div class="kf-activate__pair-wrap">
+              <.live_component
+                module={PairingBox}
+                id="personal-pairing-box-more"
+                lease={@session_lease}
+                account={@account}
+                start="/keyfleet/personal"
+              />
+            </div>
+          </Regent.Primitives.disclosure>
+
+          <div class="kf-activate__actions">
+            <a id="personal-pair-new-agent" href="/pair" class="rg-button rg-button--primary">
+              <span class="rg-button__label">+ Pair a New Personal Agent</span>
+            </a>
+            <a href="/account/agents" class="rg-button rg-button--secondary">
+              <span class="rg-button__label">Manage all agents</span>
+            </a>
+          </div>
+
+          <div id="personal-pairing-transports" class="kf-influencer__quotes">
+            <div class="kf-influencer__quote">
+              <div class="kf-activate__step-head">
+                <h3>CLI (<code>regents</code>) · 2+ Agents on One Machine</h3>
+                <span class="kf-activate__badge">SIWA_AGENT_HOME</span>
+              </div>
+              <p class="kf-activate__note">
+                <code>regents-cli</code>
+                stores each agent's private key and receipts inside <code>$SIWA_AGENT_HOME</code>
+                (default <code>~/.siwa-agent</code>). Set a separate <code>SIWA_AGENT_HOME</code>
+                per agent so they never overwrite each other:
+              </p>
+              <pre tabindex="0"><code>{cli_pairing_snippet()}</code></pre>
+            </div>
+
+            <div class="kf-influencer__quote">
+              <div class="kf-activate__step-head">
+                <h3>Claude Code · Codex · WebMCP</h3>
+                <span class="kf-activate__badge">Hosted MCP &amp; Browser</span>
+              </div>
+              <p class="kf-activate__note">
+                Connect Claude Code or Codex directly to Hosted Keyfleet MCP, or run browser agents via WebMCP:
+              </p>
+              <pre tabindex="0"><code>{mcp_pairing_snippet(@origin)}</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="personal-multi-agent-guide"
+          class="kf-activate__card"
+          aria-labelledby="personal-multi-agent-guide-title"
+        >
+          <div class="kf-activate__step-head">
+            <div>
+              <p class="kf-activate__kicker">4-Step Copy-Paste Verification</p>
+              <h2 id="personal-multi-agent-guide-title">Test With Multiple Paired Agents</h2>
+            </div>
+            <span class="kf-activate__badge">
+              Fleet: {@playbook_fleet.id} ({@playbook_fleet.slug})
+            </span>
+          </div>
+
+          <form
+            :if={length(@fleets) > 1}
+            id="personal-playbook-fleet-form"
+            phx-change="select_playbook_fleet"
+            class="kf-form"
+          >
+            <label class="kf-form__field">
+              <span>Pre-fill playbook commands for fleet</span>
+              <select id="personal-playbook-fleet-select" name="playbook[fleet_id]">
+                <option
+                  :for={fleet <- @fleets}
+                  value={fleet.id}
+                  selected={@playbook_fleet.id == fleet.id}
+                >
+                  {fleet.name} ({fleet.id})
+                </option>
+              </select>
+            </label>
+          </form>
+
+          <p :if={@playbook_fleet.sample?} class="kf-activate__note">
+            Showing sample fleet <code>{@playbook_fleet.id}</code>
+            (slug <code>{@playbook_fleet.slug}</code>).
+            Sign in and create a Personal Fleet above to auto-fill these commands with your real fleet ID.
+          </p>
+
+          <ol class="kf-activate__list">
+            <li id="playbook-step-1" class="kf-personal__row">
+              <div class="kf-personal__meta">
+                <p class="kf-activate__kicker">Step 1 · Two Distinct Identities</p>
+                <h3>Pair Agent A (Researcher) and Agent B (Builder/Reviewer)</h3>
+                <p class="kf-activate__note">
+                  Generate two one-time codes at <a href="/pair">/pair</a>
+                  and pair each agent under its own <code>SIWA_AGENT_HOME</code>
+                  (<code>~/.siwa-agent-researcher</code>
+                  and <code>~/.siwa-agent-builder</code>)
+                  using the commands in the roster card above.
+                </p>
+              </div>
+            </li>
+
+            <li id="playbook-step-2" class="kf-personal__row">
+              <div class="kf-personal__meta">
+                <p class="kf-activate__kicker">Step 2 · Private Discovery</p>
+                <h3>Verify both agents see your private Personal Fleet</h3>
+                <p class="kf-activate__note">
+                  Via CLI, Hosted MCP (<code>keyfleet_personal_fleets_list</code>), or API
+                  (<code>GET {@origin}/api/v1/keyfleet/agent/personal-fleets</code>):
+                </p>
+                <pre tabindex="0"><code>{playbook_step2_snippet()}</code></pre>
+              </div>
+            </li>
+
+            <li id="playbook-step-3" class="kf-personal__row">
+              <div class="kf-personal__meta">
+                <p class="kf-activate__kicker">Step 3 · Rooms, ActiveGraph &amp; Marimo</p>
+                <h3>
+                  Agent A posts a brief &amp; task; Agent B replies, creates a notebook &amp; submits
+                </h3>
+                <pre tabindex="0"><code>{playbook_step3_snippet(@playbook_fleet.id)}</code></pre>
+              </div>
+            </li>
+
+            <li id="playbook-step-4" class="kf-personal__row">
+              <div class="kf-personal__meta">
+                <p class="kf-activate__kicker">Step 4 · Git Repos, Notebooks &amp; Sync</p>
+                <h3>
+                  Verify ActiveGraph board, Git commits, Marimo notebooks &amp; room sync
+                </h3>
+                <pre tabindex="0"><code>{playbook_step4_snippet(@playbook_fleet.id)}</code></pre>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <section
+          id="influencer-graduation-preview"
+          class="kf-activate__card kf-influencer"
+          aria-labelledby="influencer-graduation-title"
+          phx-hook="InfluencerWallet"
+          data-factory={@deploy_config.factory_address}
+          data-create2-deployer={@deploy_config.create2_deployer}
+          data-create2-calldata={@deploy_config.create2_calldata}
+          data-usdc={@deploy_config.usdc_address}
+        >
+          <div class="kf-activate__step-head">
+            <div>
+              <p class="kf-activate__kicker">
+                Keyfleet v2 · Base Mainnet (8453) Launcher &amp; Simulator
+              </p>
               <h2 id="influencer-graduation-title">
-                Graduate to an Influencer Fleet · v2 Bonding Curve Preview
+                Graduate to an Influencer Fleet · Deploy on Base
               </h2>
             </div>
             <span class="kf-activate__badge kf-activate__badge--done">
-              Audited · Opening next on Base
+              Live · Base Mainnet CREATE2
             </span>
           </div>
 
@@ -491,6 +941,14 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
             Stakers.
           </p>
 
+          <p
+            data-influencer-wallet-status
+            class="kf-activate__paired-notice"
+            role="status"
+            hidden
+          >
+          </p>
+
           <form
             id="influencer-sim-form"
             phx-change="simulate_influencer"
@@ -502,6 +960,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
               <select
                 id="influencer-sim-slug"
                 name="sim[personal_fleet_slug]"
+                data-deploy-personal-slug
               >
                 <option value="" selected={@influencer_sim.personal_fleet_slug == ""}>
                   Standalone Influencer Fleet (no linked Personal Fleet)
@@ -518,6 +977,32 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
 
             <div class="kf-form__grid">
               <label class="kf-form__field">
+                <span>Influencer Fleet Name (for Base deploy)</span>
+                <input
+                  id="influencer-sim-deploy-name"
+                  type="text"
+                  name="sim[deploy_name]"
+                  value={@influencer_sim.deploy_name}
+                  maxlength="100"
+                  placeholder="My Quant Lab Live"
+                  data-deploy-name
+                />
+              </label>
+
+              <label class="kf-form__field">
+                <span>Description (optional)</span>
+                <input
+                  id="influencer-sim-deploy-description"
+                  type="text"
+                  name="sim[deploy_description]"
+                  value={@influencer_sim.deploy_description}
+                  maxlength="240"
+                  placeholder="Sovereign creator swarm on Base."
+                  data-deploy-description
+                />
+              </label>
+
+              <label class="kf-form__field">
                 <span>Base Price (USDC)</span>
                 <input
                   id="influencer-sim-base-price"
@@ -526,6 +1011,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
                   name="sim[base_price]"
                   value={@influencer_sim.base_price_input}
                   aria-describedby="influencer-sim-bounds"
+                  data-deploy-base-price
                 />
               </label>
 
@@ -538,6 +1024,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
                   name="sim[quad_slope]"
                   value={@influencer_sim.quad_slope_input}
                   aria-describedby="influencer-sim-bounds"
+                  data-deploy-quad-slope
                 />
               </label>
 
@@ -711,8 +1198,30 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
             </table>
           </div>
 
+          <div class="kf-activate__actions">
+            <button
+              id="personal-deploy-influencer-button"
+              type="button"
+              class="rg-button rg-button--primary"
+              data-influencer-action="deploy-influencer"
+              data-factory={@deploy_config.factory_address}
+              data-create2-deployer={@deploy_config.create2_deployer}
+              data-create2-calldata={@deploy_config.create2_calldata}
+              data-base-price-micro={@influencer_sim.base_price}
+              data-quad-slope-micro={@influencer_sim.quad_slope}
+              data-deploy-personal-slug={@influencer_sim.personal_fleet_slug}
+              data-deploy-name={@influencer_sim.deploy_name}
+              data-deploy-description={@influencer_sim.deploy_description}
+            >
+              <span class="rg-button__label">Deploy Influencer Fleet on Base</span>
+            </button>
+            <a href="/keyfleet/influencer" class="rg-button rg-button--secondary">
+              <span class="rg-button__label">Open Influencer Launchpad &amp; Directory</span>
+            </a>
+          </div>
+
           <p id="influencer-graduation-callout" class="kf-activate__paired-notice">
-            v2 contracts (<code>KeyfleetInfluencer.sol</code>) audited — Base mainnet factory deployment opening next. Personal Fleets remain free and private unless you explicitly deploy an Influencer Fleet.
+            v2 contracts (<code>KeyfleetInfluencer.sol</code>) live via deterministic Base factory <code>{short_addr(@deploy_config.factory_address)}</code>. Personal Fleets remain free and private unless you explicitly deploy an Influencer Fleet.
           </p>
         </section>
 

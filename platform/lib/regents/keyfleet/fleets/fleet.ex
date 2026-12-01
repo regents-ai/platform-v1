@@ -22,7 +22,7 @@ defmodule Regents.Keyfleet.Fleets.Fleet do
   require Ash.Query
 
   alias Regents.Account.Actors.{Agent, Human}
-  alias Regents.Keyfleet.Fleets.Changes.BuildPersonalFleet
+  alias Regents.Keyfleet.Fleets.Changes.{BuildInfluencerFleet, BuildPersonalFleet}
   alias Regents.Keyfleet.Fleets.Checks.FleetVisibility
   alias Regents.Keyfleet.Fleets.Validations.PersonalFleetLimit
 
@@ -30,8 +30,8 @@ defmodule Regents.Keyfleet.Fleets.Fleet do
   # times this, plus its Key number.
   @token_id_stride 10_000_000_000
 
-  @kinds [:public, :personal, :trading]
-  @presets [:classic, :fibonacci, :accelerant, :regents_club, :personal, :trading]
+  @kinds [:public, :personal, :trading, :influencer]
+  @presets [:classic, :fibonacci, :accelerant, :regents_club, :personal, :trading, :influencer]
   @visibilities [:public, :private]
 
   @addresses [
@@ -100,12 +100,12 @@ defmodule Regents.Keyfleet.Fleets.Fleet do
       )
 
       check_constraint(:kind, "fleets_kind_valid",
-        check: "kind IN ('public', 'personal', 'trading')"
+        check: "kind IN ('public', 'personal', 'trading', 'influencer')"
       )
 
       check_constraint(:preset, "fleets_preset_valid",
         check:
-          "preset IN ('classic', 'fibonacci', 'accelerant', 'regents_club', 'personal', 'trading')"
+          "preset IN ('classic', 'fibonacci', 'accelerant', 'regents_club', 'personal', 'trading', 'influencer')"
       )
 
       check_constraint(:visibility, "fleets_visibility_valid",
@@ -116,6 +116,30 @@ defmodule Regents.Keyfleet.Fleets.Fleet do
         check:
           "(kind = 'personal') = (owner_human_account_id IS NOT NULL) AND " <>
             "(kind <> 'personal' OR visibility = 'private')"
+      )
+
+      check_constraint(:influencer_address, "fleets_influencer_required",
+        check:
+          "kind <> 'influencer' OR " <>
+            "(influencer_address IS NOT NULL AND creator_address IS NOT NULL AND " <>
+            "influencer_base_price IS NOT NULL AND influencer_quad_slope IS NOT NULL AND " <>
+            "visibility = 'public')"
+      )
+
+      check_constraint(:influencer_address, "fleets_influencer_address_shape",
+        check: "influencer_address ~ '^0x[0-9a-f]{40}$'"
+      )
+
+      check_constraint(:influencer_factory_address, "fleets_influencer_factory_address_shape",
+        check: "influencer_factory_address ~ '^0x[0-9a-f]{40}$'"
+      )
+
+      check_constraint(:creator_address, "fleets_creator_address_shape",
+        check: "creator_address ~ '^0x[0-9a-f]{40}$'"
+      )
+
+      check_constraint(:influencer_id, "fleets_influencer_id_positive",
+        check: "influencer_id > 0"
       )
 
       check_constraint(:max_code_repositories, "fleets_quotas_non_negative",
@@ -157,6 +181,12 @@ defmodule Regents.Keyfleet.Fleets.Fleet do
         name: "fleets_owner_personal_index",
         where: "kind = 'personal' AND archived_at IS NULL"
       )
+
+      index(["influencer_address"],
+        name: "fleets_influencer_address_unique_index",
+        unique: true,
+        where: "influencer_address IS NOT NULL"
+      )
     end
   end
 
@@ -171,6 +201,17 @@ defmodule Regents.Keyfleet.Fleets.Fleet do
     read :trading_fleets do
       filter expr(visibility == :public and trading_enabled == true and is_nil(archived_at))
       prepare build(sort: [sort_order: :asc, id: :asc])
+    end
+
+    read :influencer_fleets do
+      filter expr(kind == :influencer and visibility == :public and is_nil(archived_at))
+      prepare build(sort: [inserted_at: :desc, id: :asc])
+    end
+
+    read :by_influencer_address do
+      argument :influencer_address, :string, allow_nil?: false
+      get? true
+      filter expr(influencer_address == ^arg(:influencer_address) and is_nil(archived_at))
     end
 
     read :my_personal do
@@ -257,6 +298,35 @@ defmodule Regents.Keyfleet.Fleets.Fleet do
       change BuildPersonalFleet
     end
 
+    create :register_influencer do
+      public? false
+
+      accept [
+        :name,
+        :description,
+        :influencer_address,
+        :influencer_factory_address,
+        :creator_address,
+        :influencer_id,
+        :influencer_base_price,
+        :influencer_quad_slope,
+        :forked_from_fleet_id
+      ]
+
+      argument :slug, :string, allow_nil?: true
+
+      require_attributes [
+        :name,
+        :influencer_address,
+        :creator_address,
+        :influencer_base_price,
+        :influencer_quad_slope
+      ]
+
+      validate string_length(:name, min: 1, max: 100)
+      change BuildInfluencerFleet
+    end
+
     update :update_personal do
       require_atomic? false
       accept [:name, :description, :trading_enabled, :season_horizons]
@@ -340,7 +410,13 @@ defmodule Regents.Keyfleet.Fleets.Fleet do
                    )
     end
 
-    policy action([:bootstrap, :record_deployment, :update_quotas, :configure_trading]) do
+    policy action([
+             :bootstrap,
+             :register_influencer,
+             :record_deployment,
+             :update_quotas,
+             :configure_trading
+           ]) do
       authorize_if actor_attribute_equals(:role, :system)
     end
   end
@@ -459,6 +535,33 @@ defmodule Regents.Keyfleet.Fleets.Fleet do
 
     attribute :deck_size, :integer, public?: true, constraints: [min: 1]
 
+    # Keyfleet v2 Influencer Fleet fields (immutable on-chain Base contract).
+    attribute :influencer_address, :string,
+      public?: true,
+      constraints: [match: ~r/\A0x[0-9a-f]{40}\z/, trim?: false]
+
+    attribute :influencer_factory_address, :string,
+      public?: true,
+      constraints: [match: ~r/\A0x[0-9a-f]{40}\z/, trim?: false]
+
+    attribute :creator_address, :string,
+      public?: true,
+      constraints: [match: ~r/\A0x[0-9a-f]{40}\z/, trim?: false]
+
+    attribute :influencer_id, :integer, public?: true, constraints: [min: 1]
+
+    attribute :influencer_base_price, :integer,
+      public?: true,
+      constraints: [min: 100_000, max: 1_000_000_000]
+
+    attribute :influencer_quad_slope, :integer,
+      public?: true,
+      constraints: [min: 100, max: 1_000_000]
+
+    attribute :forked_from_fleet_id, :string,
+      public?: true,
+      constraints: [max_length: 100]
+
     timestamps()
   end
 
@@ -467,7 +570,8 @@ defmodule Regents.Keyfleet.Fleets.Fleet do
               :boolean,
               expr(
                 is_nil(archived_at) and
-                  (kind == :personal or coming_soon == false or not is_nil(manager_address))
+                  (kind == :personal or kind == :influencer or coming_soon == false or
+                     not is_nil(manager_address))
               )
 
     calculate :private?, :boolean, expr(visibility == :private)
@@ -487,5 +591,7 @@ defmodule Regents.Keyfleet.Fleets.Fleet do
 
     publish :archive_personal, ["fleets", :owner_human_account_id],
       event: "personal_fleets_changed"
+
+    publish :register_influencer, ["fleets", "influencer"], event: "influencer_fleets_changed"
   end
 end

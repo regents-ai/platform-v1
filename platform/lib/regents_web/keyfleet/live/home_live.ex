@@ -179,16 +179,18 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
 
   @doc false
   def directory_entry(entry, sale) do
-    given? = Presets.given?(entry.id)
-    offer = if given?, do: nil, else: BuyKey.offer(sale)
     kind = Map.get(entry, :kind)
-    deployed? = match?(%{sales: %{deployed?: true}}, sale)
+    given? = Presets.given?(entry.id)
+    offer = if given? or kind == :influencer, do: nil, else: BuyKey.offer(sale)
+    deployed? = match?(%{sales: %{deployed?: true}}, sale) or kind == :influencer
     paper_board_only? = kind == :trading and not deployed?
 
     path =
-      if kind == :trading,
-        do: "/keyfleet/fleets/#{entry.id}/trading",
-        else: entry.path
+      case kind do
+        :trading -> "/keyfleet/fleets/#{entry.id}/trading"
+        :influencer -> "#{entry.path}/curve"
+        _other -> entry.path
+      end
 
     %{
       id: entry.id,
@@ -197,7 +199,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
       path: path,
       deployed?: deployed?,
       paper_board_only?: paper_board_only?,
-      coming_soon?: sale.coming_soon?,
+      coming_soon?: if(kind == :influencer, do: false, else: sale.coming_soon?),
       given?: given?,
       sales: sale.sales,
       failed?: sale.failed?,
@@ -205,14 +207,15 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
       description:
         Map.get(entry, :description) ||
           Map.get(@fleet_descriptions, entry.id, "Persistent team for personal agents."),
-      status: fleet_status(sale, given?, paper_board_only?)
+      status: fleet_status(sale, given?, paper_board_only?, kind)
     }
   end
 
-  defp fleet_status(_sale, _given?, true), do: "Paper board live"
-  defp fleet_status(%{coming_soon?: true}, _given?, false), do: "Coming soon"
-  defp fleet_status(_sale, true, false), do: "Pass claim"
-  defp fleet_status(_sale, false, false), do: "Live"
+  defp fleet_status(_sale, _given?, _paper?, :influencer), do: "Influencer · Base"
+  defp fleet_status(_sale, _given?, true, _kind), do: "Paper board live"
+  defp fleet_status(%{coming_soon?: true}, _given?, false, _kind), do: "Coming soon"
+  defp fleet_status(_sale, true, false, _kind), do: "Pass claim"
+  defp fleet_status(_sale, false, false, _kind), do: "Live"
 
   # Classic as the homepage shows it: its name and sale (`BuyKey.sale/2`),
   # from a reading of the open fleet the goal it is working on, what its Keys
@@ -237,6 +240,13 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
 
   defp here(%{here: here}), do: here
   defp here(nil), do: nil
+
+  @impl true
+  def handle_params(%{"buy" => buy}, _uri, socket) when buy in ["1", "true"] do
+    {:noreply, assign(socket, :buy_open, true)}
+  end
+
+  def handle_params(_params, _uri, socket), do: {:noreply, socket}
 
   @impl true
   def handle_event("open_buy_key", _params, socket),
@@ -303,6 +313,9 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
                 <a href="/keyfleet/personal" class="rg-button rg-button--secondary">
                   <span class="rg-button__label">Personal Fleets</span>
                 </a>
+                <a href="/keyfleet/influencer" class="rg-button rg-button--secondary">
+                  <span class="rg-button__label">Influencer Fleets</span>
+                </a>
                 <a href="/keyfleet/trading" class="rg-button rg-button--quiet">
                   <span class="rg-button__label">Trading #1</span>
                 </a>
@@ -327,8 +340,15 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
                   Paper board live · Key sale coming soon
                 </p>
                 <p
+                  :if={entry.kind == :influencer}
+                  class="rl-fleet-card__meta"
+                >
+                  Quadratic USDC bonding curve · 2% Creator / 2% Holders / 1% REGENT Stakers
+                </p>
+                <p
                   :if={
-                    not Map.get(entry, :paper_board_only?, false) and not entry.coming_soon? and
+                    entry.kind != :influencer and
+                      not Map.get(entry, :paper_board_only?, false) and not entry.coming_soon? and
                       not entry.given? and entry.offer != nil
                   }
                   class="rl-fleet-card__meta"

@@ -287,24 +287,31 @@ defmodule Regents.Keyfleet.Keys do
         result
 
       :not_personal ->
-        human_onchain_identity(actor, fleet_id)
+        case influencer_identity(actor, fleet_id) do
+          {:influencer, result} -> result
+          :not_influencer -> human_onchain_identity(actor, fleet_id)
+        end
     end
   end
 
   def identity(%Agent{} = actor, fleet_id) do
     case Agent.refresh(actor) do
-      {:ok, refreshed} ->
-        case personal_identity(refreshed, fleet_id) do
-          {:personal, result} -> result
-          :not_personal -> agent_identity(refreshed, fleet_id)
-        end
-
-      _ ->
-        nil
+      {:ok, refreshed} -> refreshed_agent_identity(refreshed, fleet_id)
+      _ -> nil
     end
   end
 
   def identity(_actor, _fleet_id), do: nil
+
+  defp refreshed_agent_identity(refreshed, fleet_id) do
+    with :not_personal <- personal_identity(refreshed, fleet_id),
+         :not_influencer <- influencer_identity(refreshed, fleet_id) do
+      agent_identity(refreshed, fleet_id)
+    else
+      {:personal, result} -> result
+      {:influencer, result} -> result
+    end
+  end
 
   defp human_onchain_identity(%Human{wallet_addresses: [_ | _] = wallets} = actor, fleet_id) do
     case chosen_key(actor, fleet_id) || held_identity_key!(fleet_id, wallets, actor: actor) do
@@ -349,6 +356,85 @@ defmodule Regents.Keyfleet.Keys do
 
   defp synthetic_personal_wallet(account_id) do
     "0x" <> String.pad_leading(Integer.to_string(account_id, 16), 40, "0")
+  end
+
+  # Public v2 Influencer Fleets grant Genesis Key #1 standing to the creator
+  # wallet and subscriber Key standing to any wallet with `keysOf(wallet) > 0`
+  # (and to agents paired with those holders).
+  defp influencer_identity(actor, fleet_id) do
+    case Regents.Keyfleet.Fleets.get_fleet_record(fleet_id) do
+      %{kind: :influencer, influencer_address: contract, creator_address: creator}
+      when is_binary(contract) and is_binary(creator) ->
+        {:influencer, match_influencer_actor(actor, contract, creator)}
+
+      _other ->
+        :not_influencer
+    end
+  end
+
+  defp match_influencer_actor(%Human{wallet_addresses: wallets}, contract, creator)
+       when is_list(wallets) and wallets != [] do
+    influencer_wallet_identity(wallets, contract, creator)
+  end
+
+  defp match_influencer_actor(
+         %Agent{wallet_address: agent_wallet, pairing: pairing},
+         contract,
+         creator
+       ) do
+    influencer_wallet_identity([agent_wallet], contract, creator) ||
+      paired_influencer_identity(pairing, contract, creator)
+  end
+
+  defp match_influencer_actor(_actor, _contract, _creator), do: nil
+
+  defp paired_influencer_identity(
+         %Human{wallet_addresses: [_ | _] = wallets},
+         contract,
+         creator
+       ) do
+    case influencer_wallet_identity(wallets, contract, creator) do
+      %{} = holder -> Map.put(holder, :for_person, true)
+      nil -> nil
+    end
+  end
+
+  defp paired_influencer_identity(_unpaired, _contract, _creator), do: nil
+
+  defp influencer_wallet_identity(wallets, contract, creator) do
+    normalized_creator = String.downcase(creator)
+
+    normalized_wallets =
+      wallets
+      |> Enum.filter(&is_binary/1)
+      |> Enum.map(&String.downcase/1)
+      |> Enum.uniq()
+
+    if normalized_creator in normalized_wallets do
+      %{token_id: 1, wallet: normalized_creator}
+    else
+      Enum.find_value(
+        normalized_wallets,
+        &influencer_holder_identity(&1, contract, normalized_creator)
+      )
+    end
+  end
+
+  defp influencer_holder_identity(wallet, contract, normalized_creator) do
+    case Regents.Keyfleet.Influencer.onchain_keys_of(contract, wallet,
+           creator_address: normalized_creator
+         ) do
+      {:ok, count} when count > 0 ->
+        %{token_id: influencer_subscriber_token_id(wallet), wallet: wallet}
+
+      _none ->
+        nil
+    end
+  end
+
+  defp influencer_subscriber_token_id(wallet) do
+    # Deterministic positive Key number >= 2 so Genesis Key #1 stays unique to creator.
+    2 + rem(:erlang.phash2(wallet), 999_998)
   end
 
   # Its own Key, then the Key its person put it on, then a shard, then its
@@ -612,6 +698,13 @@ defmodule Regents.Keyfleet.Keys do
   (`Regents.Keyfleet.Dms`): a key's new holder sees only messages from when they got it.
   """
   def held_keys(actor, "pf_" <> _id = fleet_id) do
+    case identity(actor, fleet_id) do
+      nil -> []
+      identity -> [identity |> Map.put(:ownership_epoch, 1) |> Map.put_new(:for_person, false)]
+    end
+  end
+
+  def held_keys(actor, "inf_" <> _id = fleet_id) do
     case identity(actor, fleet_id) do
       nil -> []
       identity -> [identity |> Map.put(:ownership_epoch, 1) |> Map.put_new(:for_person, false)]
