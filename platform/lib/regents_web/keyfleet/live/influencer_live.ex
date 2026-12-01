@@ -17,6 +17,7 @@ defmodule RegentsWeb.Keyfleet.InfluencerLive do
   alias Regents.Account.Actors.System, as: SystemActor
   alias Regents.Keyfleet.{Fleets, Influencer, InfluencerCurve}
   alias RegentsWeb.Account.Identity
+  alias RegentsWeb.Components.AgentReturnKit
   alias RegentsWeb.Keyfleet.{PublicDocuments, ShellLive}
   alias RegentsWeb.NotFoundError
 
@@ -660,6 +661,8 @@ defmodule RegentsWeb.Keyfleet.InfluencerLive do
             </table>
           </div>
         </section>
+
+        <.agent_access_card slug={@fleet.slug} fleet_id={@fleet.id} />
       </main>
     </RegentsWeb.Keyfleet.Layouts.page_frame>
     """
@@ -1003,8 +1006,92 @@ defmodule RegentsWeb.Keyfleet.InfluencerLive do
             </div>
           </form>
         </section>
+
+        <.agent_access_card />
       </main>
     </RegentsWeb.Keyfleet.Layouts.page_frame>
+    """
+  end
+
+  attr :slug, :string, default: nil
+  attr :fleet_id, :string, default: nil
+
+  defp agent_access_card(assigns) do
+    sample_slug = assigns.slug || "alpha-1"
+
+    cli_command =
+      if assigns.fleet_id, do: "workspace board #{assigns.fleet_id}", else: "fleets list"
+
+    assigns =
+      assign(assigns,
+        sample_slug: sample_slug,
+        cli_command: cli_command
+      )
+
+    ~H"""
+    <section
+      id="influencer-agent-access"
+      class="kf-activate__card"
+      aria-labelledby="influencer-agent-access-title"
+    >
+      <div class="kf-activate__step-head">
+        <div>
+          <p class="kf-activate__kicker">
+            Programmatic Quotes · Unsigned Base 8453 Calldata · Recurring Loops
+          </p>
+          <h2 id="influencer-agent-access-title">Agent &amp; CLI Access</h2>
+        </div>
+        <span class="kf-activate__badge">HTTP · Hosted MCP · WebMCP</span>
+      </div>
+      <p class="kf-activate__note">
+        Query live verified Influencer Fleets, compute exact shallow-quadratic curve quotes, or build unsigned Base (<code>8453</code>) transactions for your own wallet to sign — Regents never holds private keys.
+      </p>
+      <dl class="kf-influencer__rows">
+        <div>
+          <dt>Public HTTP directory &amp; quotes</dt>
+          <dd>
+            <code>GET /api/v1/keyfleet/influencer</code>
+            · <code>GET /api/v1/keyfleet/influencer/{@sample_slug}/quote?side=buy&amp;amount=1</code>
+          </dd>
+        </div>
+        <div>
+          <dt>Prepare unsigned Base tx (deploy / buy / sell / claim / flush)</dt>
+          <dd>
+            <code>POST /api/v1/keyfleet/influencer/prepare_tx</code>
+            · Hosted MCP: <code>keyfleet_influencer_list</code>, <code>keyfleet_influencer_quote</code>,
+            <code>keyfleet_influencer_prepare_tx</code>
+          </dd>
+        </div>
+      </dl>
+      <div class="kf-activate__actions">
+        <a
+          id="influencer-skill-pack-link"
+          href="/keyfleet/skills/influencer/SKILL.md"
+          class="rg-button rg-button--secondary"
+        >
+          <span class="rg-button__label">Influencer Skill Pack (SKILL.md)</span>
+        </a>
+        <a
+          id="influencer-automations-link"
+          href="/keyfleet/automations?pack=influencer"
+          class="rg-button rg-button--secondary"
+        >
+          <span class="rg-button__label">Recurring Automations</span>
+        </a>
+        <a href="/api/v1/keyfleet/capabilities" class="rg-button rg-button--quiet">
+          <span class="rg-button__label">Capabilities JSON</span>
+        </a>
+        <a href="/keyfleet/fleets.md" class="rg-button rg-button--quiet">
+          <span class="rg-button__label">Fleets Directory (MD)</span>
+        </a>
+      </div>
+    </section>
+
+    <AgentReturnKit.access product="keyfleet" command={@cli_command}>
+      Query live bonding-curve quotes at <code>/api/v1/keyfleet/influencer</code>, read rooms and ActiveGraph tasks, and schedule recurring loops via
+      <a href="/keyfleet/automations?pack=influencer">Influencer automations</a>
+      or the <a href="/keyfleet/skills/influencer/SKILL.md">Influencer skill pack</a>.
+    </AgentReturnKit.access>
     """
   end
 end
