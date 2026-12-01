@@ -450,6 +450,44 @@ defmodule RegentsWeb.Autolaunch.PerfectUITest do
       Cachex.put!(cache, {morpho.id, 1}, %{higher | status: :paused}, expire: 10_000)
       assert render_links.() =~ "Best Earn rate 4.25%/yr · Aave V3"
 
+      # When SharedTerms is cold, fall back to MarketIntelligence's warm snapshot with an integer deadline.
+      Cachex.clear!(cache)
+      mi_cache = :autolaunch_market_intelligence
+
+      unless Process.whereis(mi_cache),
+        do: start_supervised!(Supervisor.child_spec({Cachex, name: mi_cache}, id: mi_cache))
+
+      on_exit(fn -> if Process.whereis(mi_cache), do: Cachex.clear(mi_cache) end)
+
+      Cachex.put!(
+        mi_cache,
+        :snapshot,
+        %{
+          observed_at: DateTime.utc_now(:second),
+          spreads: [],
+          earn_leaders: [
+            %{id: morpho.id, protocol: "Morpho", rate_now: %{ray: Integer.to_string(497 * 10 ** 23)}}
+          ],
+          auctions: [],
+          covered_calls: []
+        },
+        expire: 60_000
+      )
+
+      leader = HomeProducts.cached_earn_leader()
+      assert is_integer(leader.expires_at)
+      assert leader.expires_at > System.monotonic_time(:millisecond)
+      assert render_links.() =~ "Best Earn rate 4.97%/yr · Morpho"
+
+      {:noreply, assigned} =
+        RegentsWeb.Autolaunch.HomeLive.handle_async(
+          :earn_leader,
+          {:ok, leader},
+          %Socket{assigns: %{__changed__: %{}, earn_leader: nil}}
+        )
+
+      assert assigned.assigns.earn_leader == leader
+
       Application.put_env(:regents, :earn, :off)
       refute render_links.() =~ "/autolaunch/earn"
     end

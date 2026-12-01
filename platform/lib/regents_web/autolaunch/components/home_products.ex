@@ -58,16 +58,32 @@ defmodule RegentsWeb.Autolaunch.Components.HomeProducts do
   defp cached_intelligence_earn_leader do
     allowed = MapSet.new(Catalog.available_products(), & &1.id)
     leaders = MarketIntelligence.snapshot(live?: false).earn_leaders || []
+    ttl = intelligence_ttl_ms()
 
-    rates =
-      for %{id: id, protocol: protocol, rate_now: %{ray: ray}} <- leaders,
-          MapSet.member?(allowed, id),
-          {rate, ""} <- [Integer.parse(to_string(ray))],
-          rate >= 0 do
-        %{protocol: protocol, rate: rate, block: nil, expires_at: nil}
-      end
+    if ttl > 0 do
+      expires_at = System.monotonic_time(:millisecond) + ttl
 
-    Enum.max_by(rates, & &1.rate, fn -> nil end)
+      rates =
+        for %{id: id, protocol: protocol, rate_now: %{ray: ray}} <- leaders,
+            MapSet.member?(allowed, id),
+            {rate, ""} <- [Integer.parse(to_string(ray))],
+            rate >= 0 do
+          %{protocol: protocol, rate: rate, block: nil, expires_at: expires_at}
+        end
+
+      Enum.max_by(rates, & &1.rate, fn -> nil end)
+    end
+  end
+
+  defp intelligence_ttl_ms do
+    cache = :autolaunch_market_intelligence
+
+    with pid when is_pid(pid) <- Process.whereis(cache),
+         {:ok, ttl} when is_integer(ttl) and ttl > 0 <- Cachex.ttl(cache, :snapshot) do
+      min(ttl, :timer.minutes(5))
+    else
+      _ -> 0
+    end
   end
 
   attr :earn_leader, :map, default: nil
