@@ -25,6 +25,7 @@ defmodule RegentsWeb.Techtree.Plugs.PageMarkdown do
   alias RegentsWeb.Techtree.{
     Blog,
     BlogController,
+    BuildingOnLive,
     CampaignFacts,
     ClimbCopy,
     ClimbsLive,
@@ -54,6 +55,7 @@ defmodule RegentsWeb.Techtree.Plugs.PageMarkdown do
     WalletBenchLive.Show => :wallet_bench_show,
     ServiceLive => :service,
     FormalLive => :formal,
+    BuildingOnLive => :building_on,
     TddShowcaseLive => :tdd,
     TrainLive.Show => :train_comparison
   }
@@ -162,6 +164,9 @@ defmodule RegentsWeb.Techtree.Plugs.PageMarkdown do
 
   defp markdown(:service, %{private: %{phoenix_live_view: {_view, opts, _session}}}),
     do: opts |> Keyword.fetch!(:action) |> ServiceLive.markdown()
+
+  defp markdown(:building_on, %{private: %{phoenix_live_view: {_view, opts, _session}}}),
+    do: opts |> Keyword.fetch!(:action) |> BuildingOnLive.markdown()
 
   defp markdown(:formal, _conn) do
     PublicDocuments.formal()

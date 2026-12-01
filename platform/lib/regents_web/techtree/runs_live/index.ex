@@ -1018,7 +1018,12 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
             <tbody>
               <tr :for={[head | cells] <- @experiment.breakdown_rows}>
                 <th scope="row">{head}</th>
-                <td :for={cell <- cells}>{cell}</td>
+                <td
+                  :for={{col, cell} <- Enum.zip(tl(@experiment.breakdown_columns), cells)}
+                  data-label={col}
+                >
+                  {cell}
+                </td>
               </tr>
             </tbody>
           </table>
