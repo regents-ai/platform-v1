@@ -18,6 +18,7 @@ defmodule Regents.Autolaunch.Supervisor do
     DexScreener,
     Earn,
     LaunchDiscovery,
+    MarketIntelligence,
     MarketTicker,
     RegentFacts,
     Stocks
@@ -61,6 +62,12 @@ defmodule Regents.Autolaunch.Supervisor do
         Supervisor.child_spec({Cachex, name: Stocks.Assets.cache()},
           id: Stocks.Assets.cache()
         ),
+        Supervisor.child_spec({Cachex, name: :autolaunch_market_intelligence},
+          id: :autolaunch_market_intelligence
+        ),
+        Supervisor.child_spec({Cachex, name: :autolaunch_stocks_assets},
+          id: :autolaunch_stocks_assets
+        ),
         chain_reader_children(serving?)
       ]
       |> List.flatten()
@@ -73,7 +80,8 @@ defmodule Regents.Autolaunch.Supervisor do
     if not Regents.read_only?() and
          Application.get_env(:regents, :autolaunch_chain_polling_enabled, true) do
       LaunchDiscovery.Count.children() ++
-        ChainHead.children() ++ CoveredCalls.PriceLine.children()
+        ChainHead.children() ++
+        CoveredCalls.PriceLine.children() ++ [MarketIntelligence.Refresher]
     end
   end
 

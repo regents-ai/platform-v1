@@ -85,6 +85,68 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DiscoveryError'
+  /api/v1/autolaunch/stream:
+    get:
+      operationId: autolaunch_stream
+      summary: Stream public market observations
+      description: |
+        Opens with a snapshot of the selected markets. Each successful refresh sends another
+        snapshot and one named event per new or changed row (spread, earn, auction or covered_call).
+        Each frame has a numeric id and one JSON data line. Snapshot data contains observed_at and
+        the selected arrays (spreads, earn_leaders, auctions, covered_calls). A row event contains
+        that row. Use the snapshot to reconcile rows that disappeared or fell below the threshold.
+        Reconnecting with any Last-Event-ID sends a fresh snapshot. IDs increase within a connection.
+        A quiet stream sends keep-alive comments.
+      security: []
+      parameters:
+        - name: topics
+          in: query
+          description: Comma-separated markets. Defaults to all four.
+          style: form
+          explode: false
+          schema:
+            type: array
+            minItems: 1
+            items:
+              type: string
+              enum: [spreads, earn, auctions, covered_calls]
+        - name: min_spread_bps
+          in: query
+          description: Minimum absolute spread in basis points, inclusive.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: once
+          in: query
+          description: Close after the initial snapshot.
+          schema:
+            type: boolean
+            default: false
+        - name: Last-Event-ID
+          in: header
+          description: Reconnect and resynchronize from the current snapshot.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Filtered snapshot followed by live updates.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '400':
+          description: Invalid stream parameter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoveryError'
+        '503':
+          description: Connection limit reached (stream_full). Reconnect shortly.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoveryError'
   /api/v1/autolaunch/opportunities:
     get:
       operationId: autolaunch_opportunities
@@ -372,12 +434,17 @@ components:
       required:
         - generated_at
         - stock_snapshot_date
+        - stream_url
         - opportunities
       properties:
         generated_at:
           type: string
           format: date-time
           description: Directory generation time, not a price timestamp.
+        stream_url:
+          type: string
+          format: uri-reference
+          description: Public server-sent event stream for live market observations.
         stock_snapshot_date:
           type: string
           format: date

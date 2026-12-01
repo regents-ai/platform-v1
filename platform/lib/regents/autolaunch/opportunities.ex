@@ -47,6 +47,7 @@ defmodule Regents.Autolaunch.Opportunities do
      %{
        generated_at: DateTime.to_iso8601(DateTime.utc_now(:second)),
        stock_snapshot_date: date,
+       stream_url: "/api/v1/autolaunch/stream",
        opportunities: items
      }}
   end

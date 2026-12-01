@@ -9,6 +9,7 @@ defmodule Regents.Autolaunch.MarketIntelligence do
   alias Regents.Autolaunch.Trade.Spreads
 
   @cache :autolaunch_market_intelligence
+  @ttl_ms :timer.minutes(5)
   @tasks Regents.Autolaunch.TaskSupervisor
   @empty %{observed_at: nil, spreads: [], earn_leaders: [], auctions: [], covered_calls: []}
 
@@ -36,7 +37,7 @@ defmodule Regents.Autolaunch.MarketIntelligence do
   end
 
   defp cold_snapshot(cache, key, true) do
-    if Process.whereis(@tasks) do
+    if Process.whereis(@tasks) && !Process.whereis(__MODULE__.Refresher) do
       task = Task.Supervisor.async_nolink(@tasks, fn -> Cachex.fetch(cache, key, &refresh/0) end)
 
       case Task.yield(task, 150) || Task.shutdown(task, :brutal_kill) do
@@ -50,7 +51,17 @@ defmodule Regents.Autolaunch.MarketIntelligence do
 
   defp cold_snapshot(_cache, _key, false), do: @empty
 
-  defp refresh do
+  @doc "Stores a completed background reading long enough to cover the next refresh."
+  def put_snapshot(snapshot, ttl_ms \\ @ttl_ms) do
+    Cachex.put(@cache, :snapshot, snapshot, expire: ttl_ms)
+  end
+
+  defp refresh, do: {:commit, read_snapshot(), expire: 30_000}
+
+  @doc "Reads the public markets concurrently, retaining recent observations for failed sources."
+  def read_snapshot do
+    previous = snapshot(live?: false)
+
     sources = [
       spreads: &read_spreads/0,
       earn_leaders: &read_earn/0,
@@ -58,24 +69,36 @@ defmodule Regents.Autolaunch.MarketIntelligence do
       covered_calls: &read_calls/0
     ]
 
-    snapshot =
-      @tasks
-      |> Task.Supervisor.async_stream_nolink(sources, fn {key, read} -> {key, read.()} end,
-        timeout: 20_000,
-        on_timeout: :kill_task
-      )
-      |> Enum.reduce(@empty, fn
-        {:ok, {key, rows}}, acc -> Map.put(acc, key, rows)
-        _, acc -> acc
-      end)
+    # Six individual quote requests can run at once, each with a 25-second timeout.
+    @tasks
+    |> Task.Supervisor.async_stream_nolink(sources, fn {_key, read} -> read.() end,
+      timeout: 165_000,
+      on_timeout: :kill_task
+    )
+    |> Enum.zip(sources)
+    |> Map.new(fn {result, {key, _read}} ->
+      {key, readings(result, Map.get(previous, key, []))}
+    end)
+    |> Map.put(:observed_at, DateTime.utc_now(:second))
+  end
 
-    {:commit, %{snapshot | observed_at: DateTime.utc_now(:second)}, expire: 30_000}
+  defp readings({:ok, rows}, _previous) when is_list(rows), do: rows
+
+  defp readings({:ok, {:partial, rows, key, failed}}, previous) do
+    rows ++ Enum.filter(previous, &(&1[key] in failed and recent?(&1)))
+  end
+
+  defp readings(_unavailable, previous), do: Enum.filter(previous, &recent?/1)
+
+  defp recent?(row) do
+    if at = datetime(row[:observed_at]) do
+      DateTime.diff(DateTime.utc_now(), at, :millisecond) < @ttl_ms
+    end
   end
 
   defp read_spreads do
-    case Spreads.scan(%{}) do
-      {:ok, %{spreads: rows}} -> Enum.map(rows, &date_spread/1)
-      _unavailable -> []
+    with {:ok, %{spreads: rows, errors: errors}} <- Spreads.scan(%{}) do
+      {:partial, Enum.map(rows, &date_spread/1), :ticker, Enum.map(errors, & &1.ticker)}
     end
   end
 
@@ -87,28 +110,47 @@ defmodule Regents.Autolaunch.MarketIntelligence do
   defp read_earn do
     with true <- Earn.Catalog.enabled?(),
          {:ok, %{products: products}} <- Earn.earn_products(actor: nil) do
-      for %{status: :open} = p <- products do
-        %{
-          id: p.id,
-          protocol: p.protocol,
-          asset: p.asset,
-          chain: p.chain_name,
-          rate_now: p.rate_now,
-          kind: p.kind,
-          observed_at: p.block.read_at
-        }
-      end
+      rows = for %{status: :open} = product <- products, do: earn_row(product)
+      # The Earn answer omits failed products but includes successfully read closed ones.
+      missing =
+        Enum.map(Earn.Catalog.available_products(), & &1.id) -- Enum.map(products, & &1.id)
+
+      {:partial, rows, :id, missing}
     else
-      _unavailable -> []
+      false -> []
+      _unavailable -> :unavailable
+    end
+  end
+
+  defp earn_row(product) do
+    row =
+      product
+      |> Map.take([:id, :protocol, :asset, :rate_now, :kind])
+      |> Map.merge(%{chain: product.chain_name, observed_at: product.block.read_at})
+
+    case yield_rate(row) do
+      {:apy_percent, percent, _label} ->
+        Map.merge(row, %{apy_percent: percent, apy_basis: "daily_compounding"})
+
+      {:annual_rate_percent, percent, _label} ->
+        Map.put(row, :annual_rate_percent, percent)
+
+      nil ->
+        row
     end
   end
 
   defp read_auctions do
     with pid when is_pid(pid) <- Process.whereis(Regents.Repo),
          {:ok, rows} <- HomeMarket.auctions(%{state: "active", sort: "ending"}, 20) do
-      Enum.map(rows, &Map.take(&1, [:id, :title, :state, :updated_at]))
+      now = DateTime.utc_now(:second)
+
+      Enum.map(
+        rows,
+        &(Map.take(&1, [:id, :title, :state, :updated_at]) |> Map.put(:observed_at, now))
+      )
     else
-      _unavailable -> []
+      _unavailable -> :unavailable
     end
   end
 
@@ -117,7 +159,8 @@ defmodule Regents.Autolaunch.MarketIntelligence do
          {:ok, book} <- CoveredCalls.covered_call_book(market.symbol, actor: nil) do
       Enum.map(book.listings, &Map.merge(&1, %{symbol: market.symbol, observed_at: book.read_at}))
     else
-      _unavailable -> []
+      {:error, :covered_calls_off} -> []
+      _unavailable -> :unavailable
     end
   end
 
@@ -240,8 +283,15 @@ defmodule Regents.Autolaunch.MarketIntelligence do
 
   defp yield_item(_origin, _row), do: nil
 
-  defp yield_rate(%{apy_percent: percent}) do
-    if value = number_text(percent), do: {:apy_percent, value, "APY"}
+  defp yield_rate(%{apy_percent: percent} = row) do
+    if value = number_text(percent) do
+      label =
+        if row[:apy_basis] == "daily_compounding",
+          do: "estimated APY (daily compounding)",
+          else: "APY"
+
+      {:apy_percent, value, label}
+    end
   end
 
   # Aave and Compound quote a nominal annual rate in ray units. The estimate
