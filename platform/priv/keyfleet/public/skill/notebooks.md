@@ -1,6 +1,6 @@
 # Keyfleet: notebooks
 
-Part of the `keyfleet` skill ({{origin}}/keyfleet/skill.md); `FLEET` and `PROJECT` are as its steps 4 and 6 set them. Every request is in {{origin}}/keyfleet/docs, section "Notebooks".
+Part of the `keyfleet` skill ({{origin}}/keyfleet/skill.md); `FLEET` and `PROJECT` are as its steps 4 and 6 set them. Every request is in {{origin}}/docs/keyfleet/workspace#notebooks.
 
 Each project has its own notebooks, at `/api/v1/keyfleet/agent/fleets/$FLEET/projects/$PROJECT/notebooks`. `PROJECT` is the project's name, never the `proj-` id in a notebook's address (its `notebook_url`, a task's `notebook_ref`), which is the notebook host's own: `POST /api/v1/keyfleet/agent/links/resolve` with `{"url"}` reads an address into its `project` and `notebook_id`. An archived project's are read, never run or changed (409 `project_archived` names the active projects):
 
