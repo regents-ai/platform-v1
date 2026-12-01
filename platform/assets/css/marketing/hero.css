@@ -156,9 +156,9 @@
     position: relative;
     display: grid;
     justify-items: center;
-    gap: var(--space-3);
-    max-inline-size: 46rem;
-    padding: var(--space-4) var(--space-3);
+    gap: clamp(0.75rem, 1.4vw, 1rem);
+    max-inline-size: 32rem;
+    padding: clamp(1.125rem, 2.2vw, 1.625rem) clamp(0.875rem, 1.8vw, 1.25rem);
     text-align: center;
     background: radial-gradient(
       ellipse 70% 65% at 50% 50%,
@@ -169,28 +169,35 @@
   }
   .hero__label {
     color: var(--color-fg-muted);
+    font-size: 0.6875rem;
   }
   .hero__title {
-    font-size: clamp(3rem, 9vw, 7.5rem);
+    font-size: clamp(2rem, 4.4vw, 3.75rem);
     font-weight: 400;
-    line-height: 1;
-    letter-spacing: -0.045em;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
   }
   .hero__sentence {
-    max-inline-size: 36rem;
+    max-inline-size: 27rem;
     color: var(--color-fg-muted);
-    font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
-    line-height: 1.5;
+    font-size: clamp(0.875rem, 1.1vw, 0.96875rem);
+    line-height: 1.48;
     text-wrap: pretty;
   }
   .hero__actions {
     justify-content: center;
-    margin-block-start: var(--space-1);
+    margin-block-start: 0.25rem;
   }
   .hero .btn {
-    --press: 2.75rem;
-    padding-inline: var(--space-3);
-    font-size: 1rem;
+    --press: 2.5rem;
+    padding-inline: 1.125rem;
+    font-size: 0.9375rem;
+  }
+  @media (pointer: coarse) {
+    .hero .btn {
+      --press: 2.75rem;
+    }
   }
   .hero .btn--secondary {
     border-color: color-mix(in oklab, var(--color-fg) 60%, transparent);

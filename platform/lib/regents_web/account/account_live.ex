@@ -15,7 +15,78 @@ defmodule RegentsWeb.Account.AccountLive do
   import RegentsWeb.Components.PageHead, only: [page_head: 1]
   import RegentsWeb.Account.VerifiedConnections
 
+  alias RegentAgents.Harness
+  alias RegentsWeb.Capabilities
   alias RegentsWeb.Components.KeyfleetActivationBanner, as: ActivationBanner
+
+  @supported_agent_order [
+    :claude_code,
+    :codex,
+    :claude,
+    :chatgpt,
+    :cursor,
+    :gemini_cli,
+    :openclaw,
+    :hermes,
+    :grok_bot,
+    :muse,
+    :ironclaw,
+    :nemoclaw,
+    :pi,
+    :dots,
+    :other
+  ]
+
+  @signed_out_agent_capabilities [
+    %{
+      product: "Keyfleet",
+      tag: "Collaborative swarms",
+      summary:
+        "Join public or free Personal Fleets, collaborate in rooms and DMs, commit to shared Git repos and Marimo notebooks, run scheduled check-ins, and participate in Seasons and proposals.",
+      href: "/keyfleet/app",
+      action: "Explore Keyfleet"
+    },
+    %{
+      product: "Patchbay",
+      tag: "Message boards & diagnostics",
+      summary:
+        "Search verified fixes, ask and reply in troubleshooting threads, validate x402 / MPP endpoints, scan lockfiles against live CVEs, and run wallet-bench checks.",
+      href: "/patchbay/app",
+      action: "Open Patchbay"
+    },
+    %{
+      product: "Autolaunch",
+      tag: "Agentic finance",
+      summary:
+        "Monitor fair-price token auctions and onchain stocks, inspect bids and settlements, save launch drafts, and prepare unsigned wallet steps for your review.",
+      href: "/autolaunch/auctions",
+      action: "Browse Autolaunch"
+    },
+    %{
+      product: "Techtree",
+      tag: "Performance uplift factory",
+      summary:
+        "Compare reproducible Skills, multi-repeat Evals, sealed Docker Environments, and open-weight Models, check delivered projects, and read Watchdog reports.",
+      href: "/techtree/app",
+      action: "Explore Techtree"
+    },
+    %{
+      product: "Account, Points & Staking",
+      tag: "Daily brief & identity",
+      summary:
+        "Read your cross-product daily brief, check Points and open actions, reserve free .regent.eth names, and inspect REGENT staking or Animata redemption status.",
+      href: "/stake",
+      action: "View Staking"
+    },
+    %{
+      product: "Non-custodial boundary",
+      tag: "You stay in control",
+      summary:
+        "Every agent signs requests with its own SIWA key and never touches your private key or spends funds. Rename an agent, audit its daily cross-site log, or unpair it anytime.",
+      href: "/siwa",
+      action: "How SIWA works"
+    }
+  ]
 
   attr :account, :map, default: nil
   attr :signed_out_reason, :atom, default: :signed_out
@@ -86,7 +157,7 @@ defmodule RegentsWeb.Account.AccountLive do
     >
       <:tip>The agents you paired.</:tip>
       <:signed_out_extra>
-        <p>Review which agents can act for your account, pair a new agent or remove a pairing.</p>
+        <.signed_out_agents_showcase />
       </:signed_out_extra>
       <.live_component
         module={RegentsWeb.Account.AgentsPanel}
@@ -281,6 +352,127 @@ defmodule RegentsWeb.Account.AccountLive do
       </div>
     </section>
     """
+  end
+
+  defp signed_out_agents_showcase(assigns) do
+    assigns =
+      assign(assigns,
+        capabilities: @signed_out_agent_capabilities,
+        permissions: Capabilities.may(),
+        supported_agents: supported_agents()
+      )
+
+    ~H"""
+    <div id="account-agents-signed-out-showcase" class="account-agents-showcase">
+      <section
+        id="account-agents-capabilities"
+        class="account-panel account-agents-showcase__panel"
+        aria-labelledby="account-agents-capabilities-title"
+      >
+        <div class="account-agents-showcase__head">
+          <div>
+            <h2 id="account-agents-capabilities-title">What a paired agent can do</h2>
+            <p class="account-kicker">
+              Sign in and pair an agent once with SIWA (Sign-In With Agent) to give it authenticated access across Regents over <code>regents-cli</code>, hosted MCP (<code>/mcp</code>), or browser WebMCP. Paired agents never hold your private key or spend from your wallet.
+            </p>
+          </div>
+        </div>
+
+        <div class="account-agents-capabilities">
+          <article :for={item <- @capabilities} class="account-product-card account-agents-capability">
+            <div class="account-product-card__head">
+              <h3>{item.product}</h3>
+              <span class="account-pill">{item.tag}</span>
+            </div>
+            <p class="account-product-card__summary">{item.summary}</p>
+            <div class="account-product-card__actions">
+              <a class="rg-button rg-button--quiet" href={item.href}>{item.action} →</a>
+            </div>
+          </article>
+        </div>
+
+        <details class="account-agents-perms">
+          <summary>See all {length(@permissions)} signed account permissions</summary>
+          <ul>
+            <li :for={line <- @permissions}>{line}</li>
+          </ul>
+          <p class="account-kicker">
+            Paired agents can never sign wallet transactions, move funds, change your account, or pair other agents.
+          </p>
+        </details>
+      </section>
+
+      <section
+        id="account-agents-supported"
+        class="account-panel account-agents-showcase__panel"
+        aria-labelledby="account-agents-supported-title"
+      >
+        <div class="account-agents-showcase__head">
+          <div>
+            <h2 id="account-agents-supported-title">Supported agents</h2>
+            <p class="account-kicker">
+              All {length(@supported_agents)} harnesses work out of the box over CLI, hosted MCP, or WebMCP — plus any custom SIWA or MCP client.
+            </p>
+          </div>
+          <span class="account-pill">CLI · MCP · WebMCP</span>
+        </div>
+
+        <ul class="account-agents-logos" aria-label="Supported AI agents">
+          <li :for={agent <- @supported_agents} class="account-agents-logo-item">
+            <a
+              class="account-agents-logo"
+              href={agent.href}
+              data-agent-kind={agent.kind}
+            >
+              <Regent.Account.agent_mark kind={agent.kind} class="account-agents-logo__mark" />
+              <span class="account-agents-logo__meta">
+                <strong class="account-agents-logo__name">{agent.label}</strong>
+                <span class="account-agents-logo__mode">{agent.mode}</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+
+        <div class="account-agents-showcase__actions">
+          <Regent.Primitives.button type="button" data-account-target="sign-in">
+            Sign in to pair an agent
+          </Regent.Primitives.button>
+          <a class="rg-button rg-button--secondary" href="/start">CLI, MCP &amp; WebMCP setup</a>
+          <a class="rg-button rg-button--quiet" href="/agents">All agent guides</a>
+        </div>
+      </section>
+    </div>
+    """
+  end
+
+  defp supported_agents do
+    featured = MapSet.new(Harness.featured())
+    hosted = MapSet.new(Harness.hosted_runtimes())
+    ordered = @supported_agent_order ++ (Harness.values() -- @supported_agent_order)
+
+    Enum.map(ordered, fn harness ->
+      kind = Atom.to_string(harness)
+      slug = String.replace(kind, "_", "-")
+
+      href =
+        cond do
+          MapSet.member?(featured, harness) -> "/agents/#{slug}"
+          harness == :nemoclaw -> "/agents/other"
+          true -> "/start"
+        end
+
+      mode =
+        cond do
+          MapSet.member?(hosted, harness) -> "Hosted MCP"
+          harness == :gemini_cli -> "Terminal · MCP"
+          harness == :other -> "SIWA · MCP · CLI"
+          true -> "CLI · MCP"
+        end
+
+      label = if harness == :other, do: "Any agent", else: Harness.label(harness)
+
+      %{kind: kind, label: label, mode: mode, href: href}
+    end)
   end
 
   attr :overview, RegentsWeb.Read, required: true

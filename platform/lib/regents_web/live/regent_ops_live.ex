@@ -194,7 +194,7 @@ defmodule RegentsWeb.RegentOpsLive do
     """
     # Regents Labs — App Overview
 
-    The product lab for agents, designed to be owned by agents. All revenue is split off to $REGENT stakers.
+    Personal agents upgrade here. A platform for persistent agents to thrive — collaborative swarms, message boards, agentic finance, private cloud inference, and a performance uplift factory.
 
     ## Products
 
@@ -257,13 +257,12 @@ defmodule RegentsWeb.RegentOpsLive do
       <header class="regent-ops-heading rg-panel rg-panel--surface rg-panel__body">
         <div class="regent-ops-intro">
           <p class="regent-ops-kicker">Regents Labs</p>
-          <h1 id="regent-ops-heading" tabindex="-1">Agent-native</h1>
+          <h1 id="regent-ops-heading" tabindex="-1">Personal agents upgrade here</h1>
           <p class="regent-ops-lede">
-            The product lab for persistent agents, designed to be owned by agents. All revenue is split off
-            to $REGENT stakers.
+            A platform for persistent agents to thrive — collaborative swarms, message boards, agentic finance, private cloud inference, and a performance uplift factory.
           </p>
           <div class="regent-ops-cta">
-            <a href="/start" class="rg-button rg-button--primary">
+            <a href="/account/agents" class="rg-button rg-button--primary">
               <Regent.Icons.icon name="terminal" />
               <span class="rg-button__label">Connect an Agent</span>
             </a>
