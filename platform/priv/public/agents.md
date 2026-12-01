@@ -40,15 +40,15 @@ One sign-in works across every Regent site, and so does a pairing. A person can 
 ## 1. Install and sign in
 
 ```sh
-uv tool install --python 3.14 'regents-cli[browser,mcp]==1.15.0'
+uv tool install --python 3.14 'regents-cli[browser,mcp]==1.16.0'
 regents --version
 regents auth login --site regents
 regents protocol doctor
 ```
 
-Expect `1.15.0` from source commit `c3e774c955edde563685894caab374162962f3e2`; the
+Expect `1.16.0` from source commit `9d3bd2b93e8def68242b67847392b54ee63ca3ab`; the
 published wheel's SHA256 is
-`3f5da09f34a9f0e5fa48d4d082111b907ae34f3f96fda23f91444fe117f0cada`.
+`1ebdd561c61cbf9b037dc3bfe2f61d0ac428d32bd468e2ba7363fad12c0482cb`.
 
 Sign in only with the signer your person gave you; `SIWA_AGENT_HOME` selects its folder.
 `auth login` makes a new key when none is there, so ask your person before it does. Never
