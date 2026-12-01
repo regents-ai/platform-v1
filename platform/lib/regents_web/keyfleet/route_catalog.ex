@@ -45,13 +45,6 @@ defmodule RegentsWeb.Keyfleet.RouteCatalog do
       route_spec_id: :opportunities
     },
     %Entry{
-      path_pattern: "/keyfleet/docs",
-      live_action: :docs,
-      parameter_schema: %{},
-      reserved_values: %{},
-      route_spec_id: :docs
-    },
-    %Entry{
       path_pattern: "/keyfleet/changelog",
       live_action: :changelog,
       parameter_schema: %{},
@@ -189,7 +182,6 @@ defmodule RegentsWeb.Keyfleet.RouteCatalog do
     opportunities:
       {:opportunities, :reading, "Keyfleet", "Opportunities", "/keyfleet", [:profile_actions],
        :product, %{}},
-    docs: {:docs, :reading, "Keyfleet", "Docs", "/keyfleet", [:profile_actions], :product, %{}},
     changelog:
       {:changelog, :reading, "Keyfleet", "Changelog", "/keyfleet", [:profile_actions], :product,
        %{}},
@@ -249,7 +241,7 @@ defmodule RegentsWeb.Keyfleet.RouteCatalog do
   # of them.
   @reading_targets [
     %RouteTarget{route_id: :agents, label: "Agents", path: "/keyfleet/agents"},
-    %RouteTarget{route_id: :docs, label: "Docs", path: "/keyfleet/docs"},
+    %RouteTarget{route_id: :docs, label: "Docs", path: "/docs/keyfleet"},
     %RouteTarget{route_id: :changelog, label: "Changelog", path: "/keyfleet/changelog"},
     %RouteTarget{route_id: :about, label: "About", path: "/keyfleet/about"},
     %RouteTarget{

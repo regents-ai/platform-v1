@@ -6,6 +6,11 @@ defmodule RegentsWeb.Plugs.CanonicalHost do
 
   Visits to the retired `news.` publication host are permanently redirected to
   `/articles` so legacy blog links land cleanly on the canonical archive.
+
+  Legacy `keyfleet.ai/docs` and `keyfleet.ai/skills` requests are permanently
+  redirected (`301`) directly to `/docs/keyfleet` and `/keyfleet/automations` on
+  the canonical host without an extra hop through the retired `/keyfleet/docs`
+  monolith.
   """
 
   @behaviour Plug
@@ -18,6 +23,25 @@ defmodule RegentsWeb.Plugs.CanonicalHost do
   def init(opts), do: opts
 
   @impl Plug
+  def call(%Plug.Conn{host: host, request_path: path} = conn, _opts)
+      when host in ["keyfleet.ai", "www.keyfleet.ai"] and path in ["/docs", "/docs/"] do
+    conn
+    |> put_resp_header("location", Endpoint.url() <> "/docs/keyfleet" <> query_suffix(conn))
+    |> send_resp(:moved_permanently, "")
+    |> halt()
+  end
+
+  def call(%Plug.Conn{host: host, request_path: path} = conn, _opts)
+      when host in ["keyfleet.ai", "www.keyfleet.ai"] and path in ["/skills", "/skills/"] do
+    conn
+    |> put_resp_header(
+      "location",
+      Endpoint.url() <> "/keyfleet/automations" <> query_suffix(conn)
+    )
+    |> send_resp(:moved_permanently, "")
+    |> halt()
+  end
+
   def call(%Plug.Conn{host: "www." <> host} = conn, _opts) do
     if host == Endpoint.host() do
       conn

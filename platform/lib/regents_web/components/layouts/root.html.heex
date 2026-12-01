@@ -8,7 +8,8 @@
      as an older changelog page does) and its own schema.org graph (`structured_data`);
      every other page has its address and the site's graph. --%>
 <% canonical = assigns[:canonical] || metadata.canonical %>
-<% structured_data = assigns[:structured_data] || RegentsWeb.PublicDocuments.structured_data() %>
+<% structured_data =
+  assigns[:structured_data] || RegentsWeb.PublicDocuments.structured_data(@conn.request_path) %>
 <%!-- A product's page that also answers as Markdown says so (`markdown?`), as the
      site's own documents do by their address. --%>
 <% markdown? = assigns[:markdown?] || metadata.markdown? %>

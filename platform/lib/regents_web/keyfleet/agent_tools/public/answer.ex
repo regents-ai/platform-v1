@@ -93,7 +93,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Public.Answer do
   end
 
   def answer(:docs, _params, _actor, _waiter) do
-    %{markdown: markdown} = PublicDocuments.document("/keyfleet/docs")
+    markdown = RegentsWeb.PublicDocuments.strip_excerpt_markers(PublicDocuments.docs_source())
     page = PublicDocuments.page(:docs)
     ok(%{title: page[:page_title], markdown: markdown})
   end

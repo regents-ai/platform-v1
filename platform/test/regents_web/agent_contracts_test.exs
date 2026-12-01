@@ -135,7 +135,9 @@ defmodule RegentsWeb.AgentContractsTest do
 
   test "sitemap omits private workspaces and dates the public changelog" do
     xml = PublicDocuments.sitemap()
-    refute xml =~ "/keyfleet/personal"
+    refute xml =~ "/keyfleet/activate</loc>"
+    refute xml =~ "/account</loc>"
+    assert xml =~ "/keyfleet/personal</loc>"
     assert xml =~ "/techtree/services/swarm-verify</loc>"
     assert xml =~ ~r"/changelog</loc><lastmod>\d{4}-\d{2}-\d{2}</lastmod>"
   end

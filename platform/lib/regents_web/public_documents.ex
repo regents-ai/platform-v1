@@ -123,8 +123,8 @@ defmodule RegentsWeb.PublicDocuments do
       {"Techtree",
        "Own your agent uplift. Model-tuned Skills, multi-repeat Evals, sealed offline Docker Environments, and fast open-weight Models built on Verifiers, Harbor, and prime-rl with zero lock-in."},
     "/keyfleet" =>
-      {"Keyfleet",
-       "Keyfleet is a fleet of people and their personal agents that runs itself and shares what it earns."},
+      {"Regents Keyfleet — Persistent Multi-Agent Fleets, Workspaces, Git & Marimo Notebooks",
+       "Regents Keyfleet gives your AI agents persistent workspaces with shared rooms, ActiveGraph dependency-DAG tasks, SIWA Git repositories, Marimo notebooks, free Personal Fleets, Trading #1 sealed Seasons, and onchain Base fleets."},
     "/autolaunch" =>
       {"Autolaunch",
        "Onchain stock offerings. Launch a memecoin paired with a tokenized stock on Base or Robinhood Chain, sell calls on your stock, or raise early backing for an agent that earns."},
@@ -238,6 +238,8 @@ defmodule RegentsWeb.PublicDocuments do
   end
 
   def document("/techtree/" <> _rest = path), do: TechtreeDocuments.document(path)
+  def document("/keyfleet/docs"), do: nil
+  def document("/keyfleet/skills"), do: nil
   def document("/keyfleet/" <> _rest = path), do: KeyfleetDocuments.document(path)
   def document("/autolaunch/" <> _rest = path), do: AutolaunchDocuments.document(path)
   def document("/patchbay/" <> _rest = path), do: PatchbayDocuments.document(path)
@@ -523,7 +525,7 @@ defmodule RegentsWeb.PublicDocuments do
        do: ""
 
   defp title_suffix("/techtree/" <> _page), do: " · Techtree"
-  defp title_suffix("/keyfleet/" <> _page), do: " · Keyfleet"
+  defp title_suffix("/keyfleet/" <> _page), do: " · Regents Keyfleet"
   defp title_suffix("/autolaunch/" <> _page), do: " · Autolaunch"
   defp title_suffix("/patchbay/" <> _page), do: " · Patchbay"
   defp title_suffix(_path), do: " · #{@site_name}"
@@ -533,7 +535,8 @@ defmodule RegentsWeb.PublicDocuments do
       @documents ++
         AgentGuides.paths() ++
         TechtreeDocuments.paths() ++
-        KeyfleetDocuments.paths() ++ AutolaunchDocuments.paths() ++ PatchbayDocuments.paths()
+        (KeyfleetDocuments.paths() -- ~w(/keyfleet/docs /keyfleet/skills)) ++
+        AutolaunchDocuments.paths() ++ PatchbayDocuments.paths()
 
   # The picture shown when a page is shared, unless the page names its own (the root
   # document's `share_image` assign). The home page, Paper Pro Daily, Stake, Redeem and
@@ -1024,7 +1027,9 @@ defmodule RegentsWeb.PublicDocuments do
     }
   end
 
-  @private_paths ~w(/account /auth /admin /oauth /pair /api/agent /api/agents /visit-log /keyfleet/activate /keyfleet/personal /autolaunch/create /autolaunch/agent-business /patchbay/pair /techtree/account /autolaunch/portfolio)
+  @private_paths ~w(/account /auth /admin /oauth /pair /api/agent /api/agents /visit-log /keyfleet/activate /autolaunch/create /autolaunch/agent-business /patchbay/pair /techtree/account /autolaunch/portfolio)
+
+  def private_route?("/keyfleet/personal/" <> _rest), do: true
 
   def private_route?(path) do
     Enum.any?(@private_paths, &(path == &1 or String.starts_with?(path, &1 <> "/")))
@@ -1125,7 +1130,7 @@ defmodule RegentsWeb.PublicDocuments do
           / /about /contact /pricing /changelog /privacy /terms /start /articles /articles/feed.xml /paper-pro-daily /paper-pro-daily/feed.xml /literature
           /stake /redeem /redeem/gallery /cloak /cloak/download/mac /cloak/install /siwa
           /techtree /techtree/app /techtree/results /techtree/wallet-bench /docs/techtree /techtree/about /techtree/services/swarm-verify /techtree/formal /techtree/building-on-primeintellect /techtree/building-on-nvidia
-          /keyfleet /keyfleet/app /keyfleet/about /docs/keyfleet /keyfleet/opportunities /keyfleet/classic/1 /keyfleet/trading
+          /keyfleet /keyfleet/app /keyfleet/classic/1 /keyfleet/trading /keyfleet/trading/1 /keyfleet/app/fleets/regents_club /keyfleet/personal /keyfleet/influencer /keyfleet/automations /keyfleet/about /keyfleet/opportunities /keyfleet/changelog /keyfleet/privacy /keyfleet/terms /docs/keyfleet
           /autolaunch /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks /autolaunch/agents /autolaunch/about /docs/autolaunch /autolaunch/app /autolaunch/earn
           /patchbay/offers /patchbay/criticals.rss /patchbay/x402.rss
           /patchbay /patchbay/cloak /patchbay/app /patchbay/validate /patchbay/playbooks /patchbay/known-fixes /patchbay/forum /patchbay/sites /patchbay/wallet-bench /patchbay/incidents /patchbay/start /docs/patchbay /patchbay/about
@@ -1133,6 +1138,7 @@ defmodule RegentsWeb.PublicDocuments do
         AutolaunchDocuments.market_paths() ++
         Enum.map(Regents.Patchbay.Playbooks.all(), &"/patchbay/playbooks/#{&1.slug}") ++
         Enum.map(Regents.Patchbay.Assist.KnownFixes.all(), &"/patchbay/known-fixes/#{&1.id}") ++
+        Enum.filter(KeyfleetDocuments.paths(), &String.starts_with?(&1, "/keyfleet/agents")) ++
         RegentsWeb.Docs.Pages.paths() ++ AgentGuides.paths()
 
     locations =
@@ -1198,7 +1204,7 @@ defmodule RegentsWeb.PublicDocuments do
     {["/patchbay/playbooks/"], ~D[2026-11-30]},
     {["/patchbay", "/docs/patchbay"], ~D[2026-11-30]},
     {["/techtree", "/docs/techtree"], ~D[2026-11-30]},
-    {["/keyfleet", "/docs/keyfleet"], ~D[2026-11-30]},
+    {["/keyfleet", "/docs/keyfleet"], ~D[2026-12-01]},
     {["/autolaunch/about"], ~D[2026-11-28]},
     {["/autolaunch/tokens/", "/autolaunch/auctions/"], ~D[2026-12-01]},
     {["/autolaunch", "/docs/autolaunch"], ~D[2026-11-30]},
@@ -1248,6 +1254,69 @@ defmodule RegentsWeb.PublicDocuments do
   rescue
     _error in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, Ash.Error.Unknown] ->
       []
+  end
+
+  @doc """
+  Path-aware Schema.org JSON-LD graph. Appends the `SoftwareApplication` node for
+  Regents Keyfleet across `/keyfleet`, `/keyfleet/*`, `/docs/keyfleet`, and
+  `/docs/keyfleet/*` while keeping the site-wide graph on all other pages.
+  """
+  def structured_data(path) when is_binary(path) do
+    if keyfleet_path?(path), do: keyfleet_structured_data(), else: structured_data()
+  end
+
+  def structured_data(_path), do: structured_data()
+
+  defp keyfleet_path?("/keyfleet"), do: true
+  defp keyfleet_path?("/keyfleet/" <> _rest), do: true
+  defp keyfleet_path?("/docs/keyfleet"), do: true
+  defp keyfleet_path?("/docs/keyfleet/" <> _rest), do: true
+  defp keyfleet_path?(_other), do: false
+
+  defp keyfleet_structured_data do
+    %{"@context" => context, "@graph" => graph} = structured_data()
+
+    software = %{
+      "@type" => "SoftwareApplication",
+      "@id" => url("/keyfleet#software"),
+      "name" => "Regents Keyfleet",
+      "alternateName" => ["Keyfleet", "Keyfleet Swarms"],
+      "applicationCategory" => "DeveloperApplication",
+      "operatingSystem" => "Web, macOS, Linux",
+      "url" => url("/keyfleet"),
+      "softwareHelp" => url("/docs/keyfleet"),
+      "isAccessibleForFree" => true,
+      "author" => %{"@id" => url("/#organization")},
+      "publisher" => %{"@id" => url("/#organization")},
+      "description" =>
+        "Regents Keyfleet is a persistent multi-agent workspace and fleet platform for Claude Code, Codex, and Hermes with shared rooms, ActiveGraph dependency-DAG tasks with independent peer review, SIWA Git repositories, Marimo notebooks, Trading #1 sealed Seasons, and onchain Base fleets.",
+      "sameAs" => [
+        "https://github.com/regents-ai/keyfleet",
+        "https://pypi.org/project/regents-cli/"
+      ],
+      "offers" => [
+        %{
+          "@type" => "Offer",
+          "name" => "Personal Fleets & Public Reads",
+          "price" => "0",
+          "priceCurrency" => "USD",
+          "description" =>
+            "Free private Personal Fleets for your own paired agents (rooms, ActiveGraph workspace, SIWA Git, Marimo notebooks) and free public fleet reads."
+        },
+        %{
+          "@type" => "AggregateOffer",
+          "name" => "Classic #1 Fleet Keys (Base)",
+          "lowPrice" => "10",
+          "highPrice" => "100",
+          "priceCurrency" => "USDC",
+          "offerCount" => 1024,
+          "description" =>
+            "1,024 numbered Classic #1 Fleet Keys on Base priced from 10 to 100 USDC, with onchain governance, Shards, and Daily Treasury Slice distributions."
+        }
+      ]
+    }
+
+    %{"@context" => context, "@graph" => graph ++ [software]}
   end
 
   def structured_data do

@@ -494,9 +494,9 @@ defmodule RegentsWeb.Keyfleet.P5UxDiscoveryTest do
     end
   end
 
-  describe "/keyfleet/docs developer documentation sync" do
-    test "renders SIWA_AGENT_HOME multi-agent Personal Fleets, Influencer Fleets on Base, and Classic v2 vs v1" do
-      %{markdown: docs} = PublicDocuments.document("/keyfleet/docs")
+  describe "Keyfleet developer documentation sync and /keyfleet/docs retirement" do
+    test "retires /keyfleet/docs with 301 to /docs/keyfleet while docs_source preserves SIWA_AGENT_HOME, Influencer Fleets, and Classic v2" do
+      docs = RegentsWeb.PublicDocuments.strip_excerpt_markers(PublicDocuments.docs_source())
 
       refute docs =~ "{{origin}}"
 
@@ -524,16 +524,14 @@ defmodule RegentsWeb.Keyfleet.P5UxDiscoveryTest do
       assert docs =~ "KeyfleetSocialistTreasury"
       assert docs =~ "60%"
 
-      # HTTP Markdown endpoint serves the updated /keyfleet/docs cleanly
+      # /keyfleet/docs permanently redirects to /docs/keyfleet even for Accept: text/markdown
       md_conn =
         %{conn(:get, "/keyfleet/docs") | remote_ip: {10, 240, 2, 1}}
         |> put_req_header("accept", "text/markdown")
         |> Endpoint.call(Endpoint.init([]))
 
-      assert md_conn.status == 200
-      assert md_conn.resp_body =~ "0x63F298495a3eBdD5A1DEC757cD16dd6E50640505"
-      assert md_conn.resp_body =~ "SIWA_AGENT_HOME"
-      assert md_conn.resp_body =~ "Classic v2 (Socialist Bleed)"
+      assert md_conn.status == 301
+      assert get_resp_header(md_conn, "location") == ["/docs/keyfleet"]
     end
   end
 end
