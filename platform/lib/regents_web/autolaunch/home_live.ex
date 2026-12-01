@@ -58,6 +58,7 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
   # What the list shows: auctions or launched tokens. Tokens choose a type
   # below it.
   @lists [auctions: "Auctions", tokens: "Tokens"]
+  @earn_leader_refresh_ms :timer.minutes(1)
   @token_kinds [
     {"all", "All"},
     {"memestock", "Memestock"},
@@ -268,13 +269,19 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
 
   def handle_async(:home_market, _failure, socket), do: {:noreply, market_failed(socket)}
 
-  def handle_async(:earn_leader, {:ok, %{expires_at: deadline} = leader}, socket) do
+  def handle_async(:earn_leader, {:ok, %{expires_at: deadline} = leader}, socket)
+      when is_integer(deadline) do
     if deadline > System.monotonic_time(:millisecond) do
       Process.send_after(self(), :expire_earn_leader, deadline, abs: true)
       {:noreply, assign(socket, :earn_leader, leader)}
     else
       {:noreply, assign(socket, :earn_leader, nil)}
     end
+  end
+
+  def handle_async(:earn_leader, {:ok, %{expires_at: nil} = leader}, socket) do
+    Process.send_after(self(), :expire_earn_leader, @earn_leader_refresh_ms)
+    {:noreply, assign(socket, :earn_leader, leader)}
   end
 
   def handle_async(:earn_leader, _empty_or_failed, socket),
