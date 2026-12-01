@@ -40,19 +40,19 @@ defmodule RegentsWeb.Cloak do
       n: 1,
       title: "Chat offline or in private cloud",
       body:
-        "Chat offline on Apple silicon with Inkling 2 Mini, Qwen 3.8 Flash Next (best local coding model), or your own Ollama / LM Studio server. When you need a frontier cloud model, switch per chat to Boundless, NEAR AI, Venice, or zkAPI."
+        "Starts as a tiny ~25 MB download with on-demand runtime packs. Chat offline on Apple silicon with Inkling 2 Mini, Qwen 3.8 Flash Next, or your own Ollama / LM Studio server, summon the Floating Quick Bar from any app, or switch per thread to Boundless, NEAR AI, Venice, or zkAPI."
     },
     %{
       n: 2,
       title: "One local endpoint for coding apps",
       body:
-        "Point Claude Code, OpenCode, Goose, or Grok Build at 127.0.0.1:8742. Cloak translates Anthropic and OpenAI requests to local or private cloud models, blocks leaked secrets before anything leaves your Mac, and enforces daily spend caps."
+        "Wire Claude Code, OpenCode, Goose, Codex, or Grok Build in 1 click to 127.0.0.1:8742. Cloak translates Anthropic and OpenAI requests with local PII redaction, stops leaked secrets with an interactive Privacy Tripwire HUD, streams live traffic in your menu bar, and enforces daily spend caps."
     },
     %{
       n: 3,
       title: "Clear boundaries you control",
       body:
-        "Choose what Cloak is allowed to connect to (Local Mac only, zkAPI only, or Cloud allowed). Review exact cloud prompts before they send, and keep local files, photos, voice, and memory strictly offline."
+        "Choose what Cloak is allowed to connect to (Local Mac only, zkAPI only, or Cloud allowed). Review exact cloud prompts before they send, unload local models from RAM in 1 click, and keep local files, photos, voice, and memory strictly offline."
     }
   ]
 
@@ -89,7 +89,7 @@ defmodule RegentsWeb.Cloak do
       icon: "keychain",
       title: "3-tier Security Profiles",
       detail:
-        "Local Only, Anon Private Cloud, or Private Cloud AI enforced inside Supervisor (blocks CLI, AppleScript & UI bypasses)",
+        "Local Mac only, zkAPI only, or Cloud allowed enforced inside Supervisor (blocks CLI, AppleScript & UI bypasses)",
       status: "Enforced"
     },
     %{
@@ -117,7 +117,7 @@ defmodule RegentsWeb.Cloak do
       icon: "tee",
       title: "Hardware TEE & TLS 1.3",
       detail:
-        "Checks Intel TDX quotes & NVIDIA verdicts before E2EE v2; TLS 1.3 pinned with opt-in strict hybrid PQ guard",
+        "Checks Intel TDX quotes & NVIDIA verdicts before E2EE v3 + response signatures; TLS 1.3 pinned with opt-in strict hybrid PQ guard",
       status: "Pinned"
     },
     %{
@@ -427,7 +427,8 @@ defmodule RegentsWeb.Cloak do
   @install_path "/cloak/install"
   @install_heading "Install Cloak"
   @install_steps [
-    {"Download", "Get the signed %{dmg_filename} from /cloak/download/mac or GitHub Releases."},
+    {"Download",
+     "Get the signed ~25 MB %{dmg_filename} from /cloak/download/mac or GitHub Releases (optional MLX and Sealed Linux VM runtime packs download on demand, verified against notarized SHA-256 pins)."},
     {"Drag", "Open %{dmg_filename} and drag Cloak into Applications."},
     {"Open", "Launch Cloak from Applications. Builds are signed and notarized by Apple."},
     {"Choose",
@@ -442,22 +443,22 @@ defmodule RegentsWeb.Cloak do
   # Releases and pinned atomically to one immutable release tag so the DMG URL,
   # SHA256SUMS.txt URL, release page URL, and displayed SHA-256 can never drift.
   @release_checksums %{
-    release: "0.5.4",
-    tag: "0.5.4-331",
-    dmg_filename: "Regents-Cloak-0.5.4-331.dmg",
+    release: "0.5.6",
+    tag: "0.5.6-341",
+    dmg_filename: "Regents-Cloak-0.5.6-341.dmg",
     dmg_url:
-      "https://github.com/regents-ai/cloak/releases/download/0.5.4-331/Regents-Cloak-0.5.4-331.dmg",
-    dmg_sha256: "c316df3939453d0c27bcc3635045c36380e91bd966142be846ae6941b69428c7",
+      "https://github.com/regents-ai/cloak/releases/download/0.5.6-341/Regents-Cloak-0.5.6-341.dmg",
+    dmg_sha256: "9ef14b455641d7f5256ddaebacdbea1188a8ed2d4ccdfcee35e3e6defa5b6684",
     extra_hashes: [
       {"Installed app binary SHA-256 (Cloak.app/Contents/MacOS/RegentsCloak)",
-       "fcac3fd1c229775ea6b7a4357e06eeb6894afd4a2396f96b1c7e23c8702aed8f"},
-      {"Apple Code Signature CDHash", "b336601a2e9062a138d308065303874ae6f4b1c5"}
+       "50bf2608f21e2824d96d711a10b71f81bf0ae08bab9fc9f6cfd5356ff5c03de4"},
+      {"Apple Code Signature CDHash", "fc6b60238f5006055dbae5bed3f1a61a5a72d878"}
     ],
     team_id: "367G3Z7G3J",
-    release_url: "https://github.com/regents-ai/cloak/releases/tag/0.5.4-331",
-    sums_url: "https://github.com/regents-ai/cloak/releases/download/0.5.4-331/SHA256SUMS.txt",
+    release_url: "https://github.com/regents-ai/cloak/releases/tag/0.5.6-341",
+    sums_url: "https://github.com/regents-ai/cloak/releases/download/0.5.6-341/SHA256SUMS.txt",
     commands: [
-      {"Verify DMG SHA-256", "shasum -a 256 ~/Downloads/Regents-Cloak-0.5.4-331.dmg"},
+      {"Verify DMG SHA-256", "shasum -a 256 ~/Downloads/Regents-Cloak-0.5.6-341.dmg"},
       {"Verify app binary SHA-256",
        "shasum -a 256 \"/Applications/Cloak.app/Contents/MacOS/RegentsCloak\""},
       {"Verify Apple signature (Team 367G3Z7G3J)",

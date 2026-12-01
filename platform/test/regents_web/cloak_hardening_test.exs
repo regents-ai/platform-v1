@@ -347,7 +347,11 @@ defmodule RegentsWeb.CloakHardeningTest do
       assert String.contains?(ref_md, "503 spend_ledger_corrupted")
       assert String.contains?(wallets_md, ".cloakvault")
       assert String.contains?(wallets_md, "5042")
-      assert String.contains?(Keyword.fetch!(meta, :page_description), "Claude Code")
+
+      assert String.contains?(
+               Keyword.fetch!(meta, :page_description),
+               "offline models on Apple silicon"
+             )
     end
   end
 
