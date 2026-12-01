@@ -94,7 +94,11 @@ defmodule RegentsWeb.NewUserClarityTest do
   end
 
   test "App Overview renders the Start here orientation strip and labeled product map" do
-    control = %AccessContext.AccountControl{kind: :signed_out, label: "Sign in", profile_path: nil}
+    control = %AccessContext.AccountControl{
+      kind: :signed_out,
+      label: "Sign in",
+      profile_path: nil
+    }
 
     html =
       render_component(&RegentOpsLive.page/1,
@@ -272,10 +276,53 @@ defmodule RegentsWeb.NewUserClarityTest do
     assert sheet_html =~ ~s(href="/account/agents")
     assert footer_html =~ ~s(href="/start")
     assert footer_html =~ ~s(href="/changelog")
+
+    # Company dropdown (Regents Labs column) and mobile sheet carry the X and GitHub icons
+    bar_doc = Floki.parse_fragment!(bar_html)
+    company_tint_links = Floki.find(bar_doc, "#menu-reading .menu__column--tint .menu__icon-link")
+
+    assert Floki.attribute(company_tint_links, "href") == [
+             "https://x.com/regents_sh",
+             "https://github.com/regents-ai"
+           ]
+
+    assert bar_html =~ ~s(href="#icon-xlogo")
+    assert bar_html =~ ~s(href="#icon-github")
+
+    sheet_doc = Floki.parse_fragment!(sheet_html)
+    sheet_social_links = Floki.find(sheet_doc, ".sheet__icons .menu__icon-link")
+
+    assert Floki.attribute(sheet_social_links, "href") == [
+             "https://x.com/regents_sh",
+             "https://github.com/regents-ai"
+           ]
+  end
+
+  test "ErrorHTML 404 and 500 pages load app.js in static error mode so header menus and theme switch work without a session" do
+    for template <- ["404.html", "500.html"] do
+      html =
+        RegentsWeb.ErrorHTML.render(template, %{})
+        |> Phoenix.HTML.Safe.to_iodata()
+        |> IO.iodata_to_binary()
+
+      assert html =~ "data-error-page"
+      assert html =~ ~s(src="/assets/js/app.js")
+      assert html =~ "data-public-header"
+      assert html =~ "data-menu-trigger"
+      assert html =~ ~s(id="menu-products")
+      assert html =~ ~s(id="menu-agents")
+      assert html =~ ~s(id="menu-reading")
+      assert html =~ ~s(id="sheet")
+      refute html =~ ~s(name="csrf-token")
+    end
   end
 
   test "PersonalFleetsLive and AutomationsLive orient newcomers cleanly with shared Keyfleet chrome" do
-    control = %AccessContext.AccountControl{kind: :signed_out, label: "Sign in", profile_path: nil}
+    control = %AccessContext.AccountControl{
+      kind: :signed_out,
+      label: "Sign in",
+      profile_path: nil
+    }
 
     personal_html =
       render_component(&PersonalFleetsLive.render/1, %{

@@ -5,10 +5,11 @@ defmodule RegentsWeb.ErrorHTML do
   See config/config.exs.
 
   The page carries the site's bar signed out, as every page does. It reads no
-  session and no account, so it still renders when the database or the session
-  is what failed: the bar is drawn for an anonymous visitor, and the theme comes
-  from its cookie alone. The page loads no script, so the bar's product menu
-  opens (the browser's own popover) while Sign in and the theme switch only show.
+  session, no account, and no CSRF token, so it still renders when the database
+  or the session is what failed: the bar is drawn for an anonymous visitor, and
+  the theme comes from its cookie alone. `data-error-page` tells `app.js` to
+  wire only the public header menus, mobile sheet, and theme switch without
+  opening a LiveSocket or reading a CSRF token.
   """
   use RegentsWeb, :html
 
@@ -37,6 +38,7 @@ defmodule RegentsWeb.ErrorHTML do
     <!DOCTYPE html>
     <html
       lang="en"
+      data-error-page
       data-product="regents"
       data-brand={Regent.Site.brand("regents")}
       data-home={Application.fetch_env!(:regents, :home_colour)}
@@ -47,6 +49,8 @@ defmodule RegentsWeb.ErrorHTML do
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{@title} · Regents Labs</title>
         <link rel="stylesheet" href="/assets/js/app.css" />
+        <script defer type="module" src="/assets/js/app.js">
+        </script>
       </head>
       <body>
         <Shell.site_bar product="regents" account_control={@account_control} />

@@ -83,8 +83,10 @@ import {MotionThread} from "./patchbay/motion_thread"
 import {PatchbayRelativeTime} from "./patchbay/relative_time"
 import {mountWebMCPStatus} from "./patchbay/webmcp_status"
 
-// First, so an error anywhere below is reported too.
-installVisitLog()
+const isErrorPage = document.documentElement.hasAttribute("data-error-page")
+
+// First, so an error anywhere below is reported too (skipped on static error pages without a CSRF token).
+if (!isErrorPage) installVisitLog()
 installAppSidebar()
 installPublicHeader()
 
@@ -244,43 +246,48 @@ const hooks = {
   VerifiedConnections,
   WatchdogSites: MotionList,
 }
-if (!browserCsrfToken()) throw new Error("Missing CSRF token")
+if (isErrorPage) {
+  syncTheme()
+  installThemeSwitchFallback()
+} else {
+  if (!browserCsrfToken()) throw new Error("Missing CSRF token")
 
-// Sign in and refresh renew the session and rotate its CSRF state, so every
-// connection and reconnection reads the token the browser holds now.
-const liveSocket = new LiveSocket("/live", Socket, {
-  longPollFallbackMs: 2500,
-  params: () => ({_csrf_token: browserCsrfToken()}),
-  hooks,
-})
+  // Sign in and refresh renew the session and rotate its CSRF state, so every
+  // connection and reconnection reads the token the browser holds now.
+  const liveSocket = new LiveSocket("/live", Socket, {
+    longPollFallbackMs: 2500,
+    params: () => ({_csrf_token: browserCsrfToken()}),
+    hooks,
+  })
 
-// Installed before the first connect, so even the page's opening attempt is
-// subject to the barrier. `types.d.ts` describes only the LiveSocket surface
-// this application calls, so the transport entry point is named at the cast.
-holdSocketDuringCookieRotation(liveSocket.getSocket() as PinnedSocket)
-holdAdoptionWhileLeaving()
-// Started before the first connect, so a page rendered for a refused cookie
-// holds its socket until that cookie is retired.
-void retireRefusedSession()
-mountSwarmVerifyPage()
-liveSocket.connect()
-// Where the site only reads, nobody signs in: Sign in says so, and Privy never loads.
-if (signInOpensLater()) installSignInLater()
-else installAccountAuthLazyLoader()
-syncTheme()
-installThemeSwitchFallback()
-installPublicTools()
-installWebMcpReadiness()
-installProductWebMcpTools()
-installCrossTabCsrf()
-installCopyButtons()
-installAgentMessage()
-installAgentTools()
-installLiteratureChart()
-installShellPanels()
-installEscape()
-installKeyfleet()
-mountWebMCPStatus()
-mountMotion(document)
-mountEntrance(document)
-window.liveSocket = liveSocket
+  // Installed before the first connect, so even the page's opening attempt is
+  // subject to the barrier. `types.d.ts` describes only the LiveSocket surface
+  // this application calls, so the transport entry point is named at the cast.
+  holdSocketDuringCookieRotation(liveSocket.getSocket() as PinnedSocket)
+  holdAdoptionWhileLeaving()
+  // Started before the first connect, so a page rendered for a refused cookie
+  // holds its socket until that cookie is retired.
+  void retireRefusedSession()
+  mountSwarmVerifyPage()
+  liveSocket.connect()
+  // Where the site only reads, nobody signs in: Sign in says so, and Privy never loads.
+  if (signInOpensLater()) installSignInLater()
+  else installAccountAuthLazyLoader()
+  syncTheme()
+  installThemeSwitchFallback()
+  installPublicTools()
+  installWebMcpReadiness()
+  installProductWebMcpTools()
+  installCrossTabCsrf()
+  installCopyButtons()
+  installAgentMessage()
+  installAgentTools()
+  installLiteratureChart()
+  installShellPanels()
+  installEscape()
+  installKeyfleet()
+  mountWebMCPStatus()
+  mountMotion(document)
+  mountEntrance(document)
+  window.liveSocket = liveSocket
+}

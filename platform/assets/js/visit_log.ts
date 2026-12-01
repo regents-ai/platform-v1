@@ -32,6 +32,7 @@ function send(): void {
   timer = undefined
   if (!waiting.length) return
   const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? ""
+  if (!csrf) return
   // keepalive lets the post finish after the page has gone. A post that fails is
   // let go: reporting it would only queue another.
   fetch("/visit-log", {

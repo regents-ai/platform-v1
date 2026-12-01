@@ -472,6 +472,26 @@ defmodule RegentsWeb.Components.Marketing do
                     <a class="menu__link" href="/changelog">
                       <span class="menu__words"><span class="menu__name">Changelog</span></span>
                     </a>
+                    <div class="menu__icons">
+                      <a
+                        class="menu__icon-link"
+                        href="https://x.com/regents_sh"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="X, opens in a new tab"
+                      >
+                        <svg class="icon" aria-hidden="true"><use href="#icon-xlogo" /></svg>
+                      </a>
+                      <a
+                        class="menu__icon-link"
+                        href="https://github.com/regents-ai"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="GitHub, opens in a new tab"
+                      >
+                        <svg class="icon" aria-hidden="true"><use href="#icon-github" /></svg>
+                      </a>
+                    </div>
                   </div>
                 </div>
               </li>
@@ -595,6 +615,26 @@ defmodule RegentsWeb.Components.Marketing do
           <a class="sheet__link" href="/literature">AI &amp; SCIFI</a>
           <a class="sheet__link" href="/about">About</a>
           <a class="sheet__link" href="/changelog">Changelog</a>
+          <div class="sheet__icons">
+            <a
+              class="menu__icon-link"
+              href="https://x.com/regents_sh"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="X, opens in a new tab"
+            >
+              <svg class="icon" aria-hidden="true"><use href="#icon-xlogo" /></svg>
+            </a>
+            <a
+              class="menu__icon-link"
+              href="https://github.com/regents-ai"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub, opens in a new tab"
+            >
+              <svg class="icon" aria-hidden="true"><use href="#icon-github" /></svg>
+            </a>
+          </div>
         </div>
       </nav>
     </div>

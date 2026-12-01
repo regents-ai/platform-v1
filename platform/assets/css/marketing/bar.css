@@ -362,8 +362,37 @@
     border-radius: var(--radius-sm);
   }
 
+  .menu__icons,
+  .sheet__icons {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-block-start: var(--space-1);
+  }
+  .sheet__icons {
+    margin-inline-start: -10px;
+  }
+  .menu__icon-link {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-radius: var(--radius-md);
+    color: var(--color-fg);
+    text-decoration: none;
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+  .menu__icon-link .icon {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+  .menu__icon-link:focus-visible {
+    outline-offset: -2px;
+  }
+
   @media (hover: hover) and (pointer: fine) {
-    .menu__link:hover {
+    .menu__link:hover,
+    .menu__icon-link:hover {
       background: color-mix(in oklab, var(--color-fg) 6%, transparent);
     }
   }
