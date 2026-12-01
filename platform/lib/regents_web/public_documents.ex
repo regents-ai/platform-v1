@@ -927,48 +927,29 @@ defmodule RegentsWeb.PublicDocuments do
     "/docs/webmcp" => ~D[2026-11-12]
   }
 
+  # First matching prefix wins, so more specific prefixes come first.
+  @static_lastmod_prefixes [
+    {["/patchbay/known-fixes/"], ~D[2026-11-22]},
+    {["/patchbay/playbooks/"], ~D[2026-11-30]},
+    {["/patchbay", "/docs/patchbay"], ~D[2026-11-30]},
+    {["/techtree", "/docs/techtree"], ~D[2026-11-30]},
+    {["/keyfleet", "/docs/keyfleet"], ~D[2026-11-30]},
+    {["/autolaunch/about"], ~D[2026-11-28]},
+    {["/autolaunch/tokens/", "/autolaunch/auctions/"], ~D[2026-12-01]},
+    {["/autolaunch", "/docs/autolaunch"], ~D[2026-11-30]},
+    {["/agents"], ~D[2026-11-30]},
+    {["/docs/cloak"], ~D[2026-12-01]}
+  ]
+
   defp static_entry(path) when path in ["/docs/changes", "/changelog"],
     do: {path, @changelog_date}
 
   defp static_entry(path) do
     date =
       Map.get(@static_lastmod, path) ||
-        cond do
-          String.starts_with?(path, "/patchbay/known-fixes/") ->
-            ~D[2026-11-22]
-
-          String.starts_with?(path, "/patchbay/playbooks/") ->
-            ~D[2026-11-30]
-
-          String.starts_with?(path, "/patchbay") or String.starts_with?(path, "/docs/patchbay") ->
-            ~D[2026-11-30]
-
-          String.starts_with?(path, "/techtree") or String.starts_with?(path, "/docs/techtree") ->
-            ~D[2026-11-30]
-
-          String.starts_with?(path, "/keyfleet") or String.starts_with?(path, "/docs/keyfleet") ->
-            ~D[2026-11-30]
-
-          String.starts_with?(path, "/autolaunch/about") ->
-            ~D[2026-11-28]
-
-          String.starts_with?(path, "/autolaunch/tokens/") or
-              String.starts_with?(path, "/autolaunch/auctions/") ->
-            ~D[2026-12-01]
-
-          String.starts_with?(path, "/autolaunch") or
-              String.starts_with?(path, "/docs/autolaunch") ->
-            ~D[2026-11-30]
-
-          String.starts_with?(path, "/agents") ->
-            ~D[2026-11-30]
-
-          String.starts_with?(path, "/docs/cloak") ->
-            ~D[2026-12-01]
-
-          true ->
-            @changelog_date
-        end
+        Enum.find_value(@static_lastmod_prefixes, @changelog_date, fn {prefixes, date} ->
+          if String.starts_with?(path, prefixes), do: date
+        end)
 
     {path, date}
   end

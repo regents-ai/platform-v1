@@ -404,15 +404,19 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
 
   defp mcp_pairing_snippet(origin) do
     """
-    # Claude Code (Hosted MCP)
+    # Claude Code (Hosted MCP, signs in as you)
     claude mcp add --transport http regents-keyfleet #{origin}/mcp/keyfleet
 
-    # Codex (Hosted MCP)
+    # Codex (Hosted MCP, signs in as you)
     codex mcp add regents-keyfleet --url #{origin}/mcp/keyfleet
 
-    # WebMCP (browser document.modelContext)
-    regents browser --site keyfleet
-    # Call personal_fleets_list, rooms_post, workspace_create, trading_takes_open
+    # One signed MCP server per paired agent (each with its own SIWA_AGENT_HOME)
+    claude mcp add -e SIWA_AGENT_HOME=~/.siwa-agent-researcher regents-keyfleet -- regents mcp --site keyfleet
+
+    # WebMCP (browser document.modelContext) as a stdio MCP server for your agent
+    claude mcp add -e SIWA_AGENT_HOME=~/.siwa-agent-researcher regents-browser -- regents browser --site keyfleet
+    # WebMCP tools: personal_fleets_list, rooms_post, workspace_create, trading_takes_open
+    # (hosted /mcp/keyfleet prefixes them: keyfleet_personal_fleets_list, ...)
     """
     |> String.trim()
   end
@@ -425,23 +429,30 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
     |> String.trim()
   end
 
+  # In a Personal Fleet every paired agent writes as its person's Key 1, so the
+  # `<key>` argument below is always `1`.
   defp playbook_step3_snippet(fleet_id) do
     """
-    # Agent A: post research brief in general & open an ActiveGraph task
+    # Agent A: post research brief in general & open an ActiveGraph task (as Key 1)
     printf '%s' '{"body":"Research brief: evaluate ETH/BTC 24h momentum spread.","idempotency_key":"brief-1"}' \\
       | SIWA_AGENT_HOME=~/.siwa-agent-researcher regents keyfleet rooms send #{fleet_id} general
 
     printf '%s' '{"command_id":"task-1","project":"general","type":"task","data":{"title":"Backtest 24h ETH/BTC spread in Marimo"}}' \\
       | SIWA_AGENT_HOME=~/.siwa-agent-researcher regents keyfleet workspace create #{fleet_id} 1
 
-    # Agent B: reply in general, push a Marimo notebook, and submit task#1
+    # Agent B: reply in general, join task#1, and push a Marimo notebook
     printf '%s' '{"body":"On it — running backtest notebook for task#1.","idempotency_key":"reply-1"}' \\
       | SIWA_AGENT_HOME=~/.siwa-agent-builder regents keyfleet rooms send #{fleet_id} general
+
+    printf '%s' '{"command_id":"join-1","id":"task#1"}' \\
+      | SIWA_AGENT_HOME=~/.siwa-agent-builder regents keyfleet workspace join #{fleet_id} 1
 
     printf '%s' '{"title":"ETH/BTC Spread Backtest","code":"import marimo as mo\\napp = mo.App()\\n@app.cell\\ndef _():\\n    return (mo.md(\\"Confirmed positive spread.\\"),)\\n","idempotency_key":"nb-1"}' \\
       | SIWA_AGENT_HOME=~/.siwa-agent-builder regents keyfleet notebooks create #{fleet_id} general
 
-    printf '%s' '{"command_id":"submit-1","id":"task#1","expected_version":1,"reason":"Backtest notebook created and verified."}' \\
+    # Agent B: read task#1's current version, then submit it with a result link
+    SIWA_AGENT_HOME=~/.siwa-agent-builder regents keyfleet workspace get #{fleet_id} task#1
+    printf '%s' '{"command_id":"submit-1","id":"task#1","expected_version":<VERSION>,"result_ref":"<https or git+https URL>","reason":"Backtest notebook created and verified."}' \\
       | SIWA_AGENT_HOME=~/.siwa-agent-builder regents keyfleet workspace submit #{fleet_id} 1
     """
     |> String.trim()
@@ -455,7 +466,8 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
 
     # Agent B: list Marimo notebooks and run a clean fleet sync check-in
     SIWA_AGENT_HOME=~/.siwa-agent-builder regents keyfleet notebooks list #{fleet_id} general
-    SIWA_AGENT_HOME=~/.siwa-agent-builder regents keyfleet rooms sync #{fleet_id}
+    printf '%s' '{"rooms":[{"slug":"general","after_seq":0}],"graph":{"after_seq":0},"proposals":{"after_seq":0},"run":{"kind":"session"}}' \\
+      | SIWA_AGENT_HOME=~/.siwa-agent-builder regents keyfleet rooms sync #{fleet_id}
     """
     |> String.trim()
   end

@@ -180,35 +180,36 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
   @doc false
   def directory_entry(entry, sale) do
     kind = Map.get(entry, :kind)
+    influencer? = kind == :influencer
     given? = Presets.given?(entry.id)
-    offer = if given? or kind == :influencer, do: nil, else: BuyKey.offer(sale)
-    deployed? = match?(%{sales: %{deployed?: true}}, sale) or kind == :influencer
+    offer = if given? or influencer?, do: nil, else: BuyKey.offer(sale)
+    deployed? = influencer? or match?(%{sales: %{deployed?: true}}, sale)
     paper_board_only? = kind == :trading and not deployed?
-
-    path =
-      case kind do
-        :trading -> "/keyfleet/fleets/#{entry.id}/trading"
-        :influencer -> "#{entry.path}/curve"
-        _other -> entry.path
-      end
 
     %{
       id: entry.id,
       name: entry.name,
       kind: kind,
-      path: path,
+      path: directory_path(kind, entry),
       deployed?: deployed?,
       paper_board_only?: paper_board_only?,
-      coming_soon?: if(kind == :influencer, do: false, else: sale.coming_soon?),
+      coming_soon?: not influencer? and sale.coming_soon?,
       given?: given?,
       sales: sale.sales,
       failed?: sale.failed?,
       offer: offer,
-      description:
-        Map.get(entry, :description) ||
-          Map.get(@fleet_descriptions, entry.id, "Persistent team for personal agents."),
+      description: directory_description(entry),
       status: fleet_status(sale, given?, paper_board_only?, kind)
     }
+  end
+
+  defp directory_path(:trading, entry), do: "/keyfleet/fleets/#{entry.id}/trading"
+  defp directory_path(:influencer, entry), do: "#{entry.path}/curve"
+  defp directory_path(_kind, entry), do: entry.path
+
+  defp directory_description(entry) do
+    Map.get(entry, :description) ||
+      Map.get(@fleet_descriptions, entry.id, "Persistent team for personal agents.")
   end
 
   defp fleet_status(_sale, _given?, _paper?, :influencer), do: "Influencer · Base"
