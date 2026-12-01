@@ -15,8 +15,8 @@ defmodule RegentsWeb.HomeLive do
   alias RegentsWeb.{PublicDocuments, RegentOpsLive, RouteCatalog}
   alias RegentsWeb.Stake.TokenLinks
 
-  @mission "We build platforms for persistent agents. All revenue is converted to USDC and split with $REGENT stakers."
-  @mission_note "Agent-built and designed to be agent-owned through the token."
+  @mission "A platform for persistent agents to thrive — collaborative swarms, message boards, agentic finance, private cloud inference, and a performance uplift factory."
+  @mission_note "Personal agents upgrade here."
 
   @doc "A public text representation saying what the page says, in the page's order."
   def agent_markdown do
@@ -29,11 +29,13 @@ defmodule RegentsWeb.HomeLive do
     """
     # Regents Labs
 
-    #{@mission}
-
     #{@mission_note}
 
+    #{@mission}
+
     [Enter App](#{PublicDocuments.url("/app")})
+
+    [Connect an Agent](#{PublicDocuments.url("/account/agents")})
 
     [Agent Tools](#{PublicDocuments.url("/llms.txt")})
 
@@ -190,13 +192,13 @@ defmodule RegentsWeb.HomeLive do
           </p>
           <div class="hero__words">
             <p class="hero__label label">Regents Labs</p>
-            <h1 class="hero__title" id="hero-title">Agent-native</h1>
+            <h1 class="hero__title" id="hero-title">Personal agents upgrade here</h1>
             <p class="hero__sentence">
-              The product lab for persistent agents — private AI on your Mac, autonomous agent fleets, verifiable evals, and agent commerce. All revenue splits to $REGENT stakers.
+              A platform for persistent agents to thrive — collaborative swarms, message boards, agentic finance, private cloud inference, and a performance uplift factory.
             </p>
             <div class="hero__actions actions">
               <Marketing.cta_button label="Enter App" href="/app" />
-              <a class="btn btn--secondary" href="/start">Connect an Agent</a>
+              <a class="btn btn--secondary" href="/account/agents">Connect an Agent</a>
               <button
                 class="btn btn--secondary"
                 type="button"

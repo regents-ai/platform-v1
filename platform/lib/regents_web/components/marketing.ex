@@ -530,7 +530,7 @@ defmodule RegentsWeb.Components.Marketing do
             external={@cta_external}
             brand={@cta_brand}
           />
-          <a class="btn btn--secondary" href="/start">Connect an Agent</a>
+          <a class="btn btn--secondary" href="/account/agents">Connect an Agent</a>
         </div>
         <div class="sheet__section">
           <.products_heading class="sheet__heading label" />

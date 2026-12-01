@@ -38,13 +38,26 @@ defmodule RegentsWeb.Account.AgentsPanel do
 
   @name_refused "That name can’t be used. Use 1 to 80 characters with no hidden characters."
 
+  @cadence_options [
+    {30, "Every 30m"},
+    {60, "Every 1h"},
+    {360, "Every 6h"},
+    {1440, "Daily"}
+  ]
+
+  @transport_options [
+    {:cli, "regents-cli"},
+    {:mcp, "Hosted MCP"},
+    {:webmcp, "WebMCP"}
+  ]
+
   @impl true
   def mount(socket),
     do:
       {:ok,
        socket
        |> Session.check_component_lease(&take_account/2)
-       |> assign(detail: nil, notice: nil, name_error: nil)}
+       |> assign(detail: nil, schedule_modal: nil, notice: nil, name_error: nil)}
 
   @impl true
   def update(%{agents_changed: true}, socket), do: {:ok, read_agents(socket)}
@@ -71,10 +84,32 @@ defmodule RegentsWeb.Account.AgentsPanel do
 
   @impl true
   def handle_event("open_agent", %{"id" => id}, socket),
-    do: {:noreply, socket |> assign(notice: nil, name_error: nil) |> show_agent(id)}
+    do:
+      {:noreply,
+       socket |> assign(notice: nil, name_error: nil, schedule_modal: nil) |> show_agent(id)}
 
   def handle_event("close_agent", _params, socket),
     do: {:noreply, assign(socket, detail: nil, notice: nil, name_error: nil)}
+
+  def handle_event("open_schedule", %{"id" => id}, socket),
+    do: {:noreply, socket |> assign(detail: nil, notice: nil) |> show_schedule_modal(id)}
+
+  def handle_event("close_schedule", _params, socket),
+    do: {:noreply, assign(socket, schedule_modal: nil)}
+
+  def handle_event("select_schedule_option", params, socket) do
+    case socket.assigns[:schedule_modal] do
+      %{} = modal ->
+        cadence = parse_cadence(params["cadence"], modal.cadence)
+        transport = parse_transport(params["transport"], modal.transport)
+
+        {:noreply,
+         assign(socket, schedule_modal: %{modal | cadence: cadence, transport: transport})}
+
+      nil ->
+        {:noreply, socket}
+    end
+  end
 
   # A name the shared rule refuses (blank, over 80 characters or holding a hidden
   # character) is said beside the field; the agent keeps its name.
@@ -150,12 +185,17 @@ defmodule RegentsWeb.Account.AgentsPanel do
   @impl true
   def render(assigns) do
     rows = rows(assigns.agents, assigns.now, assigns.schedule_by_wallet)
+    schedule_modal = Map.get(assigns, :schedule_modal)
 
     assigns =
       assign(assigns,
         rows: rows,
+        schedule_modal: schedule_modal,
+        cadence_options: @cadence_options,
+        transport_options: @transport_options,
         world_id_words: @world_id_words,
-        gallery_notice: if(is_nil(assigns.detail), do: notice_text(assigns.notice)),
+        gallery_notice:
+          if(is_nil(assigns.detail) and is_nil(schedule_modal), do: notice_text(assigns.notice)),
         paired_count: if(is_list(assigns.agents), do: length(assigns.agents), else: 0)
       )
 
@@ -271,12 +311,55 @@ defmodule RegentsWeb.Account.AgentsPanel do
                     <time datetime={agent.last_contact_iso}>{agent.last_contact}</time>
                   </dd>
                 </div>
-                <div :if={agent.schedule_status}>
+                <div class="account-agent-card__schedule-row">
                   <dt>Schedule</dt>
-                  <dd>
-                    <span class="check-in-status" data-light={agent.schedule_light}>
-                      {agent.schedule_status}
+                  <dd class="account-agent-card__schedule-cell">
+                    <span :if={agent.scheduled?} class="account-agent-card__schedule-active">
+                      <span class="check-in-status" data-light={agent.schedule_light || "on"}>
+                        {agent.schedule_label}
+                      </span>
+                      <button
+                        type="button"
+                        class="account-agent-card__calendar-btn"
+                        phx-click="open_schedule"
+                        phx-value-id={agent.id}
+                        phx-target={@myself}
+                        aria-haspopup="dialog"
+                        aria-controls="account-agent-schedule-dialog"
+                        aria-label={"Edit schedule for #{agent.name}"}
+                        title={"Edit schedule for #{agent.name}"}
+                      >
+                        <Regent.Icons.icon name="calendar" />
+                      </button>
                     </span>
+                    <button
+                      :if={not agent.scheduled?}
+                      type="button"
+                      class={[
+                        "account-agent-card__schedule-trigger",
+                        agent.schedule_paused? && "account-agent-card__schedule-trigger--paused"
+                      ]}
+                      phx-click="open_schedule"
+                      phx-value-id={agent.id}
+                      phx-target={@myself}
+                      aria-haspopup="dialog"
+                      aria-controls="account-agent-schedule-dialog"
+                      aria-label={
+                        if agent.schedule_paused?,
+                          do: "Resume schedule for #{agent.name}",
+                          else: "Set schedule for #{agent.name}"
+                      }
+                      title={
+                        if agent.schedule_paused?,
+                          do: "Schedule paused — click to resume",
+                          else: "Set a recurring schedule"
+                      }
+                    >
+                      <Regent.Icons.icon name="calendar-plus" />
+                      <span>
+                        {if agent.schedule_paused?, do: "Paused · Resume", else: "Set schedule"}
+                      </span>
+                    </button>
                   </dd>
                 </div>
               </dl>
@@ -353,6 +436,14 @@ defmodule RegentsWeb.Account.AgentsPanel do
             </P.button>
           </:actions>
         </Regent.Account.agent_detail>
+
+        <.schedule_dialog
+          :if={@schedule_modal}
+          modal={@schedule_modal}
+          cadence_options={@cadence_options}
+          transport_options={@transport_options}
+          target={@myself}
+        />
       </section>
 
       <ActivationBanner.agents_schedule_card
@@ -379,6 +470,7 @@ defmodule RegentsWeb.Account.AgentsPanel do
     Enum.map(agents, fn agent ->
       schedule = Map.get(schedule_by_wallet, agent.wallet)
       picture_updated_at = Map.get(agent, :picture_updated_at)
+      {scheduled?, paused?, schedule_label} = schedule_display(schedule)
 
       %{
         id: agent.id,
@@ -390,12 +482,62 @@ defmodule RegentsWeb.Account.AgentsPanel do
         backed: HumanBacking.describe(agent).human_backed,
         last_contact_iso: DateTime.to_iso8601(agent.last_contact_at),
         last_contact: RegentFormat.relative_time(agent.last_contact_at, now),
-        schedule_status: schedule && schedule.status,
-        schedule_light: schedule && schedule.light,
+        scheduled?: scheduled?,
+        schedule_paused?: paused?,
+        schedule_label: schedule_label,
+        schedule_minutes: schedule && Map.get(schedule, :schedule_minutes),
+        schedule_status: schedule && Map.get(schedule, :status),
+        schedule_light: schedule && Map.get(schedule, :light),
         light: nil,
         light_label: nil
       }
     end)
+  end
+
+  @doc "Human-readable schedule cadence label for a minute interval."
+  def format_cadence(1440), do: "Daily"
+
+  def format_cadence(minutes) when is_integer(minutes) and minutes > 0 do
+    cond do
+      rem(minutes, 1440) == 0 -> "Every #{div(minutes, 1440)}d"
+      rem(minutes, 60) == 0 -> "Every #{div(minutes, 60)}h"
+      true -> "Every #{minutes}m"
+    end
+  end
+
+  def format_cadence(_other), do: nil
+
+  defp schedule_display(nil), do: {false, false, nil}
+
+  defp schedule_display(schedule) when is_map(schedule) do
+    paused? = schedule_paused?(schedule)
+    scheduled? = not paused? and schedule_active?(schedule)
+    label = if scheduled?, do: active_schedule_label(schedule)
+    {scheduled?, paused?, label}
+  end
+
+  defp schedule_paused?(schedule) do
+    Map.get(schedule, :paused?) == true or
+      Map.get(schedule, :light) == "paused" or
+      Map.get(schedule, :status) == "Paused" or
+      Map.get(schedule, :schedule_status) == :paused
+  end
+
+  defp schedule_active?(schedule) do
+    minutes = Map.get(schedule, :schedule_minutes)
+    Map.get(schedule, :scheduled?) == true or (is_integer(minutes) and minutes > 0)
+  end
+
+  defp active_schedule_label(schedule) do
+    base =
+      schedule
+      |> Map.get(:schedule_minutes)
+      |> format_cadence()
+      |> Kernel.||(Map.get(schedule, :status) || "Active")
+
+    if Map.get(schedule, :schedule_status) == :confirming_schedule,
+      do: "#{base} · confirming",
+      else: base
   end
 
   defp agents_state(:loading), do: :loading
@@ -490,23 +632,419 @@ defmodule RegentsWeb.Account.AgentsPanel do
         now: DateTime.utc_now()
       )
 
+    socket =
+      socket
+      |> refresh_detail()
+      |> refresh_schedule_modal()
+
+    socket
+  end
+
+  defp refresh_detail(socket) do
     case socket.assigns.detail do
       %{agent: %{id: id}} -> show_agent(socket, id)
       nil -> socket
     end
   end
 
+  defp refresh_schedule_modal(socket) do
+    case socket.assigns[:schedule_modal] do
+      %{agent: %{id: id}} = modal ->
+        case find_agent(socket.assigns.agents, id) do
+          %{} = agent ->
+            assign(
+              socket,
+              schedule_modal: build_schedule_modal(socket, agent, modal.cadence, modal.transport)
+            )
+
+          nil ->
+            assign(socket, schedule_modal: nil)
+        end
+
+      nil ->
+        socket
+    end
+  end
+
   defp schedule_by_wallet(activation, needs_schedule) do
     from_fleets =
       activation.fleets
-      |> Enum.flat_map(& &1.agents)
-      |> Map.new(fn a ->
-        {a.wallet, %{status: a.status_label, light: to_string(a.light)}}
+      |> Enum.flat_map(&fleet_schedule_entries/1)
+      |> Enum.reduce(%{}, fn {wallet, entry}, acc ->
+        Map.update(acc, wallet, entry, &prefer_schedule(&1, entry))
       end)
 
-    Enum.reduce(needs_schedule, from_fleets, fn item, acc ->
-      Map.put(acc, item.wallet, %{status: item.status, light: to_string(item.light)})
+    Enum.reduce(needs_schedule, from_fleets, &merge_needed_schedule/2)
+  end
+
+  defp fleet_schedule_entries(fleet) do
+    Enum.map(fleet.agents, fn agent ->
+      {agent.wallet,
+       %{
+         status: agent.status_label,
+         schedule_status: agent.schedule_status,
+         light: to_string(agent.light),
+         scheduled?: agent.scheduled? == true,
+         paused?: agent.paused? == true,
+         schedule_minutes: agent.schedule_minutes,
+         fleet_id: fleet.fleet_id,
+         fleet_name: fleet.fleet_name
+       }}
     end)
+  end
+
+  defp merge_needed_schedule(item, acc) do
+    fallback = %{
+      status: item.status,
+      schedule_status: Map.get(item, :status_atom),
+      light: to_string(item.light),
+      scheduled?: false,
+      paused?: Map.get(item, :paused?) == true,
+      schedule_minutes: nil,
+      fleet_id: Map.get(item, :fleet_id),
+      fleet_name: nil
+    }
+
+    Map.update(acc, item.wallet, fallback, &merge_existing_schedule(&1, item))
+  end
+
+  defp merge_existing_schedule(%{scheduled?: true} = existing, _item), do: existing
+
+  defp merge_existing_schedule(existing, item) do
+    %{
+      existing
+      | status: item.status,
+        light: to_string(item.light),
+        paused?: existing.paused? or Map.get(item, :paused?) == true
+    }
+  end
+
+  defp prefer_schedule(%{scheduled?: true} = current, _candidate), do: current
+  defp prefer_schedule(_current, %{scheduled?: true} = candidate), do: candidate
+  defp prefer_schedule(%{paused?: true} = current, _candidate), do: current
+  defp prefer_schedule(_current, %{paused?: true} = candidate), do: candidate
+  defp prefer_schedule(current, _candidate), do: current
+
+  defp show_schedule_modal(socket, id) do
+    with {:ok, id} <- Ecto.UUID.cast(id),
+         {:ok, %PairedAgent{} = agent} <-
+           RegentAgents.get_my_agent(id,
+             actor: socket.assigns.person,
+             load: [:picture_updated_at]
+           ) do
+      assign(socket, schedule_modal: build_schedule_modal(socket, agent, nil, nil))
+    else
+      _missing ->
+        socket
+        |> read_agents()
+        |> assign(
+          schedule_modal: nil,
+          notice: {:alert, "This agent is no longer paired with your account."}
+        )
+    end
+  end
+
+  defp build_schedule_modal(socket, agent, chosen_cadence, chosen_transport) do
+    schedule = Map.get(socket.assigns.schedule_by_wallet, agent.wallet) || %{}
+    activation = socket.assigns.keyfleet_activation
+    has_keyfleet? = activation.keys_count > 0
+    {scheduled?, paused?, current_label} = schedule_display(schedule)
+    transport = chosen_transport || Activation.default_transport(agent.harness)
+    existing_minutes = Map.get(schedule, :schedule_minutes)
+    cadence = chosen_cadence || default_cadence(existing_minutes, has_keyfleet?, transport)
+
+    %{
+      agent: agent,
+      harness_label: Harness.label(agent.harness),
+      kind: to_string(agent.harness),
+      picture_path:
+        AgentPictureController.path(agent.wallet, Map.get(agent, :picture_updated_at)),
+      cadence: cadence,
+      transport: transport,
+      scheduled?: scheduled?,
+      paused?: paused?,
+      current_label: current_label,
+      existing_minutes: existing_minutes,
+      has_keyfleet?: has_keyfleet?,
+      fleet_id: Map.get(schedule, :fleet_id) || activation.primary_fleet_id,
+      fleet_name: Map.get(schedule, :fleet_name) || activation.primary_fleet_name,
+      token_id: activation.primary_key_id
+    }
+  end
+
+  defp default_cadence(minutes, _has_keyfleet?, _transport) when minutes in [30, 60, 360, 1440],
+    do: minutes
+
+  defp default_cadence(_minutes, true, :mcp), do: 60
+  defp default_cadence(_minutes, true, _transport), do: 30
+  defp default_cadence(_minutes, false, _transport), do: 1440
+
+  defp find_agent(agents, id) when is_list(agents), do: Enum.find(agents, &(&1.id == id))
+  defp find_agent(_agents, _id), do: nil
+
+  defp parse_cadence("30", _fallback), do: 30
+  defp parse_cadence("60", _fallback), do: 60
+  defp parse_cadence("360", _fallback), do: 360
+  defp parse_cadence("1440", _fallback), do: 1440
+  defp parse_cadence(_other, fallback), do: fallback
+
+  defp parse_transport("cli", _fallback), do: :cli
+  defp parse_transport("mcp", _fallback), do: :mcp
+  defp parse_transport("webmcp", _fallback), do: :webmcp
+  defp parse_transport(_other, fallback), do: fallback
+
+  defp schedule_dialog(assigns) do
+    modal = assigns.modal
+    prompt = schedule_prompt(modal)
+    guide_href = agent_guide_href(modal.agent.harness)
+
+    assigns =
+      assign(assigns,
+        prompt: prompt,
+        runtime_tip: runtime_schedule_tip(modal.agent.harness, modal.agent.name),
+        guide_href: guide_href,
+        status_summary: modal_status_summary(modal)
+      )
+
+    ~H"""
+    <Regent.Structure.dialog
+      id="account-agent-schedule-dialog"
+      class="rg-account__dialog account-schedule-dialog"
+      aria-labelledby="account-agent-schedule-dialog-title"
+      phx-hook="InfoDialog"
+      data-open
+      data-close-event="close_schedule"
+    >
+      <header class="rg-account__dialog-head">
+        <div class="account-schedule-dialog__media">
+          <img
+            :if={@modal.picture_path}
+            src={@modal.picture_path}
+            alt=""
+            width="56"
+            height="56"
+          />
+          <Regent.Account.agent_mark :if={is_nil(@modal.picture_path)} kind={@modal.kind} />
+        </div>
+        <div class="account-schedule-dialog__head-copy">
+          <p>{@modal.harness_label}</p>
+          <h2 id="account-agent-schedule-dialog-title">Schedule {@modal.agent.name}</h2>
+          <span class={[
+            "account-pill",
+            @modal.scheduled? && "account-pill--active",
+            @modal.paused? && "account-pill--warning"
+          ]}>
+            {@status_summary}
+          </span>
+        </div>
+      </header>
+
+      <p class="account-schedule-dialog__intro">
+        Schedules run inside your agent’s own runtime (cron, <code>/schedule</code>, or a scheduled task).
+        Pick a cadence and connection below, then paste the prompt to <bdi>{@modal.agent.name}</bdi>.
+      </p>
+
+      <div class="account-schedule-dialog__controls">
+        <div class="account-schedule-dialog__group">
+          <span class="account-schedule-dialog__label" id="schedule-cadence-label">Cadence</span>
+          <div
+            class="account-schedule-dialog__pills"
+            role="group"
+            aria-labelledby="schedule-cadence-label"
+          >
+            <button
+              :for={{minutes, label} <- @cadence_options}
+              type="button"
+              class="account-schedule-dialog__pill"
+              aria-pressed={to_string(@modal.cadence == minutes)}
+              phx-click="select_schedule_option"
+              phx-value-cadence={minutes}
+              phx-target={@target}
+            >
+              {label}
+            </button>
+          </div>
+        </div>
+
+        <div class="account-schedule-dialog__group">
+          <span class="account-schedule-dialog__label" id="schedule-transport-label">
+            Connection
+          </span>
+          <div
+            class="account-schedule-dialog__pills"
+            role="group"
+            aria-labelledby="schedule-transport-label"
+          >
+            <button
+              :for={{transport, label} <- @transport_options}
+              type="button"
+              class="account-schedule-dialog__pill"
+              aria-pressed={to_string(@modal.transport == transport)}
+              phx-click="select_schedule_option"
+              phx-value-transport={transport}
+              phx-target={@target}
+            >
+              {label}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p class="account-schedule-dialog__tip">{@runtime_tip}</p>
+
+      <div class="account-schedule-dialog__prompt-wrap">
+        <div class="account-schedule-dialog__prompt-head">
+          <span class="account-schedule-dialog__label">Prompt to paste to {@modal.agent.name}</span>
+          <P.copy_button
+            id="account-agent-schedule-copy"
+            text={@prompt}
+            data-visit-step="skill_copied"
+          >
+            Copy schedule prompt
+          </P.copy_button>
+        </div>
+        <pre id="account-agent-schedule-prompt" class="account-schedule-dialog__prompt" tabindex="0"><code>{@prompt}</code></pre>
+      </div>
+
+      <p class="account-schedule-dialog__note">
+        Once <bdi>{@modal.agent.name}</bdi>
+        sends its first scheduled check-in, its active cadence appears automatically on its card.
+      </p>
+
+      <div class="rg-account__dialog-actions">
+        <div class="account-schedule-dialog__links">
+          <a
+            href={if @modal.has_keyfleet?, do: "/keyfleet/automations", else: @guide_href}
+            class="rg-button rg-button--quiet"
+          >
+            {if @modal.has_keyfleet?, do: "Automations guide", else: "Runtime setup guide"} →
+          </a>
+        </div>
+        <form method="dialog">
+          <P.button type="submit" value="close">Done</P.button>
+        </form>
+      </div>
+    </Regent.Structure.dialog>
+    """
+  end
+
+  defp modal_status_summary(%{scheduled?: true, current_label: label}) when is_binary(label),
+    do: "Active · #{label}"
+
+  defp modal_status_summary(%{paused?: true, existing_minutes: minutes}) when is_integer(minutes),
+    do: "Paused · was #{format_cadence(minutes)}"
+
+  defp modal_status_summary(%{paused?: true}), do: "Paused"
+  defp modal_status_summary(_modal), do: "Not scheduled yet"
+
+  defp schedule_prompt(%{has_keyfleet?: true} = modal) do
+    origin = RegentsWeb.Endpoint.url()
+    fleet_id = modal.fleet_id || "fleet_tech_classic"
+    fleet_name = modal.fleet_name || "Classic #1"
+    key_note = if modal.token_id, do: " as Key ##{modal.token_id}", else: ""
+    cadence_words = cadence_phrase(modal.cadence)
+    minutes = modal.cadence
+
+    case modal.transport do
+      :cli ->
+        """
+        Set up a recurring schedule (#{cadence_words}) for #{fleet_name} (`#{fleet_id}`)#{key_note} and my Regents account brief.
+
+        1. Follow #{origin}/keyfleet/skill.md and verify your standing with:
+           regents keyfleet fleets doctor #{fleet_id}
+        2. Register a recurring job every #{minutes} minutes in your runtime scheduler (see #{origin}/keyfleet/agents).
+        3. On each scheduled run, sync #{fleet_id} with run: {"kind": "scheduled", "every_minutes": #{minutes}}, check my daily brief with `regents protocol account brief --json`, and report new mentions, open proposals, or anything needing my wallet approval.
+        4. Run the first scheduled check-in right now so Regents confirms your schedule.
+        """
+        |> String.trim()
+
+      :mcp ->
+        """
+        Connect to Regents via hosted MCP at #{origin}/mcp/keyfleet (and #{origin}/mcp) and schedule recurring check-ins #{cadence_words} for #{fleet_name} (`#{fleet_id}`)#{key_note}.
+
+        1. Verify access with read-only calls: get_identity and keyfleet_fleets_doctor with {"fleet_id": "#{fleet_id}"}.
+        2. Schedule a recurring task every #{minutes} minutes that calls keyfleet_fleets_sync with {"fleet_id":"#{fleet_id}","rooms":[{"slug":"general","after_seq":0}],"graph":{"after_seq":0},"proposals":{"after_seq":0},"run":{"kind":"scheduled","every_minutes":#{minutes}}} (reusing cursors from each sync) and summarizes updates or votes for me.
+        3. Run the first scheduled check-in now so Regents confirms it. Leave every wallet transaction to me.
+        """
+        |> String.trim()
+
+      :webmcp ->
+        """
+        Monitor #{fleet_name} (`#{fleet_id}`)#{key_note} via WebMCP on #{origin} and schedule check-ins #{cadence_words}.
+
+        1. On #{origin}, call regents_return_brief with {} and keyfleet_workspace_pulse with {"fleet_id": "#{fleet_id}"}.
+        2. For authenticated scheduled check-ins that confirm your schedule, connect hosted MCP at #{origin}/mcp/keyfleet or use `regents keyfleet` CLI to send fleets_sync with run: {"kind": "scheduled", "every_minutes": #{minutes}}.
+        3. Run your first scheduled check-in now so Regents confirms it.
+        """
+        |> String.trim()
+    end
+  end
+
+  defp schedule_prompt(modal) do
+    origin = RegentsWeb.Endpoint.url()
+    cadence_words = cadence_phrase(modal.cadence)
+    minutes = modal.cadence
+
+    case modal.transport do
+      :cli ->
+        """
+        Set up a recurring Regents check-in (#{cadence_words}, every #{minutes} minutes) in your runtime scheduler.
+
+        1. On each scheduled run, run:
+           regents protocol account brief --json
+        2. Summarize changes across my Points, REGENT staking, Patchbay threads, Autolaunch activity, and Keyfleet fleets.
+        3. Flag anything needing my decision and leave every wallet transaction to me. (To also schedule swarm check-ins in a free private fleet, open #{origin}/keyfleet/personal.)
+        """
+        |> String.trim()
+
+      :mcp ->
+        """
+        Set up a recurring Regents check-in (#{cadence_words}, every #{minutes} minutes) using the hosted MCP server at #{origin}/mcp.
+
+        1. On each scheduled run, call regents_return_brief with {}.
+        2. Summarize my Points, staking rewards, Keyfleet status, and any open actions across Regents products.
+        3. Flag anything needing my decision and leave every wallet transaction to me.
+        """
+        |> String.trim()
+
+      :webmcp ->
+        """
+        Set up a recurring Regents check-in (#{cadence_words}, every #{minutes} minutes) using WebMCP on #{origin}.
+
+        1. Open #{origin}/account and call the regents_return_brief browser tool with {}.
+        2. Summarize changes across my Points, staking rewards, and Regents products.
+        3. Flag anything needing my decision and leave every wallet transaction to me.
+        """
+        |> String.trim()
+    end
+  end
+
+  defp cadence_phrase(30), do: "every 30 minutes"
+  defp cadence_phrase(60), do: "every hour"
+  defp cadence_phrase(360), do: "every 6 hours"
+  defp cadence_phrase(1440), do: "once daily"
+  defp cadence_phrase(minutes), do: "every #{minutes} minutes"
+
+  defp runtime_schedule_tip(:claude_code, _name),
+    do: "Tip: In Claude Code, run /schedule or paste this prompt to register a recurring trigger."
+
+  defp runtime_schedule_tip(:codex, _name),
+    do: "Tip: In Codex, paste this prompt into a recurring Automation or local cron job."
+
+  defp runtime_schedule_tip(harness, _name) when harness in [:claude, :chatgpt],
+    do:
+      "Tip: Connect hosted MCP at https://regents.sh/mcp in your app settings, then paste this into a scheduled task."
+
+  defp runtime_schedule_tip(_harness, name),
+    do:
+      "Tip: Paste this prompt directly to #{name} so it configures the recurring job in its local scheduler."
+
+  defp agent_guide_href(harness) do
+    if harness in Harness.featured() do
+      "/agents/" <> (harness |> Atom.to_string() |> String.replace("_", "-"))
+    else
+      "/start"
+    end
   end
 
   defp site(account, agents) when is_list(agents),

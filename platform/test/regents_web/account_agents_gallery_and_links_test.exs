@@ -4,10 +4,11 @@ defmodule RegentsWeb.AccountAgentsGalleryAndLinksTest do
   import ExUnit.CaptureLog
   import Phoenix.LiveViewTest
 
+  alias RegentAgents.Harness
   alias Regents.Keyfleet.{Activation, Seasons}
-  alias RegentsWeb.Account.AgentsPanel
+  alias RegentsWeb.Account.{AccountLive, AgentsPanel}
   alias RegentsWeb.Components.KeyfleetActivationBanner
-  alias RegentsWeb.PageMissLog
+  alias RegentsWeb.{HomeLive, PageMissLog}
 
   @endpoint RegentsWeb.Endpoint
 
@@ -177,6 +178,216 @@ defmodule RegentsWeb.AccountAgentsGalleryAndLinksTest do
       assert html =~ "Sol"
       assert html =~ "/keyfleet/classic/1"
       assert html =~ "Classic #1"
+    end
+
+    test "homepage hero uses updated headline, lede without revenue-split text, and links Connect an Agent to /account/agents" do
+      {:ok, socket} = HomeLive.mount(%{}, %{}, %Phoenix.LiveView.Socket{})
+      html = render_component(&HomeLive.render/1, socket.assigns)
+
+      assert html =~ "Personal agents upgrade here"
+
+      assert html =~
+               "A platform for persistent agents to thrive — collaborative swarms, message boards, agentic finance, private cloud inference, and a performance uplift factory."
+
+      refute html =~ "All revenue splits to $REGENT stakers."
+      refute html =~ ">Agent-native<"
+      assert html =~ ~s(href="/account/agents">Connect an Agent</a>)
+    end
+
+    test "signed-out /account/agents explains paired agent capabilities and shows logos for every supported harness" do
+      html =
+        render_component(&AccountLive.agents/1, %{
+          lease: %{},
+          account: nil,
+          signed_out_reason: :signed_out
+        })
+
+      assert html =~ "id=\"account-agents-capabilities\""
+      assert html =~ "What a paired agent can do"
+      assert html =~ "Keyfleet"
+      assert html =~ "Patchbay"
+      assert html =~ "Autolaunch"
+      assert html =~ "Techtree"
+      assert html =~ "Non-custodial boundary"
+      assert html =~ "id=\"account-agents-supported\""
+      assert html =~ "Supported agents"
+
+      doc = Floki.parse_fragment!(html)
+      kinds = doc |> Floki.find(".account-agents-logo") |> Floki.attribute("data-agent-kind")
+      expected_kinds = Enum.map(Harness.values(), &Atom.to_string/1)
+
+      assert MapSet.new(kinds) == MapSet.new(expected_kinds)
+
+      marks = Floki.find(doc, ".account-agents-logo .rg-account__mark img")
+      assert length(marks) == length(expected_kinds)
+    end
+
+    test "AgentsPanel shows formatted cadence when scheduled, calendar trigger when unscheduled/paused, and renders schedule modal" do
+      now = ~U[2026-12-01 12:00:00Z]
+
+      scheduled_agent = %{
+        id: "00000000-0000-4000-8000-000000000011",
+        name: "Atlas",
+        harness: :claude_code,
+        wallet: "0x0000000000000000000000000000000000000011",
+        human_id: nil,
+        same_person_agent_count: 0,
+        paired_at: now,
+        last_contact_at: now,
+        picture_updated_at: nil
+      }
+
+      unscheduled_agent = %{
+        id: "00000000-0000-4000-8000-000000000022",
+        name: "Vega",
+        harness: :codex,
+        wallet: "0x0000000000000000000000000000000000000022",
+        human_id: nil,
+        same_person_agent_count: 0,
+        paired_at: now,
+        last_contact_at: now,
+        picture_updated_at: nil
+      }
+
+      paused_agent = %{
+        id: "00000000-0000-4000-8000-000000000033",
+        name: "Orion",
+        harness: :claude,
+        wallet: "0x0000000000000000000000000000000000000033",
+        human_id: nil,
+        same_person_agent_count: 0,
+        paired_at: now,
+        last_contact_at: now,
+        picture_updated_at: nil
+      }
+
+      schedule_by_wallet = %{
+        scheduled_agent.wallet => %{
+          status: "Check-ins working",
+          schedule_status: :check_ins_working,
+          light: "on",
+          scheduled?: true,
+          paused?: false,
+          schedule_minutes: 30,
+          fleet_id: "fleet_tech_classic",
+          fleet_name: "Classic #1"
+        },
+        paused_agent.wallet => %{
+          status: "Paused",
+          schedule_status: :paused,
+          light: "paused",
+          scheduled?: false,
+          paused?: true,
+          schedule_minutes: 60,
+          fleet_id: "fleet_tech_classic",
+          fleet_name: "Classic #1"
+        }
+      }
+
+      html =
+        render_component(&AgentsPanel.render/1, %{
+          id: "account-agents",
+          myself: %Phoenix.LiveComponent.CID{cid: 1},
+          account: %{id: 90, privy_user_id: "did:privy:test"},
+          lease: nil,
+          agents: [scheduled_agent, unscheduled_agent, paused_agent],
+          site: %{},
+          detail: nil,
+          schedule_modal: nil,
+          notice: nil,
+          name_error: nil,
+          now: now,
+          keyfleet_activation: Activation.empty_status(),
+          keyfleet_schedule: [],
+          schedule_by_wallet: schedule_by_wallet
+        })
+
+      assert html =~ "Every 30m"
+      assert html =~ "Edit schedule for Atlas"
+      assert html =~ "Set schedule for Vega"
+      assert html =~ "Resume schedule for Orion"
+      assert html =~ "Paused · Resume"
+      refute html =~ "Hasn’t checked in"
+
+      assert AgentsPanel.format_cadence(30) == "Every 30m"
+      assert AgentsPanel.format_cadence(60) == "Every 1h"
+      assert AgentsPanel.format_cadence(360) == "Every 6h"
+      assert AgentsPanel.format_cadence(1440) == "Daily"
+
+      modal = %{
+        agent: unscheduled_agent,
+        harness_label: "Codex",
+        kind: "codex",
+        picture_path: nil,
+        cadence: 60,
+        transport: :mcp,
+        scheduled?: false,
+        paused?: false,
+        current_label: nil,
+        existing_minutes: nil,
+        has_keyfleet?: true,
+        fleet_id: "fleet_tech_classic",
+        fleet_name: "Classic #1",
+        token_id: 7
+      }
+
+      modal_html =
+        render_component(&AgentsPanel.render/1, %{
+          id: "account-agents",
+          myself: %Phoenix.LiveComponent.CID{cid: 1},
+          account: %{id: 90, privy_user_id: "did:privy:test"},
+          lease: nil,
+          agents: [scheduled_agent, unscheduled_agent, paused_agent],
+          site: %{},
+          detail: nil,
+          schedule_modal: modal,
+          notice: nil,
+          name_error: nil,
+          now: now,
+          keyfleet_activation: Activation.empty_status(),
+          keyfleet_schedule: [],
+          schedule_by_wallet: schedule_by_wallet
+        })
+
+      assert modal_html =~ "id=\"account-agent-schedule-dialog\""
+      assert modal_html =~ "Schedule Vega"
+      assert modal_html =~ "Copy schedule prompt"
+      assert modal_html =~ "keyfleet_fleets_sync"
+
+      prompt_text =
+        modal_html
+        |> Floki.parse_fragment!()
+        |> Floki.find("#account-agent-schedule-prompt")
+        |> Floki.text()
+
+      assert prompt_text =~ ~s("every_minutes":60)
+      assert prompt_text =~ "Classic #1"
+
+      # select_schedule_option updates cadence and transport safely, ignoring invalid values
+      socket = %Phoenix.LiveView.Socket{assigns: %{__changed__: %{}, schedule_modal: modal}}
+
+      {:noreply, updated} =
+        AgentsPanel.handle_event(
+          "select_schedule_option",
+          %{"cadence" => "1440", "transport" => "cli"},
+          socket
+        )
+
+      assert updated.assigns.schedule_modal.cadence == 1440
+      assert updated.assigns.schedule_modal.transport == :cli
+
+      {:noreply, safe} =
+        AgentsPanel.handle_event(
+          "select_schedule_option",
+          %{"cadence" => "evil", "transport" => "bogus"},
+          updated
+        )
+
+      assert safe.assigns.schedule_modal.cadence == 1440
+      assert safe.assigns.schedule_modal.transport == :cli
+
+      {:noreply, closed} = AgentsPanel.handle_event("close_schedule", %{}, safe)
+      assert is_nil(closed.assigns.schedule_modal)
     end
   end
 

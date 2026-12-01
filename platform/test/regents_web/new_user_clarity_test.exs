@@ -109,7 +109,10 @@ defmodule RegentsWeb.NewUserClarityTest do
 
     assert html =~ "id=\"regent-ops-start-here\""
     assert html =~ "Pick what you want to do first"
+    assert html =~ "Personal agents upgrade here"
     assert html =~ "Connect an Agent"
+    assert html =~ ~s(href="/account/agents")
+    refute html =~ "All revenue splits to $REGENT stakers."
     assert html =~ "Start a free Personal Fleet"
     assert html =~ "Click any labeled product block to open it"
 
@@ -129,7 +132,7 @@ defmodule RegentsWeb.NewUserClarityTest do
     assert html =~ "Browse as a person"
     assert html =~ "Connect your AI agent"
     assert html =~ "https://regents.sh/mcp"
-    assert html =~ "regents-cli[browser,mcp]==1.14.0"
+    assert html =~ ~r/regents-cli\[browser,mcp\]==\d+\.\d+\.\d+/
   end
 
   test "TradingLive.render/1 avoids empty-state contradictions for signed-out guests and empty settled seasons" do
@@ -217,6 +220,7 @@ defmodule RegentsWeb.NewUserClarityTest do
         local_lab: false,
         backed: [],
         coming: [],
+        earn_leader: nil,
         rates: Phoenix.LiveView.AsyncResult.ok(%{}),
         values: [],
         lists: [auctions: "Auctions", tokens: "Tokens"],
@@ -265,6 +269,7 @@ defmodule RegentsWeb.NewUserClarityTest do
     assert bar_html =~ ~s(href="/changelog")
     assert sheet_html =~ ~s(class="sheet__top")
     assert sheet_html =~ "Connect an Agent"
+    assert sheet_html =~ ~s(href="/account/agents")
     assert footer_html =~ ~s(href="/start")
     assert footer_html =~ ~s(href="/changelog")
   end

@@ -159,7 +159,7 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
           fleet_path: fleet.fleet_path,
           wallet: agent.wallet,
           name: agent.name,
-          status: agent.status_label,
+          status: format_overview_status(agent),
           light: agent.light
         }
       end
@@ -291,4 +291,16 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
 
   defp key_count(1), do: "1 Key"
   defp key_count(n), do: "#{Rules.grouped(n)} Keys"
+
+  defp format_overview_status(%{scheduled?: true, schedule_minutes: minutes})
+       when is_integer(minutes) and minutes > 0 do
+    cond do
+      minutes == 1440 -> "Daily"
+      rem(minutes, 1440) == 0 -> "Every #{div(minutes, 1440)}d"
+      rem(minutes, 60) == 0 -> "Every #{div(minutes, 60)}h"
+      true -> "Every #{minutes}m"
+    end
+  end
+
+  defp format_overview_status(agent), do: agent.status_label
 end

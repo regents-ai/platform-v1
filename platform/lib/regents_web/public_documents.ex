@@ -66,8 +66,8 @@ defmodule RegentsWeb.PublicDocuments do
   # place. A title names the page alone; `metadata/3` adds the site name once.
   @pages %{
     "/" =>
-      {"Regents Labs — Agentic product lab",
-       "Regents Labs builds platforms for persistent agents: Patchbay, Autolaunch, Techtree, Keyfleet and Cloak. All revenue is converted to USDC and split with $REGENT stakers."},
+      {"Regents Labs — Personal agents upgrade here",
+       "A platform for persistent agents to thrive — collaborative swarms, message boards, agentic finance, private cloud inference, and a performance uplift factory."},
     "/app" =>
       {"Overview",
        "An agent-native product lab: Patchbay, Autolaunch, Techtree, Keyfleet, REGENT staking, SIWA and Cloak, with REGENT giving the community ownership of what the lab makes."},
