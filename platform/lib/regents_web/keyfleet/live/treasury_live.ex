@@ -9,7 +9,7 @@ defmodule RegentsWeb.Keyfleet.TreasuryLive do
   import Regents.Keyfleet.Fleets.Rules, only: [grouped: 1]
   import RegentsWeb.Keyfleet.Components.LoadFailed
 
-  alias Regents.Keyfleet.Authority
+  alias Regents.Keyfleet.{Authority, Keys, Proposals}
   alias Regents.Keyfleet.Fleets.Rules
   alias RegentsWeb.Keyfleet.ProposalsLive
   alias RegentsWeb.Keyfleet.ProposalsPage
@@ -75,6 +75,8 @@ defmodule RegentsWeb.Keyfleet.TreasuryLive do
           </:action>
         </Regent.Primitives.empty_state>
       </section>
+
+      <.governance_rules page={@page} />
 
       <section
         :if={@page.carried != [] or @page.treasury}
@@ -144,6 +146,116 @@ defmodule RegentsWeb.Keyfleet.TreasuryLive do
     </article>
     """
   end
+
+  attr :page, :map, required: true
+
+  # Prominently visible governance math, spending cap warning, and daily split
+  # upkeep status — never collapsed inside a disclosure.
+  defp governance_rules(assigns) do
+    counted_keys = present_counted_keys(assigns.page)
+    approvals_needed = if is_integer(counted_keys), do: Proposals.approvals_needed(counted_keys)
+    overdue_hours = split_overdue_hours(assigns.page[:treasury])
+
+    assigns =
+      assign(assigns,
+        counted_keys: counted_keys,
+        approvals_needed: approvals_needed,
+        overdue_hours: overdue_hours
+      )
+
+    ~H"""
+    <section
+      id="treasury-governance-rules"
+      class="proposals-panel"
+      aria-labelledby="treasury-governance-title"
+    >
+      <h2 id="treasury-governance-title">Governance &amp; Treasury Risk Rules</h2>
+
+      <p
+        :if={@overdue_hours != nil}
+        id="treasury-split-overdue"
+        class="proposals-notice"
+        role="status"
+      >
+        Daily treasury split overdue: open for {@overdue_hours}h (&gt;24h) — any wallet can trigger Release now.
+      </p>
+
+      <dl id="treasury-governance-facts" class="proposals-facts">
+        <div :if={@counted_keys != nil} id="treasury-governance-counted">
+          <dt>Present counted Keys</dt>
+          <dd>
+            {grouped(@counted_keys)} counted · {grouped(@approvals_needed)} Yes votes needed (60% rounded up)
+          </dd>
+        </div>
+        <div>
+          <dt>Approval threshold</dt>
+          <dd>
+            60% Yes of counted mature Keys (<code>KEY_MATURITY</code>
+            = 2 days before voting or receiving daily splits)
+          </dd>
+        </div>
+        <div>
+          <dt>Voting &amp; challenge windows</dt>
+          <dd>24h voting window + 24h No-challenge window before execution</dd>
+        </div>
+        <div>
+          <dt>Proposal spending cap</dt>
+          <dd>Up to 99% per-asset proposal spending limit</dd>
+        </div>
+        <div>
+          <dt>Daily treasury split</dt>
+          <dd>
+            1%/day (0.5% USDC to mature Keys, 0.5% swapped to REGENT) · permissionless release
+          </dd>
+        </div>
+      </dl>
+
+      <p id="treasury-governance-risk" class="proposals-notice" role="note">
+        <strong>Concentration &amp; inactivity risk:</strong>
+        In an inactive or concentrated fleet, 60% of active mature Keys can approve large payouts — up to 99% of any treasury asset — to any recipient after the 24h voting window and 24h No-challenge window.
+      </p>
+    </section>
+    """
+  end
+
+  defp present_counted_keys(page) do
+    cond do
+      is_integer(page[:present_keys]) ->
+        page.present_keys
+
+      is_integer(page[:counted_keys]) ->
+        page.counted_keys
+
+      page[:deployed?] == true and is_binary(page[:fleet_id]) ->
+        read_present_keys(page.fleet_id)
+
+      true ->
+        nil
+    end
+  end
+
+  defp read_present_keys(fleet_id) do
+    if Process.whereis(Regents.Repo) != nil do
+      case Keys.presence_counts(fleet_id) do
+        {:ok, %{present: present}} when is_integer(present) -> present
+        _ -> nil
+      end
+    end
+  rescue
+    _ -> nil
+  end
+
+  defp split_overdue_hours(%{read?: true} = treasury) do
+    since = get_in(treasury, [:waiting_since, :split]) || treasury[:next_run_at]
+    now = treasury[:as_of] || DateTime.utc_now()
+
+    if match?(%DateTime{}, since) and match?(%DateTime{}, now) do
+      diff_seconds = DateTime.diff(now, since, :second)
+      if diff_seconds > 24 * 3600, do: div(diff_seconds, 3600), else: nil
+    end
+  end
+
+  defp split_overdue_hours(_treasury), do: nil
 
   attr :usage, :map, required: true, doc: "the figures of the fleet's usage this month"
 

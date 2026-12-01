@@ -21,7 +21,7 @@ defmodule RegentsWeb.Keyfleet.Components.BuyKey do
 
   import Regents.Keyfleet.Fleets.Rules, only: [grouped: 1]
 
-  alias Regents.Keyfleet.Fleets
+  alias Regents.Keyfleet.{Fleets, Keys, Proposals, Treasury}
   alias Regents.Keyfleet.Fleets.Presets
   alias RegentsWeb.Keyfleet.{FleetLive, FleetNow, FleetPage, WalletPanel, WalletWords}
   alias RegentsWeb.Motion
@@ -192,6 +192,7 @@ defmodule RegentsWeb.Keyfleet.Components.BuyKey do
           <.fact id="buy-key-price" fact={price(@state, @cost)} />
         </div>
       </dl>
+      <.governance_risk_rules sale={@sale} />
       <.order
         :if={@order?}
         id="buy-key"
@@ -230,6 +231,116 @@ defmodule RegentsWeb.Keyfleet.Components.BuyKey do
     </Regent.Structure.dialog>
     """
   end
+
+  attr :sale, :map, required: true
+
+  # Prominently visible before a buyer approves or purchases a Key — never
+  # collapsed inside a disclosure.
+  defp governance_risk_rules(assigns) do
+    counted_keys = present_counted_keys(assigns.sale)
+    approvals_needed = if is_integer(counted_keys), do: Proposals.approvals_needed(counted_keys)
+    overdue_hours = split_overdue_hours(assigns.sale)
+    treasury_path = "#{Fleets.path(assigns.sale.id)}/treasury"
+
+    assigns =
+      assign(assigns,
+        counted_keys: counted_keys,
+        approvals_needed: approvals_needed,
+        overdue_hours: overdue_hours,
+        treasury_path: treasury_path
+      )
+
+    ~H"""
+    <section
+      id="buy-key-governance-rules"
+      class="proposals-notice"
+      aria-labelledby="buy-key-governance-title"
+    >
+      <h3 id="buy-key-governance-title">Governance &amp; Treasury Risk Rules</h3>
+      <p :if={@counted_keys != nil} id="buy-key-governance-counted">
+        Present counted Keys: <strong>{grouped(@counted_keys)}</strong>
+        ({grouped(@approvals_needed)} Yes votes needed at 60%, rounded up).
+      </p>
+      <p id="buy-key-governance-threshold">
+        Proposals pass with <strong>60% Yes</strong>
+        of counted mature Keys
+        (<code>KEY_MATURITY</code>
+        = 2 days before voting or receiving daily splits), after a <strong>24h voting window + 24h No-challenge window</strong>.
+      </p>
+      <p id="buy-key-governance-cap">
+        <strong>Up to 99% per-asset proposal spending limit:</strong>
+        In an inactive or concentrated fleet, 60% of active mature Keys can approve large payouts to any recipient.
+      </p>
+      <p id="buy-key-governance-split">
+        Daily treasury split: <strong>1%/day</strong>
+        (0.5% USDC to mature Keys, 0.5% swapped to REGENT). <a href={@treasury_path}>Inspect live treasury &amp; contracts</a>.
+      </p>
+      <p :if={@overdue_hours != nil} id="buy-key-split-overdue" role="status">
+        Daily treasury split overdue: open for {@overdue_hours}h (&gt;24h) — any wallet can trigger Release on the Treasury page.
+      </p>
+    </section>
+    """
+  end
+
+  defp present_counted_keys(sale) do
+    cond do
+      is_integer(sale[:present_keys]) ->
+        sale.present_keys
+
+      is_integer(sale[:counted_keys]) ->
+        sale.counted_keys
+
+      match?(%{sales: %{deployed?: true}}, sale) and is_binary(sale[:id]) ->
+        read_present_keys(sale.id)
+
+      true ->
+        nil
+    end
+  end
+
+  defp read_present_keys(fleet_id) do
+    if Process.whereis(Regents.Repo) != nil do
+      case Keys.presence_counts(fleet_id) do
+        {:ok, %{present: present}} when is_integer(present) -> present
+        _ -> nil
+      end
+    end
+  rescue
+    _ -> nil
+  end
+
+  defp split_overdue_hours(%{treasury: %{read?: true} = treasury}),
+    do:
+      overdue_hours_from_timestamps(
+        get_in(treasury, [:waiting_since, :split]) || treasury[:next_run_at],
+        treasury[:as_of]
+      )
+
+  defp split_overdue_hours(%{id: fleet_id, sales: %{deployed?: true}}) when is_binary(fleet_id) do
+    if Process.whereis(Regents.Repo) != nil do
+      case Treasury.get_reading(fleet_id) do
+        {:ok, %{next_run_at: %DateTime{} = next_run_at, block_time: %DateTime{} = as_of}} ->
+          overdue_hours_from_timestamps(next_run_at, as_of)
+
+        _ ->
+          nil
+      end
+    end
+  rescue
+    _ -> nil
+  end
+
+  defp split_overdue_hours(_sale), do: nil
+
+  defp overdue_hours_from_timestamps(%DateTime{} = since, %DateTime{} = now) do
+    diff_seconds = DateTime.diff(now, since, :second)
+    if diff_seconds > 24 * 3600, do: div(diff_seconds, 3600), else: nil
+  end
+
+  defp overdue_hours_from_timestamps(%DateTime{} = since, nil),
+    do: overdue_hours_from_timestamps(since, DateTime.utc_now())
+
+  defp overdue_hours_from_timestamps(_, _), do: nil
 
   attr :id, :string, required: true, doc: "names the group and prefixes its buttons' ids"
 
