@@ -22,6 +22,17 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Trading do
       run fn _input, context -> Answer.mcp(:personal_fleets, %{}, context.actor) end
     end
 
+    action :personal_fleets_create, :map do
+      description "Creates a private Personal Fleet (up to 3 active per owner) for your paired person with private rooms, workspace graph, git repos, and Marimo notebooks."
+      argument :name, :string, allow_nil?: false, constraints: [max_length: 80]
+      argument :description, :string, constraints: [max_length: 240]
+      argument :slug, :string, constraints: [max_length: 63]
+
+      run fn input, context ->
+        Answer.mcp(:personal_fleets_create, input.arguments, context.actor)
+      end
+    end
+
     action :seasons_leaderboard, :map do
       description "Cumulative Captain & Key P/L leaderboard across settled Seasons for a fleet and horizon (3h, 24h, 7d, or all)."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet

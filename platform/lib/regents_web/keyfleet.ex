@@ -44,6 +44,7 @@ defmodule RegentsWeb.Keyfleet do
       HarbourSeaLive,
       HomeLive,
       HubJwksController,
+      InfluencerController,
       InfluencerLive,
       Layouts,
       MetadataController,

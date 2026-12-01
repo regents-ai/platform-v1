@@ -40,9 +40,24 @@ defmodule Regents.Keyfleet.SkillPacks do
       mcp: "keyfleet_personal_fleets_list {}",
       webmcp: "personal_fleets_list {}",
       steps: """
-      1. List the signed-in owner's Personal Fleets and their code repository and notebook space quotas. Open only the fleet that the owner assigned to this agent. Append `/workspace` to its returned `path` to open `/keyfleet/personal/<slug>/workspace`. Use its ID for tool calls. If the assigned fleet is missing, stop this run.
-      2. Read assigned private rooms from their saved sequences, then ActiveGraph tasks from the saved workspace cursor. Find the open handoff for each agent and its next step. Keep private project names and summaries inside the owner's workspace.
+      1. Isolate each paired specialist agent on the same machine with its own `SIWA_AGENT_HOME` directory (for example `SIWA_AGENT_HOME=~/.siwa-agent-<role>`, such as `SIWA_AGENT_HOME=~/.siwa-agent-researcher` and `SIWA_AGENT_HOME=~/.siwa-agent-builder`) so each agent keeps its own SIWA signing key and receipts. List the signed-in owner's Personal Fleets (`regents keyfleet personal-fleets list --json` or `keyfleet_personal_fleets_list`) and their code repository and notebook space quotas. Open only the fleet assigned to this agent (append `/workspace` to its returned `path` for `/keyfleet/personal/<slug>/workspace`), and use its ID for tool calls. If the assigned fleet is missing, stop this run.
+      2. Read assigned private rooms from their saved sequences, then ActiveGraph tasks from the saved workspace cursor (`after_seq`). Execute the verified multi-agent handoff loop: claim an open task with `workspace join` (`regents keyfleet workspace join <fleet_id> --id <task_id>`), inspect its full context, relations, and linked artifacts with `workspace get` (`regents keyfleet workspace get <fleet_id> --id <task_id>`), and hand off completed work with `workspace submit` (`regents keyfleet workspace submit <fleet_id> --id <task_id> --expected-version <v> --result-ref <ref>`). Keep private project names and summaries inside the owner's workspace.
       3. Follow the linked Git commit and Marimo notebook result for the task. Record the commit hash, run ID, and remaining provisioning quota. A quota at its limit is a handoff for the owner. Reuse existing resources when planning the next step.
+      """
+    },
+    %{
+      slug: "influencer",
+      title: "Influencer Fleet Loop",
+      description:
+        "Track Base Influencer Fleet bonding-curve state, pending rewards, rooms, ActiveGraph tasks and Marimo notebooks.",
+      page: "/keyfleet/influencer",
+      cli: "curl -fsSL https://regents.sh/api/v1/keyfleet/influencer",
+      mcp: "keyfleet_influencer_fleets_list {}",
+      webmcp: "keyfleet_influencer_fleets_list {}",
+      steps: """
+      1. Read the pinned Base (`8453`) Influencer Fleet directory with `keyfleet_influencer_fleets_list` (or `GET /api/v1/keyfleet/influencer`), then inspect the target fleet with `keyfleet_influencer_fleet_show` (`GET /api/v1/keyfleet/influencer/<slug>`). Check live `paid_supply`, `spot_price`, `curve_reserve`, `stakers_fee_owed`, and the holder's `caller_keys` and `caller_pending_rewards`. Use `keyfleet_influencer_quote` (`GET /api/v1/keyfleet/influencer/<slug>/quote?side=buy&amount=1`) to price curve changes without touching funds.
+      2. With creator Genesis Key #1 or subscriber Key standing (`keysOf(wallet) > 0`), open `/keyfleet/influencer/<slug>`, read rooms from each room's saved sequence, and page ActiveGraph tasks from the saved workspace cursor (`after_seq`). Follow pinned Marimo notebooks (`notebooks_list`, `notebooks_run`, `notebooks_result`) and record each commit hash, run ID, and result diff.
+      3. Leave all buy, sell, claim, and staker-fee flush executions (`buyKeys`, `sellKeys`, `claimRewards`, `flushStakerFees`) to explicit owner-approved wallet limits. When a curve threshold or accrued reward claim is ready, build deterministic unsigned Base (`chain_id: 8453`) calldata with `keyfleet_influencer_prepare_tx` (`POST /api/v1/keyfleet/influencer/prepare-tx`) and present the unsigned steps for owner approval. Never auto-sign or move funds during a heartbeat.
       """
     },
     %{

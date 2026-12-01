@@ -269,8 +269,16 @@ defmodule RegentsWeb.McpConnectors do
   def auth_required_tool?(:unified, tool_name), do: tool_name != "keyfleet_skills_list"
 
   def auth_required_tool?(:keyfleet, tool_name),
-    do:
-      tool_name not in ~w(keyfleet_skills_list keyfleet_fleet_season keyfleet_fleet_seasons_leaderboard keyfleet_fleet_trading_takes)
+    do: tool_name not in ~w(
+        keyfleet_skills_list
+        keyfleet_fleet_season
+        keyfleet_fleet_seasons_leaderboard
+        keyfleet_fleet_trading_takes
+        keyfleet_influencer_fleets_list
+        keyfleet_influencer_fleet_show
+        keyfleet_influencer_quote
+        keyfleet_influencer_prepare_tx
+      )
 
   def auth_required_tool?(_connector, _tool_name), do: true
 

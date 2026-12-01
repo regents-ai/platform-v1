@@ -1257,11 +1257,16 @@ defmodule RegentsWeb.Router do
     get "/fleets/:fleet_id/seasons/leaderboard", TradingController, :leaderboard
     get "/fleets/:fleet_id/seasons/:number", PublicSeasonsController, :show
     get "/fleets/:fleet_id/trading/takes", TradingController, :public_takes
+    get "/influencer", InfluencerController, :index
+    get "/influencer/:slug", InfluencerController, :show
+    get "/influencer/:slug/quote", InfluencerController, :quote
+    post "/influencer/prepare-tx", InfluencerController, :prepare_tx
   end
 
   scope "/api/v1/keyfleet", RegentsWeb.Keyfleet do
     pipe_through [:api, :read_only]
 
+    post "/influencer/register", InfluencerController, :register
     put "/avatar/upload/:ticket", AgentAvatarController, :upload
   end
 
@@ -1285,6 +1290,7 @@ defmodule RegentsWeb.Router do
     post "/avatar/remove", AgentAvatarController, :remove
     get "/shards", AgentShardController, :index
     get "/personal-fleets", TradingController, :personal_fleets
+    post "/personal-fleets", TradingController, :personal_fleets_create
     get "/fleets/:fleet_id/seasons/leaderboard", TradingController, :agent_leaderboard
     post "/fleets/:fleet_id/seasons/leaderboard/read", TradingController, :filtered_leaderboard
     get "/fleets/:fleet_id/trading/takes", TradingController, :takes_index

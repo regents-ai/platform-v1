@@ -7,10 +7,11 @@ defmodule RegentsWeb.KeyfleetSkillPacksTest do
 
   alias RegentsWeb.{Endpoint, Keyfleet.AutomationsLive, Live.Session}
 
-  @slugs ~w(classic personal trading return)
+  @slugs ~w(classic personal influencer trading return)
   @start_pages %{
     "classic" => "/keyfleet/classic/1",
     "personal" => "/keyfleet/personal",
+    "influencer" => "/keyfleet/influencer",
     "trading" => "/keyfleet/trading",
     "return" => "/keyfleet/automations?pack=return"
   }

@@ -6,6 +6,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Trading.Answer do
   HTTP API (`RegentsWeb.Keyfleet.TradingController`).
   """
 
+  alias Regents.Account.Actors.{Agent, Human}
   alias Regents.Keyfleet.{Access, Fleets, Seasons, Trading}
   alias Regents.Keyfleet.Fleets.Quotas
   alias Regents.Keyfleet.Trading.Take
@@ -33,25 +34,24 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Trading.Answer do
       {:ok, fleets} ->
         {200,
          %{
-           personal_fleets:
-             Enum.map(fleets, fn f ->
-               %{
-                 id: f.id,
-                 name: f.name,
-                 slug: f.slug,
-                 path: f.path,
-                 description: f.description,
-                 visibility: f.visibility,
-                 trading_enabled: f.trading_enabled,
-                 season_horizons: f.season_horizons,
-                 quotas: Quotas.usage_summary(f)
-               }
-             end)
+           personal_fleets: Enum.map(fleets, &serialize_personal_fleet/1)
          }}
 
       {:error, error} ->
         error_response(error)
     end
+  end
+
+  def answer(:personal_fleets_create, params, %Agent{pairing: %Human{} = owner}) do
+    create_personal_fleet_for(owner, params)
+  end
+
+  def answer(:personal_fleets_create, params, %Human{} = owner) do
+    create_personal_fleet_for(owner, params)
+  end
+
+  def answer(:personal_fleets_create, _params, _actor) do
+    {403, %{error: "forbidden", message: "paired agent or signed-in owner required"}}
   end
 
   def answer(:seasons_leaderboard, %{"fleet_id" => fleet_id} = params, actor) do
@@ -226,6 +226,32 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Trading.Answer do
       {:error, error} ->
         error_response(error)
     end
+  end
+
+  defp create_personal_fleet_for(%Human{} = owner, params) do
+    attrs =
+      %{name: params["name"]}
+      |> maybe_put(:description, non_empty(params["description"]))
+      |> maybe_put(:slug, non_empty(params["slug"]))
+
+    case Fleets.create_personal_fleet(attrs, actor: owner) do
+      {:ok, fleet} -> {201, %{personal_fleet: serialize_personal_fleet(fleet)}}
+      {:error, error} -> error_response(error)
+    end
+  end
+
+  defp serialize_personal_fleet(f) do
+    %{
+      id: f.id,
+      name: f.name,
+      slug: f.slug,
+      path: f.path,
+      description: f.description,
+      visibility: f.visibility,
+      trading_enabled: f.trading_enabled,
+      season_horizons: f.season_horizons,
+      quotas: Quotas.usage_summary(f)
+    }
   end
 
   defp fetch_take(fleet_id, take_id, actor) do

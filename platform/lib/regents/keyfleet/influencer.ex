@@ -60,6 +60,17 @@ defmodule Regents.Keyfleet.Influencer do
   @sel_paid_keys_of "0x3c88a431"
   @sel_pending_rewards "0x31d7a262"
 
+  # Verified 4-byte write selectors for non-custodial unsigned Base (8453) tx preparation.
+  @sel_create_influencer_fleet "0x2d98193c"
+  @sel_erc20_approve "0x095ea7b3"
+  @sel_buy_keys "0xe7c0a53b"
+  @sel_sell_keys "0xdfc22077"
+  @sel_claim_rewards "0xef5cfb8c"
+  @sel_flush_staker_fees "0x6811406e"
+
+  @default_tx_deadline_seconds 1_200
+  @max_uint256 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+
   @cache_table :regents_influencer_keys_cache
   @keys_cache_ttl_ms 30_000
 
@@ -75,6 +86,13 @@ defmodule Regents.Keyfleet.Influencer do
           description: String.t(),
           image_link: String.t(),
           personal_fleet_slug: String.t()
+        }
+
+  @type tx_step :: %{
+          to: String.t(),
+          data: String.t(),
+          value: String.t(),
+          description: String.t()
         }
 
   @spec base_chain_id() :: pos_integer()
@@ -117,6 +135,212 @@ defmodule Regents.Keyfleet.Influencer do
       init_code_hash: @init_code_hash,
       create2_calldata: @create2_calldata
     }
+  end
+
+  @doc """
+  Builds deterministic unsigned Base (`8453`) deployment transaction steps for a
+  new Influencer Fleet:
+
+    1. Optional deterministic `CREATE2` deployment of `KeyfleetInfluencerFactory`
+       via `0x4e59b44847b379578588920cA78FbF26c0B4956C` (omitted when
+       `include_factory_deploy: false`).
+    2. `KeyfleetInfluencerFactory.createInfluencerFleet(...)` (`0x2d98193c`).
+  """
+  @spec encode_deploy_steps(map(), keyword()) :: {:ok, [tx_step()]} | {:error, atom()}
+  def encode_deploy_steps(params, opts \\ [])
+
+  def encode_deploy_steps(%{} = params, opts) when is_list(opts) do
+    base_price = fetch_param(params, :base_price) || InfluencerCurve.default_base_price()
+    quad_slope = fetch_param(params, :quad_slope) || InfluencerCurve.default_quad_slope()
+
+    with {:ok, name} <- validate_bounded_text(fetch_param(params, :name), 1, 100, :invalid_name),
+         {:ok, description} <-
+           validate_bounded_text(
+             fetch_param(params, :description) || "",
+             0,
+             240,
+             :invalid_description
+           ),
+         {:ok, image_link} <-
+           validate_bounded_text(
+             fetch_param(params, :image_link) || "",
+             0,
+             512,
+             :invalid_image_link
+           ),
+         {:ok, personal_slug} <-
+           validate_bounded_text(
+             fetch_param(params, :personal_fleet_slug) || "",
+             0,
+             100,
+             :invalid_personal_fleet_slug
+           ),
+         {:ok, base_price, quad_slope} <- validate_curve_bounds(base_price, quad_slope) do
+      create_step = %{
+        to: @base_influencer_factory_checksum,
+        data:
+          encode_create_influencer_fleet(
+            base_price,
+            quad_slope,
+            name,
+            description,
+            image_link,
+            personal_slug
+          ),
+        value: "0",
+        description:
+          "Call KeyfleetInfluencerFactory.createInfluencerFleet for #{name} on Base (chain #{@base_chain_id})."
+      }
+
+      steps =
+        if Keyword.get(opts, :include_factory_deploy, true) do
+          factory_step = %{
+            to: @create2_deployer_checksum,
+            data: @create2_calldata,
+            value: "0",
+            description:
+              "Deploy deterministic CREATE2 KeyfleetInfluencerFactory at #{@base_influencer_factory_checksum} on Base (skip if code already exists)."
+          }
+
+          [factory_step, create_step]
+        else
+          [create_step]
+        end
+
+      {:ok, steps}
+    end
+  end
+
+  def encode_deploy_steps(_params, _opts), do: {:error, :invalid_params}
+
+  @doc """
+  Builds deterministic unsigned Base (`8453`) transaction steps to buy `amount`
+  subscriber Keys on an Influencer Fleet bonding curve:
+
+    1. Base `USDC.approve(fleet_address, max_total_cost)` (`0x095ea7b3`).
+    2. `KeyfleetInfluencer.buyKeys(amount, max_total_cost, receiver, deadline)` (`0xe7c0a53b`).
+  """
+  @spec encode_buy_steps(String.t(), pos_integer(), pos_integer(), String.t(), pos_integer()) ::
+          {:ok, [tx_step()]} | {:error, atom()}
+  def encode_buy_steps(
+        fleet_address,
+        amount,
+        max_total_cost,
+        receiver,
+        deadline \\ default_tx_deadline()
+      ) do
+    with {:ok, fleet} <- validate_nonzero_address(fleet_address, :invalid_address),
+         {:ok, recv} <- validate_nonzero_address(receiver, :invalid_recipient),
+         :ok <- validate_pos_uint256(amount, :invalid_amount),
+         :ok <- validate_pos_uint256(max_total_cost, :invalid_max_total_cost),
+         :ok <- validate_pos_uint256(deadline, :invalid_deadline) do
+      approve_data =
+        @sel_erc20_approve <>
+          Base.encode16(abi_address(fleet) <> abi_uint256(max_total_cost), case: :lower)
+
+      buy_data =
+        @sel_buy_keys <>
+          Base.encode16(
+            abi_uint256(amount) <>
+              abi_uint256(max_total_cost) <>
+              abi_address(recv) <>
+              abi_uint256(deadline),
+            case: :lower
+          )
+
+      {:ok,
+       [
+         %{
+           to: @base_usdc_checksum,
+           data: approve_data,
+           value: "0",
+           description:
+             "Approve Base USDC (#{InfluencerCurve.format_usdc(max_total_cost)} max) for Influencer Fleet #{fleet}."
+         },
+         %{
+           to: fleet,
+           data: buy_data,
+           value: "0",
+           description:
+             "Buy #{amount} Influencer Key(s) on Base with #{InfluencerCurve.format_usdc(max_total_cost)} max total cost."
+         }
+       ]}
+    end
+  end
+
+  @doc """
+  Builds a deterministic unsigned Base (`8453`) transaction step for
+  `KeyfleetInfluencer.sellKeys(amount, min_net_payout, recipient, deadline)` (`0xdfc22077`).
+  """
+  @spec encode_sell_step(String.t(), pos_integer(), non_neg_integer(), String.t(), pos_integer()) ::
+          {:ok, tx_step()} | {:error, atom()}
+  def encode_sell_step(
+        fleet_address,
+        amount,
+        min_net_payout,
+        recipient,
+        deadline \\ default_tx_deadline()
+      ) do
+    with {:ok, fleet} <- validate_nonzero_address(fleet_address, :invalid_address),
+         {:ok, dest} <- validate_nonzero_address(recipient, :invalid_recipient),
+         :ok <- validate_pos_uint256(amount, :invalid_amount),
+         :ok <- validate_uint256(min_net_payout, :invalid_min_net_payout),
+         :ok <- validate_pos_uint256(deadline, :invalid_deadline) do
+      sell_data =
+        @sel_sell_keys <>
+          Base.encode16(
+            abi_uint256(amount) <>
+              abi_uint256(min_net_payout) <>
+              abi_address(dest) <>
+              abi_uint256(deadline),
+            case: :lower
+          )
+
+      {:ok,
+       %{
+         to: fleet,
+         data: sell_data,
+         value: "0",
+         description:
+           "Sell #{amount} Influencer Key(s) on Base for at least #{InfluencerCurve.format_usdc(min_net_payout)} net USDC."
+       }}
+    end
+  end
+
+  @doc """
+  Builds a deterministic unsigned Base (`8453`) transaction step for
+  `KeyfleetInfluencer.claimRewards(recipient)` (`0xef5cfb8c`).
+  """
+  @spec encode_claim_step(String.t(), String.t()) :: {:ok, tx_step()} | {:error, atom()}
+  def encode_claim_step(fleet_address, recipient) do
+    with {:ok, fleet} <- validate_nonzero_address(fleet_address, :invalid_address),
+         {:ok, dest} <- validate_nonzero_address(recipient, :invalid_recipient) do
+      {:ok,
+       %{
+         to: fleet,
+         data: encode_address_call(@sel_claim_rewards, dest),
+         value: "0",
+         description: "Claim accrued 2% Influencer Fleet USDC rewards to #{dest}."
+       }}
+    end
+  end
+
+  @doc """
+  Builds a deterministic unsigned Base (`8453`) transaction step for
+  `KeyfleetInfluencer.flushStakerFees()` (`0x6811406e`).
+  """
+  @spec encode_flush_step(String.t()) :: {:ok, tx_step()} | {:error, atom()}
+  def encode_flush_step(fleet_address) do
+    with {:ok, fleet} <- validate_nonzero_address(fleet_address, :invalid_address) do
+      {:ok,
+       %{
+         to: fleet,
+         data: @sel_flush_staker_fees,
+         value: "0",
+         description:
+           "Flush accrued 1% REGENT staker USDC fees from #{fleet} to RegentRevenueStaking."
+       }}
+    end
   end
 
   @doc """
@@ -676,5 +900,98 @@ defmodule Regents.Keyfleet.Influencer do
       "" -> nil
       trimmed -> String.slice(trimmed, 0, max)
     end
+  end
+
+  defp default_tx_deadline, do: System.os_time(:second) + @default_tx_deadline_seconds
+
+  defp fetch_param(params, key) when is_atom(key) do
+    case Map.fetch(params, key) do
+      {:ok, value} -> value
+      :error -> Map.get(params, Atom.to_string(key))
+    end
+  end
+
+  defp validate_bounded_text(value, min_len, max_len, error_tag) when is_binary(value) do
+    trimmed = String.trim(value)
+    len = String.length(trimmed)
+
+    if len >= min_len and len <= max_len do
+      {:ok, trimmed}
+    else
+      {:error, error_tag}
+    end
+  end
+
+  defp validate_bounded_text(_value, _min_len, _max_len, error_tag), do: {:error, error_tag}
+
+  defp validate_nonzero_address(value, error_tag) do
+    case normalize_address(value) do
+      {:ok, @zero_address} -> {:error, error_tag}
+      {:ok, addr} -> {:ok, addr}
+      :error -> {:error, error_tag}
+    end
+  end
+
+  defp validate_pos_uint256(value, _error_tag)
+       when is_integer(value) and value > 0 and value <= @max_uint256,
+       do: :ok
+
+  defp validate_pos_uint256(_value, error_tag), do: {:error, error_tag}
+
+  defp validate_uint256(value, _error_tag)
+       when is_integer(value) and value >= 0 and value <= @max_uint256,
+       do: :ok
+
+  defp validate_uint256(_value, error_tag), do: {:error, error_tag}
+
+  defp abi_uint256(value), do: <<value::unsigned-big-integer-size(256)>>
+
+  defp abi_address("0x" <> hex) when byte_size(hex) == 40 do
+    <<0::96, Base.decode16!(hex, case: :mixed)::binary-size(20)>>
+  end
+
+  defp abi_dynamic_string(value) when is_binary(value) do
+    len = byte_size(value)
+    pad = rem(32 - rem(len, 32), 32)
+    <<len::unsigned-big-integer-size(256), value::binary, 0::size(pad * 8)>>
+  end
+
+  defp encode_create_influencer_fleet(
+         base_price,
+         quad_slope,
+         name,
+         description,
+         image_link,
+         personal_slug
+       ) do
+    p_name = abi_dynamic_string(name)
+    p_desc = abi_dynamic_string(description)
+    p_img = abi_dynamic_string(image_link)
+
+    off_name = 96
+    off_desc = off_name + byte_size(p_name)
+    off_img = off_desc + byte_size(p_desc)
+
+    encoded_profile =
+      abi_uint256(off_name) <>
+        abi_uint256(off_desc) <>
+        abi_uint256(off_img) <>
+        p_name <>
+        p_desc <>
+        p_img
+
+    off_profile = 128
+    off_slug = off_profile + byte_size(encoded_profile)
+    p_slug = abi_dynamic_string(personal_slug)
+
+    params_body =
+      abi_uint256(base_price) <>
+        abi_uint256(quad_slope) <>
+        abi_uint256(off_profile) <>
+        abi_uint256(off_slug) <>
+        encoded_profile <>
+        p_slug
+
+    @sel_create_influencer_fleet <> Base.encode16(abi_uint256(32) <> params_body, case: :lower)
   end
 end

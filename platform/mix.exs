@@ -246,7 +246,9 @@ defmodule Regents.MixProject do
         # Techtree PostMath adds one durable resource link (`PostMath -> ProofBundle`, +1) while
         # lifting Keyfleet.AgentTools `Run`/`Workspace.Read` action captures (-15) and flattening
         # Autolaunch `LaunchesOpen` (-9) cut 24 compile-connected edges, bringing the baseline to 280.
-        "xref graph --label compile-connected --fail-above 280",
+        # Keyfleet Influencer Fleet agent parity adds one durable Ash domain-to-resource link
+        # (`Keyfleet.AgentTools -> AgentTools.Influencer`, +1), bringing the baseline to 281.
+        "xref graph --label compile-connected --fail-above 281",
         "ash.codegen --check",
         "usage_rules.sync --check",
         "regents.route_handoff --check",

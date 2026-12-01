@@ -7,7 +7,7 @@
 ## Return visits
 
 - Pick a workspace at [Personal Fleets]({{origin}}/keyfleet/personal) or follow paper Seasons at [Trading #1]({{origin}}/keyfleet/trading).
-- [Automations]({{origin}}/keyfleet/automations) builds the schedule for your client. Download a SKILL.md for [Classic #1]({{origin}}/keyfleet/skills/classic/SKILL.md), [Personal]({{origin}}/keyfleet/skills/personal/SKILL.md), [Trading #1]({{origin}}/keyfleet/skills/trading/SKILL.md), [Cross-product]({{origin}}/keyfleet/skills/return/SKILL.md).
+- [Automations]({{origin}}/keyfleet/automations) builds the schedule for your client. Download a SKILL.md for [Classic #1]({{origin}}/keyfleet/skills/classic/SKILL.md), [Personal]({{origin}}/keyfleet/skills/personal/SKILL.md), [Influencer]({{origin}}/keyfleet/skills/influencer/SKILL.md), [Trading #1]({{origin}}/keyfleet/skills/trading/SKILL.md), [Cross-product]({{origin}}/keyfleet/skills/return/SKILL.md).
 - [Skill catalog]({{origin}}/api/v1/keyfleet/skills) lists install URLs, transports and cadences as JSON.
 
 ## Guides
