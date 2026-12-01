@@ -61,10 +61,6 @@ defmodule Regents.Application do
         # After the repository and PubSub: a pairing or the staking figures
         # changed on any Regent site reach the pages showing them.
         shared_changes_child(),
-        # After the repository: background jobs.
-        oban_child(),
-        # After Oban: periodic site telemetry measurements (Patchbay operator wallet).
-        site_poller_child(),
         # After PubSub: a finished ENS lookup announces itself on the topic the
         # signed-in shell listens on.
         Regents.Account.Ens,
@@ -90,6 +86,12 @@ defmodule Regents.Application do
         techtree_web_child(),
         # A2A v1.0 task lifecycle reaper (ETS-backed Ash resource).
         Regents.A2A.Supervisor,
+        # After the repository and all domain supervisors (caches, Finch pools,
+        # Task.Supervisors like Patchbay SiteScan.Tasks): background jobs must
+        # start after their dependencies and drain before them on shutdown.
+        oban_child(),
+        # After Oban: periodic site telemetry measurements (Patchbay operator wallet).
+        site_poller_child(),
         # Start a worker by calling: Regents.Worker.start_link(arg)
         # {Regents.Worker, arg},
         # Start to serve requests, typically the last entry
