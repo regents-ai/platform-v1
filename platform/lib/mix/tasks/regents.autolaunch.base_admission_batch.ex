@@ -10,16 +10,31 @@ defmodule Mix.Tasks.Regents.Autolaunch.BaseAdmissionBatch do
 
   Pass `--routes SYMBOL=0x...,SYMBOL2=0x...` to print an unsigned Safe
   Transaction Builder JSON file to standard output. Supply reviewed admission
-  route contracts for candidates with a catalog feed.
+  route contracts for candidates with a catalog feed. Add `--out PATH` to
+  create a new JSON file. Run with --preflight for the founder checklist.
   """
 
   @requirements ["compile"]
   @impl Mix.Task
   def run(args) do
-    case OptionParser.parse(args, strict: [routes: :keep]) do
-      {[], [], []} -> summary(AdmissionBatch.candidates())
-      {[routes: routes], [], []} when is_binary(routes) -> print_batch(routes)
-      _ -> Mix.raise("Use no arguments or --routes SYMBOL=0x...,SYMBOL2=0x...")
+    {opts, rest} =
+      OptionParser.parse!(args, strict: [routes: :keep, out: :string, preflight: :boolean])
+
+    case {Enum.sort(opts), rest} do
+      {[], []} ->
+        summary(AdmissionBatch.candidates())
+
+      {[preflight: true], []} ->
+        Mix.shell().info(Jason.encode!(AdmissionBatch.preflight_report(), pretty: true))
+
+      {[routes: routes], []} ->
+        print_batch(routes, nil)
+
+      {[out: path, routes: routes], []} ->
+        print_batch(routes, path)
+
+      _ ->
+        Mix.raise("Use --preflight or --routes SYMBOL=0x...,SYMBOL2=0x... [--out PATH]")
     end
   end
 
@@ -48,14 +63,24 @@ defmodule Mix.Tasks.Regents.Autolaunch.BaseAdmissionBatch do
     )
   end
 
-  defp print_batch(routes) do
+  defp print_batch(routes, path) do
     ready = Map.new(AdmissionBatch.candidates().ready_now, &{&1.symbol, &1})
     entries = Enum.map(String.split(routes, ","), &route_entry(&1, ready))
 
     case AdmissionBatch.safe_batch(entries) do
-      {:ok, batch} -> Mix.shell().info(Jason.encode!(batch, pretty: true))
+      {:ok, batch} -> output(batch, path)
       {:error, reason} -> Mix.raise("Invalid admission batch (#{reason})")
     end
+  end
+
+  defp output(batch, nil), do: Mix.shell().info(Jason.encode!(batch, pretty: true))
+
+  defp output(batch, path) do
+    File.write!(path, [Jason.encode!(batch, pretty: true), "\n"], [:exclusive])
+
+    Mix.shell().info(
+      "Wrote #{length(batch["transactions"])} transactions to #{Path.expand(path)}"
+    )
   end
 
   defp route_entry(text, ready) do

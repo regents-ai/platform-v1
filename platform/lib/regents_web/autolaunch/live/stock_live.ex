@@ -28,7 +28,7 @@ defmodule RegentsWeb.Autolaunch.StockLive do
          socket
          |> subscribe_spreads()
          |> assign_spreads()
-         |> assign(PublicDocuments.market_page(:stock, stock.name, stock.symbol))
+         |> assign(PublicDocuments.stock_page(stock))
          |> assign(
            stock: stock,
            chain: String.to_existing_atom(stock.chain),

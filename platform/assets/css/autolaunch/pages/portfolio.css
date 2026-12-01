@@ -8,6 +8,22 @@
 .portfolio__intro { display: grid; gap: var(--space-1); min-width: 0; }
 .portfolio__header h1 { margin: 0; font-size: clamp(1.5rem, 2vw, 2rem); line-height: 1.2; letter-spacing: -.035em; }
 .portfolio__hint { margin: 0; color: var(--color-fg-muted); font-size: .8125rem; line-height: 1.5; }
+.portfolio__summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--hairline);
+}
+.portfolio__summary > div { min-width: 0; overflow-wrap: anywhere; }
+.portfolio__summary strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.portfolio__summary nav { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.portfolio__summary a { padding: .4rem .85rem; border: 1px solid var(--hairline); border-radius: 999px; }
+.portfolio__activation { margin: 0; font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.portfolio__activation a { text-decoration: underline; text-underline-offset: .15em; }
 .portfolio__sign-in { display: grid; justify-items: start; gap: var(--space-3); padding: var(--space-4); }
 .portfolio__sign-in > * { margin: 0; }
 .portfolio__section { display: grid; gap: var(--space-2); min-width: 0; }
