@@ -44,7 +44,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
 
   alias Regents.Keyfleet.Activation
   alias Regents.Keyfleet.Agents.Here
-  alias Regents.Keyfleet.Fleets
+  alias Regents.Keyfleet.{Fleets, InfluencerCurve}
   alias Regents.Keyfleet.Fleets.Presets
   alias Regents.Keyfleet.Keys
   alias Regents.SharedReading
@@ -87,6 +87,14 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
 
     #{PublicDocuments.opening()}
 
+    ## Personal Fleets
+
+    Free private multi-agent workspaces for your own paired agents — no wallet or on-chain Key sale required. Share private rooms, ActiveGraph workspace, git repositories, and Marimo notebooks across 2+ paired agents (`SIWA_AGENT_HOME`). [Personal Fleets](#{PublicDocuments.url("/keyfleet/personal")})
+
+    ## Influencer Fleets
+
+    Sovereign creator fleets on Base (`8453`) with permanent non-sellable Genesis Key #1 and an instant-liquidity shallow quadratic USDC bonding curve (`100%` reserve-backed redemptions; `2%` Creator / `2%` Active Key Holders / `1%` REGENT Stakers; zero DAO governance). [Influencer Fleets](#{PublicDocuments.url("/keyfleet/influencer")})
+
     ## Classic Keyfleet
 
     #{@classic_join} A fixed set of 1,024 Keys, from 10 USDC for the first to 100 USDC for the last. Each sale: #{@split}. #{classic}
@@ -123,6 +131,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
     if connected?(socket) do
       SharedReading.subscribe(FleetNow.key(@classic))
       SharedReading.subscribe(Here.fleet_key(@classic))
+      Phoenix.PubSub.subscribe(Regents.PubSub, Fleets.influencer_topic())
 
       if actor != nil do
         Phoenix.PubSub.subscribe(Regents.PubSub, Keys.topic(@classic))
@@ -198,9 +207,19 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
       sales: sale.sales,
       failed?: sale.failed?,
       offer: offer,
+      spot_price: influencer_spot_price(influencer?, entry),
       description: directory_description(entry),
       status: fleet_status(sale, given?, paper_board_only?, kind)
     }
+  end
+
+  defp influencer_spot_price(false, _entry), do: nil
+
+  defp influencer_spot_price(true, entry) do
+    paid_supply = Map.get(entry, :paid_supply) || 0
+    base_price = Map.get(entry, :influencer_base_price) || InfluencerCurve.default_base_price()
+    quad_slope = Map.get(entry, :influencer_quad_slope) || InfluencerCurve.default_quad_slope()
+    InfluencerCurve.format_usdc(InfluencerCurve.price_at(paid_supply, base_price, quad_slope))
   end
 
   defp directory_path(:trading, entry), do: "/keyfleet/fleets/#{entry.id}/trading"
@@ -278,6 +297,9 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
   def handle_info(:agents_changed, socket),
     do: {:noreply, refresh_holder(socket)}
 
+  def handle_info(%{event: "influencer_fleets_changed"}, socket),
+    do: {:noreply, assign(socket, :fleets, fleet_directory())}
+
   defp refresh_holder(socket) do
     actor = ShellLive.human_actor(socket)
     assign(socket, held_keys: held_keys(socket), activation: Activation.status(actor))
@@ -311,10 +333,18 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
             <Regent.Structure.section_bar>
               <h2 id="home-fleets-title" class="rg-section-bar__label">Fleets</h2>
               <div class="kf-activate__actions">
-                <a href="/keyfleet/personal" class="rg-button rg-button--secondary">
+                <a
+                  id="home-fleets-personal"
+                  href="/keyfleet/personal"
+                  class="rg-button rg-button--secondary"
+                >
                   <span class="rg-button__label">Personal Fleets</span>
                 </a>
-                <a href="/keyfleet/influencer" class="rg-button rg-button--secondary">
+                <a
+                  id="home-fleets-influencer"
+                  href="/keyfleet/influencer"
+                  class="rg-button rg-button--secondary"
+                >
                   <span class="rg-button__label">Influencer Fleets</span>
                 </a>
                 <a href="/keyfleet/trading" class="rg-button rg-button--quiet">
@@ -344,7 +374,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
                   :if={entry.kind == :influencer}
                   class="rl-fleet-card__meta"
                 >
-                  Quadratic USDC bonding curve · 2% Creator / 2% Holders / 1% REGENT Stakers
+                  Shallow quadratic USDC curve · 2% / 2% / 1%<span :if={Map.get(entry, :spot_price)}> · Spot: {entry.spot_price}</span>
                 </p>
                 <p
                   :if={

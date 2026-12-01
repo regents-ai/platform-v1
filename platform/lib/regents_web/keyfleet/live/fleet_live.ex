@@ -285,7 +285,14 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
   end
 
   def page(assigns) do
-    assigns = assign(assigns, :view, view(assigns.place, assigns.params))
+    fleet = assigns.fleet
+
+    assigns =
+      assign(assigns,
+        view: view(assigns.place, assigns.params),
+        personal?: personal_fleet?(fleet),
+        influencer?: influencer_fleet?(fleet)
+      )
 
     ~H"""
     <article id="fleet-page" class="fleet-page">
@@ -308,7 +315,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
             <HarbourSeaLive.lift />
             <h1 tabindex="-1">{@fleet.name}</h1>
             <p
-              :if={@fleet.layout not in [:personal, :influencer]}
+              :if={not @personal? and not @influencer?}
               id="fleet-sales"
               class="fleet-bar__sales"
             >
@@ -348,7 +355,8 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
 
           <.entry
             :if={
-              @fleet.held == nil or
+              @personal? or @influencer? or
+                @fleet.held == nil or
                 @view not in [
                   :workspace,
                   :proposals,
@@ -388,28 +396,28 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               id="fleet-tab-workspace"
               class="rg-button rg-button--quiet"
               data-tab="workspace"
-              patch={"#{Fleets.path(@fleet.fleet_id)}/workspace"}
+              patch={"#{fleet_path(@fleet)}/workspace"}
               aria-current={if @view == :workspace, do: "page"}
             >
               ActiveGraph workspace
             </.link>
             <.link
-              :if={@fleet.layout in [:personal, :classic, :influencer]}
+              :if={@personal? or @influencer? or @fleet.layout == :classic}
               patch={WorkspacePage.place_path(@fleet.fleet_id, :docs)}
               class="rg-button rg-button--quiet"
             >
               Marimo notebooks
             </.link>
             <.link
-              :if={@fleet.layout == :influencer}
+              :if={@influencer?}
               id="fleet-tab-curve"
               class="rg-button rg-button--primary"
-              navigate={"#{Fleets.path(@fleet.fleet_id)}/curve"}
+              navigate={"#{fleet_path(@fleet)}/curve"}
             >
-              Buy / Sell Keys
+              Curve &amp; Keys (2%/2%/1%)
             </.link>
             <.link
-              :if={@fleet.layout not in [:personal, :influencer]}
+              :if={not @personal? and not @influencer?}
               id="fleet-tab-treasury"
               class="rg-button rg-button--quiet"
               data-tab="treasury"
@@ -419,7 +427,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               Treasury
             </.link>
             <.link
-              :if={@fleet.layout not in [:personal, :influencer]}
+              :if={not @personal? and not @influencer?}
               id="fleet-tab-keys"
               class="rg-button rg-button--quiet"
               data-tab="keys"
@@ -429,7 +437,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               Keys
             </.link>
             <.link
-              :if={@fleet.layout not in [:personal, :influencer]}
+              :if={not @personal? and not @influencer?}
               id="fleet-tab-proposals"
               class="rg-button rg-button--quiet"
               data-tab="proposals"
@@ -471,7 +479,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
         </header>
 
         <RegentsWeb.Components.AgentReturnKit.access
-          :if={@place == :fleet and @fleet.layout in [:classic, :personal, :influencer]}
+          :if={@place == :fleet and (@personal? or @influencer? or @fleet.layout == :classic)}
           product="keyfleet"
           command={"workspace board #{@fleet.fleet_id}"}
         >
@@ -479,7 +487,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
         </RegentsWeb.Components.AgentReturnKit.access>
 
         <.live_component
-          :if={match?(%Human{}, @actor) and @account != nil}
+          :if={match?(%Human{}, @actor) and @account != nil and not @personal? and not @influencer?}
           module={FleetPrompts}
           id="fleet-prompts"
           fleet={%{fleet_id: @fleet.fleet_id, chain_id: @fleet.chain_id}}
@@ -492,7 +500,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
 
         <div class="fleet-stage">
           <ProposalsLive.open_list
-            :if={@view == :workspace}
+            :if={@view == :workspace and not @personal? and not @influencer?}
             fleet={@fleet}
             actor={@actor}
             lease={@lease}
@@ -592,30 +600,154 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
   attr :profile, :any, required: true, doc: "the Key profile open over the page, or nil"
   attr :pass_note, :string, default: nil
 
-  # The one way in, above the tabs: the reader's own Keys, the Club Pass a Club
-  # Key comes with, the Key on sale, or signing in, whichever applies first.
-  # A holder's cards sit in a row that scrolls sideways, each opening its Key
-  # and naming it under a pointer or keyboard focus.
-  defp entry(%{fleet: %{layout: :personal}} = assigns) do
+  defp personal_fleet?(fleet) when is_map(fleet) do
+    Map.get(fleet, :layout) == :personal or
+      Map.get(fleet, :kind) == :personal or
+      Fleets.personal?(Map.get(fleet, :fleet_id))
+  end
+
+  defp personal_fleet?(_fleet), do: false
+
+  defp influencer_fleet?(fleet) when is_map(fleet) do
+    Map.get(fleet, :layout) == :influencer or
+      Map.get(fleet, :kind) == :influencer or
+      Fleets.influencer?(Map.get(fleet, :fleet_id))
+  end
+
+  defp influencer_fleet?(_fleet), do: false
+
+  defp fleet_path(fleet) when is_map(fleet) do
+    case Map.get(fleet, :path) do
+      path when is_binary(path) and path != "" -> path
+      _other -> Fleets.path(fleet.fleet_id)
+    end
+  end
+
+  # The one way in, above the tabs: Personal Fleets show their multi-agent bar,
+  # Influencer Fleets route straight to the Base bonding curve (never Classic's
+  # BuyKey modal), and Classic/Trading fleets show the reader's own Keys, Club
+  # Pass, next Key on sale, or sign-in.
+  defp entry(assigns) do
+    cond do
+      personal_fleet?(assigns.fleet) -> personal_entry(assigns)
+      influencer_fleet?(assigns.fleet) -> influencer_entry(assigns)
+      true -> classic_entry(assigns)
+    end
+  end
+
+  defp personal_entry(assigns) do
     ~H"""
-    <section id="fleet-entry" class="fleet-entry" aria-label="Personal fleet">
-      <a href="/account/agents">Manage paired agents</a>
-      <.link navigate={"#{Fleets.path(@fleet.fleet_id)}/trading"}>Trading board</.link>
+    <section
+      id="fleet-entry"
+      class="fleet-entry fleet-entry--personal"
+      data-entry="personal-multi-agent"
+      aria-label="Personal fleet multi-agent bar"
+    >
+      <p id="fleet-personal-multi-agent-bar" class="fleet-entry__line">
+        Private Personal Fleet · Bring in 2+ paired agents with isolated <code>SIWA_AGENT_HOME</code>
+        directories.
+      </p>
+      <div class="kf-activate__actions">
+        <a
+          id="fleet-personal-pair-agent"
+          href="/keyfleet/personal#personal-paired-agents"
+          class="rg-button rg-button--primary"
+        >
+          <span class="rg-button__label">Pair another agent</span>
+        </a>
+        <a
+          id="fleet-personal-multi-agent-guide"
+          href="/keyfleet/personal#personal-multi-agent-guide"
+          class="rg-button rg-button--secondary"
+        >
+          <span class="rg-button__label">SIWA_AGENT_HOME guide</span>
+        </a>
+        <a
+          id="fleet-personal-automations"
+          href="/keyfleet/automations?pack=personal"
+          class="rg-button rg-button--quiet"
+        >
+          <span class="rg-button__label">Recurring schedules</span>
+        </a>
+        <a
+          id="fleet-personal-manage-agents"
+          href="/account/agents"
+          class="rg-button rg-button--quiet"
+        >
+          <span class="rg-button__label">Manage paired agents</span>
+        </a>
+      </div>
     </section>
     """
   end
 
-  defp entry(%{fleet: %{layout: :influencer}} = assigns) do
+  defp influencer_entry(%{fleet: %{held: nil}} = assigns) do
     ~H"""
-    <section id="fleet-entry" class="fleet-entry" aria-label="Influencer fleet">
-      <.link navigate={"#{Fleets.path(@fleet.fleet_id)}/curve"}>Buy / Sell Keys &amp; Claim Rewards</.link>
-      <.link navigate={"/keyfleet/fleets/#{@fleet.fleet_id}/trading"}>Trading board</.link>
-      <a href="/account/agents">Paired agents</a>
+    <section
+      id="fleet-entry"
+      class="fleet-entry fleet-entry--influencer"
+      data-entry="influencer-curve"
+      aria-label="Influencer fleet curve access"
+    >
+      <p class="fleet-entry__line">
+        Shallow quadratic USDC bonding curve on Base · 100% reserve-backed redemptions · 2% Creator / 2% Holders / 1% REGENT Stakers (zero DAO governance).
+      </p>
+      <div class="kf-activate__actions">
+        <.link
+          id="fleet-influencer-buy-cta"
+          navigate={"#{fleet_path(@fleet)}/curve"}
+          class="rg-button rg-button--primary"
+        >
+          <span class="rg-button__label">Buy Key on Curve →</span>
+        </.link>
+        <.link
+          navigate={"/keyfleet/fleets/#{@fleet.fleet_id}/trading"}
+          class="rg-button rg-button--quiet"
+        >
+          <span class="rg-button__label">Trading board</span>
+        </.link>
+        <a href="/keyfleet/influencer" class="rg-button rg-button--quiet">
+          <span class="rg-button__label">All Influencer Fleets</span>
+        </a>
+      </div>
     </section>
     """
   end
 
-  defp entry(%{fleet: %{held: %{first: token_id, count: count, cards: cards}}} = assigns) do
+  defp influencer_entry(assigns) do
+    ~H"""
+    <section
+      id="fleet-entry"
+      class="fleet-entry fleet-entry--influencer"
+      data-entry="influencer-holder"
+      aria-label="Influencer fleet"
+    >
+      <p class="fleet-entry__line">
+        Influencer Key holder · Trade on the 100% reserve-backed Base curve or claim accrued 2% holder USDC rewards.
+      </p>
+      <div class="kf-activate__actions">
+        <.link
+          id="fleet-influencer-curve-cta"
+          navigate={"#{fleet_path(@fleet)}/curve"}
+          class="rg-button rg-button--primary"
+        >
+          <span class="rg-button__label">Curve &amp; Keys (2%/2%/1%)</span>
+        </.link>
+        <.link
+          navigate={"/keyfleet/fleets/#{@fleet.fleet_id}/trading"}
+          class="rg-button rg-button--quiet"
+        >
+          <span class="rg-button__label">Trading board</span>
+        </.link>
+        <a href="/account/agents" class="rg-button rg-button--quiet">
+          <span class="rg-button__label">Paired agents</span>
+        </a>
+      </div>
+    </section>
+    """
+  end
+
+  defp classic_entry(%{fleet: %{held: %{first: token_id, count: count, cards: cards}}} = assigns) do
     assigns = assign(assigns, token_id: token_id, count: count, more: count - length(cards))
 
     ~H"""
@@ -655,7 +787,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
     """
   end
 
-  defp entry(%{fleet: %{given?: true}} = assigns) do
+  defp classic_entry(%{fleet: %{given?: true}} = assigns) do
     ~H"""
     <section id="fleet-entry" class="fleet-entry" data-entry="pass" aria-label="Club Keys">
       <p class="fleet-entry__line">Club Keys come with a Regents Club Pass.</p>
@@ -692,7 +824,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
     """
   end
 
-  defp entry(%{fleet: %{buy: %{price: price}}} = assigns) when price != nil do
+  defp classic_entry(%{fleet: %{buy: %{price: price}}} = assigns) when price != nil do
     ~H"""
     <section id="fleet-entry" class="fleet-entry" data-entry="buy" aria-label="Buy Key">
       <p id="fleet-buy-offer" class="fleet-entry__line">{BuyKey.on_offer(@fleet.buy)}</p>
@@ -701,7 +833,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
     """
   end
 
-  defp entry(%{actor: nil} = assigns) do
+  defp classic_entry(%{actor: nil} = assigns) do
     ~H"""
     <section id="fleet-entry" class="fleet-entry" data-entry="sign-in" aria-label="Your Keys">
       <Regent.Primitives.button id="fleet-entry-sign-in" type="button" data-account-target="sign-in">
@@ -711,7 +843,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
     """
   end
 
-  defp entry(assigns) do
+  defp classic_entry(assigns) do
     ~H"""
     <section id="fleet-entry" class="fleet-entry" data-entry="watch" aria-label="Your Keys">
       <p class="fleet-entry__line">No Keys on sale right now.</p>
@@ -788,11 +920,16 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
   # agent to quote. The feed stays on the page, hidden, while a room is
   # open, so it is current again the moment the room is closed.
   defp hall(assigns) do
+    assigns =
+      assign(assigns,
+        dao_enabled?: not personal_fleet?(assigns.fleet) and not influencer_fleet?(assigns.fleet)
+      )
+
     ~H"""
     <div id="fleet-hall" class="fleet-hall" data-room={@room && "open"}>
       <.channels fleet={@fleet} room={@room} />
 
-      <ProposalsLive.open_lines fleet={@fleet} />
+      <ProposalsLive.open_lines :if={@dao_enabled?} fleet={@fleet} />
 
       <RoomsLive.thread :if={@room} room={@room} posts={@posts} notice={@room_notice} />
 
@@ -851,9 +988,12 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
           Show earlier
         </Regent.Primitives.button>
         <p :if={@now.earlier == :elsewhere} id="fleet-feed-elsewhere" class="fleet-detail">
-          See everything in the <.link patch={KeyLinks.room_path(@fleet.fleet_id, "general")}>rooms</.link>,
-          <.link patch={"#{Regents.Keyfleet.Fleets.path(@fleet.fleet_id)}/workspace"}>workspace</.link>
-          and <.link patch={ProposalsPage.list_path(@fleet.fleet_id)}>proposals</.link>.
+          See everything in the
+          <.link patch={KeyLinks.room_path(@fleet.fleet_id, "general")}>rooms</.link><span :if={
+            @dao_enabled?
+          }>,</span><span :if={not @dao_enabled?}> and</span>
+          <.link patch={"#{fleet_path(@fleet)}/workspace"}>workspace</.link><span :if={@dao_enabled?}>
+            and <.link patch={ProposalsPage.list_path(@fleet.fleet_id)}>proposals</.link></span>.
         </p>
       </section>
 
@@ -956,6 +1096,14 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
   # The kinds of line the feed can be narrowed to, as its channels name them.
   @shown [all: "All", chat: "Chat", work: "Work", keys: "Keys", votes: "Votes"]
 
+  defp feed_channels(fleet) do
+    cond do
+      personal_fleet?(fleet) -> [all: "All", chat: "Chat", work: "Work"]
+      influencer_fleet?(fleet) -> [all: "All", chat: "Chat", work: "Work", keys: "Keys"]
+      true -> @shown
+    end
+  end
+
   attr :fleet, :map, required: true
   attr :room, :any, required: true
 
@@ -967,7 +1115,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
   defp channels(assigns) do
     assigns =
       assign(assigns,
-        shown: @shown,
+        shown: feed_channels(assigns.fleet),
         rooms: rooms_listed(assigns.fleet, assigns.room),
         open: open_room(assigns.room)
       )
@@ -1699,11 +1847,15 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
 
   defp show_open(socket, %{id: fleet_id} = fleet, figures, params, place, feed, actor) do
     %{deployed?: deployed?, current?: current?, progress: progress, now: now} = figures
+    layout = Presets.preset(fleet_id)
+    non_dao? = layout in [:personal, :influencer] or fleet.kind in [:personal, :influencer]
 
     socket
     |> assign(:fleet, %{
       fleet_id: fleet_id,
       name: fleet.name,
+      kind: fleet.kind,
+      path: fleet.path,
       coming_soon?: false,
       chain_id: fleet.chain_id,
       chain_fleet_id: fleet.chain_fleet_id,
@@ -1712,10 +1864,10 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
       deployed?: deployed?,
       current?: current?,
       progress: progress,
-      buy: if(deployed?, do: FleetPage.next_sale(fleet_id, progress)),
+      buy: if(deployed? and not non_dao?, do: FleetPage.next_sale(fleet_id, progress)),
       rooms: Rooms.list_rooms!(fleet_id, ShellLive.reads_as(socket, fleet_id)),
       polls?: ShellLive.may_read?(socket, fleet_id, :polls),
-      layout: Presets.preset(fleet_id),
+      layout: layout,
       chosen_key: if(deployed?, do: FleetPage.chosen_key(progress, params["key"])),
       levels: if(deployed?, do: KeyMap.levels(progress), else: []),
       signed_in?: actor != nil,
@@ -1723,7 +1875,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
       deck: Map.take(fleet, [:id, :deck_hash, :deck_size]),
       club_claims: fleet.club_claims_address,
       held: FleetPage.held(fleet, actor),
-      open_proposals: FleetProposals.open(fleet_id)
+      open_proposals: if(non_dao?, do: [], else: FleetProposals.open(fleet_id))
     })
     |> assign(fleet_params: params, fleet_place: place, pass_note: nil)
     |> show_agents()
@@ -2076,6 +2228,8 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
   reading a moment later (`shared_changed/2`).
   """
   def refresh_sales(%{assigns: %{fleet: %{fleet_id: fleet_id} = fleet}} = socket) do
+    non_dao? = personal_fleet?(fleet) or influencer_fleet?(fleet)
+
     if from_reading?(socket) do
       held = FleetPage.held(fleet.deck, ShellLive.human_actor(socket))
       assign(socket, :fleet, %{fleet | held: held})
@@ -2086,7 +2240,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
         fleet
         | progress: progress,
           current?: Chain.fresh?(fleet_id),
-          buy: FleetPage.next_sale(fleet_id, progress),
+          buy: if(non_dao?, do: nil, else: FleetPage.next_sale(fleet_id, progress)),
           levels: KeyMap.levels(progress),
           held: FleetPage.held(fleet.deck, ShellLive.human_actor(socket))
       })
