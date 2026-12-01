@@ -435,8 +435,9 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               data-tab="worldline"
               patch={WorldlineLive.worldline_path(@fleet.fleet_id)}
               aria-current={if @view == :worldline, do: "page"}
+              title="Worldline — Activity over time"
             >
-              Worldline
+              Worldline <span class="fleet-tab-count">· Activity over time</span>
             </.link>
             <.link
               id="fleet-tab-atlas"
@@ -444,8 +445,9 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               data-tab="atlas"
               patch={AtlasLive.atlas_path(@fleet.fleet_id)}
               aria-current={if @view == :atlas, do: "page"}
+              title="Atlas — Project & notebook map"
             >
-              Atlas
+              Atlas <span class="fleet-tab-count">· Project &amp; notebook map</span>
             </.link>
             <span
               class="fleet-bar__ink"
