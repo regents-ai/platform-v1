@@ -43,6 +43,7 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
 
   alias Regents.Account.Accounts.SessionAuthority
   alias Regents.Autolaunch.{AuctionBook, ChainHead}
+  alias Regents.Autolaunch.Earn
   alias Regents.Autolaunch.Robinhood.Lab, as: RobinhoodLab
   alias Regents.Autolaunch.Robinhood.Positions, as: RobinhoodPositions
   alias Regents.Autolaunch.{StoredImage, Token, TokenHoldings}
@@ -77,7 +78,8 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
      |> subscribe_covered_calls()
      |> clear_wallet_state()
      |> assign_figure_rates()
-     |> read_holdings()}
+     |> read_holdings()
+     |> read_earn()}
   end
 
   def handle_params(_params, _uri, socket), do: {:noreply, socket}
@@ -85,8 +87,7 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
   def handle_event("refresh", _params, socket) do
     read_covered_calls(socket, [])
     read_exposure(socket)
-    read_earn(socket)
-    {:noreply, request_reads(socket)}
+    {:noreply, socket |> request_reads() |> read_earn()}
   end
 
   # Each dialog is named by the record its form acts on; the dialog's own
@@ -207,7 +208,9 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
     complete? = Enum.all?(reads, &read?(assigns[&1]))
 
     assigns =
-      assign(assigns,
+      assigns
+      |> assign_new(:earn_positions, fn -> %AsyncResult{} end)
+      |> assign(
         positions: positions,
         history: history,
         current: Enum.sort_by(current, &(&1.status == :active)),
@@ -249,6 +252,13 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
           </p>
         </div>
       </header>
+
+      <.summary
+        :if={@account_control.kind != :sign_in}
+        holdings={@token_holdings}
+        rates={@rates}
+        earn={@earn_positions}
+      />
 
       <section
         :if={@account_control.kind == :sign_in}
@@ -445,11 +455,10 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
         current_human_id={@human_id}
       />
 
-      <.live_component
-        :if={@account_control.kind != :sign_in and Regents.Autolaunch.Earn.Catalog.enabled?()}
-        module={RegentsWeb.Autolaunch.EarnPortfolioComponent}
+      <RegentsWeb.Autolaunch.EarnPortfolioComponent.render
+        :if={@account_control.kind != :sign_in and Earn.Catalog.enabled?()}
         id="portfolio-earn"
-        current_human_id={@human_id}
+        positions={@earn_positions}
       />
 
       <section
@@ -1029,10 +1038,11 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
   # Nothing from a previous account or session outlives it: running reads
   # stop and every result starts empty.
   defp clear_wallet_state(socket) do
-    @chain_reads
+    [[:earn_positions] | @chain_reads]
     |> Enum.reduce(socket, &cancel_async(&2, &1))
     |> assign(
       bids: %AsyncResult{},
+      earn_positions: %AsyncResult{},
       token_holdings: %AsyncResult{},
       robinhood_positions: %AsyncResult{},
       books: %AsyncResult{},
@@ -1277,14 +1287,134 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
          )
   end
 
-  # Only while the page shows its Earn section.
+  # Both the summary and the Earn table use the same signed-in wallet reading.
   defp read_earn(socket) do
-    if socket.assigns.account_control.kind != :sign_in and
-         Regents.Autolaunch.Earn.Catalog.enabled?(),
-       do:
-         send_update(RegentsWeb.Autolaunch.EarnPortfolioComponent,
-           id: "portfolio-earn",
-           read: true
-         )
+    actor = human_actor(socket.assigns.access_context)
+
+    if actor && socket.assigns.account_control.kind != :sign_in && Earn.Catalog.enabled?() &&
+         !socket.redirected do
+      socket
+      |> cancel_async([:earn_positions])
+      |> assign_async(
+        :earn_positions,
+        fn ->
+          products = Earn.Catalog.available_products()
+
+          readings =
+            Earn.Product.read_concurrently(
+              products,
+              &Earn.read_earn_position(&1.id, %{}, actor: actor)
+            )
+
+          {:ok, %{earn_positions: Enum.zip(products, readings)}}
+        end,
+        reset: true
+      )
+    else
+      socket
+    end
   end
+
+  attr :holdings, :any, required: true
+  attr :rates, :any, required: true
+  attr :earn, :any, required: true
+
+  def summary(assigns) do
+    {deposits, cash} = stablecoin_values(assigns.earn.result || [])
+
+    assigns =
+      assign(assigns,
+        value: priced_holdings(assigns.holdings, assigns.rates, assigns.earn, deposits ++ cash),
+        activate?: cash != [] or no_deposits?(assigns.earn)
+      )
+
+    ~H"""
+    <section class="portfolio__summary" aria-label="Portfolio summary">
+      <div>
+        <h2
+          class="portfolio__hint"
+          title="Uses available token prices and estimates USDC and USDG at $1 each."
+        >
+          Estimated priced holdings in USD
+        </h2>
+        <strong>{@value}</strong>
+      </div>
+      <nav aria-label="Portfolio shortcuts">
+        <.link navigate="/autolaunch/trade">Trade</.link>
+        <.link navigate="/autolaunch/earn">Earn</.link>
+        <.link navigate="/autolaunch/stocks">Stocks</.link>
+      </nav>
+    </section>
+    <p :if={@activate?} class="portfolio__activation">
+      Put idle USDC or USDG to work in <.link navigate="/autolaunch/earn">Earn vaults</.link>
+      or <.link navigate="/autolaunch/trade?chain=robinhood&sell=USDG&buy=SGOV&amount=100">SGOV T-bills</.link>.
+    </p>
+    """
+  end
+
+  defp priced_holdings(holdings, rates, earn, stablecoins) do
+    tokens =
+      for %{token: %{price_quote: quote, auction: auction}, held: held, staked: staked} <-
+            holdings.result || [],
+          is_binary(quote),
+          %Decimal{} = rate <- [figure_rate(rates, auction)],
+          {price, ""} <- [Decimal.parse(quote, max_digits: :infinity)],
+          value = Decimal.mult(Decimal.add(held, staked), Decimal.mult(price, rate)),
+          Decimal.gt?(value, 0),
+          do: value
+
+    case tokens ++ stablecoins do
+      [] -> empty_value(holdings, rates, earn)
+      values -> values |> Enum.reduce(&Decimal.add/2) |> UsdValue.dollars()
+    end
+  end
+
+  defp stablecoin_values(rows) do
+    balances =
+      for {product, {:ok, %{holding: holding, terms: terms}}} <- rows,
+          dollar_asset?(product),
+          do: {product, holding, terms.block.number}
+
+    deposits =
+      for {product, %{position: {:held, units}}, _block} <- balances,
+          do: Decimal.new(1, units, -product.decimals)
+
+    # Vaults on the same chain read the same wallet cash. Count its newest observation once.
+    wallets =
+      balances
+      |> Enum.sort_by(&elem(&1, 2), :desc)
+      |> Enum.uniq_by(fn {product, _, _} -> {product.chain_id, product.asset} end)
+
+    cash =
+      for {product, %{usdc: units}, _} <- wallets,
+          units > 0,
+          do: Decimal.new(1, units, -product.decimals)
+
+    {deposits, cash}
+  end
+
+  defp empty_value(holdings, rates, earn) do
+    reads = if holdings.result in [nil, []], do: [holdings, earn], else: [holdings, earn, rates]
+
+    cond do
+      Enum.any?(reads, &Map.get(&1, :loading)) ->
+        "Reading balances…"
+
+      Enum.any?(reads, &Map.get(&1, :failed)) ||
+          Enum.any?(earn.result || [], &match?({_, {:error, _}}, &1)) ->
+        "—"
+
+      true ->
+        "No priced holdings yet"
+    end
+  end
+
+  defp no_deposits?(%{ok?: true, result: [_ | _] = rows}),
+    do: Enum.all?(rows, &match?({_, {:ok, %{holding: %{position: :none}}}}, &1))
+
+  defp no_deposits?(_earn), do: false
+
+  defp dollar_asset?(%{asset: "USDC", chain_id: 8453}), do: !Regents.Autolaunch.Lab.test_chain?()
+  defp dollar_asset?(%{asset: "USDG", chain_id: 4663}), do: !RobinhoodLab.test_chain?()
+  defp dollar_asset?(_product), do: false
 end

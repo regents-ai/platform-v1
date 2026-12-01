@@ -12,6 +12,7 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
   alias Regents.Autolaunch.LaunchActions, as: RevstakeLaunchActions
   alias Regents.Autolaunch.LaunchChain
   alias Regents.Autolaunch.Stocks.LaunchActions
+  alias Regents.Autolaunch.Trade.Catalog
 
   @directory Application.app_dir(:regents, "priv/autolaunch/public")
   @files Enum.map(
@@ -228,6 +229,45 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
 
   @token_description "A token launched through Autolaunch on Base, to trade and stake."
   @robinhood_token_description "A token launched through Autolaunch on Robinhood Chain, to trade and stake."
+
+  @doc "Stock metadata from the directory entry and its known cross-chain listing."
+  def stock_page(stock) do
+    {:ok, chain} = Catalog.normalize_chain(stock.chain)
+    chain_name = Catalog.chain_name(chain)
+
+    comparison =
+      case stock.sibling do
+        %{chain: other} ->
+          {:ok, sibling_chain} = Catalog.normalize_chain(other)
+          "and compare live cross-chain spreads against #{Catalog.chain_name(sibling_chain)}"
+
+        nil ->
+          "with live multi-venue quotes"
+      end
+
+    [
+      page_title: "Trade #{stock.symbol} (#{stock.name}) on #{chain_name}",
+      page_description: "Trade #{stock.symbol} on #{chain_name} #{comparison} on Autolaunch."
+    ]
+  end
+
+  @doc "Trade metadata using only canonical names from the requested chain's asset catalog."
+  def trade_page(%{"chain" => requested, "sell" => from, "buy" => to}) do
+    with {:ok, chain} <- Catalog.normalize_chain(requested),
+         {:ok, sell} <- Catalog.find_asset(chain, from),
+         {:ok, buy} <- Catalog.find_asset(chain, to),
+         true <- sell != buy do
+      [
+        page_title: "Trade #{sell.symbol} for #{buy.symbol} on #{Catalog.chain_name(chain)}",
+        page_description:
+          "Compare live quotes for #{sell.symbol} to #{buy.symbol} on #{Catalog.chain_name(chain)} with Autolaunch."
+      ]
+    else
+      _ -> page("/autolaunch/trade")
+    end
+  end
+
+  def trade_page(_params), do: page("/autolaunch/trade")
 
   @doc """
   The `page_title` and `page_description` of a token's page, the title naming

@@ -7,6 +7,7 @@ defmodule Regents.Autolaunch.Stocks.AdmissionBatch do
 
   alias RegentChain.Address
   alias Regents.Autolaunch.LabAbi
+  alias Regents.Autolaunch.Stocks.FeedVerifier
   alias Regents.Autolaunch.Stocks.UpcomingCatalog
   alias Regents.Autolaunch.Trade.StockPool
 
@@ -20,6 +21,10 @@ defmodule Regents.Autolaunch.Stocks.AdmissionBatch do
     %{"internalType" => "address", "name" => "stock", "type" => "address"},
     %{"internalType" => "address", "name" => "route", "type" => "address"}
   ]
+
+  defdelegate match_chainlink_feeds(entries), to: FeedVerifier
+  defdelegate verify_feed_round(address, opts \\ []), to: FeedVerifier
+  defdelegate preflight_report(opts \\ []), to: FeedVerifier
 
   @doc "Groups non-admitted Base stocks by recorded feed, ordered by their deepest verified pool."
   def candidates do
@@ -38,6 +43,7 @@ defmodule Regents.Autolaunch.Stocks.AdmissionBatch do
 
         %{
           symbol: stock["symbol"],
+          ticker: stock["ticker"],
           stock_address: stock_address,
           feed_address: stock["feed_address"],
           feed_status: stock["feed_status"],
