@@ -40,19 +40,19 @@ defmodule RegentsWeb.Cloak do
       n: 1,
       title: "Chat offline or in private cloud",
       body:
-        "Starts as a tiny ~25 MB download with on-demand runtime packs. Chat offline on Apple silicon with Inkling 2 Mini, Qwen 3.8 Flash Next, or your own Ollama / LM Studio server, summon the Floating Quick Bar from any app, or switch per thread to Boundless, NEAR AI, Venice, or zkAPI."
+        "Starts as a ~26 MB download with on-demand runtime packs. Chat offline on Apple silicon with Inkling 2 Mini, Qwen 3.8 Flash Next, Local Voice Notes, or your own Ollama / LM Studio server, summon the Floating Quick Bar from any app, or switch per thread across Boundless, NEAR AI, Venice, and zkAPI with opt-in Smart Failover."
     },
     %{
       n: 2,
       title: "One local endpoint for coding apps",
       body:
-        "Wire Claude Code, OpenCode, Goose, Codex, or Grok Build in 1 click to 127.0.0.1:8742. Cloak translates Anthropic and OpenAI requests with local PII redaction, stops leaked secrets with an interactive Privacy Tripwire HUD, streams live traffic in your menu bar, and enforces daily spend caps."
+        "Wire Claude Code, OpenCode, Goose, Codex, or Grok Build in 1 click to 127.0.0.1:8742. Cloak translates Anthropic and OpenAI requests with local PII redaction, stops leaked secrets with an interactive Privacy Tripwire HUD, streams live traffic in your menu bar, and enforces daily & monthly spend caps."
     },
     %{
       n: 3,
       title: "Clear boundaries you control",
       body:
-        "Choose what Cloak is allowed to connect to (Local Mac only, zkAPI only, or Cloud allowed). Review exact cloud prompts before they send, unload local models from RAM in 1 click, and keep local files, photos, voice, and memory strictly offline."
+        "Choose what Cloak is allowed to connect to (Local Mac only, zkAPI only, or Cloud allowed). Review exact cloud prompts before they send, inspect live TEE attestations and export redacted audit receipts in Trust & Proofs, unload local models from RAM in 1 click, and keep local files, photos, voice, and memory strictly offline."
     }
   ]
 
@@ -115,16 +115,16 @@ defmodule RegentsWeb.Cloak do
     },
     %{
       icon: "tee",
-      title: "Hardware TEE & TLS 1.3",
+      title: "Trust & Proofs, TEE & TLS 1.3",
       detail:
-        "Checks Intel TDX quotes & NVIDIA verdicts before E2EE v3 + response signatures; TLS 1.3 pinned with opt-in strict hybrid PQ guard",
+        "Verifies Intel TDX quotes & NVIDIA verdicts before E2EE v3 + response signatures; inspect attestations, build hashes, formal proofs, and export redacted cloud audit receipts",
       status: "Pinned"
     },
     %{
       icon: "tor",
-      title: "Spend Guardrails & .cloakvault",
+      title: "Spend Guardrails, Cross-Rail Bridge & .cloakvault",
       detail:
-        "Fail-closed corrupt-ledger quarantine, isolated device-only Keychain vaults, and encrypted .cloakvault wallet recovery",
+        "Daily & monthly USD caps, fail-closed corrupt-ledger quarantine, 1-tap Relay.link + CCTP V2 bridging across all 4 rails, and encrypted .cloakvault wallet recovery",
       status: "Guarded"
     }
   ]
@@ -167,7 +167,7 @@ defmodule RegentsWeb.Cloak do
       ram: "8 GB+ Mac · Offline & free",
       name: "Local AI",
       body:
-        "Run verified open models offline with one click: Qwen 3.5 4B (8 GB+), Inkling 2 Mini on MLX or nanoattention with vision and DFlash 2 (16–32 GB+), Qwen 3.8 27B (36 GB+), and Qwen 3.8 Flash Next for coding (64 GB+). Works with local folders, PDFs, photos, offline voice, and existing Ollama or LM Studio servers.",
+        "Run verified open models offline with one click: Qwen 3.5 4B (8 GB+), Inkling 2 Mini on MLX or nanoattention with vision and DFlash 2 (16–32 GB+), Qwen 3.8 27B (36 GB+), and Qwen 3.8 Flash Next for coding (64 GB+). Works with Local Voice Notes, macOS Services & Shortcuts, local folders, PDFs, photos, and existing Ollama or LM Studio servers.",
       credit: [
         {:text, "Powered by "},
         {:link, "Thinking Machines", "https://thinkingmachines.ai"},
@@ -180,7 +180,7 @@ defmodule RegentsWeb.Cloak do
       ram: "8 GB+ Mac · Hardware TEE, Tor & crypto",
       name: "Private Cloud",
       body:
-        "Use private cloud AI per conversation across four independent providers: Boundless, NEAR AI, Venice, and zkAPI. Each keeps its own protections—hardware-attested TEEs, Tor routing, local style rewriting, or one-time anonymous keys—with inspectable requests and encrypted .cloakvault wallet backups.",
+        "Use private cloud AI per conversation across four independent providers—Boundless, NEAR AI, Venice, and zkAPI—with opt-in Smart Failover, 1-tap Relay.link + Circle CCTP V2 cross-rail bridging, Trust & Proofs redacted audit receipts, and encrypted .cloakvault wallet backups.",
       credit: [
         {:link, "Boundless", "https://boundless.network"},
         {:text, " · "},
@@ -209,10 +209,10 @@ defmodule RegentsWeb.Cloak do
   @api_bullets [
     "Localhost-only http://127.0.0.1:8742 with per-app bearer keys, 1-click Test Connection, and setup presets for Claude Code, OpenCode, and Goose",
     "Speaks both Anthropic Messages (/v1/messages, streaming, tools, Claude aliases) and OpenAI (/v1/chat/completions, /v1/models)",
-    "Routes across all 5 rails: Local ($0), NEAR TEE, Venice (Base USDC), Boundless (Tempo USDC.e), and zkAPI Anon",
+    "Routes across all 5 rails—Local ($0), NEAR TEE, Venice (Base USDC), Boundless (Tempo USDC.e), and zkAPI Anon—with opt-in Smart Private Cloud failover",
     "Universal Privacy Shield: pre-send Secret Tripwire, reversible alias masking, and opt-in fail-closed Neural PII (NewmeanPII) with explicit Degraded (regex-only) mode",
-    "Fail-closed Spend Guardrails: per-request & daily USD caps plus corrupt-ledger quarantine (503 spend_ledger_corrupted, never resets allowance)",
-    "Built-in Pi coding agent inside an ephemeral, NIC-less Linux microVM (no Local Access or macOS files), native cloak CLI, and progressive Offline Data packs"
+    "Fail-closed Spend Guardrails: per-request, daily & monthly USD caps plus corrupt-ledger quarantine (503 spend_ledger_corrupted, never resets allowance)",
+    "Built-in Pi coding agent inside an ephemeral, NIC-less Linux microVM (no Local Access or macOS files), native cloak CLI, Trust & Proofs receipts, and progressive Offline Data packs"
   ]
 
   @claude_code_example """
@@ -329,7 +329,7 @@ defmodule RegentsWeb.Cloak do
        {:link, "zkAPI", "https://x.com/VitalikButerin/status/2111046730959433793"},
        {:text, "."}
      ],
-     "Use private cloud AI per conversation across four independent providers. Each keeps its own protections—hardware-attested TEEs, Tor routing, local style rewriting, or one-time anonymous keys—with inspectable requests, Arc Mainnet / Circle CCTP V2 bridging, and encrypted .cloakvault wallet backups."},
+     "Use private cloud AI per conversation across four independent providers. Each keeps its own protections—hardware-attested TEEs, Tor routing, local style rewriting, or one-time anonymous keys—with opt-in Smart Failover, Trust & Proofs redacted audit receipts, Relay.link + Circle CCTP V2 cross-rail bridging, and encrypted .cloakvault wallet backups."},
     {"Darkbloom Earn",
      [
        {:text, "Powered by "},
@@ -368,7 +368,7 @@ defmodule RegentsWeb.Cloak do
     "Local AI" =>
       "Free built-in models (Qwen 3.5 4B, Inkling 2 Mini, Qwen 3.8 27B, Qwen 3.8 Flash Next) or loopback local server",
     "Private Cloud" =>
-      "Boundless Tempo USDC.e, NEAR API key (0 GB download), Venice Base USDC / key, zkAPI ETH deposit, or Arc / CCTP V2",
+      "Boundless Tempo USDC.e, NEAR API key (0 GB download), Venice Base USDC / key, zkAPI ETH deposit, or Relay.link + CCTP V2 cross-rail bridge",
     "Darkbloom Earn" => "macOS 27+ · EigenLayer's Darkbloom (in-use & idle compute/RAM caps)"
   }
   @caution "Beta software — not independently audited. Keep wallet balances small, back up keys with .cloakvault or withdraw before wiping your Mac (no iCloud sync), and note the 30-day limit on untouched zkAPI deposits."
@@ -398,9 +398,9 @@ defmodule RegentsWeb.Cloak do
     },
     %{
       id: "modes-and-payments",
-      summary: "3 modes, 5 CloakDoor rails & 4-network payments",
+      summary: "3 modes, 5 CloakDoor rails & cross-rail payments",
       body:
-        "1) Local AI: Apple MLX (Inkling 2 Mini, 10.21 GB download · ~5.6 GB RAM, ~74 tok/s on M4 Max), Metal llama.cpp GGUF, or loopback 127.0.0.1 discovery (LM Studio, Ollama, mlx-serve, Splash, TensorFold) with Saved Project Profiles and Local Voice. 2) Private Cloud Inference: Smart Private Router across NEAR AI Gateway (Intel TDX + NVIDIA GPU TEE, E2EE v2, TLS 1.3 pinned with opt-in strict hybrid PQ guard), Venice AI (Base USDC x402 or API key), Boundless (Tempo USDC.e MPP), and zkAPI (local Qwen 3.5 9B rewrite + Tor + fresh one-time key per turn from an ETH deposit), plus Arc Mainnet (chainID 5042) / Circle CCTP V2 bridging, card/Apple Pay funding, and encrypted .cloakvault wallet recovery. 3) Inference Serving: EigenLayer's Darkbloom (macOS 27+, signed binary check + Mac Guardrails). CloakDoor (http://127.0.0.1:8742) serves both Anthropic Messages (/v1/messages) and OpenAI (/v1/chat/completions) across all 5 rails with fail-closed Spend Guardrails."
+        "1) Local AI: Apple MLX (Inkling 2 Mini, 10.21 GB download · ~5.6 GB RAM, ~74 tok/s on M4 Max), Metal llama.cpp GGUF, or loopback 127.0.0.1 discovery (LM Studio, Ollama, mlx-serve, Splash, TensorFold) with Saved Project Profiles, Local Voice Notes, and macOS Services & Shortcuts. 2) Private Cloud Inference: opt-in Smart Private Cloud failover across NEAR AI Gateway (Intel TDX + NVIDIA GPU TEE, E2EE v3, TLS 1.3 pinned with opt-in strict hybrid PQ guard), Venice AI (Base USDC x402 or API key), Boundless (Tempo USDC.e MPP), and zkAPI (local Qwen 3.5 9B rewrite + Tor + fresh one-time key per turn from an ETH deposit), plus 1-tap Relay.link + Circle CCTP V2 cross-rail bridging across all 12 pairs (Arc USDC, gasless Base USDC, Tempo USDC.e, zkAPI ETH), card/Apple Pay funding, and encrypted .cloakvault wallet recovery. 3) Inference Serving: EigenLayer's Darkbloom (macOS 27+, signed binary check + Mac Guardrails). CloakDoor (http://127.0.0.1:8742) serves both Anthropic Messages (/v1/messages) and OpenAI (/v1/chat/completions) across all 5 rails with daily & monthly fail-closed Spend Guardrails."
     },
     %{
       id: "privacy-boundaries",
@@ -410,9 +410,9 @@ defmodule RegentsWeb.Cloak do
     },
     %{
       id: "requirements-and-install",
-      summary: "Requirements, downloads & verification",
+      summary: "Requirements, downloads & Trust & Proofs",
       body:
-        "Apple silicon Mac, macOS 26+ (macOS 27+ for Darkbloom serving). 8 GB+ RAM for NEAR AI Gateway (0 GB download); 16 GB+ RAM for Local MLX (10.21 GB download · ~5.6 GB RAM) and Tor/rewriter modes (5.69 GB Qwen 3.5 9B). Signed, notarized DMGs (Team 367G3Z7G3J), Sparkle appcast.xml, and immutable per-tag SHA-256 checksums are published on https://github.com/regents-ai/cloak/releases; run cloak crypto-status to inspect local TLS and verification posture."
+        "Apple silicon Mac, macOS 26+ (macOS 27+ for Darkbloom serving). Starts as a ~26 MB core download with on-demand MLX and Sealed Linux VM runtime packs verified by SHA-256. 8 GB+ RAM for NEAR AI Gateway (0 GB download); 16 GB+ RAM for Local MLX (10.21 GB download · ~5.6 GB RAM) and Tor/rewriter modes (5.69 GB Qwen 3.5 9B). Signed, notarized DMGs (Team 367G3Z7G3J), Sparkle appcast.xml, and immutable per-tag SHA-256 checksums are published on https://github.com/regents-ai/cloak/releases; open Settings → Status → Trust & Proofs or run cloak crypto-status to inspect attestations, build hashes, formal proofs, and redacted cloud audit receipts."
     },
     %{
       id: "agent-discovery",
@@ -428,7 +428,7 @@ defmodule RegentsWeb.Cloak do
   @install_heading "Install Cloak"
   @install_steps [
     {"Download",
-     "Get the signed ~25 MB %{dmg_filename} from /cloak/download/mac or GitHub Releases (optional MLX and Sealed Linux VM runtime packs download on demand, verified against notarized SHA-256 pins)."},
+     "Get the signed ~26 MB %{dmg_filename} from /cloak/download/mac or GitHub Releases (optional MLX and Sealed Linux VM runtime packs download on demand, verified against notarized SHA-256 pins)."},
     {"Drag", "Open %{dmg_filename} and drag Cloak into Applications."},
     {"Open", "Launch Cloak from Applications. Builds are signed and notarized by Apple."},
     {"Choose",
@@ -443,22 +443,22 @@ defmodule RegentsWeb.Cloak do
   # Releases and pinned atomically to one immutable release tag so the DMG URL,
   # SHA256SUMS.txt URL, release page URL, and displayed SHA-256 can never drift.
   @release_checksums %{
-    release: "0.5.6",
-    tag: "0.5.6-341",
-    dmg_filename: "Regents-Cloak-0.5.6-341.dmg",
+    release: "0.6.0",
+    tag: "0.6.0-344",
+    dmg_filename: "Regents-Cloak-0.6.0-344.dmg",
     dmg_url:
-      "https://github.com/regents-ai/cloak/releases/download/0.5.6-341/Regents-Cloak-0.5.6-341.dmg",
-    dmg_sha256: "9ef14b455641d7f5256ddaebacdbea1188a8ed2d4ccdfcee35e3e6defa5b6684",
+      "https://github.com/regents-ai/cloak/releases/download/0.6.0-344/Regents-Cloak-0.6.0-344.dmg",
+    dmg_sha256: "3c0485577c07db52ff78455a16d4448dd18c0091d0ad443d854f6b6f98c14b0b",
     extra_hashes: [
       {"Installed app binary SHA-256 (Cloak.app/Contents/MacOS/RegentsCloak)",
-       "50bf2608f21e2824d96d711a10b71f81bf0ae08bab9fc9f6cfd5356ff5c03de4"},
-      {"Apple Code Signature CDHash", "fc6b60238f5006055dbae5bed3f1a61a5a72d878"}
+       "b895be1d294aa13ada19d3a6140346cdce7a5d34558a23054b78b3e70331734e"},
+      {"Apple Code Signature CDHash", "5ef3d08cc49c80282f796abf3ac8cc20acb24916"}
     ],
     team_id: "367G3Z7G3J",
-    release_url: "https://github.com/regents-ai/cloak/releases/tag/0.5.6-341",
-    sums_url: "https://github.com/regents-ai/cloak/releases/download/0.5.6-341/SHA256SUMS.txt",
+    release_url: "https://github.com/regents-ai/cloak/releases/tag/0.6.0-344",
+    sums_url: "https://github.com/regents-ai/cloak/releases/download/0.6.0-344/SHA256SUMS.txt",
     commands: [
-      {"Verify DMG SHA-256", "shasum -a 256 ~/Downloads/Regents-Cloak-0.5.6-341.dmg"},
+      {"Verify DMG SHA-256", "shasum -a 256 ~/Downloads/Regents-Cloak-0.6.0-344.dmg"},
       {"Verify app binary SHA-256",
        "shasum -a 256 \"/Applications/Cloak.app/Contents/MacOS/RegentsCloak\""},
       {"Verify Apple signature (Team 367G3Z7G3J)",
@@ -900,9 +900,10 @@ defmodule RegentsWeb.Cloak do
         "Metal llama.cpp (Qwen 3.5 9B rewriter)",
         "On-device Neural PII (NewmeanPII · fail-closed)",
         "Boundless (Tempo USDC.e MPP)",
-        "NEAR AI Cloud (Intel TDX + NVIDIA TEE · TLS 1.3)",
+        "NEAR AI Cloud (Intel TDX + NVIDIA TEE · E2EE v3 · TLS 1.3)",
         "Venice AI (Base USDC x402)",
-        "zkAPI (Ethereum ETH) & Arc Mainnet (CCTP V2)",
+        "zkAPI (Ethereum ETH) & Relay.link + Circle CCTP V2 Cross-Rail Bridge",
+        "Trust & Proofs (TEE Attestations · Formal Proofs · Redacted Audit Receipts)",
         "Tor (IsolateSOCKSAuth) & .cloakvault",
         "EigenLayer Darkbloom Earn"
       ],

@@ -14,9 +14,12 @@ Cloak creates no Regents account and never has custody of your keys or funds. Ev
 | **zkAPI Anon Inference** | `ETH` on **Ethereum Mainnet** (direct transfer or Stripe Link / Apple Pay onramp) | Local LUKS2-encrypted payment disk (`~/Library/Application Support/Regents Cloak/pay/disk.img`) sealed by a device-only Keychain key (never synced to iCloud) | No standalone seed export — withdraw active deposits and click **Transfer…** to move ETH out to an external wallet |
 | **NEAR AI Gateway** | NEAR AI Cloud API key | Device-only macOS Keychain | Managed in your [NEAR AI Cloud](https://cloud.near.ai) dashboard |
 
-### Portable encrypted backup (`.cloakvault`)
+### Portable encrypted backup (`.cloakvault`) & Cross-Rail Bridge (`Relay.link` + CCTP V2)
 
-In **Settings → Wallets** or the **Funds** footer, you can export a password-encrypted `.cloakvault` file (`600k PBKDF2-HMAC-SHA512` + `ChaChaPoly` AEAD, owner-only `0o600`, `memset_s` memory zeroization) to restore your Keychain EVM wallets across Macs. Store the `.cloakvault` file and passphrase offline (or in a password manager), and remember that active **zkAPI** deposits and open **Boundless** payment channels still require withdrawing/closing before switching Macs.
+In **Settings → Private Cloud → Wallets** or **Funds**, you can:
+
+- Export or restore a password-encrypted `.cloakvault` file (`600k PBKDF2-HMAC-SHA512` + `ChaChaPoly` AEAD, owner-only `0o600`, `memset_s` memory zeroization) to recover your Keychain EVM wallets across Macs. Store the `.cloakvault` file and passphrase offline (or in a password manager), and remember that active **zkAPI** deposits and open **Boundless** payment channels still require withdrawing/closing before switching Macs.
+- Move funds across all **12 directed pairs** of **Arc Mainnet `USDC`** (`chainID: 5042`), **Base `USDC`** (gasless EIP-3009 — `$0` Base ETH needed), **Tempo `USDC.e`** (paid in `USDC.e`), and **Ethereum `ETH`** (via zkAPI over Tor) using **Bridge Across Rails…** (`Relay.link` + Circle CCTP V2) with zero arbitrary calldata signing, strict fee/chain guardrails, and a persistent `0o600` status journal.
 
 ## Failure modes if you do not have a backup
 
@@ -55,7 +58,7 @@ Funding **zkAPI Anon Inference** is a **two-step** flow:
 ### How Cloak helps — and its limits
 
 - Cloak displays the exact expiry timestamp and escalating warning badges in **Funds** and **Settings → Wallets**.
-- Cloak sends local macOS notifications at **days 20, 25, and 28**.
+- Cloak sends local macOS notifications at **days 20, 25, 28, and 29 (24 hours before expiry)**, with live macOS alert permission status and 1-click **Enable Alerts** / **Test Alert** controls in **Trust & Proofs**.
 - Cloak offers an **Auto-withdraw 3 days before expiry** toggle in **Funds** and **Settings → Wallets**.
 - **Important limit:** Expiry notifications and auto-withdraw can only run while **your Mac is awake and Cloak is open and running**. If your Mac is powered off, asleep, wiped, or Cloak stays paused past day 30, auto-withdraw will not run and untouched deposits can expire at the protocol layer.
 

@@ -287,7 +287,7 @@ defmodule RegentsWeb.CloakHardeningTest do
       refute String.contains?(joined_product, "not yet neural NER")
     end
 
-    test "Cloak v0.5.4 copy stays grounded in published features across HTML, docs, /about, and /llms.txt" do
+    test "Cloak v0.6.0 copy stays grounded in published features across HTML, docs, /about, and /llms.txt" do
       page_html = render_component(&CloakLive.page/1, %{})
       page_down = String.downcase(page_html)
 
@@ -305,6 +305,9 @@ defmodule RegentsWeb.CloakHardeningTest do
             "Universal Privacy Shield",
             "NewmeanPII",
             "Spend Guardrails",
+            "Relay.link",
+            "Trust &amp; Proofs",
+            "Local Voice Notes",
             ".cloakvault",
             "cloak crypto-status",
             ~s(id="cloak-copy-claude"),
