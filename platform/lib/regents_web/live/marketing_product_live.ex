@@ -881,7 +881,7 @@ defmodule RegentsWeb.MarketingProductLive do
               <li><a href="/keyfleet/trading">Trading</a></li>
               <li><a href="/keyfleet/classic/1">Classic #1</a></li>
               <li><a href="/keyfleet/automations">Automations</a></li>
-              <li><a href="/keyfleet/docs">Docs</a></li>
+              <li><a href="/docs/keyfleet">Docs</a></li>
             </ul>
           </div>
         </nav>
@@ -1048,7 +1048,7 @@ defmodule RegentsWeb.MarketingProductLive do
                 <p class="step__line">
                   Requires an explicit wallet lease or Key-holder signature before proposing, voting, or moving on-chain permissions.
                 </p>
-                <a class="go" href="/keyfleet/docs">
+                <a class="go" href="/docs/keyfleet">
                   Read Docs <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
                 </a>
               </li>

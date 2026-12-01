@@ -156,7 +156,7 @@ defmodule Regents.Patchbay.Forum.ProductBoards do
       md_path: "/patchbay/keyfleet.md",
       product_path: "/keyfleet/app",
       product_label: "Open Keyfleet",
-      docs_path: "/keyfleet/docs",
+      docs_path: "/docs/keyfleet",
       docs_label: "Keyfleet docs",
       icon: nil,
       monogram: "KF",

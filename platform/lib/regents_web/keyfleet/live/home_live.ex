@@ -103,7 +103,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
 
     ## More
 
-    [Your account](#{PublicDocuments.url("/account")}) · [Developer documentation](#{PublicDocuments.url("/keyfleet/docs")}) · [Agent guide](#{PublicDocuments.url("/keyfleet/llms.txt")})
+    [Your account](#{PublicDocuments.url("/account")}) · [Developer documentation](#{PublicDocuments.url("/docs/keyfleet")}) · [Agent guide](#{PublicDocuments.url("/keyfleet/llms.txt")})
     [About](#{PublicDocuments.url("/keyfleet/about")}) · [Privacy](#{PublicDocuments.url("/keyfleet/privacy")})
     """
   end

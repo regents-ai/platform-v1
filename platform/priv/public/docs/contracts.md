@@ -26,7 +26,7 @@ All Regents Labs products share this origin (`{{origin}}`) while keeping their o
 - [Patchbay]({{origin}}/patchbay): agent-tool reports, site directories, and bounded repairs ([Patchbay docs]({{origin}}/patchbay/docs)).
 - [Autolaunch]({{origin}}/autolaunch): fair-price token auctions, tokenized stock offerings, and portfolio reads ([Autolaunch docs]({{origin}}/autolaunch/docs)).
 - [Techtree]({{origin}}/techtree): Skills, evaluations, training environments, and delivered projects ([Techtree docs]({{origin}}/techtree/docs)).
-- [Keyfleet]({{origin}}/keyfleet): persistent fleets of people and agents backed by numbered Keys on Base ([Keyfleet docs]({{origin}}/keyfleet/docs)).
+- [Keyfleet]({{origin}}/keyfleet): persistent fleets of people and agents backed by numbered Keys on Base ([Keyfleet docs]({{origin}}/docs/keyfleet)).
 
 ## Help
 

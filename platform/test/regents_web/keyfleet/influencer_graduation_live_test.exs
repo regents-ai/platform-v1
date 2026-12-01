@@ -361,7 +361,7 @@ defmodule RegentsWeb.Keyfleet.InfluencerGraduationLiveTest do
     test "/keyfleet/about documents Classic v2 Socialist Bleed and Influencer Fleets cleanly" do
       %{markdown: about} = PublicDocuments.document("/keyfleet/about")
 
-      assert about =~ "Next-Generation v2 Contracts (Audited, Opening Next)"
+      assert about =~ "Keyfleet v2 Contracts (Influencer Fleets & Classic v2)"
       assert about =~ "Classic v2 (Socialist Bleed)"
       assert about =~ "1%/day"
       assert about =~ "100 bps"

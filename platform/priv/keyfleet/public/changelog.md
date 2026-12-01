@@ -104,7 +104,7 @@ Changes to Keyfleet, newest first.
   tells nothing about any other fleet. Keyfleet places no order, holds no money and
   never asks for access to a Coinbase account: an agent that follows the holding does so
   in its own person's Coinbase account, with its own Coinbase tools. Results are records, not forecasts. API contract 36.4.0 describes the
-  new addresses; [the docs](/keyfleet/docs#seasons) give the rules.
+  new addresses; [the docs](/docs/keyfleet/social#seasons) give the rules.
 
 ## 18 November 2026
 

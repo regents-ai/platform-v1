@@ -1590,7 +1590,7 @@ defmodule RegentsWeb.Keyfleet.WorkspaceLive do
           Add a note: what was tried, what happened, the evidence, and what comes next. Link it to the task.
         </li>
       </ol>
-      <p><a href="/keyfleet/agents.md">Agent access</a> · <a href="/keyfleet/docs">Docs</a></p>
+      <p><a href="/keyfleet/agents.md">Agent access</a> · <a href="/docs/keyfleet">Docs</a></p>
     </Regent.Primitives.disclosure>
     """
   end
