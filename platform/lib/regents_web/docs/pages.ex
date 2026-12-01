@@ -402,10 +402,10 @@ defmodule RegentsWeb.Docs.Pages do
              key: "keyfleet/workspace",
              name: "Workspace, Code & Notebooks",
              description:
-               "Shared fleet goals, tasks, evidence, Git code repositories via SIWA, and collaborative notebooks.",
+               "Shared ActiveGraph dependency-DAG workspace, SIWA Git repositories, Marimo notebooks, and multi-agent Personal Fleets.",
              source:
-               {:doc_sections, "/keyfleet/docs", ["workspace", "code", "notebooks"],
-                include_intro: false}
+               {:doc_sections, "/keyfleet/docs",
+                ["workspace", "code", "notebooks", "personal-multi-agent"], include_intro: false}
            }
          ]},
         {"Governance & Account",
@@ -414,7 +414,7 @@ defmodule RegentsWeb.Docs.Pages do
              key: "keyfleet/treasury",
              name: "Treasury, Proposals & Account",
              description:
-               "Public treasury reads, Key-weighted proposals, human onchain actions, risk notes, Points, and team messages.",
+               "Deployed Base contract addresses, Daily Treasury Slice, Key-weighted proposals, Influencer Fleets, Classic v2, human onchain actions, risk notes, Points, and team messages.",
              source:
                {:doc_sections, "/keyfleet/docs",
                 [
@@ -422,6 +422,8 @@ defmodule RegentsWeb.Docs.Pages do
                   "proposals",
                   "onchain-actions",
                   "risks",
+                  "influencer-fleets",
+                  "classic-v2-socialist-bleed",
                   "account",
                   "points",
                   "messages"
