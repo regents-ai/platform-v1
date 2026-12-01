@@ -460,7 +460,7 @@
 }
 
 .motion-lab__count [data-count] {
-  font: 3rem/1.1 var(--font-family-title);
+  font: 3rem/1.1 var(--font-family-ui);
   font-variant-numeric: tabular-nums;
 }
 
@@ -495,7 +495,7 @@
   border: 3px solid var(--color-success);
   border-radius: var(--radius-sm);
   color: var(--color-success);
-  font: 1.1rem/1 var(--font-family-title);
+  font: 1.1rem/1 var(--font-family-ui);
   text-transform: uppercase;
   rotate: -8deg;
 }
@@ -614,7 +614,7 @@
   border-radius: var(--radius-sm);
   background: var(--color-button);
   color: var(--color-fg-on-button);
-  font: 1rem/1 var(--font-family-title);
+  font: 1rem/1 var(--font-family-ui);
 }
 
 @media (max-width: 40rem) {

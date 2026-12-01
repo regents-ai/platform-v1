@@ -31,7 +31,7 @@
 #home-explore .home-backed__card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; color: inherit; text-decoration: none; border-radius: var(--radius-lg); }
 #home-explore .home-backed__art { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface-sunken); color: var(--color-fg-muted); font-size: 2.5rem; }
 #home-explore .home-backed__art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-#home-explore .home-backed__rank { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 6px; box-sizing: border-box; border-radius: var(--radius-sm); background: rgb(20 20 20 / .78); color: #fff; font-family: var(--font-family-title); font-size: .875rem; }
+#home-explore .home-backed__rank { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 6px; box-sizing: border-box; border-radius: var(--radius-sm); background: rgb(20 20 20 / .78); color: #fff; font-family: var(--font-family-ui); font-size: .875rem; }
 #home-explore .home-backed__name { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 #home-explore .home-backed__name strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9375rem; }
 #home-explore .home-backed__name small { flex: none; color: var(--color-fg-muted); font-size: .8125rem; }
@@ -109,7 +109,7 @@
 #home-explore .home-coin--tinted { border-color: transparent; background: linear-gradient(in oklch, var(--color-surface), var(--color-surface)) padding-box, linear-gradient(to bottom in oklch, var(--image-color) 35%, var(--color-surface)) border-box; }
 /* A card reads: its ticker over its currency with its chain, the name, the price and one more figure, links, then an auction's figures row, the buttons and an auction's time bar.
    Every part keeps a set height, so all cards in the grid are the same height whatever their text and the buttons line up. A narrow card gives the ticker and price more lines. */
-#home-explore .home-coin__pair { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; height: 1.6em; margin: 12px 0 2px; font-size: .9375rem; line-height: 1.6; font-weight: 650; letter-spacing: -.015em; }
+#home-explore .home-coin__pair { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; height: 1.6em; margin: 12px 0 2px; font-size: .9375rem; line-height: 1.6; font-weight: var(--font-weight-semibold); letter-spacing: -.015em; }
 #home-explore .home-coin__ticker { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #home-explore .home-coin__ticker wbr { display: none; }
 #home-explore .home-coin__pair .chain-chip { flex: none; margin-top: 1px; letter-spacing: 0; }

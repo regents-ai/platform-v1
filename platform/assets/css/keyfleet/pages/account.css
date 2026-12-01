@@ -36,7 +36,7 @@
   font-family: var(--font-family-ui);
   font-size: 0.7rem;
   font-weight: 400;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking-microlabel);
   text-transform: uppercase;
 }
 
@@ -44,7 +44,7 @@
   color: color-mix(in srgb, var(--rg-holo-ink) 70%, transparent);
   font-size: 0.7rem;
   font-weight: 400;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking-microlabel);
   text-transform: uppercase;
 }
 
@@ -628,7 +628,7 @@ div.verified-connections__notice p {
 .shell-pairing-dialog h2 {
   margin: 0 0 var(--space-3);
   padding-inline-end: 3rem;
-  font-family: var(--font-family-ui);
+  font-family: var(--font-family-title);
   font-size: var(--type-headline-size);
 }
 

@@ -3,7 +3,7 @@
 .bid-page { display: grid; gap: var(--space-3); max-inline-size: 48rem; }
 .bid-page__back { justify-self: start; color: var(--color-fg-muted); font-size: .875rem; }
 .bid-page__header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.bid-page__header h1 { margin: 0; font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.bid-page__header h1 { margin: 0; font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); font-weight: var(--font-weight-semibold); letter-spacing: -.02em; overflow-wrap: anywhere; }
 .bid-page__header > div:nth-child(2) { flex: 1 1 16rem; min-inline-size: 0; }
 .bid-page__status { margin-inline-start: auto; text-align: right; }
 .bid-page__note { margin: 0; color: var(--color-fg-muted); font-size: .875rem; line-height: 1.5; }

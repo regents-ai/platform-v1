@@ -26,7 +26,7 @@
   font-family: var(--font-family-ui);
   font-size: 0.7rem;
   font-weight: 400;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking-microlabel);
   text-transform: uppercase;
 }
 

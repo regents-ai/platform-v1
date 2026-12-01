@@ -30,7 +30,7 @@
   color: var(--color-fg-muted);
 }
 .exp-kpi__value {
-  font-family: var(--font-family-title);
+  font-family: var(--font-family-ui);
   font-size: 1.75rem;
   line-height: 1.05;
   letter-spacing: -.02em;

@@ -40,7 +40,7 @@
   font-family: var(--font-family-ui);
   font-size: 0.7rem;
   font-weight: 400;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking-microlabel);
   text-transform: uppercase;
 }
 
@@ -256,7 +256,7 @@
   color: var(--color-fg-muted);
   font-family: var(--font-family-ui);
   font-size: 0.68rem;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking-microlabel);
   text-transform: uppercase;
 }
 
@@ -446,7 +446,7 @@
   color: var(--color-fg-muted);
   font-family: var(--font-family-ui);
   font-size: 0.7rem;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking-microlabel);
   text-transform: uppercase;
 }
 
@@ -536,7 +536,7 @@
 }
 
 .redeem-vest-heading strong {
-  font-family: var(--font-family-title);
+  font-family: var(--font-family-ui);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
@@ -582,7 +582,7 @@
   color: var(--color-fg-muted);
   font-family: var(--font-family-ui);
   font-size: 0.7rem;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking-microlabel);
   text-transform: uppercase;
 }
 

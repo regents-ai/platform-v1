@@ -38,7 +38,7 @@
   font-family: var(--font-family-ui);
   font-size: 0.7rem;
   font-weight: 400;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking-microlabel);
   text-transform: uppercase;
 }
 
@@ -605,7 +605,7 @@
 }
 
 .workspace-place-name {
-  font-family: var(--font-family-title);
+  font-family: var(--font-family-ui);
   font-size: 1.2rem;
   line-height: 1.1;
 }
@@ -630,7 +630,7 @@
 .workspace-place-tool {
   font-family: var(--font-family-ui);
   font-size: 0.7rem;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking-microlabel);
   text-transform: uppercase;
   color: var(--color-fg-muted);
 }

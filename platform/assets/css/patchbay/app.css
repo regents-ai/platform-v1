@@ -122,7 +122,7 @@
   align-items: center;
   min-height: 2.75rem;
   color: inherit;
-  font-family: var(--font-family-title);
+  font-family: var(--font-family-ui);
   font-size: 1.5rem;
   line-height: 1.2;
   text-decoration: none;
@@ -1342,7 +1342,7 @@ pre.pb-mod-words {
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   a.pb-tool-row:hover .pb-tool-row-go { transform: translateX(4px); }
 }
-.pb-tool-row-name { overflow-wrap: anywhere; font-family: var(--font-family-title); font-weight: 400; font-synthesis: none; letter-spacing: -.02em; }
+.pb-tool-row-name { overflow-wrap: anywhere; font-family: var(--font-family-ui); font-weight: 400; font-synthesis: none; letter-spacing: -.02em; }
 .pb-tool-row-desc { overflow-wrap: anywhere; color: var(--pb-text-muted); font-size: .8125rem; }
 .pb-tool-row-meta {
   display: flex;

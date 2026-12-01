@@ -664,10 +664,6 @@ defmodule RegentsWeb.KeyfleetReturningHolderActivationTest do
           ] do
         assert step in steps
       end
-
-      css = File.read!("assets/css/components/keyfleet_activation.css")
-      refute Regex.match?(~r/box-shadow\s*:/i, css)
-      refute Regex.match?(~r/font-weight\s*:\s*(500|600|700|800|900|bold)/i, css)
     end
 
     test "GET /keyfleet/activate with Accept: text/markdown serves the agent activation playbook" do

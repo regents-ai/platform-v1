@@ -55,13 +55,6 @@
     text-decoration: inherit;
   }
 
-  /* Geist Serif comes in one weight: bold text and table heads stay at 400. */
-  b,
-  strong,
-  th {
-    font-weight: 400;
-  }
-
   code,
   kbd,
   samp,

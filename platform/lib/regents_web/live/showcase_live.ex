@@ -200,14 +200,14 @@ defmodule RegentsWeb.ShowcaseLive do
                   <h3>Typography</h3><S.technical_figure class="rg-support-figure">
                     <p class="sc-type-display">Aa / 0123</p>
                   </S.technical_figure><p>
-                    Geist Serif · titles, body copy and interface.
+                    Geist Serif · headings. Geist Sans · interface, text, forms, tables and figures.
                   </p><code>0x71C7…976F</code><P.disclosure
                     phx-mounted={JS.ignore_attributes("open")}
                     id="type-tokens"
                     summary="Type & spacing tokens"
                   >
                     <p>
-                      Titles, body text, controls and addresses: Geist Serif, weight 400. Code: Geist Mono. Space: 8 / 16 / 24 / 32 / 40 / 48 / 64 px.
+                      Headings: Geist Serif, weight 400. Text, controls, forms, tables, figures and addresses: Geist Sans, weights 400, 500 and 600. Code: Geist Mono. Space: 8 / 16 / 24 / 32 / 40 / 48 / 64 px.
                     </p>
                   </P.disclosure>
                 </S.panel>

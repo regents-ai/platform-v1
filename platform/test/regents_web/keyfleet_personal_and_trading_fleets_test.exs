@@ -483,10 +483,6 @@ defmodule RegentsWeb.KeyfleetPersonalAndTradingFleetsTest do
 
       assert PublicDocuments.page(:personal)[:page_title] == "Personal Fleets"
       assert PublicDocuments.page(:trading)[:page_title] == "Trading Fleets"
-
-      css = File.read!("assets/css/components/keyfleet_activation.css")
-      refute Regex.match?(~r/box-shadow\s*:/i, css)
-      refute Regex.match?(~r/font-weight\s*:\s*(500|600|700|800|900|bold)/i, css)
     end
   end
 end

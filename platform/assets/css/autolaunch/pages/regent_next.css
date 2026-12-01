@@ -23,7 +23,7 @@
 .regent-next-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
 .regent-next-figures > div { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 14px 16px; border-radius: var(--radius-md); background: var(--color-surface-sunken); }
 .regent-next-figures dt { color: var(--color-fg-muted); font-size: .8125rem; }
-.regent-next-figures dd { margin: 0; font-family: var(--font-family-title); font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.regent-next-figures dd { margin: 0; font-family: var(--font-family-ui); font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .regent-next-figures .regent-next-figures__stakers { color: var(--color-success); }
 .regent-next-figures .regent-next-figures__note { color: var(--color-fg-muted); font-family: inherit; font-size: .75rem; line-height: 1.4; }
 @media (max-width: 48rem) { .regent-next-figures { grid-template-columns: minmax(0, 1fr); } }

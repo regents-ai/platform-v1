@@ -13,7 +13,7 @@
 .pb-evidence-mark { width: .6rem; height: .6rem; border: 1px solid var(--hairline-strong); border-radius: var(--radius-full); background: transparent; }
 .pb-evidence-level.is-held .pb-evidence-mark { border-color: var(--pb-good); background: var(--pb-good); }
 .pb-evidence-copy { min-width: 0; }
-.pb-evidence-name { margin: 0; font-family: var(--font-family-title); font-size: var(--pb-fs-sm); font-weight: 400; letter-spacing: -.01em; }
+.pb-evidence-name { margin: 0; font-family: var(--font-family-ui); font-size: var(--pb-fs-sm); font-weight: 400; letter-spacing: -.01em; }
 .pb-evidence-detail { margin: .15rem 0 0; color: var(--pb-text-muted); font-size: var(--pb-fs-xs); line-height: 1.45; overflow-wrap: anywhere; }
 .pb-evidence-detail a { color: var(--pb-text); }
 .pb-evidence-state { margin: 0; color: var(--pb-text-muted); font-size: var(--pb-fs-xs); white-space: nowrap; text-align: right; }

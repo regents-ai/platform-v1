@@ -45,9 +45,11 @@
   .kf-placeholder__bar { animation: none; }
 }
 
-/* An empty list's line and next step, inside a section that already has room around it. */
+/* An empty list's line and next step, inside a section that already has room
+   around it: no box of its own. */
 .kf-empty {
   padding: var(--space-3) 0;
+  border: 0;
   justify-items: start;
 }
 

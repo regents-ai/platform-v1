@@ -23,7 +23,7 @@
 .fact-more { border-block: 1px solid var(--hairline-strong); }
 .fact-more summary { display: flex; align-items: center; min-height: 44px; padding: var(--space-1) 0; cursor: pointer; list-style: none; font-size: 1.125rem; }
 .fact-more summary::-webkit-details-marker { display: none; }
-.fact-more summary::after { content: "+"; margin-left: auto; font-family: var(--font-family-title); }
+.fact-more summary::after { content: "+"; margin-left: auto; font-family: var(--font-family-ui); }
 .fact-more[open] summary::after { content: "\2212"; }
 .fact-more summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .fact-more__body { display: grid; gap: 6px; margin: 0; padding: 0 0 var(--space-3) 1.25rem; font-size: .9375rem; line-height: 1.6; }

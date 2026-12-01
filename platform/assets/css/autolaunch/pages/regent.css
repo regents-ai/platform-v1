@@ -8,7 +8,7 @@
 @container (min-width: 48rem) { .regent-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .regent-figures > div { display: grid; gap: 6px; align-content: start; min-width: 0; padding-top: var(--space-1); border-top: 1px solid var(--hairline-strong); }
 .regent-figures dt { color: var(--color-fg-muted); font-size: .8125rem; }
-.regent-figures dd { margin: 0; font-family: var(--font-family-title); font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.regent-figures dd { margin: 0; font-family: var(--font-family-ui); font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .regent-stream { display: block; }
 .regent-share { height: 8px; max-width: 40rem; overflow: hidden; border-radius: var(--radius-full); background: var(--hairline); }
 .regent-share span { display: block; height: 100%; background: var(--product-autolaunch); }

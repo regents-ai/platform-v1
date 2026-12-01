@@ -8840,3 +8840,12 @@ seasons), on the shared Points library regents.sh was already on.
 - Techtree: the main button, links and focus ring are the product green; results, services and the workbench use the same cards and pills.
 - Keyfleet, Cloak, Stake, Redeem, Account and the front pages take the same rounded look. The guided tour highlight is rounded.
 - Typed-in boxes show one focus ring. Styles and scripts nothing used any more are removed.
+
+## 2026-12-01 — Geist Sans
+
+- Interface text is set in Geist Sans on every product: buttons, labels, forms, tables, figures, menus, navigation and body copy. Geist Serif stays for headings and for the titles of pages, sections, cards and windows. Code and addresses stay in Geist Mono.
+- Sans text uses three weights: regular, medium for buttons, labels, tabs and table headers, and semibold for emphasis. Headings stay at one weight.
+- Small capital-letter labels use one tighter letter spacing across the site.
+- Cloak's page keeps its own typeface and look.
+- An empty list's line ("No proposals yet.") reads in Geist Sans, and on Keyfleet it no longer sits in a cramped outlined box.
+- Releasing the site cleans up after itself: the practice database and the practice image are removed when the release ends.

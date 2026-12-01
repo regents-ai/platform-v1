@@ -10,11 +10,15 @@
 # repositories are public, so the build takes no credentials.
 #
 # The smoke check starts the image against a throwaway PostgreSQL, at the version
-# platform/.tool-versions names, on its own Docker network and removes both afterwards. It runs the staging release
+# platform/.tool-versions names, on its own Docker network. It runs the staging release
 # commands against it, starts the server, and checks the health endpoint, the
 # home page, a built stylesheet and the running server's database connection.
 # It runs as staging because that role admits only the staging database
 # hostnames, which the throwaway database answers to on its network.
+#
+# Everything the run made is removed when it ends, pass or fail: both containers,
+# the database's volume, the network and the image itself. The image is only the
+# proof; scripts/deploy.sh builds the deployed one on Fly from the same commit.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -34,8 +38,9 @@ cleanup() {
     echo "Server log:" >&2
     docker logs --tail 40 "$run-app" >&2
   fi
-  docker rm --force "$run-app" "$run-db" >/dev/null 2>&1 || true
+  docker rm --force --volumes "$run-app" "$run-db" >/dev/null 2>&1 || true
   docker network rm "$run" >/dev/null 2>&1 || true
+  docker image rm "$image" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 

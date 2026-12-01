@@ -4,7 +4,8 @@
 :scope { --market-ticker-height: calc(45px + env(safe-area-inset-bottom, 0px)); min-height: 100%; background: var(--color-bg); color: var(--color-fg); }
 body { margin: 0; min-height: 100dvh; background: var(--color-bg); font-family: var(--font-family-ui); font-size: 1rem; line-height: 1.5; }
 button, input, select, textarea { font: inherit; font-family: var(--font-family-ui); }
-:where(h1, h2, h3, h4, h5, h6, summary) { font-family: var(--font-family-title); font-weight: 400; font-synthesis: none; color: inherit; overflow-wrap: anywhere; }
+:where(h1, h2, h3, h4, h5, h6) { font-family: var(--font-family-title); font-weight: 400; font-synthesis: none; }
+:where(h1, h2, h3, h4, h5, h6, summary) { color: inherit; overflow-wrap: anywhere; }
 h1 { font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.08; }
 h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); line-height: 1.2; }
 h3 { font-size: 1.25rem; line-height: 1.3; }

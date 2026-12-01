@@ -1,5 +1,6 @@
-/* Shared ground rules for marketing pages: measures, Geist Serif weight 400,
-   rounded buttons and focus rings. Public headers reuse the same controls. */
+/* Shared ground rules for marketing pages: measures, Geist Serif headings and
+   Geist Sans text, rounded buttons and focus rings. Public headers reuse the same
+   controls. */
 
 :root[data-marketing],
 [data-public-header] {
@@ -9,9 +10,6 @@
   --bar-pad: var(--space-3);
   --bar-crown: 1.5rem;
   --press: 2.5rem;
-  --font-family-title: var(--font-family-serif);
-  --font-family-ui: var(--font-family-serif);
-  --font-family-paragraph: var(--font-family-serif);
   scroll-padding-block-start: calc(var(--bar-h) + var(--space-2));
 }
 
@@ -38,7 +36,7 @@
   min-block-size: 100dvh;
   background: var(--color-bg);
   color: var(--color-fg);
-  font-family: var(--font-family-serif);
+  font-family: var(--font-family-ui);
   font-size: var(--type-body-size);
   font-weight: 400;
   line-height: 1.5;
@@ -50,7 +48,7 @@
 
 @scope (:root[data-marketing], [data-public-header]) {
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-family-serif);
+    font-family: var(--font-family-title);
     font-weight: 400;
     font-synthesis: none;
   }
@@ -67,7 +65,7 @@
   }
   button {
     color: inherit;
-    font-family: var(--font-family-serif);
+    font-family: var(--font-family-ui);
   }
   code {
     font-family: var(--font-family-mono);
@@ -75,7 +73,6 @@
     line-height: inherit;
   }
   strong {
-    font-weight: 400;
     color: var(--color-fg);
   }
   a {
@@ -149,7 +146,7 @@
     border: 1px solid transparent;
     border-radius: var(--radius-md);
     background: transparent;
-    font-family: var(--font-family-serif);
+    font-family: var(--font-family-ui);
     font-size: 0.9375rem;
     line-height: 1.2;
     text-decoration: none;
@@ -206,7 +203,7 @@
     border: 1px solid transparent;
     border-radius: var(--radius-md);
     background: transparent;
-    font-family: var(--font-family-serif);
+    font-family: var(--font-family-ui);
     font-size: var(--type-label-size);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;

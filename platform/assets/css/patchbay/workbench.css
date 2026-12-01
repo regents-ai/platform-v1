@@ -7,7 +7,7 @@
   width: calc(100% - 2 * var(--rg-panel-padding)); max-width: 100rem; margin: 0 auto 3rem; color: var(--pb-text);
 }
 .pb-sidebar-label {
-  font-family: var(--font-family-title); font-weight: 400; font-size: .6875rem; text-transform: uppercase; letter-spacing: .08em; margin: .75rem .4rem .45rem; color: var(--pb-text-muted);
+  font-family: var(--font-family-ui); font-weight: 400; font-size: .6875rem; text-transform: uppercase; letter-spacing: .08em; margin: .75rem .4rem .45rem; color: var(--pb-text-muted);
 }
 /* A tool's name looks like the tags beside it; only its link differs. */
 .pb-tool-chip {

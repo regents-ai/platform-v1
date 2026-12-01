@@ -8,7 +8,7 @@ defmodule Regents.MixProject do
   @elixir_utils "https://github.com/regents-ai/elixir-utils.git"
   @elixir_utils_ref "02a7a97f4a8d2fe66bf773043fb9b438176b8ed8"
   @design_system "https://github.com/regents-ai/design-system.git"
-  @design_system_ref "c61564388d34f48c15de3697a5d4d263c97bd664"
+  @design_system_ref "2005cf81498ab7b2e53811c75fa93103de8e089f"
 
   def project do
     [

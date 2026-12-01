@@ -2,9 +2,9 @@
    download on it, then a dark-blue panel with the modes and a drawn chat window.
    Unlayered, so the heading's heavy sans wins over every title's serif. */
 
-/* Geist sans at two weights, for this page only. The design system ships the
-   serif and the mono, so these two files are the site's own (priv/static/fonts/cloak,
-   with their licence). */
+/* Geist sans at two weights, for this page only. The page was drawn with exactly
+   these two, so it keeps its own files (priv/static/fonts/cloak, with their licence)
+   rather than the design system's Geist Sans, which carries every weight. */
 @font-face {
   font-family: "Geist";
   src: url("/fonts/cloak/Geist-Regular.woff2") format("woff2");

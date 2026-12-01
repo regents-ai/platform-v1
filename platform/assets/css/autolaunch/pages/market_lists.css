@@ -2,7 +2,7 @@
 /* The auctions and tokens lists: Uniswap-style tables of each token and its figures. */
 .market-list-page { display: grid; gap: 16px; }
 .market-list__header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.market-list__header h1 { margin: 0; font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); font-weight: 650; letter-spacing: -.02em; }
+.market-list__header h1 { margin: 0; font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); letter-spacing: -.02em; }
 .market-list__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .market-list__filters { display: flex; flex-wrap: wrap; gap: 8px; }
 /* The dropdowns are the shared pills (rg-pill-select), at the list's smaller type. */

@@ -203,7 +203,7 @@
   border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--color-surface-sunken);
 }
 .mk-tallies dd {
-  order: -1; font-family: var(--font-family-title); font-size: clamp(2.25rem, 4vw, 3.5rem);
+  order: -1; font-family: var(--font-family-ui); font-size: clamp(2.25rem, 4vw, 3.5rem);
   line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums;
 }
 .mk-tallies dt { max-width: 28ch; color: var(--color-fg-muted); font-size: .875rem; }

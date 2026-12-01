@@ -51,7 +51,7 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em;
 code, kbd, samp, pre { font-family: var(--font-family-mono); }
 code { font-size: .9em; }
 .lede { max-width: var(--measure); color: var(--color-fg-muted); font-size: 1rem; }
-.eyebrow { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; }
+.eyebrow { font-family: var(--font-family-ui); font-size: .75rem; letter-spacing: var(--tracking-microlabel); text-transform: uppercase; }
 .quiet { color: var(--color-fg-muted); }
 .small { font-size: .875rem; }
 .offscreen {

@@ -81,7 +81,7 @@
 .pb-directory-row { border-top: 1px solid var(--hairline); transition: background-color var(--duration-fast) var(--ease-out); }
 .pb-directory-row > th { text-align: left; font-weight: 400; }
 .pb-directory-identity { display: flex; align-items: center; gap: .8rem; min-width: 0; }
-.pb-directory-mark { width: 28px; height: 28px; flex: 0 0 28px; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--pb-text-muted); font-family: var(--font-family-title); font-size: 1.1rem; }
+.pb-directory-mark { width: 28px; height: 28px; flex: 0 0 28px; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--pb-text-muted); font-family: var(--font-family-ui); font-size: 1.1rem; }
 .pb-directory-mark img { width: 28px; height: 28px; padding: 2px; object-fit: contain; background: var(--pb-porcelain); }
 /* A long name wraps rather than losing its end. */
 .pb-directory-name { min-width: 0; overflow-wrap: anywhere; }

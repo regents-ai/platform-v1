@@ -150,7 +150,7 @@
   margin: 0;
   max-width: 11rem;
   color: var(--color-fg-muted);
-  font-family: var(--font-family-title);
+  font-family: var(--font-family-ui);
   font-size: 0.8rem;
   line-height: 1.2;
 }
@@ -321,7 +321,7 @@
 
 .lit-pop__title {
   margin: 0;
-  font-family: var(--font-family-title);
+  font-family: var(--font-family-ui);
   font-size: 1.05rem;
   line-height: 1.2;
 }

@@ -87,11 +87,11 @@ body:has(.workspace-bar[data-collapsed="true"]) {
 .workspace-bar[data-collapsed="true"] .workspace-sidebar [data-active] > summary {
   background: var(--color-accent-tint);
   color: var(--color-link);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .workspace-sidebar [data-active] > summary {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .workspace-sidebar [data-active] > summary > .rg-icon:first-child {
@@ -108,7 +108,7 @@ body:has(.workspace-bar[data-collapsed="true"]) {
 .workspace-sidebar__account,
 .workspace-sidebar__brand,
 .workspace-bar__account {
-  font-weight: 650;
+  font-weight: var(--font-weight-semibold);
 }
 
 .workspace-sidebar__brand {

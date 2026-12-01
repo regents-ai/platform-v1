@@ -38,7 +38,7 @@
 .covered-calls__live { min-block-size: 1.25rem; }
 /* What a seller gives up, ruled off under the outcomes. */
 .covered-calls__risks { margin: 0; padding: 14px 16px; border-radius: var(--radius-md); background: var(--color-warning-tint); font-size: .875rem; line-height: 1.5; }
-.covered-calls__risks > strong { display: block; font-weight: var(--font-weight-medium, 500); }
+.covered-calls__risks > strong { display: block; font-weight: var(--font-weight-medium); }
 .covered-calls__receipt > .covered-calls__note { margin-block-start: var(--space-2); }
 /* While the market is read, the Sell tab keeps the ticket's height, so the Contract below stays put. */
 .covered-calls__waiting { min-block-size: 49.75rem; }
@@ -68,7 +68,7 @@
 .price-line__level--dotted::before { border-block-start-style: dotted; border-color: color-mix(in srgb, var(--color-fg-muted) 60%, transparent); }
 .covered-calls__field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; margin: 0; padding: 0; border: 0; }
 .covered-calls__label { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; min-block-size: 1.75rem; padding: 0; color: var(--color-fg-muted); font-size: .875rem; }
-.covered-calls__label > :is(label, h3, h4) { margin: 0; color: inherit; font-size: inherit; font-weight: var(--font-weight-regular, 400); }
+.covered-calls__label > :is(label, h3, h4) { margin: 0; color: inherit; font-size: inherit; font-weight: var(--font-weight-regular); }
 .covered-calls__hint { color: var(--color-fg-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .covered-calls__label > .covered-calls__hint { margin-inline-start: auto; }
 .covered-calls__input { display: flex; align-items: center; gap: var(--space-2); min-block-size: 2.75rem; padding-inline: var(--space-2); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease-out); }
@@ -119,7 +119,7 @@
 .covered-calls__utc { display: none; color: var(--color-fg-muted); font-size: .8125rem; }
 .covered-calls__local[data-local] + .covered-calls__utc { display: inline; }
 .covered-calls__outcomes > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-2); padding-block: var(--space-2); border-bottom: 1px solid var(--hairline); }
-.covered-calls__outcomes strong { font-size: .9375rem; font-weight: var(--font-weight-medium, 500); }
+.covered-calls__outcomes strong { font-size: .9375rem; font-weight: var(--font-weight-medium); }
 .covered-calls__outcomes span { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .covered-calls__outcomes small { grid-column: 1 / -1; color: var(--color-fg-muted); font-size: .8125rem; line-height: 1.4; }
 
@@ -132,13 +132,13 @@
 .covered-calls__row-action { text-align: right; }
 /* An open window's time left, over when it closes, both to the cell's side (right in the table, left on a phone); UTC wraps under the local time in a narrow cell. */
 .covered-calls__closes { display: grid; justify-items: end; gap: 2px; }
-.covered-calls__closes > strong { font-weight: var(--font-weight-medium, 500); }
+.covered-calls__closes > strong { font-weight: var(--font-weight-medium); }
 .covered-calls__closes > span { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--space-1); color: var(--color-fg-muted); font-size: .8125rem; }
 .covered-calls__table.market-list__table tbody td:first-child { text-align: left; }
 /* A listing's parts sit side by side, each its figure and, when it has a next step, its button. */
 .covered-calls__parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-2) var(--space-3); margin: 0; padding: 0; list-style: none; }
 .covered-calls__parts > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: var(--space-1) var(--space-2); min-width: 0; padding-block-start: var(--space-1); border-block-start: 1px solid var(--hairline); }
-.covered-calls__parts strong { color: var(--color-fg-muted); font-size: .875rem; font-weight: var(--font-weight-regular, 400); }
+.covered-calls__parts strong { color: var(--color-fg-muted); font-size: .875rem; font-weight: var(--font-weight-regular); }
 .covered-calls__parts span { font-variant-numeric: tabular-nums; text-align: right; }
 .covered-calls__parts small { grid-column: 1 / -1; color: var(--color-fg-muted); font-size: .8125rem; line-height: 1.4; }
 /* Above a portfolio's table: the stock and its contract. */

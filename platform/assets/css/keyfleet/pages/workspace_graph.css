@@ -23,7 +23,7 @@
   border-radius: calc(var(--radius-md) - 3px);
   box-shadow: none;
   color: var(--color-fg-muted);
-  font-family: var(--font-family-title);
+  font-family: var(--font-family-ui);
   text-decoration: none;
   transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
@@ -92,7 +92,7 @@
   color: var(--color-fg-muted);
   font-family: var(--font-family-ui);
   font-size: 0.7rem;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking-microlabel);
   text-transform: uppercase;
 }
 
@@ -107,7 +107,7 @@
 
 .workspace-counts dd {
   margin: 0;
-  font-family: var(--font-family-title);
+  font-family: var(--font-family-ui);
   font-size: clamp(1.5rem, 3vw, 2rem);
   font-variant-numeric: tabular-nums;
   line-height: 1;

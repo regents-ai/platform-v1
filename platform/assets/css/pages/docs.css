@@ -383,7 +383,7 @@
 
 .docs-prose h2,
 .docs-prose h3 {
-  font-family: var(--font-family-ui);
+  font-family: var(--font-family-title);
   scroll-margin-top: calc(var(--docs-stuck) + var(--space-2));
 }
 

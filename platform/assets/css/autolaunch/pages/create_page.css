@@ -111,7 +111,7 @@
 .create-card__rows--terms dd { margin: 0; text-align: left; line-height: 1.5; }
 .create-card__terms { border-block-end: 0; }
 .create-card__terms > summary { min-height: 2.75rem; }
-.create-card__terms .rg-disclosure-title { font-family: var(--font-family-ui, inherit); font-size: .875rem; }
+.create-card__terms .rg-disclosure-title { font-size: .875rem; }
 
 /* Under both, what the launch does, as cards. */
 .create-page__info { display: grid; gap: var(--space-3); width: 100%; margin: var(--space-5) auto 0; }

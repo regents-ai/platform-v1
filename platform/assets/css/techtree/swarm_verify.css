@@ -21,7 +21,7 @@
   }
   .sv-layout { display: grid; grid-template-columns: minmax(13rem, 1fr) minmax(0, 2fr); gap: var(--space-5); }
   .sv-settings, .sv-workspace { min-width: 0; padding-top: var(--space-4); }
-  .sv-settings > label, legend, label[for="sv-jsonl"] { display: block; margin-bottom: var(--space-1); font-weight: 600; }
+  .sv-settings > label, legend, label[for="sv-jsonl"] { display: block; margin-bottom: var(--space-1); font-weight: var(--font-weight-medium); }
   select, textarea {
     width: 100%; padding: var(--space-2); border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-md); color: var(--color-fg); background: var(--color-surface); font-family: var(--font-family-mono);
