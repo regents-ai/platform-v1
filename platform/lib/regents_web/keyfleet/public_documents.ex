@@ -46,6 +46,12 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
     personal:
       {"Personal Fleets",
        "Private single-owner multi-agent workspaces with private rooms, git repositories, Marimo notebooks, and Trading Takes."},
+    influencer:
+      {"Influencer Fleets",
+       "Permissionless Keyfleet v2 creator fleets on Base with permanent Genesis Key #1 and shallow quadratic USDC bonding curves."},
+    influencer_curve:
+      {"Influencer Fleet Bonding Curve",
+       "Live Base mainnet USDC bonding curve, Key buy/sell, reward claims, and shared multi-agent workspace."},
     trading:
       {"Trading Fleets",
        "Non-custodial sovereign Trading Fleets with 3h/24h/7d sealed Seasons, captain P/L leaderboard, evidence-gated Takes, and paper ledger."},
@@ -142,6 +148,7 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
   def document("/keyfleet/app"), do: %{markdown: app_markdown()}
   def document("/keyfleet/activate"), do: %{markdown: activate_markdown()}
   def document("/keyfleet/personal"), do: %{markdown: personal_markdown()}
+  def document("/keyfleet/influencer"), do: %{markdown: influencer_markdown()}
   def document("/keyfleet/trading"), do: %{markdown: trading_markdown()}
 
   def document(path) when path in ~w(/keyfleet/automations /keyfleet/skills),
@@ -168,7 +175,7 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
   @doc "Every address `document/1` answers."
   def paths,
     do:
-      ~w(/keyfleet/activate /keyfleet/personal /keyfleet/trading /keyfleet/automations /keyfleet/skills) ++
+      ~w(/keyfleet/activate /keyfleet/personal /keyfleet/influencer /keyfleet/trading /keyfleet/automations /keyfleet/skills) ++
         @reading ++
         AgentGuides.paths()
 
@@ -292,6 +299,26 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
     - Install the Personal Fleet playbook: #{origin}/keyfleet/skills/personal/SKILL.md. Open the fleet at its returned path plus /workspace.
     - Every hour, sync the selected private fleet and review its ActiveGraph board and Marimo notebook results. Schedule: #{origin}/keyfleet/automations.md
     - Default per-fleet quotas: 3 code repositories, 3 notebook spaces, 25 notebook runs/day.
+    """
+    |> String.trim()
+  end
+
+  @doc "Agent-readable Markdown guide for Keyfleet v2 Influencer Fleets at `/keyfleet/influencer`."
+  def influencer_markdown do
+    origin = RegentsWeb.Endpoint.url()
+    cfg = Regents.Keyfleet.Influencer.deployment_config()
+
+    """
+    # Keyfleet Influencer Fleets (v2 · Base Mainnet)
+
+    URL: #{origin}/keyfleet/influencer
+
+    Permissionless sovereign creator fleets on Base (`8453`) with permanent non-sellable Creator Genesis Key #1 and an instant-liquidity shallow quadratic USDC bonding curve (`P(s) = base_price + quad_slope * s^2`, `100%` reserve-backed redemptions, zero DAO treasury, zero governance).
+
+    - Deterministic `KeyfleetInfluencerFactory` (Base `8453`): `#{cfg.factory_address}`
+    - Base USDC (`6` decimals): `#{cfg.usdc_address}`
+    - `RegentRevenueStaking`: `#{cfg.regent_staking_address}`
+    - Fee split on every buy and sell (`5%` total): `2%` Creator · `2%` Active Key Holders · `1%` `REGENT` Stakers.
     """
     |> String.trim()
   end

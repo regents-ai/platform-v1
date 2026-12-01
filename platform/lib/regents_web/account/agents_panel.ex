@@ -445,18 +445,6 @@ defmodule RegentsWeb.Account.AgentsPanel do
           target={@myself}
         />
       </section>
-
-      <ActivationBanner.agents_schedule_card
-        :if={@keyfleet_schedule != []}
-        id="account-agents-schedule"
-        agents={@keyfleet_schedule}
-      />
-      <ActivationBanner.agents_schedule_overview
-        :if={@keyfleet_schedule == []}
-        id="account-agents-schedule"
-        activation={@keyfleet_activation}
-        has_agents={@paired_count > 0}
-      />
     </div>
     """
   end

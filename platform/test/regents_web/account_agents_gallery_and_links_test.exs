@@ -107,16 +107,14 @@ defmodule RegentsWeb.AccountAgentsGalleryAndLinksTest do
       assert html =~ "account-agent-card"
       assert html =~ "/agents/0x00000000000000000000000000000000000000a1/picture?v="
       assert html =~ "3 agents"
-      assert html =~ "1 paused · 2 unscheduled"
+      assert html =~ "Paused · Resume"
       assert html =~ RegentFormat.short_address("0x00000000000000000000000000000000000000b2")
       assert html =~ RegentFormat.short_address("0x00000000000000000000000000000000000000c3")
-
-      {gallery_pos, _} = :binary.match(html, "class=\"account-agents__gallery\"")
-      {schedule_pos, _} = :binary.match(html, "id=\"account-agents-schedule\"")
-      assert gallery_pos < schedule_pos
+      # Duplicate schedule summary card below the agents gallery is removed
+      refute html =~ "id=\"account-agents-schedule\""
     end
 
-    test "AgentsPanel still renders a visible Schedule section below the gallery when no agents need attention" do
+    test "AgentsPanel omits duplicate Schedule box below the gallery when no agents are paired" do
       now = ~U[2026-11-30 16:00:00Z]
 
       html =
@@ -136,13 +134,8 @@ defmodule RegentsWeb.AccountAgentsGalleryAndLinksTest do
           schedule_by_wallet: %{}
         })
 
-      assert html =~ "id=\"account-agents-schedule\""
-      assert html =~ "Schedule"
-      assert html =~ "Scheduling guide"
-
-      {empty_pos, _} = :binary.match(html, "No agents paired yet.")
-      {schedule_pos, _} = :binary.match(html, "id=\"account-agents-schedule\"")
-      assert empty_pos < schedule_pos
+      assert html =~ "No agents paired yet."
+      refute html =~ "id=\"account-agents-schedule\""
     end
 
     test "agents_schedule_overview/1 renders active fleet schedules below the gallery" do

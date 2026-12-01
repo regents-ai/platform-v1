@@ -142,7 +142,33 @@ defmodule RegentsWeb.Keyfleet.RouteCatalog do
                           route_spec_id: action
                         }
 
+  @influencer_entries for {under, action, schema} <- @fleet_pages,
+                          action in [
+                            :fleet,
+                            :workspace,
+                            :workspace_item,
+                            :code_commit,
+                            :code_history,
+                            :code_files,
+                            :project,
+                            :polls,
+                            :poll,
+                            :seasons,
+                            :search,
+                            :worldline,
+                            :atlas
+                          ],
+                          do: %Entry{
+                            path_pattern: "/keyfleet/influencer/:slug" <> under,
+                            fleet_id: :influencer,
+                            live_action: action,
+                            parameter_schema: Map.put(schema, :slug, :slug),
+                            reserved_values: %{},
+                            route_spec_id: action
+                          }
+
   @entries @personal_entries ++
+             @influencer_entries ++
              @pages ++
              for(
                %{id: fleet_id, path: path} <- Fleets.catalog(),
@@ -251,6 +277,7 @@ defmodule RegentsWeb.Keyfleet.RouteCatalog do
     fleet_id =
       case entry.fleet_id do
         :personal -> personal_id!(params["slug"], actor)
+        :influencer -> influencer_id!(params["slug"])
         static -> static
       end
 
@@ -261,6 +288,16 @@ defmodule RegentsWeb.Keyfleet.RouteCatalog do
   def personal_id!(slug, actor) do
     with true <- valid_parameter?(:slug, slug),
          %{kind: :personal, id: id} <- Fleets.at_path("/keyfleet/personal/" <> slug, actor) do
+      id
+    else
+      _ -> raise NotFoundError
+    end
+  end
+
+  @doc "Resolves a public Influencer Fleet slug or raises a 404."
+  def influencer_id!(slug) do
+    with true <- valid_parameter?(:slug, slug),
+         %{kind: :influencer, id: id} <- Fleets.get_influencer_by_slug(slug) do
       id
     else
       _ -> raise NotFoundError

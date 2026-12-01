@@ -14,13 +14,14 @@ defmodule Regents.Keyfleet.Fleets.Presets do
   when offline or at compile time.
   """
 
-  alias Regents.Keyfleet.Fleets
+  alias Regents.Keyfleet.{Fleets, InfluencerCurve}
 
   @q_usdc 10_000_000
   @accelerant_max_keys 2_000
   @club_supply 1_998
   @trading_max_keys 256
   @personal_supply 1
+  @influencer_max_keys InfluencerCurve.max_paid_supply()
 
   # Classic's price table: one whole number of US cents per key, key 1 first.
   @classic_prices_path Path.expand("classic_key_prices.txt", __DIR__)
@@ -75,22 +76,15 @@ defmodule Regents.Keyfleet.Fleets.Presets do
   @doc "A fleet's preset atom resolved from its DB-backed record."
   def preset(fleet_id) when is_binary(fleet_id) do
     case Fleets.get_fleet_record(fleet_id) do
-      %{preset: preset} when is_atom(preset) and not is_nil(preset) ->
-        preset
-
-      %{kind: :personal} ->
-        :personal
-
-      %{kind: :trading} ->
-        :trading
-
-      _other ->
-        case fleet_id do
-          "pf_" <> _ -> :personal
-          id -> Map.get(@fallback_presets, id, :classic)
-        end
+      %{preset: preset} when is_atom(preset) and not is_nil(preset) -> preset
+      %{kind: kind} when kind in [:personal, :trading, :influencer] -> kind
+      _other -> fallback_preset(fleet_id)
     end
   end
+
+  defp fallback_preset("pf_" <> _), do: :personal
+  defp fallback_preset("inf_" <> _), do: :influencer
+  defp fallback_preset(id), do: Map.get(@fallback_presets, id, :classic)
 
   @doc "How many Keys a fleet can ever have (`nil` for uncapped Fibonacci fleets)."
   def max_supply(fleet_id), do: fleet_id |> preset() |> preset_supply()
@@ -123,6 +117,7 @@ defmodule Regents.Keyfleet.Fleets.Presets do
   defp next_price(:classic, minted), do: elem(@classic_prices, minted)
   defp next_price(:accelerant, minted), do: accelerant_price(minted)
   defp next_price(:trading, minted), do: trading_price(minted)
+  defp next_price(:influencer, minted), do: InfluencerCurve.price_at(minted)
 
   defp preset_supply(:fibonacci), do: nil
   defp preset_supply(:classic), do: @classic_supply
@@ -130,6 +125,7 @@ defmodule Regents.Keyfleet.Fleets.Presets do
   defp preset_supply(:regents_club), do: @club_supply
   defp preset_supply(:trading), do: @trading_max_keys
   defp preset_supply(:personal), do: @personal_supply
+  defp preset_supply(:influencer), do: @influencer_max_keys
 
   defp completed_levels(:fibonacci, minted), do: fibonacci_level_of(minted + 1) - 1
   defp completed_levels(_preset, _minted), do: nil

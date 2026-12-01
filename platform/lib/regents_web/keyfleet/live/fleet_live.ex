@@ -307,7 +307,11 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
           <div class="fleet-bar__title">
             <HarbourSeaLive.lift />
             <h1 tabindex="-1">{@fleet.name}</h1>
-            <p :if={@fleet.layout != :personal} id="fleet-sales" class="fleet-bar__sales">
+            <p
+              :if={@fleet.layout not in [:personal, :influencer]}
+              id="fleet-sales"
+              class="fleet-bar__sales"
+            >
               <.headcount
                 id="fleet-sales"
                 sales={sold_so_far(@fleet)}
@@ -390,14 +394,22 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               ActiveGraph workspace
             </.link>
             <.link
-              :if={@fleet.layout in [:personal, :classic]}
+              :if={@fleet.layout in [:personal, :classic, :influencer]}
               patch={WorkspacePage.place_path(@fleet.fleet_id, :docs)}
               class="rg-button rg-button--quiet"
             >
               Marimo notebooks
             </.link>
             <.link
-              :if={@fleet.layout != :personal}
+              :if={@fleet.layout == :influencer}
+              id="fleet-tab-curve"
+              class="rg-button rg-button--primary"
+              navigate={"#{Fleets.path(@fleet.fleet_id)}/curve"}
+            >
+              Buy / Sell Keys
+            </.link>
+            <.link
+              :if={@fleet.layout not in [:personal, :influencer]}
               id="fleet-tab-treasury"
               class="rg-button rg-button--quiet"
               data-tab="treasury"
@@ -407,7 +419,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               Treasury
             </.link>
             <.link
-              :if={@fleet.layout != :personal}
+              :if={@fleet.layout not in [:personal, :influencer]}
               id="fleet-tab-keys"
               class="rg-button rg-button--quiet"
               data-tab="keys"
@@ -417,7 +429,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               Keys
             </.link>
             <.link
-              :if={@fleet.layout != :personal}
+              :if={@fleet.layout not in [:personal, :influencer]}
               id="fleet-tab-proposals"
               class="rg-button rg-button--quiet"
               data-tab="proposals"
@@ -459,7 +471,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
         </header>
 
         <RegentsWeb.Components.AgentReturnKit.access
-          :if={@place == :fleet and @fleet.layout in [:classic, :personal]}
+          :if={@place == :fleet and @fleet.layout in [:classic, :personal, :influencer]}
           product="keyfleet"
           command={"workspace board #{@fleet.fleet_id}"}
         >
@@ -589,6 +601,16 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
     <section id="fleet-entry" class="fleet-entry" aria-label="Personal fleet">
       <a href="/account/agents">Manage paired agents</a>
       <.link navigate={"#{Fleets.path(@fleet.fleet_id)}/trading"}>Trading board</.link>
+    </section>
+    """
+  end
+
+  defp entry(%{fleet: %{layout: :influencer}} = assigns) do
+    ~H"""
+    <section id="fleet-entry" class="fleet-entry" aria-label="Influencer fleet">
+      <.link navigate={"#{Fleets.path(@fleet.fleet_id)}/curve"}>Buy / Sell Keys &amp; Claim Rewards</.link>
+      <.link navigate={"/keyfleet/fleets/#{@fleet.fleet_id}/trading"}>Trading board</.link>
+      <a href="/account/agents">Paired agents</a>
     </section>
     """
   end

@@ -82,7 +82,7 @@ defmodule RegentsWeb.Keyfleet.InfluencerGraduationLiveTest do
       assert Floki.find(doc, "#influencer-graduation-preview") != []
 
       assert text(doc, "#influencer-graduation-title") ==
-               "Graduate to an Influencer Fleet · v2 Bonding Curve Preview"
+               "Graduate to an Influencer Fleet · Deploy on Base"
 
       # Default params: base $1.00, slope $0.01, current supply 25, trade size 1
       # P(25) = 1_000_000 + 10_000 * 625 = 7_250_000 ($7.25)
@@ -114,8 +114,16 @@ defmodule RegentsWeb.Keyfleet.InfluencerGraduationLiveTest do
 
       callout = text(doc, "#influencer-graduation-callout")
       assert callout =~ "KeyfleetInfluencer.sol"
-      assert callout =~ "Base mainnet factory deployment opening next"
+      assert callout =~ "deterministic Base factory"
       assert callout =~ "Personal Fleets remain free and private"
+
+      assert Floki.find(
+               doc,
+               "#personal-deploy-influencer-button[data-influencer-action='deploy-influencer']"
+             ) != []
+
+      assert Floki.find(doc, "#influencer-graduation-preview a[href='/keyfleet/influencer']") !=
+               []
     end
 
     test "simulate_influencer updates quotes, clamps bounds safely, and handles zero-supply sell" do
@@ -232,6 +240,120 @@ defmodule RegentsWeb.Keyfleet.InfluencerGraduationLiveTest do
 
       assert Floki.find(doc, "#influencer-sim-slug option[value='alpha-desk']") != []
       assert text(doc, "#influencer-sim-selected-slug") =~ "alpha-desk"
+    end
+  end
+
+  describe "/keyfleet/personal multi-agent pairing roster and 4-step playbook" do
+    test "renders #personal-paired-agents roster, SIWA_AGENT_HOME multi-agent CLI/MCP/WebMCP setup, and 4-step playbook" do
+      socket = mounted_socket()
+      doc = render_personal(socket)
+
+      # Pairing card & transports
+      assert Floki.find(doc, "#personal-paired-agents") != []
+      assert Floki.find(doc, "#personal-pair-new-agent[href='/pair']") != []
+      pairing_text = text(doc, "#personal-paired-agents")
+      assert pairing_text =~ "SIWA_AGENT_HOME=~/.siwa-agent-researcher"
+      assert pairing_text =~ "SIWA_AGENT_HOME=~/.siwa-agent-builder"
+      assert pairing_text =~ "claude mcp add --transport http regents-keyfleet"
+      assert pairing_text =~ "codex mcp add regents-keyfleet --url"
+      assert pairing_text =~ "regents browser --site keyfleet"
+
+      # 4-step multi-agent test playbook (sample fleet when signed out)
+      assert Floki.find(doc, "#personal-multi-agent-guide") != []
+      guide_text = text(doc, "#personal-multi-agent-guide")
+      assert guide_text =~ "pf_demo_my_lab"
+      assert guide_text =~ "my-lab"
+      assert guide_text =~ "regents keyfleet personal-fleets list"
+      assert guide_text =~ "regents keyfleet rooms send pf_demo_my_lab general"
+      assert guide_text =~ "regents keyfleet workspace create pf_demo_my_lab 1"
+      assert guide_text =~ "regents keyfleet notebooks create pf_demo_my_lab general"
+      assert guide_text =~ "regents keyfleet workspace submit pf_demo_my_lab 1"
+      assert guide_text =~ "regents keyfleet workspace board pf_demo_my_lab"
+      assert guide_text =~ "regents keyfleet code commits pf_demo_my_lab general"
+      assert guide_text =~ "regents keyfleet notebooks list pf_demo_my_lab general"
+      assert guide_text =~ "regents keyfleet rooms sync pf_demo_my_lab"
+      refute guide_text =~ "regents keyfleet trading takes open"
+    end
+
+    test "renders signed-in paired agents roster and pre-fills playbook with selected Personal Fleet" do
+      account = %{
+        id: 77,
+        privy_user_id: "did:privy:creator",
+        wallet_address: "0x0000000000000000000000000000000000000077",
+        wallet_addresses: ["0x0000000000000000000000000000000000000077"]
+      }
+
+      fleet_a = %{
+        id: "pf_77_alpha_desk",
+        slug: "77-alpha-desk",
+        name: "Alpha Desk",
+        description: "Quant desk A",
+        quotas: %{
+          code_repos_used: 1,
+          code_repos_limit: 3,
+          notebook_spaces_used: 1,
+          notebook_spaces_limit: 3,
+          notebook_runs_limit_per_day: 25
+        }
+      }
+
+      fleet_b = %{
+        id: "pf_77_beta_lab",
+        slug: "77-beta-lab",
+        name: "Beta Lab",
+        description: "Quant desk B",
+        quotas: %{
+          code_repos_used: 0,
+          code_repos_limit: 3,
+          notebook_spaces_used: 0,
+          notebook_spaces_limit: 3,
+          notebook_runs_limit_per_day: 25
+        }
+      }
+
+      paired_agents = [
+        %{
+          id: "ag_researcher",
+          name: "Researcher",
+          harness: :claude_code,
+          wallet: "0x00000000000000000000000000000000000000a1"
+        },
+        %{
+          id: "ag_builder",
+          name: "Builder",
+          harness: :codex,
+          wallet: "0x00000000000000000000000000000000000000b2"
+        }
+      ]
+
+      socket =
+        mounted_socket()
+        |> Phoenix.Component.assign(
+          account: account,
+          access_context: %{principal: {:human, account}},
+          fleets: [fleet_a, fleet_b],
+          paired_agents: paired_agents
+        )
+
+      doc = render_personal(socket)
+
+      roster = text(doc, "#personal-paired-agents-list")
+      assert roster =~ "Researcher"
+      assert roster =~ "Builder"
+      assert roster =~ "0x00000000000000000000000000000000000000a1"
+      assert roster =~ "0x00000000000000000000000000000000000000b2"
+      assert text(doc, "#personal-multi-agent-guide") =~ "pf_77_alpha_desk"
+      # Personal fleet cards must not show Trading board pill
+      refute text(doc, "#personal-fleets-list") =~ "Trading board"
+
+      {:noreply, switched} =
+        PersonalFleetsLive.handle_event(
+          "select_playbook_fleet",
+          %{"playbook" => %{"fleet_id" => "pf_77_beta_lab"}},
+          socket
+        )
+
+      assert text(render_personal(switched), "#personal-multi-agent-guide") =~ "pf_77_beta_lab"
     end
   end
 

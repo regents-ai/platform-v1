@@ -14,7 +14,7 @@ defmodule RegentsWeb.Components.AppSidebar do
   @techtree_paths ~w(/techtree/app /techtree/results /techtree/wallet-bench /techtree/train
     /techtree/climbs /techtree/account/orders /techtree/account/projects /techtree/docs
     /techtree/agents /techtree/services /techtree/formal /techtree/examples /techtree/watchdog)
-  @keyfleet_paths ~w(/keyfleet/app /keyfleet/activate /keyfleet/personal /keyfleet/trading
+  @keyfleet_paths ~w(/keyfleet/app /keyfleet/activate /keyfleet/personal /keyfleet/influencer /keyfleet/trading
     /keyfleet/automations /keyfleet/skills /keyfleet/classic /keyfleet/syndicate
     /keyfleet/cascade /keyfleet/accelerant /keyfleet/fleets /keyfleet/docs /keyfleet/agents)
   @patchbay_public ~w(about blog changelog privacy terms)
@@ -261,15 +261,11 @@ defmodule RegentsWeb.Components.AppSidebar do
        [{"Overview", "/cloak"}, {"Install", "/cloak/install"}, {"Docs", "/docs/cloak"}]},
       {"keyfleet", "Keyfleet", "key-round",
        [
-         {"Fleets", "/keyfleet/app"},
-         {"Personal Fleets", "/keyfleet/personal"},
-         {"Trading #1", "/keyfleet/trading"},
-         {"Automations", "/keyfleet/automations"},
-         {"Activate Keys", "/keyfleet/activate"},
-         {"Classic #1", "/keyfleet/classic/1"},
-         {"Workspace", "/keyfleet/classic/1/workspace"},
-         {"Proposals", "/keyfleet/classic/1/proposals"},
-         {"Treasury", "/keyfleet/classic/1/treasury"},
+         {"Home", "/keyfleet/app"},
+         {"Personal Fleet", "/keyfleet/personal"},
+         {"Fleet #1", "/keyfleet/classic/1"},
+         {"Purchase Keys", "/keyfleet/app?buy=1"},
+         {"Automation", "/keyfleet/automations"},
          {"Docs", "/docs/keyfleet"}
        ]},
       {"patchbay", "Patchbay", "life-buoy",
