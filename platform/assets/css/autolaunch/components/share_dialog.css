@@ -10,15 +10,16 @@
   margin: auto;
   padding: 0;
   overflow: auto;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xl);
   background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
   color: var(--color-fg);
   overscroll-behavior: contain;
 }
 .share-x__dialog::backdrop { background: rgb(0 0 0 / .55); }
 
-.share-x__box { display: grid; gap: 12px; padding: 20px; }
+.share-x__box { display: grid; gap: 12px; padding: 24px; }
 .share-x__title { margin: 0; font-size: 1.25rem; }
 .share-x__box p { margin: 0; }
 .share-x__account { display: grid; gap: 8px; color: var(--color-fg-muted); }
@@ -29,7 +30,7 @@
   height: auto;
   aspect-ratio: 1200 / 630;
   border: 1px solid var(--hairline);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: #111110;
 }
 .share-x__message { width: 100%; min-width: 0; resize: vertical; }

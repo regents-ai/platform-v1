@@ -96,22 +96,27 @@
   min-inline-size: 0;
   padding: 10px;
   /* Each pick is a button, so its edge is a control's edge, drawn at 3:1. */
-  border: 1px solid var(--ash-quiet);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: inherit;
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
 }
 
 .paper-daily__picks--4 .paper-daily__pick {
   grid-template-columns: 3rem minmax(0, 1fr);
 }
 
-/* Only a mouse marks the pick it rests on; on a phone a tap would leave the mark. */
-@media (hover: hover) and (pointer: fine) {
+/* Only a pointer that hovers marks the pick it rests on; on a phone a tap would
+   leave the mark. */
+@media (hover: hover) {
   .paper-daily__pick:hover {
-    border-color: var(--color-fg);
+    background: var(--color-surface-hover);
   }
 }
 
@@ -119,16 +124,18 @@
    last pick (hooks/paper_picks.ts), draws over the picks it passes. */
 .paper-daily__pick[aria-pressed="true"] {
   position: relative;
-  border-color: var(--color-fg);
+  border-color: color-mix(in oklab, var(--color-link) 45%, transparent);
+  background: var(--color-accent-tint);
 }
 
 .paper-daily__pick-mark {
   display: none;
   position: absolute;
-  inset-inline: 0;
+  inset-inline: 10px;
   inset-block-end: 0;
   block-size: 3px;
-  background: var(--color-fg);
+  border-radius: var(--radius-full);
+  background: var(--color-link);
   transform-origin: 0 0;
 }
 
@@ -142,7 +149,8 @@
   inline-size: 100%;
   aspect-ratio: 3 / 4;
   object-fit: contain;
-  border: 1px solid var(--rg-page-rule);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
   background: var(--color-bg);
 }
 
@@ -168,7 +176,8 @@
   block-size: auto;
   aspect-ratio: 3 / 4;
   object-fit: contain;
-  border: 1px solid var(--rg-page-rule);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
 }
 

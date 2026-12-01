@@ -15,11 +15,11 @@ Regents consumes the current `design-system/STYLE.md` and top-level contract in
   authentication path or separate script.
 - Marketing uses actual frame/row, section-bar, technical-figure and capability-card
   components. The application keeps its persistent shell/scroller and route owners,
-  adding the ruled frame and canonical cut-panel skins. Native account-menu markup
+  with the shared rounded panels, a padded page gutter and no ruled frame. Native account-menu markup
   remains specialized to its avatar/profile/menu semantics.
 - Buttons and form/disclosure wrappers use `Regent.Primitives`. Native fields keep
   their original IDs, names, values, validators and LiveView attributes. Primary
-  HTML links have `rg-button__label`; secondary/quiet controls do not shimmer.
+  HTML links have `rg-button__label`. A primary button is a solid fill; nothing shimmers.
 - Product background components/mounts are retired. Existing SVG assets and dormant
   background hook implementations remain available; the homepage's one drawn picture
   is the datascape, filling the window behind the glass panel that holds the page.

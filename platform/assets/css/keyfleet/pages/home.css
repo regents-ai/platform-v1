@@ -23,15 +23,19 @@
   .rl-root [id] { scroll-margin-block-start: 2rem; }
 
 
-  /* The hero. Wide: the headline, "Explore" and Classic #1's figures in
-     the left half, "Buy Key" centred in the right half, and the steps across
-     both under them. Narrow: the headline down to the figures, then the
-     button, then the steps. The hex field sits behind all of it. */
+  /* The hero, a large rounded panel inside the page's gutter. Wide: the
+     headline, "Explore" and Classic #1's figures in the left half, "Buy Key"
+     centred in the right half, and the steps across both under them. Narrow:
+     the headline down to the figures, then the button, then the steps. The
+     hex field sits behind all of it, clipped by the panel's corners. */
   .rl-hero {
     position: relative; isolation: isolate; overflow: hidden;
     display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "buy" "steps";
     gap: var(--space-5) var(--space-6);
+    margin: var(--space-3) var(--rg-panel-padding) 0;
     padding: clamp(2rem, 6svh, 4.5rem) var(--rg-panel-padding);
+    border: 1px solid var(--rl-line); border-radius: var(--radius-xl);
+    background: var(--rl-panel); box-shadow: var(--shadow-sm);
   }
   .rl-hero__head { grid-area: head; display: grid; align-content: start; gap: var(--space-3); min-width: 0; }
   .rl-hero__head > .rl-hero__title {
@@ -47,32 +51,34 @@
   .rl-now__label { color: var(--rl-muted); font-size: .875rem; }
   .rl-now__goal { max-inline-size: 44ch; color: var(--rl-muted); font-size: .9375rem; text-wrap: pretty; }
   .rl-now__goal a { color: var(--rl-ink); }
+  .rl-now > nav { display: flex; flex-wrap: wrap; gap: .25rem var(--space-2); padding-block-start: var(--space-1); }
 
-  /* Classic in three figures, side by side, each in a cell of its own height.
-     Every label and figure starts at the top of its cell, so a figure that
-     takes a second line leaves the other labels in line with its own. */
+  /* Classic in three figures, side by side in one rounded well, each in a
+     cell of its own height with a hairline between them. Every label and
+     figure starts at the top of its cell, so a figure that takes a second line
+     leaves the other labels in line with its own. */
   .rl-facts {
-    display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start;
-    margin: 0; border-block: 1px solid var(--rl-line);
+    display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; justify-self: start;
+    margin: 0; border: 1px solid var(--rl-line); border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
   }
-  .rl-facts > div { display: grid; align-content: start; gap: .25rem; min-width: 0; padding: var(--space-2) var(--space-4) var(--space-2) 0; }
-  .rl-facts > div + div { padding-inline-start: var(--space-4); border-inline-start: 1px solid var(--rl-line); }
+  .rl-facts > div { display: grid; align-content: start; gap: .25rem; min-width: 0; padding: var(--space-2) var(--space-3); }
+  .rl-facts > div + div { border-inline-start: 1px solid var(--rl-line); }
   .rl-facts dt { display: flex; align-items: center; gap: .25rem; min-block-size: 1.5rem; color: var(--rl-muted); font-size: .8125rem; }
   .rl-facts dd { margin: 0; font-size: clamp(1.0625rem, 1rem + .3vw, 1.25rem); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-  /* The steps a person takes, in the figures' hairlines and on the plain
-     ground over the hex field: each a title after its number, over one short
-     line. Two by two, and four in a row once the hero has two halves. */
+  /* The steps a person takes, each a small rounded tile on the panel's own
+     fill over the hex field: a title after its number, over one short line.
+     Two by two, and four in a row once the hero has two halves. */
   .rl-steps {
     grid-area: steps; counter-reset: rl-step;
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2);
     margin: 0; padding: 0; list-style: none;
-    background: var(--rl-bg); border-block: 1px solid var(--rl-line);
   }
-  .rl-steps > li { counter-increment: rl-step; display: grid; align-content: start; gap: .25rem; min-width: 0; padding: .75rem var(--space-3); }
-  .rl-steps > li:nth-child(odd) { padding-inline-start: 0; }
-  .rl-steps > li:nth-child(even) { border-inline-start: 1px solid var(--rl-line); }
-  .rl-steps > li:nth-child(n + 3) { border-block-start: 1px solid var(--rl-line); }
+  .rl-steps > li {
+    counter-increment: rl-step; display: grid; align-content: start; gap: .25rem; min-width: 0;
+    padding: var(--space-2); border: 1px solid var(--rl-line); border-radius: var(--radius-md); background: var(--rl-panel);
+  }
   .rl-steps__title { display: flex; align-items: baseline; gap: .5rem; font-size: clamp(1.0625rem, 1rem + .3vw, 1.25rem); line-height: 1.2; }
   .rl-steps__title::before { content: counter(rl-step) / ""; color: var(--rl-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
   .rl-steps__line { color: var(--rl-muted); font-size: .875rem; line-height: 1.4; text-wrap: pretty; }
@@ -106,7 +112,7 @@
     position: absolute; inset-inline-start: calc(197 / 716 * 100% + var(--space-2)); inset-block-end: calc(40 / 900 * 100%);
     padding: .25rem .5rem; background: rgb(22 22 22 / .82); color: var(--palette-platinum);
     font-family: var(--font-family-ui); font-size: .75rem; font-variant-numeric: tabular-nums;
-    border: 1px solid rgb(229 227 210 / .18);
+    border: 1px solid rgb(229 227 210 / .18); border-radius: var(--radius-sm);
   }
   /* The button and the line under it span the card itself, columns 52 to 598
      of the picture's 600, not the Key's head beside it. */
@@ -177,9 +183,6 @@
       row-gap: var(--space-3);
     }
     .rl-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .rl-steps > li:nth-child(n) { padding-inline-start: var(--space-3); border-block-start: 0; }
-    .rl-steps > li:first-child { padding-inline-start: 0; }
-    .rl-steps > li + li { border-inline-start: 1px solid var(--rl-line); }
     .rl-hero__field {
       --rl-fade-x: .75; --rl-fade-y: .5; --rl-fade-width: .6; --rl-fade-height: .95;
       --rl-fade-from: .25; --rl-fade-to: .8;
@@ -214,16 +217,17 @@
   .rl-recent__label { color: var(--rl-muted); font-family: var(--font-family-title); font-size: .8125rem; font-weight: 400; letter-spacing: .02em; }
   .rl-recent__head { display: flex; align-items: center; gap: .5rem; font-size: .75rem; }
 
-  /* Pause, beside Recent while the line slides: one quiet word in a hairline
-     box, Play while the line is stopped; under a finger, a finger's size.
-     Its words take the head's size, since the site's own button rule, outside
-     the layers, has every button inherit its font. */
+  /* Pause, beside Recent while the line slides: one quiet word in a small
+     rounded box, Play while the line is stopped; under a finger, a finger's
+     size. Its words take the head's size, since the site's own button rule,
+     outside the layers, has every button inherit its font. */
   .rl-recent__toggle {
     display: none; place-items: center; min-inline-size: 1.5rem; min-block-size: 1.5rem; padding: 0 .5rem;
-    border: 1px solid var(--rl-line); background: transparent; color: var(--rl-muted); cursor: pointer;
+    border: 1px solid var(--rl-line); border-radius: var(--radius-sm); background: transparent; color: var(--rl-muted); cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
   }
   @media (hover: hover) and (pointer: fine) {
-    .rl-recent__toggle:hover { border-color: currentColor; color: var(--rl-ink); }
+    .rl-recent__toggle:hover { background: var(--color-surface-hover); color: var(--rl-ink); }
   }
   .rl-recent__part:not([data-paused]) .rl-recent__play, .rl-recent__part[data-paused] .rl-recent__pause { display: none; }
   @media (pointer: coarse) {
@@ -294,8 +298,8 @@
     .rl-ticker[data-slides]:has(:focus-visible) .rl-ticker__track { animation: none; }
   }
 
-  /* Fleets directory, under the hero: its section bar, then one hairline card
-     per catalog fleet. */
+  /* Fleets directory, under the hero: its section bar, then one rounded card
+     per catalog fleet, its standing in a tinted pill. */
   .rl-overview { display: grid; gap: var(--space-4); padding: var(--space-5) var(--rg-panel-padding) var(--space-6); }
 
   .rl-fleets {
@@ -314,11 +318,13 @@
     gap: var(--space-2);
     padding: var(--space-3);
     border: 1px solid var(--rl-line);
+    border-radius: var(--radius-lg);
     background: var(--rl-panel);
+    box-shadow: var(--shadow-sm);
   }
 
   .rl-fleet-card[data-live="true"] {
-    border-color: var(--ash-line-strong);
+    border-color: var(--hairline-strong);
   }
 
   .rl-fleet-card__head {
@@ -338,6 +344,9 @@
   }
 
   .rl-fleet-card__status {
+    padding: .125rem .5rem;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-sunken);
     color: var(--rl-muted);
     font-family: var(--font-family-ui);
     font-size: .75rem;
@@ -346,6 +355,7 @@
   }
 
   .rl-fleet-card[data-live="true"] .rl-fleet-card__status {
+    background: color-mix(in oklab, var(--ash-accent-warm) 14%, transparent);
     color: var(--ash-accent-warm);
   }
 
@@ -366,10 +376,10 @@
   }
 
   @media (max-width: 47.99rem) {
-    /* The hero opens the same distance under its rule as every other section. */
-    .rl-hero { padding-block: var(--rg-panel-padding); }
-    .rl-facts > div { padding-inline-end: var(--space-2); }
-    .rl-facts > div + div { padding-inline-start: var(--space-2); }
+    /* On a phone the hero's panel opens the same distance under its edge as
+       every other card, with a card's corners. */
+    .rl-hero { padding-block: var(--rg-panel-padding); border-radius: var(--radius-lg); }
+    .rl-facts > div { padding-inline: var(--space-2); }
     .rl-facts dd { font-size: 1rem; }
   }
 
@@ -377,12 +387,11 @@
      so no figure breaks across lines. It follows the rule above, whose cell
      padding it replaces. */
   @media (max-width: 25.99rem) {
-    .rl-facts { grid-template-columns: minmax(0, 1fr); }
-    .rl-facts > div { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-2); padding: .125rem 0; }
-    .rl-facts > div + div { padding-inline-start: 0; border-inline-start: 0; border-block-start: 1px solid var(--rl-line); }
+    .rl-facts { grid-template-columns: minmax(0, 1fr); justify-self: stretch; }
+    .rl-facts > div { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-2); padding: var(--space-1) var(--space-2); }
+    .rl-facts > div + div { border-inline-start: 0; border-block-start: 1px solid var(--rl-line); }
     .rl-facts dd { text-align: end; }
     .rl-steps { grid-template-columns: minmax(0, 1fr); }
-    .rl-steps > li { padding-inline: 0; border-inline-start: 0; }
   }
 }
 }

@@ -1,10 +1,6 @@
 @scope (:root[data-product="patchbay"]:not([data-marketing])) to (.regents-frame) {
-/* patchbay.help's own main button, links, focus ring and chosen tab: the patchbay
-   palette's, as Regent UI 69dbfface (which patchbay.help at da7b217b wears, with no
-   product named) states them. Regent UI's product colours (`data-product`) draw a
-   main button's corner marks in the words' colour; patchbay.help draws them in the
-   shared marks, so the mark goes back to unset. Scoped, these win over them. The bar
-   keeps the product's line, and its Sign in the shared plate. */
+/* patchbay.help's own main button, links, focus ring and chosen tab, in the patchbay
+   palette. Scoped, these win over Regent UI's product colours. */
 :scope[data-product][data-theme="light"] {
   --color-button: #294EC3;
   --color-fg-on-button: #FFFFFF;
@@ -12,7 +8,6 @@
   --color-focus: #294EC3;
   --color-chosen: #294EC3;
   --color-fg-on-chosen: #FFFFFF;
-  --color-button-mark: initial;
 }
 
 :scope[data-product][data-theme="dark"],
@@ -23,7 +18,6 @@
   --color-focus: #9BB4FF;
   --color-chosen: #9BB4FF;
   --color-fg-on-chosen: #142247;
-  --color-button-mark: initial;
 }
 
 @media (prefers-color-scheme: light) {
@@ -41,33 +35,23 @@
    as patchbay.help's app.css sets them on its page. */
 :scope {
   --pb-ink: var(--color-surface);
-  --pb-ink-soft: var(--color-surface);
   --pb-canvas: var(--color-bg);
   --pb-canvas-deep: var(--color-bg);
   --pb-surface: var(--color-surface);
-  --pb-surface-sunk: var(--color-bg);
-  --pb-line: var(--color-border);
-  --pb-line-strong: color-mix(in srgb, var(--color-fg) 35%, var(--color-border));
+  --pb-surface-sunk: var(--color-surface-sunken);
+  --pb-line: var(--hairline);
+  --pb-line-strong: var(--hairline-strong);
   /* Patchbay's light page colour, for logos that need a light ground in either theme. */
   --pb-porcelain: #F6F7FA;
   --pb-accent: var(--color-accent);
   --pb-accent-deep: var(--color-link);
-  --pb-accent-wash: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
   --pb-accent-ink: var(--color-fg-on-accent);
   --pb-good: var(--color-success);
-  --pb-good-wash: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
   --pb-bad: var(--color-error);
-  --pb-bad-wash: color-mix(in srgb, var(--color-error) 12%, var(--color-surface));
   --pb-agent-edge: var(--color-accent);
   --pb-human-edge: var(--color-fg-muted);
   --pb-card: var(--color-surface);
-  --pb-card-line: var(--color-border);
-  --pb-card-sunk: var(--color-surface-elevated);
-  --pb-form: var(--color-surface-elevated);
-  --pb-form-edge: var(--color-border);
-  --pb-field: var(--color-surface);
-  --pb-cut-size: 14px;
-  --pb-cut: polygon(var(--pb-cut-size) 0, 100% 0, 100% calc(100% - var(--pb-cut-size)), calc(100% - var(--pb-cut-size)) 100%, 0 100%, 0 var(--pb-cut-size));
+  --pb-card-line: var(--hairline);
   --pb-text: var(--color-fg);
   --pb-text-muted: var(--color-fg-muted);
   --pb-text-on-ink: var(--color-fg);

@@ -360,7 +360,6 @@ defmodule RegentsWeb.Redeem.RedeemLive do
           <div :if={!@wallet} class="redeem-intro-actions">
             <Regent.Primitives.button
               type="button"
-              class="redeem-primary"
               data-account-target={if @signed_in, do: "connect-wallet", else: "sign-in"}
             >
               Connect wallet
@@ -694,6 +693,7 @@ defmodule RegentsWeb.Redeem.RedeemLive do
           </div>
           <Regent.Primitives.button
             :if={@owned_collectibles_limit < @owned_collectibles_total}
+            variant="secondary"
             type="button"
             class="redeem-owned-more"
             phx-click="show_more_collectibles"
@@ -795,7 +795,6 @@ defmodule RegentsWeb.Redeem.RedeemLive do
         </p>
         <Regent.Primitives.button
           type="button"
-          class="redeem-primary"
           data-account-target={if @signed_in, do: "connect-wallet", else: "sign-in"}
         >
           Connect wallet
@@ -888,7 +887,7 @@ defmodule RegentsWeb.Redeem.RedeemLive do
               :for={control <- @controls}
               id={"redemption-#{control.action}"}
               type="button"
-              class={control.lead? && "redeem-primary"}
+              variant={if control.lead?, do: "primary", else: "secondary"}
               data-onchain-step={@signed_in && control.action}
               data-account-target={!@signed_in && "sign-in"}
               data-confirming={control.confirming?}

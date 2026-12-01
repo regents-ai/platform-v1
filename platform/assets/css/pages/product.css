@@ -1,5 +1,5 @@
 @layer regents-product {
-/* The product pages stand on the Overview grammar: one ground, hairline panels,
+/* The product pages stand on the Overview grammar: one ground, rounded cards,
    display headings and a mono voice for kickers. Spacing runs on 8px steps and
    panels use a 24px inset. Nothing here is a global token. */
 
@@ -82,7 +82,8 @@
 .product-shot img {
   width: 100%;
   height: auto;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
 }
 
 /* Dark is the default; light shows once chosen, or before any choice on a
@@ -189,9 +190,10 @@
 }
 
 .product-agent-line code {
-  padding: 0.65rem 0.85rem;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
+  padding: 0.75rem var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
   font-size: 0.9rem;
   line-height: 1.5;
   overflow-wrap: anywhere;

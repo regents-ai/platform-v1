@@ -21,6 +21,8 @@ export type TourPicture = {
   height: number
   /** The hole round the part the step points at; none for a step that points at nothing. */
   hole: Box | undefined
+  /** How round the hole's corners are drawn. */
+  radius: number
   /** How far the spark has run round the ring, from 0 to 1. */
   run: number
   /** The page and the ring's own colour. */
@@ -68,7 +70,7 @@ export async function createTourRenderer(
         if (!picture) return
         const [width, height] = stage.size
         const scale = width / picture.width
-        const {hole, run, colours} = picture
+        const {hole, radius, run, colours} = picture
         if (lit?.colours !== colours) lit = {colours, light: asLight(colours.ring, colours.page)}
         shader.set({
           params: {
@@ -79,6 +81,7 @@ export async function createTourRenderer(
               ? [(hole.x + hole.w / 2) * scale, (hole.y + hole.h / 2) * scale, (hole.w / 2) * scale, (hole.h / 2) * scale]
               : [0, 0, 0, 0],
             light: [lit.light[0], lit.light[1], lit.light[2], 1],
+            radius: radius * scale,
           },
         })
         frame(gpu, current => current.pass({target: stage, clear: [0, 0, 0, 0]}, shader))

@@ -39,7 +39,8 @@
   position: relative;
   height: clamp(360px, 68svh, 760px);
   overflow: clip;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--tc-ground);
   color: var(--color-fg);
   cursor: grab;
@@ -151,8 +152,10 @@
   padding: 0.6rem 0.75rem 0.65rem 0.85rem;
   border: 1px solid color-mix(in oklab, var(--kf-tone) 55%, var(--color-border));
   border-left: 4px solid var(--kf-tone);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
-  transition: opacity 160ms ease-out;
+  box-shadow: var(--shadow-sm);
+  transition: opacity var(--duration-fast) var(--ease-out);
 }
 
 .tree-card[hidden] { display: none; }
@@ -260,7 +263,8 @@
   margin: 0;
   transform-origin: 0 0;
   padding: 0.2rem 0.55rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-fg);
   font-family: var(--font-family-ui);
@@ -280,8 +284,11 @@
   bottom: 0.75rem;
   display: flex;
   align-items: stretch;
-  border: 1px solid var(--color-border);
+  overflow: clip;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
+  box-shadow: var(--shadow-md);
   font-family: var(--font-family-ui);
   font-size: 0.8rem;
 }
@@ -291,7 +298,8 @@
   min-height: 2.75rem;
   padding: 0 0.6rem;
   border: 0;
-  border-left: 1px solid var(--color-border);
+  border-left: 1px solid var(--hairline);
+  border-radius: 0;
   background: transparent;
   color: var(--color-fg);
   font: inherit;
@@ -300,7 +308,7 @@
 
 .tree-canvas-zoom button:first-child { border-left: 0; }
 @media (hover: hover) and (pointer: fine) {
-  .tree-canvas-zoom button:hover { background: var(--ash-panel-strong); }
+  .tree-canvas-zoom button:hover { background: var(--color-surface-hover); }
 }
 
 .tree-canvas-zoom button:focus-visible {
@@ -312,7 +320,7 @@
   display: grid;
   place-items: center;
   min-width: 3.25rem;
-  border-left: 1px solid var(--color-border);
+  border-left: 1px solid var(--hairline);
   font-variant-numeric: tabular-nums;
 }
 
@@ -324,13 +332,17 @@
   gap: 0.5rem 1rem;
 }
 
+/* Each row of choices is a sunken track with the chosen one raised on it. */
 .tree-canvas-segments {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: stretch;
+  gap: 2px;
   max-width: 100%;
-  border: 1px solid var(--hairline-strong);
-  background: var(--color-surface);
+  padding: 3px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
   font-family: var(--font-family-ui);
   font-size: 0.85rem;
 }
@@ -346,29 +358,30 @@
 }
 
 .tree-canvas-segments button {
-  min-height: 2.5rem;
+  min-height: 2.125rem;
   padding: 0 0.9rem;
   border: 0;
-  border-left: 1px solid var(--hairline);
+  border-radius: calc(var(--radius-md) - 3px);
   background: transparent;
   color: var(--color-fg);
   font: inherit;
   cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
 
-.tree-canvas-segments > button:first-child { border-left: 0; }
 @media (hover: hover) and (pointer: fine) {
-  .tree-canvas-segments button:hover { background: var(--ash-panel-strong); }
+  .tree-canvas-segments button:not([aria-pressed="true"]):hover { background: var(--color-surface-hover); }
 }
 
 .tree-canvas-segments button[aria-pressed="true"] {
   background: var(--color-chosen);
   color: var(--color-fg-on-chosen);
+  box-shadow: var(--shadow-sm);
 }
 
 .tree-canvas-segments button:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
+  outline-offset: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -389,7 +402,7 @@
   .tree-canvas-segments button {
     flex: 1 1 auto;
     min-width: 0;
-    min-height: 2.75rem;
+    min-height: 2.5rem;
     padding: 0 0.5rem;
   }
 

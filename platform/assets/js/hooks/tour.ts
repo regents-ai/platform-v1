@@ -9,8 +9,10 @@
  * button on the page, every wallet button above all, stays in reach while the
  * tour shows, and nothing here waits on, stops or changes a press on the page.
  *
- * The dimming is four boxes round a hole, and the ring four lines at the
- * hole's edge, placed by transform alone (tour/place.ts). Anime.js carries the
+ * The dimming is four boxes round a hole with rounded corners, and the ring
+ * four lines and four quarter rings at the hole's edge, placed by transform
+ * alone (tour/place.ts); the corners follow the round of the part on show,
+ * set once a step as --tour-r on the layer. Anime.js carries the
  * hole from one part to the next, fades the dimming in and drops the card in,
  * as a tip arrives; a step chosen from the keyboard, a tour a key started and
  * less motion asked for are simply there. The light round the ring is a vgpu
@@ -29,7 +31,20 @@ import {animate, createScope, type JSAnimation, type Scope} from "animejs"
 
 import {createCanvasIsland} from "../canvas_island"
 import {watchTheme} from "../theme"
-import {cardSpot, grow, holeAround, mixBox, mixSpot, noHole, pieces, underFoot, type Box, type Spot} from "../tour/place"
+import {
+  cardSpot,
+  grow,
+  holeAround,
+  holeRadius,
+  mixBox,
+  mixSpot,
+  noHole,
+  pieces,
+  underFoot,
+  type Box,
+  type Piece,
+  type Spot,
+} from "../tour/place"
 import type {TourPicture, TourRenderer} from "../tour/renderer"
 import {BASE, EASE_IN_OUT, EASE_OUT, FAST, SLOW, byPointer, fadeIn, lastInputByPointer, play, rest, still} from "./motion/shared"
 import {colourReader} from "./theme_switch"
@@ -115,6 +130,9 @@ export function createTour(root: HTMLElement): TourController {
   // How far the ring has moved from `from` to its part, from 0 to 1.
   const move = {t: 1}
   let moving: JSAnimation | undefined
+  // How round the hole's corners are for the step on show, and as drawn now.
+  let radius = 0
+  let drawn = 0
   let colours: TourPicture["colours"] | undefined
   let draw = () => {}
   let windows: MutationObserver | undefined
@@ -151,8 +169,8 @@ export function createTour(root: HTMLElement): TourController {
     return {hole, card: cardSpot(part ? hole : undefined, cardSize(), size, phone.matches, clear)}
   }
 
-  const put = (piece: HTMLElement, box: Box) => {
-    piece.style.transform = `translate(${box.x}px, ${box.y}px) scale(${box.w}, ${box.h})`
+  const put = (element: HTMLElement, {x, y, sx, sy}: Piece) => {
+    element.style.transform = `translate(${x}px, ${y}px) scale(${sx}, ${sy})`
   }
 
   const render = () => {
@@ -160,9 +178,10 @@ export function createTour(root: HTMLElement): TourController {
     const to = aim()
     shown =
       from && move.t < 1 ? {hole: mixBox(from.hole, to.hole, move.t), card: mixSpot(from.card, to.card, move.t)} : to
-    const {shade: boxes, ring} = pieces(shown.hole, view())
-    boxes.forEach((box, i) => put(shadePieces[i], box))
-    ring.forEach((box, i) => put(ringPieces[i], box))
+    const placed = pieces(shown.hole, view(), radius)
+    placed.shade.forEach((piece, i) => put(shadePieces[i], piece))
+    placed.ring.forEach((piece, i) => put(ringPieces[i], piece))
+    drawn = placed.radius
     spot.style.transform = `translate(${Math.round(shown.card.x)}px, ${Math.round(shown.card.y)}px)`
     draw()
   }
@@ -181,7 +200,7 @@ export function createTour(root: HTMLElement): TourController {
   const picture = (): TourPicture => {
     colours ??= readColours()
     const hole = shown && shown.hole.w > 0 ? shown.hole : undefined
-    return {width: canvas.clientWidth, height: canvas.clientHeight, hole, run: move.t, colours}
+    return {width: canvas.clientWidth, height: canvas.clientHeight, hole, radius: drawn, run: move.t, colours}
   }
 
   const island = createCanvasIsland<TourRenderer>(layer, {}, {
@@ -295,6 +314,10 @@ export function createTour(root: HTMLElement): TourController {
       part.scrollIntoView({block: "center", inline: "nearest"})
     }
     observe(part)
+    // The corners take the new part's round as the ring sets off for it; a
+    // step that points at nothing keeps them as they were while the hole closes.
+    if (part) radius = holeRadius(part, holeAround(boxOf(part)))
+    layer.style.setProperty("--tour-r", `${radius}px`)
 
     moving?.cancel()
     move.t = 1

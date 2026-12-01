@@ -228,9 +228,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 7px 3px 6px;
-  border: 1px solid var(--color-border);
+  padding: 3px 9px 3px 7px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
   font-family: var(--font-family-ui);
   font-size: .75rem;
   font-weight: 500;
@@ -240,12 +242,13 @@
   pointer-events: auto;
 }
 
-/* A small block of the product's colour leads each name. */
+/* A small dot of the product's colour leads each name. */
 .lab-blocks__name::before {
   content: "";
   flex: none;
   width: 7px;
   height: 7px;
+  border-radius: var(--radius-full);
   background: var(--tint);
 }
 
@@ -254,7 +257,7 @@
 }
 
 .lab-blocks__place[data-picked] .lab-blocks__name {
-  border-color: var(--color-fg-muted);
+  border-color: var(--hairline-strong);
 }
 
 .lab-blocks__place:focus-visible .lab-blocks__name {

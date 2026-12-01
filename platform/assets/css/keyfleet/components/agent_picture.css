@@ -5,8 +5,9 @@
   block-size: 1.5rem;
   flex: 0 0 auto;
   align-self: center;
-  border: 1px solid var(--ash-line-strong);
-  border-radius: 50%;
+  border-radius: var(--radius-full);
+  outline: 1px solid light-dark(oklch(0 0 0 / 0.1), oklch(1 0 0 / 0.1));
+  outline-offset: -1px;
   object-fit: cover;
   vertical-align: middle;
 }

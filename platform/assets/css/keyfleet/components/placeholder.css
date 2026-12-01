@@ -13,6 +13,7 @@
 .kf-placeholder__bar {
   display: block;
   height: 0.875rem;
+  border-radius: var(--radius-xs);
   background: color-mix(in srgb, currentColor 10%, transparent);
   animation: kf-placeholder-pulse 1.6s ease-in-out infinite;
 }
@@ -23,6 +24,7 @@
 
 .kf-placeholder--figures .kf-placeholder__bar {
   height: 2.5rem;
+  border-radius: var(--radius-md);
 }
 
 .kf-placeholder--area {
@@ -32,6 +34,7 @@
 
 .kf-placeholder--area .kf-placeholder__bar {
   height: 100%;
+  border-radius: var(--radius-md);
 }
 
 @keyframes kf-placeholder-pulse {

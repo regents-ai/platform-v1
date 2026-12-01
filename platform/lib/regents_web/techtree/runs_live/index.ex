@@ -917,7 +917,7 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
     ~H"""
     <article
       id={"experiment-#{@experiment.id}"}
-      class={["exp-card", "exp-card--#{@experiment.verdict}"]}
+      class="exp-card"
       data-track={@experiment.track}
     >
       <header class="exp-card__head">

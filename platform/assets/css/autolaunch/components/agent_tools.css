@@ -6,18 +6,22 @@
   gap: 0.3em;
   min-height: 2.75rem;
   padding: 0 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0;
-  background: transparent;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
   color: var(--color-fg);
   font: inherit;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), scale var(--duration-fast) var(--ease-out);
 }
+
+.agent-tools-button:active { scale: var(--active-scale); }
 
 @media (hover: hover) {
   .agent-tools-button:hover {
-    background: color-mix(in oklch, var(--color-fg) 6%, transparent);
+    background: var(--color-surface-hover);
   }
 }
 
@@ -64,6 +68,7 @@
   gap: var(--space-1);
   padding: 0.75rem 0.875rem;
   border: 1px solid color-mix(in srgb, var(--code-card-accent) 30%, transparent);
+  border-radius: var(--radius-md);
 }
 
 .agent-tools__prompt h3,

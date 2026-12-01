@@ -9,11 +9,13 @@
   width: min(30rem, calc(100% - 2rem));
   max-height: calc(100dvh - 4rem);
   padding: var(--shell-dialog-pad-top) var(--shell-dialog-pad-side) 1rem;
-  border: 1px solid var(--hairline-strong);
-  border-radius: 1.25rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xl);
   background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
   color: var(--color-fg);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .shell-pairing-dialog::backdrop {
@@ -38,25 +40,26 @@
 }
 }
 
-/* The windows' close button, square in the window's top right corner, and
-   kept there while the window scrolls. Its margins give back the room it
-   takes, so what is under it keeps its place. It sits here, outside the
-   product layer, so it wins over the shared button's padding. */
+/* The windows' close button, a rounded button just inside the window's top
+   right corner, kept there while the window scrolls. Its margins give back
+   the room it takes, so what is under it keeps its place. It sits here,
+   outside the product layer, so it wins over the shared button's padding. */
 .shell-dialog-close {
+  --shell-dialog-close-inset: 0.5rem;
   position: sticky;
-  inset-block-start: calc(-1 * var(--shell-dialog-pad-top));
+  inset-block-start: calc(var(--shell-dialog-close-inset) - var(--shell-dialog-pad-top));
   z-index: var(--rg-layer-card);
   display: grid;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
   min-height: 0;
-  margin-block: calc(-1 * var(--shell-dialog-pad-top))
-    calc(var(--shell-dialog-pad-top) - 2.75rem);
-  margin-inline: auto calc(-1 * var(--shell-dialog-pad-side));
+  margin-block: calc(var(--shell-dialog-close-inset) - var(--shell-dialog-pad-top))
+    calc(var(--shell-dialog-pad-top) - 2.75rem - var(--shell-dialog-close-inset));
+  margin-inline: auto calc(var(--shell-dialog-close-inset) - var(--shell-dialog-pad-side));
   padding: 0;
   border: 0;
-  border-radius: 0 calc(1.25rem - 1px) 0 0.75rem;
+  border-radius: var(--radius-md);
 }
 
 .shell-dialog-close svg {

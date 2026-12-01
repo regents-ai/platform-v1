@@ -1,5 +1,6 @@
 /* Connect your agent: a row of agents, the steps to hand over, and what
-   happens next. It stands on the Account page's panels. */
+   happens next. It stands on the Account page's panels. The agents are
+   rounded chips, the current one tinted in the product's colour. */
 
 .agent-start__fork-grid {
   display: grid;
@@ -11,9 +12,9 @@
   display: grid;
   align-content: start;
   gap: 0.5rem;
-  padding: 1rem 1.1rem;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
 }
 
 .agent-start__fork-kicker {
@@ -64,28 +65,39 @@
 }
 
 .agent-start__tabs a {
-  padding: 0.45rem 0.85rem;
-  border: 1px solid var(--color-border);
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--color-fg-muted);
   font-family: var(--font-family-ui);
   font-size: 0.85rem;
   text-decoration: none;
-  transition: transform 160ms ease-out;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
 }
 
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) {
   .agent-start__tabs a:hover {
+    background: var(--color-surface-hover);
     color: var(--color-fg);
   }
 }
 
 .agent-start__tabs a:active {
-  transform: scale(0.97);
+  transform: scale(var(--active-scale));
 }
 
 .agent-start__tabs a[aria-current="page"] {
-  border-color: var(--color-fg);
-  color: var(--color-fg);
+  border-color: color-mix(in oklab, var(--color-link) 45%, transparent);
+  background: var(--color-accent-tint);
+  color: var(--color-link);
 }
 
 .agent-start__head {
@@ -95,16 +107,10 @@
   gap: 1rem;
 }
 
-.agent-start__head label {
-}
-
 .agent-start textarea {
   width: 100%;
   min-width: 0;
   padding: 0.75rem;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
-  color: var(--color-fg);
   font-family: var(--font-family-mono);
   font-size: 0.8rem;
   line-height: 1.5;
@@ -153,6 +159,7 @@
 }
 
 .agent-routine__choices legend {
+  padding: 0;
   margin-block-end: var(--space-2);
   color: var(--color-fg-muted);
 }

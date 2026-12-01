@@ -1,16 +1,17 @@
-/* regents.sh's colours: six roles drawn from the founder's Regents light and Regents
+/* regents.sh's colours: five roles drawn from the founder's Regents light and Regents
    dark sheets, and no gradients on the app pages. The spacing (--space-0 to --space-8)
    and type (--type-display to --type-caption) scales are the design system's.
 
-     ground  the page, panels, inputs and cards
-     raised  rules, the hovered or chosen row, and menus' fill
-     ink     text, icons and the focus ring
-     quiet   secondary text and the edge of every control
-     signal  errors, what is chosen or current, figures that carry value; ground is
-             its text
+     ground  the page
+     raised  rules and menus' fill
+     ink     text and icons
+     quiet   secondary text
+     signal  figures that carry value; ground is its text
 
-   Every main button, link and focus ring takes the page's product look, which
-   Regent UI sets from `data-product`.
+   Cards, panels and fields sit on the design system's surface, a step lighter than
+   the ground in both themes, and success, error, warning and notes keep the design
+   system's status colours. Every main button, link and focus ring takes the page's
+   product look, which Regent UI sets from `data-product`.
 
    Each clears 4.5:1 for text wherever it meets another. The marketing page uses the
    same saved light/dark choice and the same roles. */
@@ -70,10 +71,11 @@
 
 /* The shared pieces (buttons, fields, notices, addresses, Points, the account
    pages) read the design system's colour roles; on the app pages, and on the
-   guided tour's card over any page, every role is one of the six, but for the
-   main button, the links and the focus ring, which are the product's
-   (`data-product`, from Regent UI). Only on regents.sh's own pages: Keyfleet's
-   frame is also `#app-shell`, in its own colours. */
+   guided tour's card over any page, the page and text roles are the five above.
+   Surfaces, statuses, the main button, the links and the focus ring stay the
+   design system's and the product's (`data-product`, from Regent UI). Only on
+   regents.sh's own pages: Keyfleet's frame is also `#app-shell`, in its own
+   colours. */
 :root[data-marketing] {
   --color-fg: var(--ash-ink);
   --color-fg-muted: var(--ash-quiet);
@@ -84,8 +86,6 @@
   .legal-root,
   .tour {
     --color-bg: var(--ash-ground);
-    --color-surface: var(--ash-ground);
-    --color-surface-elevated: var(--ash-ground);
     --color-border: var(--ash-raised);
     --color-fg: var(--ash-ink);
     --color-fg-muted: var(--ash-quiet);
@@ -94,10 +94,6 @@
     --color-accent-secondary: var(--ash-signal);
     --color-fg-on-accent: var(--ash-ink);
     --color-primary-shade: var(--ash-raised);
-    --color-success: var(--ash-ink);
-    --color-info: var(--ash-ink);
-    --color-warning: var(--ash-signal);
-    --color-error: var(--ash-signal);
     --brand-accent: var(--ash-signal);
     --support-figure-surface: var(--ash-raised);
     --support-figure-ink: var(--ash-ink);
@@ -105,12 +101,10 @@
     --support-band-ink: var(--ash-ground);
     --support-panel-surface: var(--ash-raised);
     --support-panel-ink: var(--ash-ink);
-    --rg-button-border-color: var(--ash-signal);
-    --rg-button-mark-color: var(--ash-signal);
     --rg-shimmer-color: var(--ash-signal);
     /* The account pages (`.rg-utility`) set the roles above from their own palette. */
     --utility-bg: var(--ash-ground);
-    --utility-surface: var(--ash-ground);
+    --utility-surface: var(--color-surface);
     --utility-ink: var(--ash-ink);
     --utility-muted: var(--ash-quiet);
     --utility-rule: var(--ash-raised);

@@ -20,7 +20,7 @@
   display: grid;
   gap: 0.25rem;
   padding-block: 0.75rem;
-  border-block-end: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--hairline);
 }
 
 .who-is-here__list li:first-child {

@@ -1,9 +1,8 @@
-/* Shared Keyfleet activation & returning-holder catch styles.
-   Loaded globally in app.css so the catch banner, post-pairing handoff,
-   Agents-page schedule card, /keyfleet/activate hub, and admin outreach view
-   render cleanly on both regents.sh and Keyfleet surfaces in light & dark mode.
-   Strictly adheres to Regent STYLE.md: font-weight 400, zero box-shadow,
-   hairline borders, and shared --color-* / --space-* / --font-* tokens. */
+/* Keyfleet activation: the returning-holder banner, the handoff after pairing,
+   the Agents page schedule card, the /keyfleet/activate hub, the personal and
+   trading fleet pages and the admin outreach table. Boxes are rounded cards on
+   the surface with a hairline and a soft shadow; a state is a tinted edge or a
+   tinted pill, never a heavy rule. Fields take the shared field look. */
 
 @layer regents-product {
   .kf-activate-banner {
@@ -11,12 +10,13 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3, 1rem) var(--space-4, 1.5rem);
-    padding: var(--space-3, 1rem) var(--space-4, 1.5rem);
-    border: 1px solid var(--color-border);
-    border-inline-start: 3px solid var(--palette-tangerine-tango, #ff5b19);
+    gap: var(--space-3) var(--space-4);
+    padding: var(--space-3);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
     background: var(--color-surface);
     color: var(--color-fg);
+    box-shadow: var(--shadow-sm);
   }
 
   .kf-activate-banner__copy {
@@ -56,18 +56,19 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2, 0.5rem);
+    gap: var(--space-1);
   }
 
-  /* Post-pairing handoff shown directly inside PairingBox once an agent pairs */
+  /* The handoff inside the pairing box once an agent pairs. */
   .account-site-paired {
     display: grid;
-    gap: var(--space-2, 0.75rem);
-    margin-block-start: var(--space-3, 1rem);
-    padding: var(--space-3, 1rem);
-    border: 1px solid var(--color-border);
-    border-inline-start: 3px solid var(--palette-tangerine-tango, #ff5b19);
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
     background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
   }
 
   .account-site-paired__kicker {
@@ -100,25 +101,18 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2, 0.5rem);
+    gap: var(--space-1);
   }
 
-  /* Agents-page Schedule section below the paired agents gallery */
+  /* The Agents page schedule card, a shared panel (`rg-panel`) that draws its
+     own card. */
   .account-agents .schedule-card {
     margin: 0;
-    border: 1px solid var(--color-border);
-    border-inline-start: 3px solid var(--palette-tangerine-tango, #ff5b19);
-    background: var(--color-surface);
-  }
-
-  .account-agents .schedule-card--calm {
-    border-inline-start: 1px solid var(--color-border);
   }
 
   .account-agents .schedule-card .rg-panel__body {
     display: grid;
-    gap: var(--space-3, 1rem);
-    padding: var(--space-4, 1.5rem);
+    gap: var(--space-3);
   }
 
   .account-agents .schedule-card__head {
@@ -126,7 +120,7 @@
     flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
-    gap: var(--space-2, 0.75rem) var(--space-4, 1.5rem);
+    gap: var(--space-2) var(--space-4);
   }
 
   .account-agents .schedule-card__head-copy {
@@ -140,7 +134,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.35rem var(--space-2, 0.75rem);
+    gap: 0.35rem var(--space-2);
   }
 
   .account-agents .schedule-card h2 {
@@ -168,14 +162,14 @@
 
   .account-agents .schedule-card__foot {
     display: grid;
-    gap: var(--space-2, 0.75rem);
+    gap: var(--space-2);
     min-width: 0;
   }
 
   .account-agents .schedule-card__agents {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
-    gap: var(--space-2, 0.5rem);
+    gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -187,9 +181,10 @@
     align-items: baseline;
     gap: 0.25rem 0.85rem;
     min-width: 0;
-    padding: 0.6rem 0.8rem;
-    border: 1px solid var(--color-border);
-    background: var(--color-bg);
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
     font-size: 0.9rem;
   }
 
@@ -213,7 +208,7 @@
   }
 
   .account-agents .schedule-card__fleet {
-    color: var(--color-fg);
+    color: var(--color-link);
     text-underline-offset: 0.2em;
     white-space: nowrap;
   }
@@ -229,18 +224,18 @@
     inline-size: 0.45rem;
     block-size: 0.45rem;
     margin-inline-end: 0.4rem;
-    border-radius: 50%;
+    border-radius: var(--radius-full);
     vertical-align: 0.08em;
     background: var(--check-in-light, var(--color-fg-muted));
   }
 
   .account-agents .check-in-status[data-light="on"] {
-    --check-in-light: var(--color-success, #22c55e);
+    --check-in-light: var(--color-success);
   }
 
   .account-agents .check-in-status[data-light="late"],
   .account-agents .check-in-status[data-light="paused"] {
-    --check-in-light: var(--color-warning, var(--palette-tangerine-tango, #ff5b19));
+    --check-in-light: var(--color-warning);
   }
 
   .account-agents .check-in-status[data-light="off"] {
@@ -257,30 +252,30 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2, 0.75rem);
+    gap: var(--space-1) var(--space-2);
   }
 
   .schedule-card__guide {
-    color: var(--color-fg);
+    color: var(--color-link);
     font-size: 0.875rem;
     font-weight: 400;
     text-underline-offset: 0.2em;
   }
 
-  /* Dedicated /keyfleet/activate returning-holder hub */
+  /* The /keyfleet/activate hub for returning holders. */
   .kf-activate {
     display: grid;
-    gap: var(--space-5, 2rem);
+    gap: var(--space-5);
     max-width: 64rem;
     margin-inline: auto;
-    padding: var(--space-5, 2rem) var(--space-4, 1.5rem);
+    padding: var(--space-5) var(--space-4);
   }
 
   .kf-activate__head {
     display: grid;
-    gap: var(--space-2, 0.5rem);
-    padding-block-end: var(--space-4, 1.5rem);
-    border-block-end: 1px solid var(--color-border);
+    gap: var(--space-1);
+    padding-block-end: var(--space-3);
+    border-block-end: 1px solid var(--hairline);
   }
 
   .kf-activate__kicker {
@@ -310,30 +305,42 @@
     line-height: 1.5;
   }
 
+  /* The cards of a page, stacked with air between them. */
+  .kf-activate__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
   .kf-activate__card {
     display: grid;
-    gap: var(--space-3, 1rem);
-    padding: var(--space-4, 1.5rem);
-    border: 1px solid var(--color-border);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
     background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
   }
 
   .kf-activate__card--done {
-    border-inline-start: 3px solid var(--color-fg);
+    border-color: color-mix(in oklab, var(--color-success) 30%, transparent);
   }
 
   .kf-activate__card--attention {
-    border-inline-start: 3px solid var(--palette-tangerine-tango, #ff5b19);
+    border-color: color-mix(in oklab, var(--color-warning) 40%, transparent);
   }
 
   .kf-activate__stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-    gap: var(--space-3, 1rem);
+    gap: var(--space-2) var(--space-3);
     margin: 0;
-    padding: var(--space-3, 1rem) var(--space-4, 1.5rem);
-    border: 1px solid var(--color-border);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
     background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
   }
 
   .kf-activate__stats > div {
@@ -361,29 +368,49 @@
   .kf-activate__fleets {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2, 0.5rem);
+    gap: var(--space-1);
   }
 
+  /* A fleet to pick: a rounded chip, the picked one tinted in the product's
+     colour. */
   .kf-activate__fleet-tab {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.4rem 0.75rem;
-    border: 1px solid var(--color-border);
-    background: transparent;
+    min-height: 2.5rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
     color: var(--color-fg-muted);
     font-family: var(--font-family-ui);
     font-size: 0.875rem;
     font-weight: 400;
     text-decoration: none;
     cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .kf-activate__fleet-tab:hover {
+      background: var(--color-surface-hover);
+      color: var(--color-fg);
+    }
+  }
+
+  .kf-activate__fleet-tab:active {
+    transform: scale(var(--active-scale));
   }
 
   .kf-activate__fleet-tab[aria-current="true"],
   .kf-activate__fleet-tab[aria-selected="true"] {
-    border-color: var(--color-fg);
-    background: var(--color-surface);
-    color: var(--color-fg);
+    border-color: color-mix(in oklab, var(--color-link) 45%, transparent);
+    background: var(--color-accent-tint);
+    color: var(--color-link);
   }
 
   .kf-activate__step-head {
@@ -391,7 +418,12 @@
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: var(--space-2, 0.75rem);
+    gap: var(--space-1) var(--space-2);
+  }
+
+  /* A long button label wraps on a narrow card rather than widen the page. */
+  .kf-activate__step-head .rg-button {
+    white-space: normal;
   }
 
   .kf-activate__step-head h2 {
@@ -402,27 +434,29 @@
     line-height: 1.2;
   }
 
+  /* A state as a tinted pill. */
   .kf-activate__badge {
     display: inline-flex;
     align-items: center;
-    padding: 0.15rem 0.5rem;
-    border: 1px solid var(--color-border);
+    padding: 0.2rem 0.625rem;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-sunken);
+    color: var(--color-fg-muted);
     font-family: var(--font-family-mono);
     font-size: 0.72rem;
     font-weight: 400;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--color-fg-muted);
   }
 
   .kf-activate__badge--done {
-    border-color: var(--color-fg);
-    color: var(--color-fg);
+    background: var(--color-success-tint);
+    color: var(--color-success);
   }
 
   .kf-activate__badge--warn {
-    border-color: var(--palette-tangerine-tango, #ff5b19);
-    color: var(--palette-tangerine-tango, #ff5b19);
+    background: var(--color-warning-tint);
+    color: var(--color-warning);
   }
 
   .kf-activate__list {
@@ -431,7 +465,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    border-block-start: 1px solid var(--color-border);
+    border-block-start: 1px solid var(--hairline);
   }
 
   .kf-activate__list li {
@@ -440,8 +474,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.4rem 1rem;
-    padding-block: 0.65rem;
-    border-block-end: 1px solid var(--color-border);
+    padding-block: 0.75rem;
+    border-block-end: 1px solid var(--hairline);
     font-size: 0.9375rem;
   }
 
@@ -452,10 +486,10 @@
 
   .kf-activate__paired-notice {
     margin: 0;
-    padding: 0.65rem 0.85rem;
-    border: 1px solid var(--color-border);
-    border-inline-start: 3px solid var(--color-fg);
-    background: var(--color-bg);
+    padding: 0.75rem var(--space-2);
+    border: 1px solid color-mix(in oklab, var(--color-info) 30%, transparent);
+    border-radius: var(--radius-md);
+    background: var(--color-info-tint);
     color: var(--color-fg);
     font-size: 0.9rem;
     font-weight: 400;
@@ -465,15 +499,14 @@
   .kf-activate__tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2, 0.5rem);
+    gap: var(--space-1);
   }
 
+  /* The prompt to copy, in the shared field look. */
   .kf-activate__prompt {
     width: 100%;
     min-height: 11rem;
-    padding: var(--space-3, 1rem);
-    border: 1px solid var(--color-border);
-    background: var(--color-bg);
+    padding: var(--space-2);
     color: var(--color-fg);
     font-family: var(--font-family-mono);
     font-size: 0.84rem;
@@ -486,7 +519,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2, 0.75rem);
+    gap: var(--space-1) var(--space-2);
   }
 
   .kf-activate__note {
@@ -501,13 +534,13 @@
     max-inline-size: 32rem;
   }
 
-  /* Admin inactive holders cohort table */
+  /* The admin table of inactive holders. */
   .admin-outreach {
     display: grid;
-    gap: var(--space-4, 1.5rem);
+    gap: var(--space-4);
     max-width: 80rem;
     margin-inline: auto;
-    padding: var(--space-5, 2rem) var(--space-4, 1.5rem);
+    padding: var(--space-5) var(--space-4);
   }
 
   .admin-outreach__head {
@@ -515,9 +548,9 @@
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: var(--space-3, 1rem);
-    padding-block-end: var(--space-3, 1rem);
-    border-block-end: 1px solid var(--color-border);
+    gap: var(--space-2) var(--space-3);
+    padding-block-end: var(--space-3);
+    border-block-end: 1px solid var(--hairline);
   }
 
   .admin-outreach__head h1 {
@@ -530,28 +563,34 @@
   .admin-outreach__filters {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2, 0.5rem);
+    gap: var(--space-1);
   }
 
   .admin-outreach__table-wrap {
     overflow-x: auto;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
     background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
   }
 
   .admin-outreach__table {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.875rem;
-    text-align: left;
+    text-align: start;
   }
 
   .admin-outreach__table th,
   .admin-outreach__table td {
-    padding: 0.65rem 0.75rem;
-    border-block-end: 1px solid var(--color-border);
+    padding: 0.75rem var(--space-2);
+    border-block-end: 1px solid var(--hairline);
     vertical-align: top;
     font-weight: 400;
+  }
+
+  .admin-outreach__table tbody tr:last-child > * {
+    border-block-end: 0;
   }
 
   .admin-outreach__table th {
@@ -571,11 +610,11 @@
   }
 
   .admin-outreach__handles a {
-    color: var(--color-fg);
+    color: var(--color-link);
     text-underline-offset: 0.2em;
   }
 
-  /* Personal Fleets & Trading Fleets layouts */
+  /* Personal Fleets and Trading Fleets. */
   .kf-personal__row {
     align-items: flex-start;
   }
@@ -603,9 +642,11 @@
     display: grid;
     align-content: start;
     gap: 0.4rem;
-    padding: var(--space-3, 1rem) var(--space-4, 1.25rem);
-    border: 1px solid var(--color-border);
+    padding: var(--space-3) var(--space-3);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
     background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
   }
 
   .kf-personal__feature h2 {
@@ -625,34 +666,28 @@
 
   .kf-form {
     display: grid;
-    gap: var(--space-3, 1rem);
+    gap: var(--space-2);
     max-width: 44rem;
   }
 
   .kf-form__grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-    gap: var(--space-2, 0.75rem);
+    gap: var(--space-2);
   }
 
   .kf-form__field {
     display: grid;
-    gap: 0.3rem;
+    gap: 0.375rem;
     font-size: 0.875rem;
     font-weight: 400;
     color: var(--color-fg-muted);
   }
 
-  .kf-form__field input,
-  .kf-form__field select,
-  .kf-form__field textarea {
+  /* The fields keep the shared field look (app.css); only their width and
+     size are set here. */
+  .kf-form__field :is(input, select, textarea) {
     width: 100%;
-    padding: 0.5rem 0.65rem;
-    border: 1px solid var(--color-border);
-    background: var(--color-bg);
-    color: var(--color-fg);
-    font-family: var(--font-family-ui);
     font-size: 0.9rem;
-    font-weight: 400;
   }
 }

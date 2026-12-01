@@ -25,7 +25,7 @@
 .fact-more summary::-webkit-details-marker { display: none; }
 .fact-more summary::after { content: "+"; margin-left: auto; font-family: var(--font-family-title); }
 .fact-more[open] summary::after { content: "\2212"; }
-.fact-more summary:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 3px; }
+.fact-more summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .fact-more__body { display: grid; gap: 6px; margin: 0; padding: 0 0 var(--space-3) 1.25rem; font-size: .9375rem; line-height: 1.6; }
 /* Narrow screens: each row becomes a small card, with its column name above every value. */
 @media (max-width: 42rem) {
@@ -42,7 +42,7 @@
 .document-page > * { margin: 0; }
 .document-page :is(p, li) { max-width: 70ch; font-size: .9375rem; line-height: 1.6; }
 .document-page :is(ul, ol) { display: grid; gap: 6px; padding-left: 1.25rem; }
-.document-page pre { overflow-x: auto; padding: var(--space-2); border: 1px solid var(--rg-page-rule); font-size: .8125rem; }
+.document-page pre { overflow-x: auto; padding: var(--space-2); border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--color-surface-sunken); font-size: .8125rem; }
 .document-table { overflow-x: auto; }
 .document-page table { border-collapse: collapse; font-size: .875rem; }
 .document-page :is(th, td) { padding: 8px 12px; border-bottom: 1px solid var(--rg-page-rule); text-align: left; vertical-align: top; }
@@ -54,8 +54,8 @@
   .document-table { overflow-x: visible; }
   .document-page :is(table, tbody, tr, td) { display: block; }
   .document-page thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .document-page tr { display: grid; gap: var(--space-1); padding: var(--space-2); border: 1px solid var(--rg-page-rule); }
-  .document-page tr + tr { border-block-start: 0; }
+  .document-page tr { display: grid; gap: var(--space-1); padding: var(--space-2); border: 1px solid var(--rg-page-rule); border-radius: var(--radius-md); }
+  .document-page tr + tr { margin-block-start: var(--space-1); }
   .document-page td { padding: 0; border: 0; overflow-wrap: anywhere; }
   .document-page td > span:first-child { display: block; color: var(--color-fg-muted); font-size: var(--type-caption-size); line-height: var(--type-caption-line); }
 }

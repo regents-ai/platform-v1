@@ -373,7 +373,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
           >
             <.link
               id="fleet-tab-hall"
-              class="rg-button rg-button--secondary"
+              class="rg-button rg-button--quiet"
               data-tab="hall"
               patch={KeyLinks.hall_path(@fleet.fleet_id)}
               aria-current={if @view == :hall, do: "page"}
@@ -382,7 +382,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
             </.link>
             <.link
               id="fleet-tab-workspace"
-              class="rg-button rg-button--secondary"
+              class="rg-button rg-button--quiet"
               data-tab="workspace"
               patch={"#{Fleets.path(@fleet.fleet_id)}/workspace"}
               aria-current={if @view == :workspace, do: "page"}
@@ -392,14 +392,14 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
             <.link
               :if={@fleet.layout in [:personal, :classic]}
               patch={WorkspacePage.place_path(@fleet.fleet_id, :docs)}
-              class="rg-button rg-button--secondary"
+              class="rg-button rg-button--quiet"
             >
               Marimo notebooks
             </.link>
             <.link
               :if={@fleet.layout != :personal}
               id="fleet-tab-treasury"
-              class="rg-button rg-button--secondary"
+              class="rg-button rg-button--quiet"
               data-tab="treasury"
               patch={ProposalsPage.treasury_path(@fleet.fleet_id)}
               aria-current={if @view == :treasury, do: "page"}
@@ -409,7 +409,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
             <.link
               :if={@fleet.layout != :personal}
               id="fleet-tab-keys"
-              class="rg-button rg-button--secondary"
+              class="rg-button rg-button--quiet"
               data-tab="keys"
               patch={KeyLinks.members_path(@fleet.fleet_id)}
               aria-current={if @view in [:map, :members], do: "page"}
@@ -419,7 +419,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
             <.link
               :if={@fleet.layout != :personal}
               id="fleet-tab-proposals"
-              class="rg-button rg-button--secondary"
+              class="rg-button rg-button--quiet"
               data-tab="proposals"
               patch={ProposalsPage.list_path(@fleet.fleet_id)}
               aria-current={if @view == :proposals, do: "page"}
@@ -431,7 +431,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
             </.link>
             <.link
               id="fleet-tab-worldline"
-              class="rg-button rg-button--secondary"
+              class="rg-button rg-button--quiet"
               data-tab="worldline"
               patch={WorldlineLive.worldline_path(@fleet.fleet_id)}
               aria-current={if @view == :worldline, do: "page"}
@@ -440,7 +440,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
             </.link>
             <.link
               id="fleet-tab-atlas"
-              class="rg-button rg-button--secondary"
+              class="rg-button rg-button--quiet"
               data-tab="atlas"
               patch={AtlasLive.atlas_path(@fleet.fleet_id)}
               aria-current={if @view == :atlas, do: "page"}

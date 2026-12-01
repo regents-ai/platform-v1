@@ -1,20 +1,18 @@
 @scope (:root[data-product="autolaunch"]:not([data-marketing])) to (.regents-frame) {
-/* The site's bar is 4rem tall, 3.5rem at 48rem and below (Regent.Site.bar), and on a
-   phone Menu has a 2.75rem strip of its own under it. The phone menu and its
-   backdrop open under both (`--shell-top-end`). */
+/* The room the site's bar takes above the frame, a little under 4rem at every width:
+   the frame's own height and anything a page keeps in view leave it clear
+   (`--shell-top-end`). */
 :scope { --shell-top-end: 4rem; }
-@media (max-width: 48rem) { :scope { --shell-top-end: calc(3.5rem + 2.75rem); } }
-/* One continuous sheet: the gutter track belongs to Structure.row. */
 /* The frame is at least the rest of the screen under the bar, and the page column
    grows to fill it, so the footer sits at the foot of the screen however short the
-   page is, in the page's own flow. The bar's bottom line is the frame's top line. */
-.shell { display: flex; flex-direction: column; min-height: calc(100dvh - var(--shell-top-end)); border-block-start: 0; }
+   page is, in the page's own flow. */
+.shell { display: flex; flex-direction: column; min-height: calc(100dvh - var(--shell-top-end)); }
 .shell-body { flex: 1 0 auto; }
 .shell-body > .rg-sheet-row__main { display: flex; flex-direction: column; }
 /* Pages lay themselves out by the page column's own width (`shell-page`). */
 .shell-main { flex: 1 0 auto; min-width: 0; display: flex; flex-direction: column; container: shell-page / inline-size; }
 .shell-content { min-width: 0; max-width: 100%; flex: 1 0 auto; padding: var(--rg-panel-padding); }
-.shell-skip { position: absolute; top: var(--space-2); left: var(--space-2); z-index: var(--rg-layer-skip); padding: var(--space-2); background: var(--color-surface); color: var(--color-fg); transform: translateY(-180%); }
+.shell-skip { position: absolute; top: var(--space-2); left: var(--space-2); z-index: var(--rg-layer-skip); padding: var(--space-2); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-md); color: var(--color-fg); transform: translateY(-180%); }
 .shell-skip:focus { transform: none; }
 /* The footer: its buttons on the first row, then one line of the site's documents,
    the legal pair and the copyright, in muted words that take the full ink and an
@@ -53,11 +51,17 @@
 .regent-footer__guide-body p { margin: 0; color: var(--rg-p-muted); }
 .regent-footer__guide-body a { min-height: 2.75rem; }
 .regent-footer__guide-body:popover-open { display: grid; }
-.regent-footer__social > a { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; color: inherit; }
-@media (hover: hover) { .regent-footer__social > a:hover { background: color-mix(in oklch, var(--color-fg) 6%, transparent); } }
+.regent-footer__social > a { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-md); color: inherit; transition: background-color var(--duration-fast) var(--ease-out); }
+@media (hover: hover) { .regent-footer__social > a:hover { background: var(--color-surface-hover); } }
 .regent-footer__social > a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-/* Copy to Agent matches the regents.sh App button: a charcoal plate with corner marks
-   that close into a full outline on hover. */
+/* Phones: the footer is one column, the words wrapping under its buttons; the legal
+   pair and the copyright each start a line, lined up with the words above. */
+@media (max-width: 47.99rem) {
+  .regent-footer { grid-template-columns: minmax(0, 1fr); }
+  .regent-footer__legal { flex-basis: 100%; margin-inline-start: 0; }
+  .regent-footer__copyright { padding-inline: 0; }
+}
+/* Copy to Agent matches the regents.sh App button: a charcoal fill. */
 .rg-button.copy-agent-guide { --rg-p-accent: var(--palette-charcoal); --rg-p-on-accent: var(--palette-platinum); }
 
 /* Real routes retain one section heading and sibling navigation. No tab or entrance motion. */

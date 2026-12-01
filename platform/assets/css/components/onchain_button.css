@@ -28,30 +28,6 @@
 
 @keyframes onchain-spin { to { transform: rotate(1turn); } }
 
-/* The whole cut edge lights and breathes while the button waits, on both themes
-   (the doubled class outranks the dark theme's edge colours). Targets ::before,
-   which owns the chamfered button frame (::after is the chevron icon). */
-@media (forced-colors: none) {
-  :root .rg-button.rg-button:is([data-awaiting-wallet], [data-confirming]):where(:not(.rg-button--secondary):not(.rg-button--quiet))::before {
-    --rg-button-edge-ink: var(--rg-button-active-border);
-    --rg-button-cut-ink: var(--rg-button-active-border);
-    --rg-button-cut-gap: 0px;
-    background-size:
-      var(--rg-cut-control) var(--rg-cut-control), var(--rg-cut-control) var(--rg-cut-control),
-      calc(100% - var(--rg-cut-control) + 1px) 1px, 1px calc(100% - var(--rg-cut-control) + 1px),
-      calc(100% - var(--rg-cut-control) + 1px) 1px, 1px calc(100% - var(--rg-cut-control) + 1px);
-    animation: onchain-edge 1s ease-in-out infinite alternate;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root .rg-button.rg-button:is([data-awaiting-wallet], [data-confirming]):where(:not(.rg-button--secondary):not(.rg-button--quiet))::before {
-    animation: none;
-  }
-}
-
-@keyframes onchain-edge { to { opacity: 0.3; } }
-
 /* The note for a press that was not sent, and the lost-connection line
    (`OnchainSteps.notes/1`). They float, so coming and going moves nothing; each
    page places `.onchain-notes` over words no one presses. Only a wallet a note
@@ -70,11 +46,10 @@
 
 .onchain-note {
   margin: 0;
-  padding: 0.375rem 0.625rem;
-  border: 1px solid var(--ash-quiet);
-  border-inline-start: 3px solid var(--ash-signal);
-  border-radius: var(--radius-sm);
-  background: var(--ash-raised);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--color-warning) 35%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
   box-shadow: var(--rg-layer-tip-shadow);
   color: var(--color-fg);
   font-size: 0.8125rem;

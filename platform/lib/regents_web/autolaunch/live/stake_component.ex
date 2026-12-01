@@ -335,16 +335,6 @@ defmodule RegentsWeb.Autolaunch.StakeComponent do
         target={@myself}
       />
 
-      <Regent.Primitives.copy_button
-        :if={@details}
-        id={@id <> "-copy"}
-        text={TokenDetails.text(@details, @wallet, @position)}
-        variant="secondary"
-        class="token-claim__copy"
-      >
-        Copy Full Token Details to Agent
-      </Regent.Primitives.copy_button>
-
       <section class="token-claim__card" aria-labelledby={@id <> "-title"}>
         <div class="token-swap__stack">
           <div class="token-claim__body" inert={!is_nil(@review)}>
@@ -418,6 +408,16 @@ defmodule RegentsWeb.Autolaunch.StakeComponent do
           <.stake_review {review_assigns(assigns)} />
         </div>
       </section>
+
+      <Regent.Primitives.copy_button
+        :if={@details}
+        id={@id <> "-copy"}
+        text={TokenDetails.text(@details, @wallet, @position)}
+        variant="quiet"
+        class="token-claim__copy"
+      >
+        <span class="token-claim__copy-icon" aria-hidden="true"><Regent.Icons.icon name="copy" /></span>Copy Full Token Details to Agent
+      </Regent.Primitives.copy_button>
     </div>
     """
   end

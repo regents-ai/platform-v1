@@ -12,7 +12,7 @@
 
 .fleet-prompts:has(> :not([hidden])) {
   padding: var(--space-2) var(--rg-panel-padding);
-  border-block-end: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--hairline);
 }
 
 .fleet-prompts__row {

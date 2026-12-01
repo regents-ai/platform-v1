@@ -6,6 +6,7 @@
    shared: every product's bar holds the same control. The bar itself is the site's
    (`Regent.Site.bar`). */
 :where(.regents-frame) {
+  /* The bar, then the page across the frame's full width, at every width. */
   &#app-shell {
     --shell-header: 4rem;
     /* Where the bar's bottom line ends; a phone's menu and its backdrop open here,
@@ -14,7 +15,7 @@
     position: relative;
     isolation: isolate;
     display: grid;
-    grid-template: auto minmax(0, 1fr) / var(--rg-rail-width) minmax(0, 1fr);
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
     min-width: 0;
     height: 100dvh;
     overflow: visible;
@@ -24,40 +25,43 @@
     line-height: 1.55;
   }
 
-  &#app-shell > .rg-bar {
-    grid-column: 1 / -1;
-  }
-
-  #shell-sidebar,
   #app-shell-scroller {
     position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
   }
 
   /* Beside the on-chain buttons while the wallet app has open a wallet the
      signed-in account does not link. */
   .shell-sending-wallet {
-    margin: 0.75rem 0 0;
-    padding: 0.6rem 0.85rem;
-    border: 1px solid var(--ash-signal);
-    background: var(--color-surface);
+    margin: var(--space-1) 0 0;
+    padding: 0.625rem var(--space-2);
+    border: 1px solid color-mix(in oklab, var(--color-warning) 35%, transparent);
+    border-radius: var(--radius-md);
+    background: var(--color-warning-tint);
     color: var(--color-fg);
     font-size: 0.9rem;
   }
 
-  #shell-sidebar a {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  /* One ring on both grounds: outside the control where there is room for it,
-     inside the sidebar's cells, which run edge to edge. */
-  &#app-shell :focus-visible:not([tabindex="-1"]) {
-    outline: 2px solid var(--ash-ink);
+  /* Fields show focus with their own edge and ring (app.css); everything else
+     that takes focus gets the product's ring outside it. */
+  &#app-shell :focus-visible:not([tabindex="-1"], input, select, textarea) {
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 
-  #shell-sidebar :focus-visible {
-    outline-offset: -2px;
+  #route-content {
+    width: 100%;
+    min-height: 100%;
+    margin-inline: auto;
+    padding: var(--rg-panel-padding);
+  }
+
+  /* The footer ends the page's own scroll, spanning the content column. */
+  #app-shell-scroller > .regent-footer {
+    width: 100%;
   }
 }
 
@@ -65,12 +69,15 @@
    keyboard reaches it. */
 :where(.regents-frame, #public-home) > .shell-skip {
   position: absolute;
-  inset-block-start: 0.5rem;
-  inset-inline-start: 0.5rem;
+  inset-block-start: var(--space-1);
+  inset-inline-start: var(--space-1);
   z-index: var(--rg-layer-skip);
   padding: 0.5rem 0.75rem;
-  background: var(--color-bg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--color-fg);
+  box-shadow: var(--shadow-md);
 }
 
 :where(.regents-frame, #public-home) > .shell-skip:not(:focus) {
@@ -83,7 +90,7 @@
   align-items: center;
 }
 
-/* The account button is a bordered cell, as the product button beside it is. */
+/* The account button reads as the shared secondary button beside it. */
 .account-chip {
   display: flex;
   align-items: center;
@@ -91,20 +98,28 @@
   max-width: 14rem;
   min-width: 0;
   min-height: 2.75rem;
-  padding: 0.35rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0;
-  background: var(--color-bg);
+  padding: 0.35rem 0.75rem 0.35rem 0.4rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--color-fg);
+  box-shadow: var(--shadow-sm);
   font: inherit;
   cursor: pointer;
   list-style: none;
   user-select: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.account-chip:not(:has(.account-avatar)) {
+  padding-inline-start: 0.75rem;
 }
 
 .account-chip .account-avatar {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
 .account-control > .rg-button {
@@ -115,8 +130,12 @@
 
 @media (hover: hover) {
   .account-chip:hover {
-    background: color-mix(in oklch, var(--color-fg) 6%, transparent);
+    background: var(--color-surface-hover);
   }
+}
+
+button.account-chip:active {
+  transform: scale(var(--active-scale));
 }
 
 /* The theme switch has a row of the account menu to itself, its words at the
@@ -155,7 +174,7 @@
 
 /* The account name opens the account menu, which hangs from it on every product bar. */
 #site-bar:has(#account-menu:popover-open) #account-chip {
-  background: color-mix(in oklch, var(--color-fg) 10%, transparent);
+  background: var(--color-surface-hover);
 }
 
 #account-chip {
@@ -173,176 +192,11 @@
   width: 1.75rem;
   height: 1.75rem;
   flex: 0 0 auto;
-  border: 1px solid var(--ash-quiet);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
   image-rendering: pixelated;
 }
 
-:where(.regents-frame) {
-  .shell-menu-close,
-  .shell-menu-scrim {
-    display: none;
-  }
-
-  #shell-sidebar {
-    min-height: 0;
-    overflow: auto;
-    border-inline-end: 1px solid var(--color-border);
-    background: var(--color-bg);
-  }
-
-  #shell-sidebar ul {
-    display: grid;
-    margin: 0;
-    padding: var(--space-1);
-    list-style: none;
-  }
-
-  #shell-sidebar li {
-    min-width: 0;
-  }
-
-  /* The left nav reads as the marketing page's bordered cells: one line under each
-     destination, the label tracked and set in the Sans UI voice. */
-  #shell-sidebar li > a,
-  #shell-sidebar li > button,
-  #shell-sidebar [data-tree] > a {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    min-height: 2.75rem;
-    padding: 0.65rem 0.85rem;
-    border: 0;
-    border-block-end: 1px solid var(--color-border);
-    border-radius: 0;
-    background: transparent;
-    color: var(--color-fg-muted);
-    font-family: var(--font-family-ui);
-    font-size: 0.72rem;
-    letter-spacing: 0.07em;
-    text-align: left;
-    text-transform: uppercase;
-  }
-
-  @media (hover: hover) {
-    #shell-sidebar li > a:hover,
-    #shell-sidebar li > button:hover,
-    #shell-sidebar [data-tree] > a:hover {
-      background: color-mix(in oklch, var(--color-fg) 6%, transparent);
-      color: var(--ash-signal);
-    }
-  }
-
-  #shell-sidebar [aria-current="page"],
-  #shell-sidebar [aria-pressed="true"] {
-    background: var(--ash-raised);
-    color: var(--color-fg);
-  }
-
-  #shell-sidebar [aria-current="page"] {
-    border-inline-start: 3px solid currentColor;
-  }
-
-  /* A heading opens a group of destinations; it is not a destination itself. */
-  #shell-sidebar li > .shell-sidebar__heading {
-    display: flex;
-    align-items: flex-end;
-    min-height: 2.75rem;
-    padding: 2.25rem 0.85rem 0.4rem;
-    border-block-end: 1px solid var(--color-border);
-    color: var(--ash-signal);
-    font-family: var(--font-family-ui);
-    font-size: 0.62rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
-
-  @media (min-width: 48rem) and (max-width: 63.99rem) {
-    #shell-sidebar li:has(> .shell-sidebar__heading) {
-      grid-column: 1 / -1;
-    }
-  }
-
-  #shell-sidebar [data-tree] > span {
-    display: flex;
-    padding: 0.35rem 0.85rem 0.55rem;
-    border-block-end: 1px solid var(--color-border);
-  }
-
-  #shell-sidebar [data-tree] > span a {
-    padding: 0.2rem 0.45rem;
-    border: 1px solid var(--color-border);
-    color: var(--color-fg-muted);
-    font-family: var(--font-family-ui);
-    font-size: 0.66rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  #shell-sidebar [data-tree] > span a[aria-pressed="true"] {
-    border-color: var(--ash-quiet);
-    background: var(--ash-raised);
-    color: var(--color-fg);
-  }
-
-  #app-shell-scroller {
-    min-width: 0;
-    min-height: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-  }
-
-  /* The Account pages' views, as in ash-template. */
-  .shell-tabs {
-    display: flex;
-    gap: 1.5rem;
-    padding-inline: var(--rg-panel-padding);
-    scroll-padding-inline: var(--rg-panel-padding);
-    overflow-x: auto;
-    border-block-end: 1px solid var(--color-border);
-    scrollbar-width: thin;
-  }
-
-  .shell-tabs a {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    min-height: var(--shell-header);
-    color: var(--color-fg-muted);
-    text-decoration: none;
-  }
-
-  /* When the strip is wider than the screen, it opens scrolled just far enough to
-     show the current tab. */
-  .shell-tabs a[aria-current="page"] {
-    color: var(--color-fg);
-    box-shadow: inset 0 -2px var(--palette-tangerine-tango);
-    scroll-snap-align: end;
-    scroll-initial-target: nearest;
-  }
-
-  #route-content {
-    width: 100%;
-    min-height: 100%;
-    margin-inline: auto;
-    padding: var(--rg-panel-padding);
-  }
-
-  /* The footer ends the page's own scroll, spanning the content column. */
-  #app-shell-scroller > .regent-footer {
-    width: 100%;
-  }
-}
-
-@media (min-width: 48rem) and (max-width: 63.99rem) {
-  :where(.regents-frame) {
-    &#app-shell { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
-    #shell-sidebar { border-inline-end: 0; border-block-end: 1px solid var(--color-border); }
-    #shell-sidebar ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-}
-
-/* On a phone the sidebar is a drawer, opened by Menu on a strip of its own under
-   the bar. Uses 47.99rem so 48rem (768px) never collides with the tablet grid above. */
 @media (max-width: 47.99rem) {
   /* Drop the hidden 3rd links column on phones so product switcher + account never collide. */
   .rg-bar {
@@ -398,60 +252,10 @@
     &#app-shell {
       --shell-header: 3.5rem;
       --shell-header-end: calc(var(--shell-header) + 2.75rem);
-      grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
-    }
-
-    #shell-sidebar {
-      position: fixed;
-      inset: var(--shell-header-end) auto 0 0;
-      z-index: var(--rg-layer-panel);
-      display: none;
-      width: min(20rem, calc(100% - 3rem));
-      border-inline-end: 1px solid var(--ash-quiet);
-      background: var(--color-bg);
-      box-shadow: var(--rg-layer-panel-shadow);
-    }
-
-    .shell-menu-close {
-      display: block;
-      width: 100%;
-      min-height: 2.75rem;
-      border: 0;
-      border-block-end: 1px solid var(--color-border);
-      border-radius: 0;
-      background: transparent;
-      color: var(--color-fg-muted);
-      font-family: var(--font-family-ui);
-      font-size: 0.72rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-    }
-
-    .shell-menu-scrim {
-      position: fixed;
-      inset: var(--shell-header-end) 0 0;
-      z-index: var(--rg-layer-shade);
-      display: block;
-      min-width: 0;
-      min-height: 0;
-      padding: 0;
-      border: 0;
-      border-radius: 0;
-      background: color-mix(in oklch, var(--color-bg) 72%, transparent);
-    }
-
-    .shell-menu-scrim[hidden] {
-      display: none;
     }
 
     #route-content {
-      padding: 1rem;
-    }
-
-    .shell-tabs {
-      gap: 0.9rem;
-      padding-inline: 1rem;
-      scroll-padding-inline: 1rem;
+      padding: var(--space-2);
     }
   }
 
@@ -470,31 +274,15 @@
     white-space: nowrap;
   }
 
+  .account-chip:has(.account-avatar) {
+    padding-inline: 0.45rem;
+  }
+
   /* On a phone the bar's switch is its smallest, so the bar keeps one row. */
   .rg-bar__account .theme-switch {
     --theme-switch-lens: var(--space-3);
     --theme-switch-track: var(--space-2);
     --theme-switch-travel: var(--space-2);
-  }
-}
-
-/* A page whose product has no side menu of its own (`RouteCatalog`) has no Menu either:
-   the bar, then the page across the frame's full width, at every width. */
-:where(.regents-frame) {
-  &#app-shell:not(:has(> #shell-sidebar)) {
-    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 47.99rem) {
-  :where(.regents-frame) {
-    /* On a phone the tabs sit closer; the six scroll sideways within the strip. */
-    .shell-tabs {
-      gap: 0.75rem;
-      padding-inline: 1rem 1.5rem;
-      scroll-padding-inline: 1rem;
-      font-size: 0.875rem;
-    }
   }
 
   .account-control > .rg-button { font-size: .75rem; padding-inline: .75rem; white-space: nowrap; }
@@ -507,29 +295,30 @@
   .account-chip:not(:has(.account-avatar)) { max-width: 6.5rem; }
 }
 
-/* The close button of the pairing window, square in the window's top right
-   corner, and kept there while the window scrolls. Its margins give back the
-   room it takes, so what is under it keeps its place. It sits outside the
-   product layer, so it wins over the shared button's padding. The pad is the
-   window frame's own. */
+/* The close button of the pairing window, a quiet button a step in from the
+   window's top right corner, kept there while the window scrolls. Its margins
+   give back the room it takes, so what is under it keeps its place. It sits
+   outside the product layer, so it wins over the shared button's padding. The
+   pad is the window frame's own. */
 .shell-pairing-dialog {
   --shell-dialog-pad: clamp(var(--space-2), 4vw, var(--space-4));
+  --shell-dialog-close-inset: calc(var(--space-1) - var(--shell-dialog-pad));
 }
 
 .shell-dialog-close {
   position: sticky;
-  inset-block-start: calc(-1 * var(--shell-dialog-pad));
+  inset-block-start: var(--shell-dialog-close-inset);
   z-index: var(--rg-layer-card);
   display: grid;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
   min-height: 0;
-  margin-block: calc(-1 * var(--shell-dialog-pad)) calc(var(--shell-dialog-pad) - 2.75rem);
-  margin-inline: auto calc(-1 * var(--shell-dialog-pad));
+  margin-block: var(--shell-dialog-close-inset) calc(-1 * var(--shell-dialog-close-inset) - 2.75rem);
+  margin-inline: auto var(--shell-dialog-close-inset);
   padding: 0;
   border: 0;
-  border-radius: 0 calc(1.25rem - 1px) 0 0.75rem;
+  border-radius: var(--radius-md);
 }
 
 .shell-dialog-close svg {

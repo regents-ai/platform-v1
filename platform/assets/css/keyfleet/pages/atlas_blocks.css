@@ -55,7 +55,7 @@
   min-height: var(--atlas-control);
   padding: 0 0.5rem;
   border: 0;
-  border-radius: var(--atlas-radius);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-fg-muted);
   font: inherit;
@@ -73,16 +73,17 @@
 .atlas-blocks__zoom {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .atlas-blocks__zoom button {
   min-width: var(--atlas-control);
   min-height: var(--atlas-control);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-fg);
   font-size: 1rem;
@@ -99,7 +100,7 @@
 @media (hover: hover) and (pointer: fine) {
   .atlas-blocks__trail button:hover,
   .atlas-blocks__zoom button:hover {
-    background: var(--ash-panel-strong);
+    background: var(--color-surface-hover);
     color: var(--color-fg);
   }
 }
@@ -115,8 +116,8 @@
   position: relative;
   min-width: 0;
   padding: 0.25rem;
-  border: 1px solid var(--color-border);
-  border-radius: calc(var(--atlas-radius) + 0.25rem);
+  border: 1px solid var(--hairline);
+  border-radius: calc(var(--radius-md) + 0.25rem);
   background: var(--atlas-ground);
 }
 
@@ -129,7 +130,7 @@
   position: relative;
   height: clamp(18rem, 60svh, 40rem);
   overflow: clip;
-  border-radius: var(--atlas-radius);
+  border-radius: var(--radius-md);
   cursor: grab;
   touch-action: none;
   overscroll-behavior: contain;
@@ -203,7 +204,7 @@
 }
 
 .atlas-blocks__name a:focus-visible {
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;
 }
@@ -256,12 +257,10 @@
   width: max-content;
   max-width: min(16rem, 100%);
   padding: 0.5rem 0.375rem 0.625rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--atlas-radius);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
-  box-shadow:
-    0 1px 2px color-mix(in oklab, var(--color-fg) 6%, transparent),
-    0 8px 24px color-mix(in oklab, var(--color-fg) 10%, transparent);
+  box-shadow: var(--shadow-md);
   color: var(--color-fg);
   font-size: 0.8125rem;
   line-height: 1.35;
@@ -310,7 +309,7 @@
   height: 1.75rem;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-fg-muted);
   font-size: 1.125rem;
@@ -320,7 +319,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .atlas-blocks__close:hover {
-    background: var(--ash-panel-strong);
+    background: var(--color-surface-hover);
     color: var(--color-fg);
   }
 }
@@ -339,7 +338,7 @@
 .atlas-blocks__ramp {
   width: 4.5rem;
   height: 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: linear-gradient(to right, var(--atlas-tone-1), var(--atlas-tone-2), var(--atlas-tone-3));
 }
 
@@ -349,12 +348,12 @@
 }
 
 .atlas-blocks__key[data-key="today"] {
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--atlas-today);
 }
 
 .atlas-blocks__key[data-key="more"] {
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--atlas-rest);
   box-shadow: inset 0 0 0 1px var(--color-border);
 }
@@ -368,6 +367,14 @@
 @media (max-width: 64rem) {
   .atlas-blocks-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* On a phone the path has a row of its own, so it is not cut short beside
+   the zoom. */
+@media (max-width: 47.99rem) {
+  .atlas-blocks__trail {
+    flex-basis: 100%;
   }
 }
 }

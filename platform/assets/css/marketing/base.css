@@ -1,5 +1,5 @@
 /* Shared ground rules for marketing pages: measures, Geist Serif weight 400,
-   cut-corner buttons, panels and focus rings. Public headers reuse the same controls. */
+   rounded buttons and focus rings. Public headers reuse the same controls. */
 
 :root[data-marketing],
 [data-public-header] {
@@ -8,11 +8,6 @@
   --bar-h: 4rem;
   --bar-pad: var(--space-3);
   --bar-crown: 1.5rem;
-  --page-max: 80rem;
-  --cut-panel: var(--rg-cut-panel);
-  --cut-control: var(--rg-cut-control);
-  --rule: color-mix(in oklab, var(--color-fg) 14%, var(--color-bg));
-  --rule-strong: color-mix(in oklab, var(--color-fg) 26%, var(--color-bg));
   --press: 2.5rem;
   --font-family-title: var(--font-family-serif);
   --font-family-ui: var(--font-family-serif);
@@ -32,9 +27,7 @@
   [data-public-header] {
     --gutter: var(--space-2);
     --bar-h: 3.5rem;
-    --bar-pad: 12px;
-    --cut-panel: 12px;
-    --cut-control: 8px;
+    --bar-pad: 0px;
     --press: 2.75rem;
   }
 }
@@ -86,7 +79,7 @@
     color: var(--color-fg);
   }
   a {
-    color: var(--accent-ink);
+    color: var(--color-link);
     text-decoration-thickness: from-font;
     text-underline-offset: 0.2em;
   }
@@ -104,16 +97,18 @@
     inset-inline-start: var(--space-1);
     z-index: var(--rg-layer-skip);
     padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
     background: var(--color-surface);
+    box-shadow: var(--shadow-md);
     color: var(--color-fg);
-    border: 1px solid var(--color-border);
   }
   .skip:not(:focus) {
     clip-path: inset(50%);
   }
 
   :focus-visible {
-    outline: var(--rg-ring-width) solid var(--focus);
+    outline: var(--rg-ring-width) solid var(--color-focus);
     outline-offset: var(--rg-ring-offset);
   }
   :is(h1, section)[tabindex="-1"]:focus {
@@ -143,18 +138,17 @@
     color: var(--color-fg-muted);
   }
 
-  /* Buttons: primary cut at two opposite corners; secondary bordered square. */
+  /* Buttons: primary is a solid product fill; secondary sits on the surface with a hairline. */
   .btn {
-    position: relative;
-    isolation: isolate;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--space-1);
     min-block-size: var(--press);
-    padding: var(--space-1) var(--space-2);
-    border: 0;
-    background: none;
+    padding: 0 var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background: transparent;
     font-family: var(--font-family-serif);
     font-size: 0.9375rem;
     line-height: 1.2;
@@ -162,106 +156,43 @@
     white-space: nowrap;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-  }
-  .btn::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
   }
   .btn--primary {
+    background: var(--btn-fill);
+    box-shadow: var(--shadow-sm);
     color: var(--btn-on);
   }
-  .btn--primary::before {
-    background: var(--btn-fill);
-    clip-path: polygon(
-      var(--cut-control) 0,
-      100% 0,
-      100% calc(100% - var(--cut-control)),
-      calc(100% - var(--cut-control)) 100%,
-      0 100%,
-      0 var(--cut-control)
-    );
-  }
   .btn--secondary {
-    color: var(--color-fg);
-  }
-  .btn--secondary::before {
+    border-color: var(--hairline-strong);
     background: var(--color-surface);
-    border: 1px solid var(--rule-strong);
+    box-shadow: var(--shadow-sm);
+    color: var(--color-fg);
   }
   @media (hover: hover) and (pointer: fine) {
     .btn:hover {
       text-decoration: none;
     }
     .btn--primary:hover {
+      background: color-mix(in oklab, var(--btn-fill) 90%, var(--btn-on));
       color: var(--btn-on);
     }
     .btn--secondary:hover {
+      background: var(--color-surface-hover);
       color: var(--color-fg);
     }
   }
   .btn--small {
-    --press: 2rem;
-    padding-inline: var(--space-2);
+    --press: 2.25rem;
+    padding-inline: 14px;
     font-size: var(--type-label-size);
   }
-  @media (max-width: 48rem) {
-    .btn--small {
-      --press: 2.75rem;
-    }
-  }
-  .btn:disabled {
-    cursor: default;
-    color: var(--color-fg-muted);
-  }
-  .btn--primary:disabled::before {
-    background: var(--rule);
-  }
-
-  .btn--primary:focus-visible {
-    outline: none;
-  }
-  .btn--primary::after {
-    --reach: calc(var(--rg-ring-width) + var(--rg-ring-offset));
-    --outer: calc(var(--cut-control) + var(--rg-cut-nest) * var(--reach));
-    --inner: calc(var(--cut-control) + var(--rg-cut-nest) * var(--rg-ring-offset));
-    --w: var(--rg-ring-width);
-    content: "";
-    position: absolute;
-    inset: calc(-1 * var(--reach));
-    pointer-events: none;
-    background: var(--focus);
-    visibility: hidden;
-    clip-path: polygon(
-      evenodd,
-      var(--outer) 0,
-      100% 0,
-      100% calc(100% - var(--outer)),
-      calc(100% - var(--outer)) 100%,
-      0 100%,
-      0 var(--outer),
-      var(--outer) 0,
-      calc(var(--w) + var(--inner)) var(--w),
-      calc(100% - var(--w)) var(--w),
-      calc(100% - var(--w)) calc(100% - var(--w) - var(--inner)),
-      calc(100% - var(--w) - var(--inner)) calc(100% - var(--w)),
-      var(--w) calc(100% - var(--w)),
-      var(--w) calc(var(--w) + var(--inner)),
-      calc(var(--w) + var(--inner)) var(--w),
-      var(--outer) 0
-    );
-  }
-  .btn--primary:focus-visible::after {
-    visibility: visible;
-  }
-
   @media (prefers-reduced-motion: no-preference) {
-    .btn {
-      transition: transform var(--duration-fast) var(--ease-out);
-    }
-    .btn:active:not(:disabled) {
+    .btn:active {
       transform: scale(var(--active-scale));
     }
   }
@@ -271,12 +202,27 @@
     align-items: center;
     gap: var(--space-1);
     min-block-size: var(--press);
-    padding: 0 var(--space-1);
-    border: 0;
-    background: none;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background: transparent;
     font-family: var(--font-family-serif);
     font-size: var(--type-label-size);
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .copy:hover {
+      background: var(--color-surface-hover);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .copy:active {
+      transform: scale(var(--active-scale));
+    }
   }
   .copy__words {
     display: inline-grid;

@@ -21,7 +21,7 @@
 
 /* The three lifetime figures. */
 .regent-next-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
-.regent-next-figures > div { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: var(--radius); }
+.regent-next-figures > div { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 14px 16px; border-radius: var(--radius-md); background: var(--color-surface-sunken); }
 .regent-next-figures dt { color: var(--color-fg-muted); font-size: .8125rem; }
 .regent-next-figures dd { margin: 0; font-family: var(--font-family-title); font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .regent-next-figures .regent-next-figures__stakers { color: var(--color-success); }
@@ -30,13 +30,13 @@
 
 /* A split shown as one bar and its legend. */
 .regent-next-split { display: grid; gap: 8px; min-width: 0; }
-.regent-next-bar { display: flex; height: 10px; border-radius: var(--radius); background: var(--hairline); overflow: hidden; }
+.regent-next-bar { display: flex; height: 10px; border-radius: var(--radius-full); background: var(--hairline); overflow: hidden; }
 .regent-next-bar__part { display: block; height: 100%; }
 .regent-next-bar__part--stakers { background: var(--color-success); }
 .regent-next-bar__part--treasury { background: var(--hairline-strong); }
 .regent-next-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; color: var(--color-fg-muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .regent-next-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.regent-next-legend li::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: var(--radius); background: var(--hairline-strong); }
+.regent-next-legend li::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: var(--radius-full); background: var(--hairline-strong); }
 .regent-next-legend .regent-next-legend__stakers::before { background: var(--color-success); }
 .regent-next-legend strong { color: var(--color-fg); }
 
@@ -60,7 +60,7 @@
 
 /* Memestock's two chains, side by side. */
 .regent-next-lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 12px; }
-.regent-next-lane { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 12px 14px; border: 1px dashed var(--hairline-strong); border-radius: var(--radius); }
+.regent-next-lane { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 16px; border-radius: var(--radius-md); background: var(--color-surface-sunken); }
 .regent-next-lane h3 { margin: 0; font-size: 1rem; }
 .regent-next-stages { display: grid; gap: 10px; margin: 0; padding-left: 1.25rem; font-size: .875rem; line-height: 1.5; }
 .regent-next-stages li { min-width: 0; padding-left: 2px; }

@@ -62,7 +62,7 @@ defmodule RegentsWeb.Stake.StakeLive do
           </p>
           <div class="stake-token-links" data-tour-clear>
             <a
-              class="rg-button stake-buy"
+              class="rg-button rg-button--secondary stake-buy"
               href={TokenLinks.buy()}
               target="_blank"
               rel="noopener noreferrer"
@@ -70,7 +70,7 @@ defmodule RegentsWeb.Stake.StakeLive do
               <span>Buy REGENT</span><span class="visually-hidden">, opens in a new tab</span>
             </span></a>
             <a
-              class="rg-button stake-buy"
+              class="rg-button rg-button--secondary stake-buy"
               href={TokenLinks.chart()}
               target="_blank"
               rel="noopener noreferrer"

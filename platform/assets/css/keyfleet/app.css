@@ -1,7 +1,6 @@
 @scope (:root[data-product="keyfleet"]:not([data-marketing])) to (.regents-frame) {
 :scope {
   color-scheme: dark light;
-  --radius-sm: 0px;
   font-family: var(--font-family-ui);
   font-synthesis: none;
 }
@@ -55,28 +54,40 @@ h6 {
   font-synthesis: none;
 }
 
-/* Native fallback controls; actual application actions use Regent.Primitives.
-   In the lowest layer, so any component's own button or field rule wins. */
+/* Native controls drawn as the shared field and secondary button: rounded, a firm
+   edge on the surface. Actual application actions use Regent.Primitives. In the
+   lowest layer, so any component's own button or field rule wins. */
 @layer regents-base {
   button:not(.rg-button),
   input {
-    border: 1px solid currentColor;
-    border-radius: 0;
-    background: var(--color-surface-elevated, Canvas);
-    color: var(--color-fg, CanvasText);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-fg);
   }
 
   button:not(.rg-button) {
-    min-height: 2.75rem;
-    padding: 0.5rem 0.75rem;
+    min-height: 2.5rem;
+    padding: var(--space-1) var(--space-2);
     cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+  }
+
+  button:not(.rg-button):not(:disabled):active {
+    transform: scale(var(--active-scale));
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    button:not(.rg-button):not(:disabled):hover {
+      background: var(--color-surface-hover);
+    }
   }
 }
 
 /* Keyboard focus is a thin ring in --ash-ring, the same here as inside the app
    (components/shell.css). Buttons, and controls drawn as buttons, ring in the
-   warm accent of the buttons' corner marks; the focus colour they set is the
-   one the shared button draws its own ring in. */
+   warm accent; the focus colour they set is the one the shared button draws its
+   own ring in. */
 :is(button, .rg-button, .shell-tool, [role="button"], [role="tab"]) {
   --ash-ring: var(--ash-accent-warm);
   --color-focus: var(--ash-accent-warm);
@@ -84,23 +95,19 @@ h6 {
 
 button:focus-visible,
 a:focus-visible,
-input:focus-visible,
+input:is([type="checkbox"], [type="radio"]):focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid var(--ash-ring);
   outline-offset: 2px;
 }
 
-/* A cut-corner button shows the shared button's thin ring cut to its corners,
-   so the shell's square ring stays off it. */
-#app-shell .rg-button:where(:not(.rg-button--secondary):not(.rg-button--quiet)):focus-visible {
-  outline: none;
-}
-
-/* With the device's own colours forced, the button is a plain box, so its ring is too. */
-@media (forced-colors: active) {
-  #app-shell .rg-button:where(:not(.rg-button--secondary):not(.rg-button--quiet)):focus-visible {
-    outline: 2px solid Highlight;
-  }
+/* A field shows focus as the shared field does: its edge takes the focus
+   colour, with a soft ring against it. Outside the layers, so a page's own
+   field edge gives way to it. */
+:is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus-visible {
+  border-color: var(--color-focus);
+  outline: 3px solid color-mix(in oklch, var(--color-focus) 28%, transparent);
+  outline-offset: 0;
 }
 
 /* The label a wallet button squishes when pressed, while the button keeps its size. */
@@ -129,6 +136,11 @@ input:focus-visible,
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  /* Nothing shrinks when pressed, as the shared button doesn't. */
+  :scope {
+    --active-scale: 1;
   }
 }
 

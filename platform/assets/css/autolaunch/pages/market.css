@@ -15,7 +15,7 @@
   .autolaunch-convert__name a { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; }
 }
 .market-identity { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 24px; align-items: start; max-width: 850px; min-width: 0; }
-.market-identity__image { width: 100%; max-width: 240px; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius); background: color-mix(in srgb, var(--color-fg) 5%, var(--color-surface)); }
+.market-identity__image { width: 100%; max-width: 240px; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface-sunken); }
 .market-identity__image img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .market-identity__image > span { color: var(--color-fg-muted); font-size: 3rem; }
 /* One column that may shrink, so a long unbroken ticker wraps rather than widening the page. */
@@ -28,28 +28,9 @@
 /* The coin overview of a coin whose image has a known colour: a card whose background the ImageGradient hook paints from that colour into the theme's. */
 .market-identity--tinted { position: relative; isolation: isolate; overflow: hidden; }
 .market-identity__gradient { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
-.market-identity--tinted .market-graduated { padding: 1px 9px; border: 1px solid var(--image-color); border-radius: var(--radius); background: color-mix(in srgb, var(--image-color) 22%, var(--color-surface)); color: var(--color-fg); }
+.market-identity--tinted .market-graduated { padding: 1px 9px; border: 1px solid var(--image-color); border-radius: var(--radius-full); background: color-mix(in srgb, var(--image-color) 22%, var(--color-surface)); color: var(--color-fg); }
 .market-identity__price { display: grid; gap: 4px; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
 .market-identity__price > span:first-child { color: var(--color-fg-muted); font-size: .75rem; }
-.price-chart__caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--color-fg-muted); font-size: .75rem; }
-.price-chart__change { color: var(--color-fg); font-variant-numeric: tabular-nums; }
-/* Trades or Time: two choices in one bordered strip, the chosen one filled. */
-.price-chart__scale { display: inline-flex; gap: 2px; margin-left: auto; padding: 2px; border: 1px solid var(--hairline-strong); }
-.price-chart__scale label { position: relative; display: inline-grid; place-items: center; min-height: 28px; padding: 0 10px; color: var(--color-fg-muted); font-size: .8125rem; cursor: pointer; transition: color var(--duration-fast) ease, background-color var(--duration-fast) ease; }
-.price-chart__scale input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { .price-chart__scale label:hover { color: var(--color-fg); } }
-.price-chart__scale label:has(input:checked) { background: var(--color-fg); color: var(--color-bg); }
-.price-chart__scale label:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 1px; }
-@media (pointer: coarse) { .price-chart__scale label { min-height: 44px; } }
-.price-chart__line { display: block; width: 100%; height: 140px; }
-.price-chart__line[data-unavailable] { display: none; }
-.price-chart:has(.price-chart__line[data-unavailable]) .price-chart__scale { display: none; }
-.price-chart__caption-reading { width: 50%; height: 1rem; }
-.price-chart__facts-reading { width: 70%; height: 1.25rem; }
-.price-chart__facts { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; font-size: .8125rem; font-variant-numeric: tabular-nums; }
-.price-chart__facts div { display: flex; gap: 6px; min-width: 0; }
-.price-chart__facts dt { color: var(--color-fg-muted); }
-.price-chart__facts dd { margin: 0; overflow-wrap: anywhere; }
 .market-identity__description { margin: 0; font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere; }
 .market-identity__trade { position: relative; justify-self: start; max-width: 100%; overflow: hidden; }
 .market-identity__trade::after {
@@ -78,7 +59,7 @@
 }
 
 /* Auction counts band: home, auctions and create pages. */
-.auction-stats { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); width: 100%; min-width: 0; margin: 0; padding-block: 10px; border-radius: var(--radius); }
+.auction-stats { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); width: 100%; min-width: 0; margin: 0; padding-block: 10px; border-radius: var(--radius-md); }
 .auction-stats__group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--space-2); min-width: 0; }
 .auction-stats__group + .auction-stats__group { padding-left: var(--space-4); border-left: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
 .auction-stats__title { margin: 0; font-family: var(--font-family-title); font-size: .875rem; line-height: 1.3; }
@@ -108,10 +89,7 @@
 .launch-trust__rows > div { display: contents; }
 .launch-trust__rows dt { color: var(--color-fg-muted); }
 .launch-trust__rows dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.launch-trust__checked { display: inline-block; margin-left: 8px; padding: 0 6px; border: 1px solid color-mix(in srgb, #3ee04c 60%, var(--hairline)); border-radius: var(--radius); font-size: .6875rem; line-height: 1.5; white-space: nowrap; }
-.launch-trust__checked > span { color: #3ee04c; }
-:scope[data-theme="light"] .launch-trust__checked > span { color: #1f9e2c; }
-@media (prefers-color-scheme: light) { :scope:not([data-theme]) .launch-trust__checked > span { color: #1f9e2c; } }
+.launch-trust__checked { display: inline-block; margin-inline-start: 8px; padding: 0 8px; border-radius: var(--radius-full); background: var(--color-success-tint); color: var(--color-success); font-size: .75rem; line-height: 1.6; white-space: nowrap; }
 .launch-trust__muted { color: var(--color-fg-muted); }
 .launch-trust__rows a + .launch-trust__muted { margin-left: 8px; }
 .launch-trust__block > .launch-trust__note { color: var(--color-fg-muted); }

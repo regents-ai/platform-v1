@@ -15,7 +15,7 @@
   & .rg-button__label { position: static; }
   & .site-glint {
     position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
-    clip-path: polygon(var(--rg-cut-control) 0, 100% 0, 100% calc(100% - var(--rg-cut-control)), calc(100% - var(--rg-cut-control)) 100%, 0 100%, 0 var(--rg-cut-control));
+    border-radius: inherit;
     background: linear-gradient(110deg in oklch, transparent 30%, color-mix(in srgb, var(--site-light) 22%, transparent));
     transition: opacity 140ms cubic-bezier(.23, 1, .32, 1);
   }
@@ -27,17 +27,13 @@
 .rg-button[data-press="motion"]:focus-visible { outline-color: var(--site-focus); }
 .rg-button[data-press="motion"]:focus-visible::before { transition: none; }
 
-/* The light: a still glow until the GPU's first frame lands, then the frame. A light
-   shaped like its buttons has the plain ground for its still face, so the buttons' own
-   hover and current page show without it. */
+/* The light: the plain ground until the GPU's first frame lands, then the frame. */
 .site-light-stage {
   position: relative; isolation: isolate;
   & .site-light {
     position: absolute; inset: 0; z-index: -1; pointer-events: none;
     background-color: var(--color-bg); color: var(--site-light);
-    background-image: radial-gradient(circle at 50% 50% in oklch, color-mix(in srgb, var(--site-light) 14%, transparent), transparent 62%);
   }
-  & .site-light[data-light-shape="button"] { background-image: none; }
   /* After a claim, the layer the green light swirls across (below). */
   & .stake-light-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: visible; }
 }

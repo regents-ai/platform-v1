@@ -69,12 +69,19 @@ defmodule RegentsWeb.Keyfleet.Components.Tour do
     }
   ]
 
+  # The hole's corners, in the order tour/place.ts places them.
+  @corners ~w(top-left top-right bottom-right bottom-left)
+
   attr :holder, :boolean,
     required: true,
     doc: "whether the reader holds a Key in this fleet, which makes the holder's tour theirs"
 
   def tour(assigns) do
-    assigns = assign(assigns, tours: [visitor: steps(:visitor), holder: steps(:holder)])
+    assigns =
+      assign(assigns,
+        tours: [visitor: steps(:visitor), holder: steps(:holder)],
+        corners: @corners
+      )
 
     ~H"""
     <div
@@ -101,10 +108,12 @@ defmodule RegentsWeb.Keyfleet.Components.Tour do
           <div class="tour__stage" data-tour-stage hidden>
             <div class="tour__shade" aria-hidden="true">
               <span :for={_ <- 1..4} class="tour__piece"></span>
+              <span :for={corner <- @corners} class="tour__piece tour__corner" data-corner={corner}></span>
             </div>
             <canvas class="tour__light" data-tour-canvas aria-hidden="true"></canvas>
             <div class="tour__edge" aria-hidden="true">
               <span :for={_ <- 1..4} class="tour__piece"></span>
+              <span :for={corner <- @corners} class="tour__piece tour__corner" data-corner={corner}></span>
             </div>
             <div class="tour__spot">
               <section

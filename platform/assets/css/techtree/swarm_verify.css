@@ -4,18 +4,27 @@
   .sv-tabs, .sv-presets, .sv-result-head, .sv-metrics, .sv-actions, .sv-hashes, .sv-trace-controls {
     display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2);
   }
-  .sv-tabs { gap: var(--space-4); border-bottom: 1px solid var(--hairline); }
-  .sv-tabs button {
-    min-height: 2.75rem; padding-inline: 0; border: 0; border-bottom: 2px solid transparent;
-    background: transparent; color: var(--color-fg-muted); cursor: pointer;
+  /* The two modes as a segmented control: a sunken rounded track, the chosen tab
+     raised in the chosen colour. */
+  .sv-tabs {
+    display: inline-flex; flex-wrap: nowrap; gap: 3px; max-width: 100%; padding: 3px;
+    border-radius: var(--radius-md); background: var(--color-surface-sunken); box-shadow: inset 0 0 0 1px var(--hairline);
   }
-  .sv-tabs [aria-selected="true"] { border-bottom-color: var(--color-chosen); color: var(--color-fg); }
+  .sv-tabs button {
+    min-height: 2.5rem; padding-inline: var(--space-2); border: 0; border-radius: calc(var(--radius-md) - 3px);
+    background: transparent; color: var(--color-fg-muted); cursor: pointer; white-space: nowrap;
+    transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+  }
+  .sv-tabs [aria-selected="true"] { background: var(--color-chosen); color: var(--color-fg-on-chosen); box-shadow: var(--shadow-sm); }
+  @media (hover: hover) and (pointer: fine) {
+    .sv-tabs [aria-selected="false"]:hover { color: var(--color-fg); }
+  }
   .sv-layout { display: grid; grid-template-columns: minmax(13rem, 1fr) minmax(0, 2fr); gap: var(--space-5); }
   .sv-settings, .sv-workspace { min-width: 0; padding-top: var(--space-4); }
   .sv-settings > label, legend, label[for="sv-jsonl"] { display: block; margin-bottom: var(--space-1); font-weight: 600; }
   select, textarea {
-    width: 100%; padding: var(--space-2); border: 1px solid var(--hairline-strong);
-    border-radius: 0; color: var(--color-fg); background: var(--color-bg); font-family: var(--font-family-mono);
+    width: 100%; padding: var(--space-2); border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md); color: var(--color-fg); background: var(--color-surface); font-family: var(--font-family-mono);
   }
   fieldset { min-width: 0; border: 0; padding: 0; margin: var(--space-3) 0 0; }
   .sv-guard {
@@ -39,20 +48,28 @@
   #sv-verdict { font-family: var(--font-family-mono); font-variant-numeric: tabular-nums; }
   .sv-output { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--hairline); }
   #sv-status { font-size: .8125rem; color: var(--color-fg-muted); }
-  #sv-status[data-tone] { border: 1px solid currentColor; padding: .16rem .5rem; overflow-wrap: anywhere; }
-  #sv-status[data-tone="good"] { color: var(--color-success); }
-  #sv-status[data-tone="bad"] { color: var(--color-error); }
-  .sv-metrics { gap: var(--space-4); }
-  .sv-metrics > div { margin-top: var(--space-2); }
+  /* The run's answer as a tinted pill. */
+  #sv-status[data-tone] { padding: .125rem .625rem; border-radius: var(--radius-full); overflow-wrap: anywhere; }
+  #sv-status[data-tone="good"] { background: var(--color-success-tint); color: var(--color-success); }
+  #sv-status[data-tone="bad"] { background: var(--color-error-tint); color: var(--color-error); }
+  /* Each measurement on its own sunken tile. */
+  .sv-metrics { align-items: stretch; }
+  .sv-metrics > div {
+    margin-top: var(--space-2); padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--color-surface-sunken);
+  }
   .sv-metrics dt { font-size: .8125rem; color: var(--color-fg-muted); }
   .sv-metrics dd { font-size: 1rem; }
   #sv-details:not(:empty) { margin-top: var(--space-3); }
   .sv-steps { display: grid; gap: var(--space-2); margin-top: var(--space-2); font-size: .8125rem; }
-  .sv-steps li { padding-inline-start: var(--space-2); border-inline-start: 2px solid var(--hairline-strong); }
-  .sv-steps .sv-violating-step { border-color: var(--color-error); }
+  .sv-steps li {
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--color-surface-sunken);
+  }
+  .sv-steps .sv-violating-step { border-color: color-mix(in oklab, var(--color-error) 45%, var(--color-surface)); background: var(--color-error-tint); }
   .sv-violation {
-    display: inline-block; margin-inline-start: var(--space-2); padding-inline: .35em;
-    border: 1px solid currentColor; color: var(--color-error); overflow-wrap: anywhere;
+    display: inline-block; margin-inline-start: var(--space-2); padding: 0 .5em;
+    border-radius: var(--radius-full); background: var(--color-error-tint); color: var(--color-error); overflow-wrap: anywhere;
   }
   .sv-trace-controls { margin-top: var(--space-1); gap: var(--space-3); }
   .sv-trace-controls label { display: inline-flex; align-items: center; gap: .4em; cursor: pointer; min-height: 2.25rem; }
@@ -65,7 +82,8 @@
   .sv-cli { margin-top: var(--space-3); border-top: 1px solid var(--hairline); }
   .sv-cli code {
     display: block; margin-block: var(--space-1); padding: var(--space-2);
-    background: var(--color-bg); font-family: var(--font-family-mono); overflow-wrap: anywhere;
+    border-radius: var(--radius-md); background: var(--color-surface-sunken);
+    font-family: var(--font-family-mono); overflow-wrap: anywhere;
   }
   .sv-cli code[hidden] { display: none; }
   .sv-hashes { column-gap: var(--space-4); margin-top: var(--space-2); }
@@ -76,7 +94,13 @@
   [hidden] { display: none; }
   @media (max-width: 44rem) {
     .sv-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .sv-metrics { gap: var(--space-2); }
+    /* On a phone the two modes share the card’s width, and a long name takes a second line. */
+    .sv-tabs { display: flex; }
+    .sv-tabs button { flex: 1 1 0; min-width: 0; padding-inline: var(--space-1); line-height: 1.2; white-space: normal; }
+  }
+  @media (forced-colors: active) {
+    .sv-tabs [aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+    #sv-status[data-tone], .sv-violation { border: 1px solid CanvasText; }
   }
 }
 }

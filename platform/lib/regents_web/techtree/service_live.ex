@@ -439,8 +439,11 @@ defmodule RegentsWeb.Techtree.ServiceLive do
           <h2 id="receive-title">You receive</h2>
           <p>{@service.loop}</p>
         </header>
-        <ul class="mk-status mk-status--prose">
-          <li :for={item <- @service.receive}>{item}</li>
+        <ul class="mk-status mk-status--prose mk-status--checks">
+          <li :for={item <- @service.receive}>
+            <Regent.Icons.icon name="check" class="mk-status__check" />
+            <span>{item}</span>
+          </li>
         </ul>
       </section>
 
@@ -494,8 +497,11 @@ defmodule RegentsWeb.Techtree.ServiceLive do
         <header class="mk-section__head">
           <h2 id="receive-title">You receive</h2>
         </header>
-        <ul class="mk-status mk-status--prose">
-          <li :for={item <- @service.receive}>{item}</li>
+        <ul class="mk-status mk-status--prose mk-status--checks">
+          <li :for={item <- @service.receive}>
+            <Regent.Icons.icon name="check" class="mk-status__check" />
+            <span>{item}</span>
+          </li>
         </ul>
       </section>
 

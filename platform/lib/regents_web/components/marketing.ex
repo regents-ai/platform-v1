@@ -227,7 +227,6 @@ defmodule RegentsWeb.Components.Marketing do
     ~H"""
     <header class="bar" data-bar data-over={if(@over_hero, do: "hero")}>
       <div class="bar__frame">
-        <div class="bar__panel" aria-hidden="true"></div>
         <div class="bar__row">
           <a
             class="bar__brand"

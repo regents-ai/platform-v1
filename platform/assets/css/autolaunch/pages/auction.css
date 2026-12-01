@@ -11,9 +11,11 @@
 .auction-tabs__tab:focus-visible, .auction-details-window__close:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .auction-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); grid-template-rows: auto 1fr; align-items: start; gap: 32px; }
 .auction-layout__chart { grid-column: 1; grid-row: 1; display: grid; gap: 16px; min-width: 0; }
-.auction-layout__bid { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
+.auction-layout__bid { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 16px; min-width: 0; }
 .auction-layout__rest { grid-column: 1; grid-row: 2; display: grid; gap: 32px; min-width: 0; }
-.auction-layout__bid .bid-panel { gap: 12px; padding: 16px; }
+/* Each panel beside the chart is a card; a bid form opened inside one, or in a
+   window, sits on that surface without a second frame. */
+.auction-layout__bid > :is(.bid-panel, .prelaunch-actions) { padding: var(--card-padding); border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); }
 .auction-layout__bid .bid-empty { margin: 0; }
 @media (max-width: 75rem) {
   .auction-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
@@ -22,22 +24,26 @@
 .auction-info { display: grid; gap: 16px; min-width: 0; }
 .auction-info__title { margin: 0; font-size: 1.375rem; }
 
-/* Tabs: the chosen one is outlined, the others muted. */
+/* Tabs: a sunken track with the chosen one raised on a pill. The large tabs
+   over the bids are words alone, the chosen one in full ink. */
 .auction-tabs { display: grid; gap: 16px; min-width: 0; }
 .auction-tabs__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.auction-tabs__list { display: flex; flex-wrap: wrap; gap: 4px; }
-.auction-tabs__tab { padding: 4px 12px; border: 1px solid transparent; border-radius: var(--radius); background: none; color: var(--color-fg-muted); font: inherit; cursor: pointer; }
-.auction-tabs__tab[aria-selected="true"] { border-color: var(--hairline-strong); color: var(--color-fg); }
-.auction-tabs--large > .auction-tabs__bar .auction-tabs__tab { padding-inline: 0; margin-inline-end: 16px; border: 0; font-size: 1.5rem; }
+.auction-tabs__list { display: flex; flex-wrap: wrap; gap: 2px; }
+.auction-tabs:not(.auction-tabs--large) > .auction-tabs__bar > .auction-tabs__list { padding: 4px; border-radius: var(--radius-md); background: var(--color-surface-sunken); box-shadow: inset 0 0 0 1px var(--hairline); }
+.auction-tabs__tab { min-height: 2.25rem; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--color-fg-muted); font: inherit; cursor: pointer; transition: color var(--duration-fast) var(--ease-out); }
+.auction-tabs__tab[aria-selected="true"] { border-color: var(--hairline); background: var(--color-surface); box-shadow: var(--shadow-sm); color: var(--color-fg); }
+@media (hover: hover) and (pointer: fine) { .auction-tabs__tab:hover { color: var(--color-fg); } }
+@media (hover: none), (pointer: coarse) { .auction-tabs__tab { min-height: 2.75rem; } }
+.auction-tabs--large > .auction-tabs__bar .auction-tabs__tab { min-height: 2.75rem; padding-inline: 0; margin-inline-end: 16px; border: 0; background: none; box-shadow: none; font-size: 1.5rem; }
 .auction-tabs__panels { display: grid; min-width: 0; }
 .auction-tabs__panel { grid-area: 1 / 1; min-width: 0; }
 .auction-tabs__panel[hidden] { display: block; visibility: hidden; }
 
 /* The full-details window, over a dimmed page. */
-.auction-details-window { width: min(40rem, calc(100vw - 32px)); max-height: min(85vh, 48rem); margin: auto; padding: 20px; overflow: auto; border: 1px solid var(--hairline-strong); border-radius: var(--radius); background: var(--color-surface); color: var(--color-fg); }
+.auction-details-window { width: min(40rem, calc(100vw - 32px)); max-height: min(85vh, 48rem); margin: auto; padding: 24px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--hairline); border-radius: var(--radius-xl); background: var(--color-surface); box-shadow: var(--shadow-lg); color: var(--color-fg); }
 .auction-details-window::backdrop { background: rgb(0 0 0 / .55); }
-.auction-details-window__close { width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-fg); font-size: 1.5rem; line-height: 1; cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { .auction-details-window__close:hover { background: var(--hairline); } }
+.auction-details-window__close { width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: var(--radius-md); background: none; color: var(--color-fg); font-size: 1.5rem; line-height: 1; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .auction-details-window__close:hover { background: var(--color-surface-hover); } }
 .auction-details-window__details { display: grid; gap: 16px; }
 .auction-details-window .autolaunch-live-market { grid-template-columns: minmax(0, 1fr); }
 .auction-details-window .autolaunch-live-market > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding-inline: 0; }
@@ -54,36 +60,39 @@
 .bid-position > * { max-width: 100%; }
 .bid-position__terms, .bid-position__status { margin: 0; }
 .bid-position__new { display: grid; gap: 8px; width: 100%; min-width: 0; }
-.auction-book__outbid { margin: 0; padding: 8px 10px; border-left: 3px solid var(--color-warning); background: color-mix(in srgb, var(--color-warning) 8%, transparent); overflow-wrap: anywhere; }
+.auction-book__outbid { margin: 0; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-warning-tint); overflow-wrap: anywhere; }
 .bid-early-return { display: grid; gap: 8px; justify-items: start; min-width: 0; }
 .bid-early-return p, .bid-early-return__offer p { margin: 0; }
 .bid-early-return__offer { display: grid; gap: 8px; justify-items: start; justify-self: stretch; min-width: 0; }
 .bid-early-return__offer .bid-steps { justify-self: stretch; }
 
 /* The top of an auction page when one of the bidder's bids is outbid. */
-.auction-outbid-banner { display: grid; gap: 6px; margin-block-end: 16px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--color-warning) 50%, var(--hairline)); border-radius: var(--radius); background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface)); overflow-wrap: anywhere; }
+.auction-outbid-banner { display: grid; gap: 6px; margin-block-end: 16px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--color-warning) 35%, var(--hairline)); border-radius: var(--radius-lg); background: var(--color-warning-tint); overflow-wrap: anywhere; }
 .auction-outbid-banner p { margin: 0; }
 .auction-outbid-banner__links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 
 .auction-history { display: grid; gap: var(--space-3); min-width: 0; }
 .auction-history__note { margin: 0; font-size: .8125rem; line-height: 1.5; color: var(--color-fg-muted); }
 .auction-history__failed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
-.auction-history__track { position: relative; height: 28px; border: 1px solid var(--hairline); background: color-mix(in srgb, var(--color-fg) 4%, transparent); }
-.auction-history__elapsed { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--brand-accent) 22%, transparent); }
+.auction-history__track { position: relative; height: 28px; border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--color-surface-sunken); }
+.auction-history__elapsed { position: absolute; inset: 0 auto 0 0; border-start-start-radius: calc(var(--radius-md) - 1px); border-end-start-radius: calc(var(--radius-md) - 1px); background: color-mix(in srgb, var(--brand-accent) 22%, transparent); }
 .auction-history__mark { position: absolute; top: 5px; bottom: 5px; width: 2px; margin-left: -1px; background: var(--color-fg); opacity: .7; }
 .auction-history__now { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--brand-accent); }
 .auction-history__ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px var(--space-2); margin-top: 6px; font-size: .8125rem; font-variant-numeric: tabular-nums; color: var(--color-fg-muted); }
 .auction-history__timeline .auction-history__note { margin-top: 6px; }
 /* Its own box for the hidden exact figures, so they scroll with the table instead of widening the page. */
-.auction-history__table { position: relative; max-height: 24rem; overflow: auto; border: 1px solid var(--hairline); }
+.auction-history__table { position: relative; max-height: 24rem; overflow: auto; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface); }
 .auction-history__table table { width: 100%; border-collapse: collapse; font-size: .8125rem; font-variant-numeric: tabular-nums; }
-.auction-history__table th { position: sticky; top: 0; padding: 8px; text-align: left; color: var(--color-fg-muted); background: var(--color-surface); border-bottom: 1px solid var(--hairline); }
-.auction-history__table td { padding: 8px; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+.auction-history__table th { position: sticky; top: 0; padding: 10px 12px; text-align: left; color: var(--color-fg-muted); background: var(--color-surface); border-bottom: 1px solid var(--hairline); }
+.auction-history__table td { padding: 10px 12px; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+.auction-history__table tr:last-child td { border-bottom: 0; }
 .auction-history__bids { display: grid; gap: 6px; min-width: 0; }
 
 /* The one bid form: soft boxes for the max budget, the max FDV and what the
    bid can expect, with big figures and quiet labels. */
-.bid-panel { gap: 12px; }
+.bid-panel, .prelaunch-actions { display: grid; gap: 12px; min-width: 0; }
+.bid-panel > h3, .prelaunch-actions > h2 { margin: 0; font-size: 1.125rem; }
+.prelaunch-actions > p { margin: 0; }
 .bid-title { display: flex; align-items: center; gap: 8px; position: relative; }
 .bid-title h2 { margin: 0; font-size: 1.125rem; }
 .bid-help summary { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin: -12px; border: 0; color: var(--color-fg-muted); font-size: .75rem; line-height: 1; list-style: none; cursor: pointer; }
@@ -91,7 +100,7 @@
 .bid-help summary::before { content: ""; position: absolute; inset: 50% auto auto 50%; width: 20px; height: 20px; border: 1px solid currentColor; border-radius: 50%; transform: translate(-50%, -50%); }
 .bid-help summary::-webkit-details-marker { display: none; }
 .bid-help summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.bid-help__panel { position: absolute; z-index: var(--rg-layer-tip); top: calc(100% + 8px); left: 0; right: 0; display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--hairline-strong); border-radius: var(--radius); background: var(--color-surface-elevated); color: var(--color-fg); font-size: .875rem; line-height: 1.45; box-shadow: var(--rg-layer-tip-shadow); transform-origin: top left; }
+.bid-help__panel { position: absolute; z-index: var(--rg-layer-tip); top: calc(100% + 8px); left: 0; right: 0; display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface-elevated); color: var(--color-fg); font-size: .875rem; line-height: 1.45; box-shadow: var(--shadow-md); transform-origin: top left; }
 .bid-help__panel p { margin: 0; }
 .bid-ended { margin: 0; color: var(--color-fg-muted); }
 
@@ -103,13 +112,15 @@
 .finish-auction__line { margin: 0; line-height: 1.45; min-height: calc(2 * 1.45em); }
 
 .bid-form, .bid-entry, .bid-actions { display: grid; gap: 6px; min-width: 0; }
-.bid-box { display: grid; gap: 6px; min-width: 0; padding: 14px 16px; border: 1px solid var(--hairline); border-radius: var(--radius); background: color-mix(in srgb, var(--color-fg) 4%, var(--color-surface)); transition: border-color 150ms ease; }
-.bid-box:focus-within { border-color: var(--hairline-strong); }
+/* Each box is a sunken well edged by a hairline; one being typed in takes the
+   focus colour and its soft ring, like a field. */
+.bid-box { display: grid; gap: 6px; min-width: 0; padding: 14px 16px; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface-sunken); transition: border-color var(--duration-fast) var(--ease-out); }
+.bid-box:has(input:focus-visible) { border-color: var(--color-focus); outline: 3px solid color-mix(in oklch, var(--color-focus) 28%, transparent); }
 .bid-box__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
 .bid-box__main { display: grid; gap: 4px; flex: 1 1 0; min-width: 0; }
 .bid-box__label { margin: 0; color: var(--color-fg-muted); font-size: .875rem; font-weight: 400; letter-spacing: normal; text-transform: none; }
 .bid-box__figure { margin: 0; font-size: 1.75rem; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-input.bid-box__figure { width: 100%; min-width: 0; min-height: 2.75rem; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--color-fg); font-family: inherit; }
+input.bid-box__figure { width: 100%; min-width: 0; min-height: 2.75rem; padding: 0; border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--color-fg); font-family: inherit; }
 input.bid-box__figure:focus-visible { outline: none; }
 input.bid-box__figure::placeholder { color: var(--color-fg-muted); opacity: .6; }
 .bid-box__sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 1.25rem; margin: 0; color: var(--color-fg-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
@@ -130,13 +141,14 @@ input.bid-box__figure::placeholder { color: var(--color-fg-muted); opacity: .6; 
 /* A row the chosen currency does not use keeps its room, so a switch never changes the form's height. */
 .bid-box--unused { visibility: hidden; }
 
-/* The currency paid in: a chip, with the switch between two above it. */
-.bid-chip { padding: 6px 12px; border: 1px solid var(--hairline-strong); border-radius: var(--radius); background: var(--color-surface-elevated); font-size: .9375rem; white-space: nowrap; }
-.bid-switch { display: flex; margin: 0; padding: 2px; border: 1px solid var(--hairline); border-radius: var(--radius); }
+/* The currency paid in: a pill, with the switch between two above it, the
+   chosen one raised out of the well. */
+.bid-chip { padding: 6px 12px; border: 1px solid var(--hairline-strong); border-radius: var(--radius-full); background: var(--color-surface); font-size: .9375rem; white-space: nowrap; }
+.bid-switch { display: flex; margin: 0; padding: 3px; border: 1px solid var(--hairline); border-radius: var(--radius-md); }
 .bid-switch label { position: relative; margin: 0; cursor: pointer; }
 .bid-switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.bid-switch span { display: block; padding: 2px 10px; border-radius: var(--radius); color: var(--color-fg-muted); font-size: .75rem; letter-spacing: normal; text-transform: none; transition: background-color 150ms ease, color 150ms ease; }
-.bid-switch input:checked + span { background: var(--color-fg); color: var(--color-bg); }
+.bid-switch span { display: block; padding: 2px 10px; border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--color-fg-muted); font-size: .75rem; letter-spacing: normal; text-transform: none; transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.bid-switch input:checked + span { border-color: var(--hairline); background: var(--color-surface); box-shadow: var(--shadow-sm); color: var(--color-fg); }
 .bid-switch input:focus-visible + span { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 
 /* The max FDV slider: dotted stops over the price to beat, its price above the thumb. */
@@ -145,13 +157,13 @@ input.bid-box__figure::placeholder { color: var(--color-fg-muted); opacity: .6; 
 .bid-slider__dots { display: flex; justify-content: space-between; align-self: center; padding-inline: calc(var(--thumb) / 2 - 2px); pointer-events: none; }
 .bid-slider__dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--hairline-strong); }
 .bid-slider input[type="range"] { width: 100%; height: var(--thumb); margin: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; }
-.bid-slider input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--hairline); border-radius: var(--radius); }
-.bid-slider input[type="range"]::-moz-range-track { height: 2px; background: var(--hairline); border-radius: var(--radius); }
+.bid-slider input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--hairline); border-radius: var(--radius-full); }
+.bid-slider input[type="range"]::-moz-range-track { height: 2px; background: var(--hairline); border-radius: var(--radius-full); }
 .bid-slider input[type="range"]::-webkit-slider-thumb { width: var(--thumb); height: var(--thumb); margin-top: calc(1px - var(--thumb) / 2); border: 3px solid var(--color-surface); border-radius: 50%; background: var(--brand-accent); -webkit-appearance: none; transition: transform 120ms var(--ease-out); }
 .bid-slider input[type="range"]::-moz-range-thumb { width: var(--thumb); height: var(--thumb); border: 3px solid var(--color-surface); border-radius: 50%; background: var(--brand-accent); }
 .bid-slider input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.1); }
-.bid-slider input[type="range"]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: var(--radius); }
-.bid-slider__tip { position: absolute; bottom: calc(100% + 6px); left: calc(var(--thumb) / 2 + var(--at) * (100% - var(--thumb))); padding: 3px 8px; border-radius: var(--radius); background: var(--color-fg); color: var(--color-bg); font-size: .75rem; white-space: nowrap; font-variant-numeric: tabular-nums; transform: translateX(clamp(-100%, calc(var(--at) * -100%), 0%)); pointer-events: none; }
+.bid-slider input[type="range"]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: var(--radius-sm); }
+.bid-slider__tip { position: absolute; bottom: calc(100% + 6px); left: calc(var(--thumb) / 2 + var(--at) * (100% - var(--thumb))); padding: 3px 8px; border-radius: var(--radius-sm); background: var(--color-fg); color: var(--color-bg); font-size: .75rem; white-space: nowrap; font-variant-numeric: tabular-nums; transform: translateX(clamp(-100%, calc(var(--at) * -100%), 0%)); pointer-events: none; }
 .bid-slider__tip:empty { display: none; }
 .bid-form__note { display: block; margin: 0; font-size: .8125rem; color: var(--color-fg-muted); overflow-wrap: anywhere; }
 /* The prepared bid in three lines, right above the button that opens the wallet. */
@@ -161,9 +173,9 @@ input.bid-box__figure::placeholder { color: var(--color-fg-muted); opacity: .6; 
 
 /* After the wallet: the bid on its way, or placed with its share. */
 .bid-progress, .bid-placed { display: grid; gap: var(--space-2); min-width: 0; }
-.bid-progress__status { margin: 0; padding: var(--space-2); border-left: 3px solid var(--brand-accent); }
+.bid-progress__status { margin: 0; padding: 12px 14px; border-radius: var(--radius-md); background: var(--color-accent-tint); }
 .bid-placed p { margin: 0; }
-.bid-placed__news { padding: var(--space-2); border-left: 3px solid var(--brand-accent); overflow-wrap: anywhere; }
+.bid-placed__news { padding: 12px 14px; border-radius: var(--radius-md); background: var(--color-success-tint); overflow-wrap: anywhere; }
 .bid-placed__news .motion-tick { width: 1em; height: 1em; margin-inline-end: .375em; vertical-align: -.125em; color: var(--color-success); stroke-width: 3; }
 .bid-placed__actions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 /* Each button starts at its own label's width, so one that does not fit moves to the next

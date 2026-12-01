@@ -40,8 +40,10 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding: var(--rg-panel-padding);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .page-signed-out p {

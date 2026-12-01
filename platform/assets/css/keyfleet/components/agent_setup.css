@@ -76,6 +76,6 @@
 .agent-setup__wrong {
   margin: 0;
   font-size: 0.875rem;
-  color: var(--color-danger);
+  color: var(--color-error);
 }
 }

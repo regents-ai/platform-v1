@@ -1,6 +1,6 @@
 @scope (:root[data-product="keyfleet"]:not([data-marketing])) to (.regents-frame) {
 @layer regents-product {
-/* A fleet's record of seasons: one hairline panel with the day's figure, the
+/* A fleet's record of seasons: one rounded hairline panel with the day's figure, the
    settled seasons as a table, each opening to its picks under its row, and
    the line on what the results are. Figures keep equal-width digits so they
    line up row over row, and sit at the end of their column. */
@@ -15,8 +15,10 @@
   gap: 1rem;
   min-width: 0;
   padding: var(--rg-panel-padding);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .seasons-kicker {
@@ -95,7 +97,7 @@
 
 .seasons-table :is(th, td) {
   padding: 0.5rem 0.75rem 0.5rem 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--hairline);
   text-align: start;
   vertical-align: baseline;
 }
@@ -169,7 +171,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0.125rem 0.75rem;
   padding-block: 0.5rem;
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .seasons-picks li:first-child {

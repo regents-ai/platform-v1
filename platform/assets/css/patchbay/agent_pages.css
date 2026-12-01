@@ -127,8 +127,8 @@
   margin: .5rem 0 0;
   padding: .75rem 1rem;
   overflow-x: auto;
-  border: 1px solid var(--pb-line);
-  background: var(--pb-card-sunk);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
   font-size: .875rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -168,11 +168,12 @@ html:has(.pb-agent-message[open]) { overflow: hidden; }
 .pb-agent-message-top form { margin: 0 calc(-1 * var(--space-1)) 0 0; }
 .pb-agent-message-top button {
   display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0;
-  border: 0; background: transparent; color: var(--pb-text); cursor: pointer;
+  border: 0; border-radius: var(--radius-md); background: transparent; color: var(--pb-text); cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 .pb-agent-message-top .rg-icon { font-size: 1.5rem; }
-@media (hover: hover) { .pb-agent-message-top button:hover { background: var(--pb-surface-sunk); } }
-.pb-agent-message-top button:focus-visible { outline: 2px solid var(--pb-accent-deep); outline-offset: -2px; }
+@media (hover: hover) { .pb-agent-message-top button:hover { background: var(--color-surface-hover); } }
+.pb-agent-message-top button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .pb-agent-message h3 { margin: 0; font-size: .875rem; font-weight: 600; }
 .pb-agent-message .rg-dialog__body > p { margin: 0; font-size: .875rem; }
 .pb-agent-message-texts { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
@@ -181,7 +182,7 @@ html:has(.pb-agent-message[open]) { overflow: hidden; }
 /* A small press beside each title, still a full finger tall. */
 .pb-agent-message-head .rg-button { min-height: 2.75rem; padding: 0 var(--space-2); font-size: .8125rem; }
 .pb-agent-message-texts pre {
-  margin: 0; padding: var(--space-2); border: 1px solid var(--pb-line); background: var(--pb-surface-sunk);
+  margin: 0; padding: .75rem var(--space-2); border-radius: var(--radius-md); background: var(--color-surface-sunken);
   font-size: .8125rem; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 /* The person's own message, under the three texts. */

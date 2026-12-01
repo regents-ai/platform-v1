@@ -1,15 +1,14 @@
 @scope (:root[data-product="autolaunch"]:not([data-marketing])) to (.regents-frame) {
-/* The token image: one square box that is the file button, and takes a dropped file too. */
+/* The token image: one box, as wide as it is tall, that is the file button and takes a dropped file too. */
 .image-upload { display: grid; gap: var(--space-1); min-width: 0; align-content: start; }
 .image-upload__label { color: var(--color-fg-muted); font-size: .8125rem; }
-.image-upload__box { position: relative; display: grid; place-items: center; align-content: center; gap: var(--space-2); aspect-ratio: 1; padding: var(--space-3); overflow: hidden; border: 1px dashed var(--hairline-strong); background: color-mix(in srgb, var(--color-fg) 3%, var(--color-surface)); color: var(--color-fg-muted); text-align: center; cursor: pointer; transition: border-color var(--duration-fast) ease, color var(--duration-fast) ease; }
-.image-upload__box.phx-drop-target-active { border-color: var(--color-fg); color: var(--color-fg); }
+.image-upload__box { position: relative; display: grid; place-items: center; align-content: center; gap: var(--space-2); aspect-ratio: 1; padding: var(--space-3); overflow: hidden; border: 1px dashed var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface-sunken); color: var(--color-fg-muted); text-align: center; cursor: pointer; transition: border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.image-upload__box.phx-drop-target-active { border-color: var(--color-focus); background: var(--color-accent-tint); color: var(--color-fg); }
 @media (hover: hover) and (pointer: fine) {
   .image-upload__box:hover { border-color: var(--color-fg); color: var(--color-fg); }
 }
 button.image-upload__box { width: 100%; font: inherit; }
-button.image-upload__box:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
-.image-upload__box:has(input:focus-visible) { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+:is(button.image-upload__box:focus-visible, .image-upload__box:has(input:focus-visible)) { border-color: var(--color-focus); outline: 3px solid color-mix(in oklch, var(--color-focus) 28%, transparent); outline-offset: 0; }
 .image-upload__mark { font-size: 1.375rem; }
 /* A chosen picture fills the box; its words sit on a band along the bottom. */
 .image-upload__preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

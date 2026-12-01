@@ -428,7 +428,7 @@ defmodule RegentsWeb.Keyfleet.WorkspaceLive do
           <h2 id="workspace-goals-title">Goals</h2>
           <p class="workspace-detail">Ask your agent to join one, or to add its own.</p>
           <.goal_rows id="workspace-goal-rows" rows={@board.goals} fleet_id={@board.fleet_id} />
-          <.link id="workspace-all-goals" class="workspace-toggle" patch={@board.all_goals}>
+          <.link id="workspace-all-goals" class="workspace-more" patch={@board.all_goals}>
             See every goal
           </.link>
         </section>
@@ -475,7 +475,7 @@ defmodule RegentsWeb.Keyfleet.WorkspaceLive do
 
           <.link
             id="workspace-archived-toggle"
-            class="workspace-toggle"
+            class="workspace-more"
             patch={
               WorkspacePage.board_path(@board.fleet_id, %{
                 @board.filter
@@ -621,7 +621,7 @@ defmodule RegentsWeb.Keyfleet.WorkspaceLive do
         </nav>
         <.link
           id="workspace-graph-archived"
-          class="workspace-toggle"
+          class="workspace-more"
           patch={
             WorkspacePage.board_path(@board.fleet_id, %{@filter | archived?: not @filter.archived?})
           }
@@ -695,7 +695,7 @@ defmodule RegentsWeb.Keyfleet.WorkspaceLive do
             <.link
               :if={@filter.goal}
               id="workspace-graph-every-goal"
-              class="workspace-toggle"
+              class="workspace-more"
               patch={WorkspacePage.board_path(@board.fleet_id, %{@filter | goal: nil})}
             >
               Every goal
@@ -824,7 +824,7 @@ defmodule RegentsWeb.Keyfleet.WorkspaceLive do
             <.line parts={line.parts} fleet_id={@board.fleet_id} />
           </li>
         </ol>
-        <.link class="workspace-toggle" patch={view_path(@board, :board)}>More</.link>
+        <.link class="workspace-more" patch={view_path(@board, :board)}>More</.link>
       </section>
 
       <section class="workspace-instrument" aria-labelledby="workspace-instrument-keys-title">
@@ -867,7 +867,7 @@ defmodule RegentsWeb.Keyfleet.WorkspaceLive do
           </li>
         </ol>
         <.link
-          class="workspace-toggle"
+          class="workspace-more"
           patch={WorkspacePage.place_path(@board.fleet_id, place, @project)}
         >
           More
@@ -2973,7 +2973,7 @@ defmodule RegentsWeb.Keyfleet.WorkspaceLive do
     >
       <header class="workspace-graph-head">
         <h2 id="workspace-goal-map-title">Map</h2>
-        <.link id="workspace-goal-graph" class="workspace-toggle" patch={@goal.graph}>
+        <.link id="workspace-goal-graph" class="workspace-more" patch={@goal.graph}>
           Open in the Graph view
         </.link>
       </header>

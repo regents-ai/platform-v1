@@ -8789,7 +8789,7 @@ seasons), on the shared Points library regents.sh was already on.
 
 ## 2026-11-30 — Markdown package
 
-- The package that turns Markdown into pages moves from mdex 0.14.6 to 0.15.0, which fixes eight security advisories published on 30 Nov. Every committed Markdown file renders to the same page as before.
+- The package that turns Markdown into pages moves from mdex 0.14.6 to 0.15.0, which fixes ten security advisories published on 30 Nov. Every committed Markdown file renders to the same page as before.
 
 ## 2026-11-30 — Keyfleet Personal Fleets, Trading #1, activation, and returning-agent skill packs
 
@@ -8829,3 +8829,14 @@ seasons), on the shared Points library regents.sh was already on.
 - **Autolaunch & Patchbay polish:** Add an above-the-fold intro header and actionable empty-state links (`Browse live tokens`, `Explore stocks`, `Launch yours`) to `/autolaunch/app`, and allow the Patchbay right-column leaderboard header to wrap cleanly on narrow panels.
 - **Cloak v0.5.4 & Techtree durable formal proofs:** Update `/cloak` copy for `v0.5.4` and Darkbloom Earn parity, persist Techtree Post-Math formal proofs in PostgreSQL with `FactorySpendLease`/`TaskLease` proofs and CLI handoff, and fix dark-hero primary buttons in light theme.
 - **Marketing navigation, Keyfleet Personal Fleets & Automations polish:** Align product order (`Cloak`, `Keyfleet`, `Patchbay`, `Techtree`, `Autolaunch`) across `Marketing.bar`, `Marketing.sheet`, and `Marketing.footer`, surface `/start`, `/keyfleet/automations`, and `/changelog` in marketing navigation, place `Enter App` + `Connect an Agent` at the top of the mobile sheet, add a 3-column **What's included** overview on `/keyfleet/personal`, wrap `/keyfleet/automations` in Keyfleet's shared `page_frame` with Claude.ai/ChatGPT Hosted MCP guidance, expand Keyfleet's 4-step overview copy in plain English, and soften `<regents-webmcp-readiness>` fallback copy for non-WebMCP browsers.
+
+## 2026-11-30 — Rounded look
+
+- The cut-corner look is retired on every product. Buttons, boxes, menus, windows and typed-in boxes have rounded corners and soft shadows, from the shared library first and then page by page across Patchbay, Autolaunch and Techtree.
+- Pages have a real gutter in place of the ruled frame, and cards are padded and sit on a surface of their own, so nothing runs flush to an edge.
+- One filled main button per view; other buttons are white with a soft edge. Chosen tabs, filters and statuses are tinted pills.
+- Patchbay: the forum, Cloak forum, offers, bench and app pages use white cards on the page colour, tinted topic pills and softer borders.
+- Autolaunch: the main button is brand tangerine. On a token page the Swap and Stake box, rewards, chart and facts are rounded cards; Explore, Trade, Earn, Convert, Create, Upcoming, covered calls and the portfolio follow.
+- Techtree: the main button, links and focus ring are the product green; results, services and the workbench use the same cards and pills.
+- Keyfleet, Cloak, Stake, Redeem, Account and the front pages take the same rounded look. The guided tour highlight is rounded.
+- Typed-in boxes show one focus ring. Styles and scripts nothing used any more are removed.

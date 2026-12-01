@@ -38,7 +38,6 @@
   --color-focus: #A33208;
   --color-chosen: var(--color-fg);
   --color-fg-on-chosen: var(--color-bg);
-  --color-button-mark: initial;
 }
 
 :scope[data-product][data-theme="dark"],
@@ -49,7 +48,6 @@
   --color-focus: #AECACD;
   --color-chosen: var(--color-fg);
   --color-fg-on-chosen: var(--color-bg);
-  --color-button-mark: #FF5B19;
 }
 
 @media (prefers-color-scheme: light) {
@@ -63,7 +61,6 @@
     --color-fg-on-button: #E5E3D2;
     --color-link: #161616;
     --color-focus: #A33208;
-    --color-button-mark: initial;
   }
 }
 
@@ -86,13 +83,20 @@
   /* The palette carries two accents and the shell reads them as two. Blue is what
      the page points at: links, and the focus ring on links and fields. Orange is
      what carries value or risk, such as disconnecting or an error, and it rings
-     a focused button, as its corner marks do (app.css).
+     a focused button (app.css).
      Dark takes both swatches raw. Light folds each into Primary only as far as
      4.5:1 on the deepest light panel needs — blue reads 4.7:1 there and orange
      4.6:1, and both clear 5:1 on Surface. */
   --ash-accent: light-dark(color-mix(in oklab, var(--palette-powder-blue) 50%, var(--palette-charcoal)), var(--palette-powder-blue));
   --ash-accent-warm: light-dark(color-mix(in oklab, var(--palette-tangerine-tango) 68%, var(--palette-charcoal)), var(--palette-tangerine-tango));
   --ash-ring: var(--ash-accent);
+
+  /* A chosen tab, room or chip sits on blue folded into Surface, so what is
+     picked carries the colour the page points with. */
+  --color-accent-tint: light-dark(
+    color-mix(in oklab, var(--palette-powder-blue) 40%, var(--color-surface)),
+    color-mix(in oklab, var(--palette-powder-blue) 20%, var(--color-surface))
+  );
 
   /* Behind a dialog the page is dimmed toward Primary in both themes, so the sheet
      in front of it reads the same whichever ground it was opened from. */

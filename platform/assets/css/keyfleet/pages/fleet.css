@@ -16,8 +16,8 @@
 /* The fleet page: a slim bar with the fleet's name, who is here, Send your
    agent, one way in and the fleet's tabs; then the hall (channels, feed and
    the fleet now), the map filling the rest of the screen, or the list of
-   Keys. The key page's grammar carries over: one ground, hairline panels,
-   the display face for headings. */
+   Keys. The key page's grammar carries over: one ground, rounded hairline
+   panels, the display face for headings. */
 
 /* A fleet's page fills what the header leaves, and its view the page, so the
    view reaches the screen's foot whatever the header's height. */
@@ -50,8 +50,10 @@
 .fleet-view,
 .fleet-panel {
   min-width: 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .fleet-view {
@@ -67,6 +69,8 @@
    which takes the rest of the view. */
 .fleet-view > .fleet-stage {
   grid-row: -2;
+  border-end-start-radius: calc(var(--radius-lg) - 1px);
+  border-end-end-radius: calc(var(--radius-lg) - 1px);
 }
 
 /* The hall's columns scroll on their own, like a chat app's, so the view
@@ -88,7 +92,7 @@
   align-items: flex-start;
   gap: 1rem 1.5rem;
   padding: 1rem var(--rg-panel-padding);
-  border-block-end: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--hairline);
 }
 
 .fleet-bar__title {
@@ -136,8 +140,9 @@
 .fleet-search input {
   inline-size: 100%;
   min-block-size: 2.75rem;
-  padding: 0 0.75rem;
-  border: 1px solid var(--color-border);
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-fg);
   font: inherit;
@@ -154,38 +159,31 @@
   gap: 0.5rem;
 }
 
-/* The fleet’s six tabs, in one row of their own. */
+/* The fleet’s tabs, in one row of their own. */
 .fleet-bar__nav {
+  position: relative;
   display: flex;
   flex: 1 1 100%;
   flex-wrap: wrap;
   gap: 0.25rem;
+  padding-block-end: 0.5rem;
 }
 
-/* The view on show is marked under its button, on the button's fill so the
-   fill does not cover it. */
 .fleet-tab-count {
   margin-inline-start: 0.35em;
   font-variant-numeric: tabular-nums;
   opacity: 0.7;
 }
 
-.fleet-bar__nav [aria-current="page"]::before {
-  box-shadow: inset 0 -3px 0 var(--ash-accent);
-}
-
-/* Once the page is live, one mark does that instead: the kit's tabs put it
-   under the open tab and glide it to the next one picked. */
-.fleet-bar__nav {
-  position: relative;
-}
-
+/* Once the page is live, the kit's tabs put a mark under the open tab and
+   glide it to the next one picked. */
 .fleet-bar__ink {
   position: absolute;
   left: 0;
   bottom: 0;
   width: 100px;
   height: 3px;
+  border-radius: var(--radius-full);
   background: var(--ash-accent);
   transform-origin: 0 0;
   pointer-events: none;
@@ -194,10 +192,6 @@
 
 .fleet-bar__nav[data-ink-ready] .fleet-bar__ink {
   visibility: visible;
-}
-
-.fleet-bar__nav[data-ink-ready] [aria-current="page"]::before {
-  box-shadow: none;
 }
 
 /* The way in, in the bar above the tabs: one line and one action. */
@@ -230,8 +224,9 @@
 .fleet-entry__pass input {
   inline-size: 7rem;
   min-height: 2.75rem;
-  padding: 0 0.75rem;
-  border: 1px solid var(--color-border);
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-fg);
   font: inherit;
@@ -263,11 +258,12 @@
   justify-items: center;
   gap: 0.25rem;
   padding: 0.25rem;
-  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   color: var(--color-fg);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 /* The whole card made small, or its space while it is still being made,
@@ -283,17 +279,18 @@
       color-mix(in oklab, var(--palette-platinum) 80%, var(--palette-charcoal)),
       color-mix(in oklab, var(--palette-platinum) 30%, var(--palette-charcoal))
     );
+  border-radius: calc(var(--radius-md) - 0.25rem);
   background: var(--color-surface);
   object-fit: cover;
 }
 
 .fleet-entry__card[aria-current="true"] {
-  border-color: var(--color-fg);
+  background: var(--color-accent-tint);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .fleet-entry__card:hover {
-    border-color: var(--color-fg);
+  .fleet-entry__card:not([aria-current="true"]):hover {
+    background: var(--color-surface-hover);
   }
 }
 
@@ -320,6 +317,7 @@
   inset-block-end: 0.25rem;
   inset-inline: 0.25rem;
   padding: 0.2rem 0.25rem;
+  border-radius: var(--radius-xs);
   background: color-mix(in oklab, var(--color-surface) 88%, transparent);
   text-align: center;
   white-space: nowrap;
@@ -404,8 +402,8 @@
   gap: 0.5rem;
   min-width: 0;
   padding: 0.75rem var(--rg-panel-padding);
-  border-inline-start: 1px solid var(--color-border);
-  border-block-end: 1px solid var(--color-border);
+  border-inline-start: 1px solid var(--hairline);
+  border-block-end: 1px solid var(--hairline);
 }
 
 .hall-proposals h2 {
@@ -438,14 +436,15 @@
   min-width: 0;
   height: 2.25rem;
   padding-inline: 0.5rem;
+  border-radius: var(--radius-md);
   white-space: nowrap;
   text-decoration: none;
-  transition: background-color 150ms ease;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .hall-proposal:hover {
-    background: var(--ash-panel-strong);
+    background: var(--color-surface-hover);
   }
 }
 
@@ -479,7 +478,7 @@
   align-content: start;
   gap: 0.25rem;
   padding: 0.75rem 0.5rem;
-  border-inline-end: 1px solid var(--color-border);
+  border-inline-end: 1px solid var(--hairline);
   overscroll-behavior: auto;
 }
 
@@ -507,29 +506,28 @@
   inline-size: 100%;
   min-height: 2.25rem;
   padding: 0 0.5rem;
+  border-radius: var(--radius-md);
   text-align: start;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 150ms ease;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .fleet-channel:hover {
-    background: var(--ash-panel-strong);
+    background: var(--color-surface-hover);
   }
 }
 
 .fleet-channel[aria-pressed="true"],
 .fleet-channel[aria-current="page"] {
-  background: var(--ash-panel-strong);
-  box-shadow: inset 3px 0 0 var(--ash-accent);
+  background: var(--color-accent-tint);
 }
 
 /* While a room is open the feed is hidden, so no kind of line shows as
    picked: the open room alone is marked. */
 .fleet-hall[data-room] .fleet-channel[aria-pressed="true"] {
   background: none;
-  box-shadow: none;
 }
 
 /* A room with posts the reader hasn't seen shows a small dot after its name. */
@@ -567,7 +565,7 @@
   align-content: start;
   gap: 1.5rem;
   padding: 0.75rem var(--rg-panel-padding);
-  border-inline-start: 1px solid var(--color-border);
+  border-inline-start: 1px solid var(--hairline);
 }
 
 /* Each section's title stands a clear step above what it heads: the one
@@ -586,8 +584,9 @@
 
 .fleet-quote textarea {
   inline-size: 100%;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border);
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-fg);
   font: inherit;
@@ -749,7 +748,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0.125rem 0.75rem;
   padding-block: 0.5rem;
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .fleet-season__key {
@@ -793,10 +792,12 @@
   height: 100%;
 }
 
+/* The map fills its stage edge to edge; the view's own corners round it. */
 .fleet-stage .key-map {
   flex: 1;
   min-height: 20rem;
   border: 0;
+  border-radius: 0;
 }
 
 .fleet-unsold {
@@ -821,8 +822,10 @@
   gap: 0.75rem;
   width: min(28rem, calc(100% - 1.5rem));
   padding: 1.25rem 1.5rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-md);
 }
 
 .fleet-soon h2 {
@@ -858,7 +861,7 @@
 }
 
 .fleet-map-controls {
-  border-block-end: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--hairline);
   background: var(--color-surface);
   display: flex;
   flex-wrap: wrap;
@@ -876,8 +879,9 @@
 .fleet-map-level select,
 .fleet-map-level input {
   min-height: 2.75rem;
-  padding: 0 0.75rem;
-  border: 1px solid var(--color-border);
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-fg);
   font: inherit;
@@ -902,7 +906,7 @@
 .fleet-map-level__choice .rg-icon {
   position: absolute;
   inset-block-start: 50%;
-  inset-inline-end: calc(1px + 0.75rem - 0.25em);
+  inset-inline-end: calc(1px + 12px - 0.25em);
   font-size: 1rem;
   translate: 0 -50%;
   pointer-events: none;
@@ -943,7 +947,7 @@
   align-items: center;
   gap: 0.25rem 0.75rem;
   padding: 0.5rem 0.75rem;
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
   background: var(--color-surface);
   color: var(--color-fg-muted);
   font-size: 0.875rem;
@@ -970,7 +974,8 @@
   content: "";
   inline-size: 0.5rem;
   block-size: 0.5rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
   background: transparent;
 }
 
@@ -995,8 +1000,8 @@
   inline-size: 1.25rem;
   block-size: 1.25rem;
   margin-inline-end: 0.4rem;
-  border-radius: 999px;
-  border: 1px solid currentColor;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, currentColor 16%, transparent);
   font-size: 0.75rem;
   line-height: 1;
 }
@@ -1101,7 +1106,7 @@
     overflow-x: auto;
     padding: 0.5rem;
     border-inline-end: 0;
-    border-block-end: 1px solid var(--color-border);
+    border-block-end: 1px solid var(--hairline);
   }
 
   .fleet-channels .fleet-channels__title {
@@ -1128,7 +1133,7 @@
 
   .fleet-rail {
     border-inline-start: 0;
-    border-block-start: 1px solid var(--color-border);
+    border-block-start: 1px solid var(--hairline);
   }
 }
 
@@ -1265,10 +1270,25 @@
 
 }
 
-/* The fleet's tabs are places, not actions, so they carry no arrow. This sits
-   outside the product layer, so it wins over the site's button rules. */
-.fleet-bar__nav .rg-button::after {
-  content: none;
+/* The fleet's tabs are quiet until picked, and the open one sits on the blue
+   tint. This sits outside the product layer, so it wins over the shared
+   button's own ink and hover fill. */
+#fleet-tabs .rg-button {
+  color: var(--color-fg-muted);
+}
+
+#fleet-tabs .rg-button[aria-current="page"] {
+  color: var(--color-fg);
+}
+
+#fleet-tabs .rg-button[aria-current="page"]::before {
+  background-color: var(--color-accent-tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #fleet-tabs .rg-button:hover {
+    color: var(--color-fg);
+  }
 }
 
 /* On a phone the map's tool buttons and the fleet's tabs are narrow but keep
@@ -1333,8 +1353,8 @@
     scroll-snap-align: start;
   }
 
-  .fleet-bar__ink {
-    bottom: 4px;
+  .fleet-bar__nav {
+    padding-block-end: calc(4px + 0.375rem);
   }
 }
 
@@ -1429,7 +1449,7 @@
 }
 
 #fleet-channels button.fleet-channel[aria-pressed="true"] {
-  background: var(--ash-panel-strong);
+  background: var(--color-accent-tint);
 }
 
 #fleet-hall[data-room] #fleet-channels button.fleet-channel[aria-pressed="true"] {
@@ -1437,33 +1457,44 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  #fleet-channels button.fleet-channel:hover,
+  #fleet-channels button.fleet-channel:not([aria-pressed="true"]):hover,
   #fleet-hall[data-room] #fleet-channels button.fleet-channel[aria-pressed="true"]:hover {
-    background: var(--ash-panel-strong);
+    background: var(--color-surface-hover);
   }
 }
 
-/* The Keys tab's Grid and List, as one pill with the one on show filled. */
+/* The Keys tab's Grid and List, as a sunken track with the one on show
+   raised on it. */
 .fleet-keys-switch {
   display: inline-flex;
-  padding: 0.1875rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-bg);
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
 }
 
 .fleet-keys-switch a {
   padding: 0.375rem 0.875rem;
-  border-radius: 999px;
+  border-radius: calc(var(--radius-md) - 3px);
   color: var(--color-fg-muted);
   font-size: 0.875rem;
   line-height: 1.2;
   text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
 
 .fleet-keys-switch a[aria-current="page"] {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-chosen);
+  color: var(--color-fg-on-chosen);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fleet-keys-switch a:not([aria-current="page"]):hover {
+    background: var(--color-surface-hover);
+    color: var(--color-fg);
+  }
 }
 
 .fleet-stage > .fleet-keys-switch {

@@ -135,7 +135,7 @@
     font-variation-settings: inherit;
     letter-spacing: inherit;
     color: inherit;
-    border-radius: 0;
+    border-radius: var(--radius-md);
     background-color: transparent;
     opacity: 1;
   }

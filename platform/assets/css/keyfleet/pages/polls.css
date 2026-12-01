@@ -1,7 +1,7 @@
 @scope (:root[data-product="keyfleet"]:not([data-marketing])) to (.regents-frame) {
 @layer regents-product {
-/* Polls stand on the same Key grammar as proposals: one ground, hairline
-   panels, the display face for headings and a mono voice for kickers.
+/* Polls stand on the same Key grammar as proposals: one ground, rounded
+   hairline panels, the display face for headings and a mono voice for kickers.
    Questions, choices and reasons wrap, so nothing widens the page. */
 
 .polls-page {
@@ -14,8 +14,10 @@
 .polls-heading,
 .polls-panel {
   min-width: 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .polls-page h1,
@@ -66,9 +68,8 @@
 
 .polls-notice {
   padding: 0.75rem 1rem;
-  border: 1px solid var(--color-border);
-  border-inline-start: 3px solid var(--ash-accent-warm);
-  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
   line-height: 1.5;
 }
 
@@ -139,9 +140,10 @@
 }
 
 .polls-badge {
-  padding: 0.1rem 0.4rem;
-  border: 1px solid var(--ash-line-strong);
-  color: var(--color-fg);
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  color: var(--color-fg-muted);
   font-family: var(--font-family-ui);
   font-size: 0.7rem;
   letter-spacing: 0.08em;
@@ -149,7 +151,8 @@
 }
 
 .polls-badge[data-open="true"] {
-  border-color: var(--ash-accent-warm);
+  background: color-mix(in oklab, var(--ash-accent-warm) 14%, transparent);
+  color: var(--ash-accent-warm);
 }
 
 .polls-list,
@@ -168,8 +171,9 @@
   display: grid;
   gap: 0.5rem;
   min-width: 0;
-  padding: 0.9rem;
-  border: 1px solid var(--color-border);
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
 }
 
 .polls-card h3 {
@@ -184,8 +188,9 @@
 
 .polls-options li,
 .polls-totals li {
-  padding: 0.4rem 0.6rem;
-  border: 1px solid var(--color-border);
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
 }
 
 .polls-totals li {
@@ -195,7 +200,7 @@
 }
 
 .polls-totals li[data-winner="true"] {
-  border-color: var(--ash-accent-warm);
+  background: color-mix(in oklab, var(--ash-accent-warm) 14%, transparent);
 }
 
 .polls-form {

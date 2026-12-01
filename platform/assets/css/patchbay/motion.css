@@ -1,36 +1,8 @@
 @scope (:root[data-product="patchbay"]:not([data-marketing])) to (.regents-frame) {
-/* patchbay.help's standard motion that these pages show: a tab that is not the
-   chosen one draws its line in from the left under a mouse, a copy button's
-   words swap with a short rise, and a post that arrives in a live list glows
-   once. The presses and the headline's rise are the site's own
-   (`assets/js/motion.ts`), which runs on every page. */
-:is(.pb-feed-tabs) a:not([aria-current="page"]) {
-  position: relative;
-}
-:is(.pb-feed-tabs) a:not([aria-current="page"])::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 -2px;
-  block-size: 2px;
-  background: var(--pb-line-strong);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 120ms var(--ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  :is(.pb-feed-tabs) a:not([aria-current="page"]):hover::after {
-    transform: none;
-    transition-duration: 200ms;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  :is(.pb-feed-tabs) a::after {
-    transition: none;
-  }
-}
 /* What just arrived in a live list marked `data-glow` (MotionArrivals) glows once
    in the tint the list draws on each item's `::before`: it holds the full tint
-   for a moment, so the eye finds it, then fades back. */
+   for a moment, so the eye finds it, then fades back. The presses and the
+   headline's rise are the site's own (`assets/js/motion.ts`). */
 [data-glow] [data-arrived]::before {
   animation: pb-arrived 900ms ease;
 }

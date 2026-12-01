@@ -420,7 +420,7 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
     <.link
       :if={!Regents.read_only?()}
       navigate="/autolaunch/create"
-      class="rg-button rg-button--secondary home-launch"
+      class="rg-button rg-button--primary home-launch"
     >Launch yours</.link>
     <span :if={Regents.read_only?()} class="home-launch">
       <Regent.Primitives.button variant="secondary" disabled class="create-button">Launch yours</Regent.Primitives.button>

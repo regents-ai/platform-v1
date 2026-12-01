@@ -43,10 +43,12 @@
   align-items: center;
   gap: 0.25rem;
   padding: 0.1rem 0.25rem 0.1rem 0.45rem;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
   font-family: var(--font-family-mono);
   font-size: 0.8rem;
+  transition: border-color var(--duration-fast) var(--ease-out);
 }
 
 .code-message {
@@ -76,8 +78,8 @@
   font-family: var(--font-family-ui);
 }
 
-/* Each changed file is a hairline card; its lines scroll inside it, so a
-   long line never widens the page. */
+/* Each changed file is a rounded hairline card; its lines scroll inside it, so
+   a long line never widens the page. */
 .code-files {
   display: grid;
   gap: 0.75rem;
@@ -87,8 +89,10 @@
 
 .code-file {
   min-width: 0;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
+  overflow: clip;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
 }
 
 .code-file-head {
@@ -99,6 +103,13 @@
   padding: 0.6rem 0.75rem;
   cursor: pointer;
   list-style: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .code-file-head:hover {
+    background: var(--color-surface-hover);
+  }
 }
 
 .code-file-head::-webkit-details-marker {
@@ -107,11 +118,11 @@
 
 .code-file-mark {
   color: var(--color-fg-muted);
-  transition: transform 140ms ease-out;
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 
 .code-file[open] > .code-file-head {
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .code-file[open] > .code-file-head .code-file-mark {
@@ -137,8 +148,9 @@
 }
 
 .code-status {
-  padding: 0.1rem 0.4rem;
-  border: 1px solid var(--ash-line-strong);
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-hover);
   font-family: var(--font-family-ui);
   font-size: 0.68rem;
   letter-spacing: 0.08em;
@@ -146,12 +158,12 @@
 }
 
 .code-status--added {
-  border-color: var(--color-success);
+  background: var(--color-success-tint);
   color: var(--color-success);
 }
 
 .code-status--deleted {
-  border-color: var(--color-error);
+  background: var(--color-error-tint);
   color: var(--color-error);
 }
 
@@ -210,13 +222,13 @@
 
 .code-diff-hunk {
   padding-block: 0.2rem;
-  border-block: 1px solid var(--color-border);
+  border-block: 1px solid var(--hairline);
   background: var(--color-surface);
   color: var(--color-fg-muted);
 }
 
 /* The history: one commit a row, its first line leading, who sent it and
-   when beneath, its short hash at the end. */
+   when beneath, its short hash at the end, hairlines between the rows. */
 .code-history-panel {
   justify-items: stretch;
 }
@@ -226,7 +238,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--color-border);
 }
 
 .code-history-row {
@@ -235,7 +246,10 @@
   gap: 1rem;
   min-width: 0;
   padding-block: 0.8rem;
-  border-bottom: 1px solid var(--color-border);
+}
+
+.code-history-row + .code-history-row {
+  border-block-start: 1px solid var(--hairline);
 }
 
 .code-history-main {
@@ -259,10 +273,12 @@
   display: inline-flex;
   align-items: baseline;
   gap: 0.4rem;
-  padding: 0.1rem 0.45rem;
-  border: 1px solid var(--color-border);
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
   font-size: 0.8rem;
   text-decoration: none;
+  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
 }
 
 .code-chip .workspace-kind {
@@ -272,7 +288,11 @@
 @media (hover: hover) and (pointer: fine) {
   .code-chip:hover,
   .code-history-hash:hover {
-    border-color: var(--ash-line-strong);
+    border-color: var(--hairline-strong);
+  }
+
+  .code-chip:hover {
+    background: var(--color-surface-hover);
   }
 }
 
@@ -284,12 +304,6 @@
   .code-history-row {
     flex-direction: column;
     gap: 0.5rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .code-file-head::before {
-    transition: none;
   }
 }
 }

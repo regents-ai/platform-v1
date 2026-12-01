@@ -64,8 +64,8 @@ body[data-sea-lifted] .tour {
   visibility: visible;
 }
 
-/* A tip: a firm edge on a raised fill. On a phone it spans the screen, less
-   the page's gutter on each side. */
+/* A tip: a rounded card on the raised fill with a soft shadow. On a phone it
+   spans the screen, less the page's gutter on each side. */
 .tour__spot {
   position: absolute;
   top: 0;
@@ -77,8 +77,10 @@ body[data-sea-lifted] .tour {
   display: grid;
   gap: var(--space-1);
   padding: var(--space-2);
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-md);
   color: var(--color-fg);
   font-family: var(--font-family-ui);
   font-size: 0.875rem;
@@ -102,6 +104,7 @@ body[data-sea-lifted] .tour {
 .tour__dots > li {
   width: 0.375rem;
   height: 0.375rem;
+  border-radius: var(--radius-full);
   background: var(--hairline-strong);
 }
 
@@ -162,38 +165,17 @@ body[data-sea-lifted] .tour {
 }
 }
 
-/* The card's buttons, one calm set: square and one height. Next is the one
-   filled button, in the site's main button colours, and square: a cut of
-   nothing squares the shared button's shape, its keyboard ring and its marks
-   alike. Back and Copy are outlines; Skip is words alone, set back to line up
-   with the words above it. These rules sit outside the product layer, as the
-   shared button's own do, so that inside the card they win. */
-.tour__card .rg-button--primary {
-  --rg-cut-control: 0px;
-}
-
-.tour__card .rg-button--secondary::before {
-  transition: background-color 150ms ease;
-}
-
+/* The card's buttons: Next is the one filled button, Back and Copy are
+   secondary, and Skip is words alone, set back to line up with the words above
+   it. These rules sit outside the product layer, as the shared button's own do,
+   so that inside the card they win. */
 .tour__card .rg-button--quiet {
   margin-inline-start: calc(-1 * var(--space-1));
   padding-inline: var(--space-1);
   color: var(--color-fg-muted);
-  transition: color 150ms ease;
 }
 
-/* Square, Next has no corner marks to bring in on hover in dark, so its fill
-   eases toward the page's ground in both themes instead. */
 @media (hover: hover) {
-  .tour__card .rg-button--primary:hover::before {
-    background-color: color-mix(in oklab, var(--rg-p-accent) 88%, var(--color-bg));
-  }
-
-  .tour__card .rg-button--secondary:hover::before {
-    background-color: color-mix(in oklab, var(--color-fg) 6%, var(--color-surface));
-  }
-
   .tour__card .rg-button--quiet:hover {
     color: var(--color-fg);
   }
