@@ -276,7 +276,10 @@ defmodule RegentsWeb.Techtree.HomeLive do
             class={"mk-service mk-service--#{service.id}"}
             data-stagger
           >
-            <.field id={"service-#{service.id}-field"} scene="backdrop" class="mk-service__field" />
+            <div class="mk-service__mark">
+              <.field id={"service-#{service.id}-field"} scene="backdrop" class="mk-service__field" />
+              <Regent.Icons.icon name={service.icon} class="mk-service__icon" />
+            </div>
             <div class="mk-service__words">
               <h3>
                 <.link navigate={Services.path(service.id)} class="mk-service__link">
@@ -311,7 +314,10 @@ defmodule RegentsWeb.Techtree.HomeLive do
             id={"service-#{service.id}"}
             class={"mk-service mk-service--#{service.id}"}
           >
-            <.field id={"service-#{service.id}-field"} scene="backdrop" class="mk-service__field" />
+            <div class="mk-service__mark">
+              <.field id={"service-#{service.id}-field"} scene="backdrop" class="mk-service__field" />
+              <Regent.Icons.icon name={service.icon} class="mk-service__icon" />
+            </div>
             <div class="mk-service__words">
               <h3>
                 <.link navigate={Services.path(service.id)} class="mk-service__link">

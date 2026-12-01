@@ -76,10 +76,9 @@
     --color-fg-muted: #C4C4CC;
     --color-bg: #0B0B0B;
     --color-surface: #141414;
-    --rule-strong: #57564F;
     --btn-fill: #FFFFFF;
     --btn-on: #0B0B0B;
-    --focus: #FFFFFF;
+    --color-focus: #FFFFFF;
 
     position: relative;
     isolation: isolate;
@@ -129,8 +128,9 @@
 
   .hero__announcement {
     max-inline-size: min(100%, 62rem);
-    padding: .5rem .85rem;
-    border: 1px solid var(--rule-strong);
+    padding: .5rem 1rem;
+    border: 1px solid color-mix(in oklab, var(--color-fg) 18%, transparent);
+    border-radius: var(--radius-lg);
     background: var(--color-surface);
     color: var(--color-fg);
     font-size: .9375rem;
@@ -192,9 +192,17 @@
     padding-inline: var(--space-3);
     font-size: 1rem;
   }
-  .hero .btn--secondary::before {
-    background: none;
-    border-color: var(--color-fg);
+  .hero .btn--secondary {
+    border-color: color-mix(in oklab, var(--color-fg) 60%, transparent);
+    background: transparent;
+    box-shadow: none;
+    color: var(--color-fg);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hero .btn--secondary:hover {
+      background: color-mix(in oklab, var(--color-fg) 10%, transparent);
+      color: var(--color-fg);
+    }
   }
 
   .hero__crown {

@@ -34,9 +34,9 @@
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.22rem 0.55rem;
+    padding: 0.22rem 0.625rem;
     border: 1px solid var(--rg-post-math-border);
-    border-radius: 0;
+    border-radius: var(--radius-full);
     background: var(--rg-post-math-surface);
     color: var(--rg-post-math);
     font-family: var(--font-family-mono);
@@ -47,7 +47,9 @@
     text-transform: uppercase;
     text-decoration: none;
     white-space: nowrap;
-    transition: border-color 160ms cubic-bezier(.23, 1, .32, 1), background-color 160ms cubic-bezier(.23, 1, .32, 1);
+    transition:
+      border-color var(--duration-fast) var(--ease-out),
+      background-color var(--duration-fast) var(--ease-out);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -79,9 +81,9 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.2rem 0.48rem;
+    padding: 0.2rem 0.55rem;
     border: 1px solid var(--rg-post-math-dark-border);
-    border-radius: 0;
+    border-radius: var(--radius-full);
     background: var(--rg-post-math-dark-surface);
     color: var(--rg-post-math-dark-ink);
     font-family: var(--font-family-mono);

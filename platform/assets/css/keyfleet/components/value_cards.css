@@ -5,7 +5,8 @@
    A card is dark in both themes, like an instrument: a square panel of small
    coloured glyphs that move (the `ValueCard` hook), in the card's own colours;
    then its name in its colour beside its place in the row, one line saying what
-   it is for, a sentence, and under a dashed rule where the card goes. A still
+   it is for, a sentence, and under a dashed rule where the card goes. The card's
+   rounded corners clip the panel. A still
    frame of the panel is the picture until the panel has drawn, and wherever it
    cannot be. A press gives a little; a hover firms the edge and nudges the
    arrow. No rule here reads a card's own width: a part that hid by the card's
@@ -20,7 +21,6 @@
   --value-card-muted: color-mix(in srgb, var(--value-card-ink) 62%, var(--value-card-ground));
   --value-card-faint: color-mix(in srgb, var(--value-card-ink) 54%, var(--value-card-ground));
   --value-card-edge: color-mix(in srgb, var(--value-card-ink) 14%, var(--value-card-ground));
-  --value-card-ease: cubic-bezier(.23, 1, .32, 1);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
@@ -32,10 +32,13 @@
 .value-cards__card {
   display: grid;
   min-width: 0;
+  overflow: clip;
   border: 1px solid var(--value-card-edge);
+  border-radius: var(--radius-lg);
   background: var(--value-card-ground);
+  box-shadow: var(--shadow-sm);
   color: var(--value-card-ink);
-  transition: border-color 160ms ease;
+  transition: border-color var(--duration-fast) var(--ease-out);
 }
 
 .value-cards__card .value-cards__face {
@@ -48,7 +51,7 @@
 
 /* The press gives inside the link, so the link itself never shrinks out from under the pointer. */
 .value-cards__card .value-cards__face > * {
-  transition: transform 160ms var(--value-card-ease);
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 
 /* The panel is square at every size, so its still frame always fits it. */
@@ -72,7 +75,7 @@
 
 .value-cards__card .value-cards__stage {
   opacity: 0;
-  transition: opacity 420ms var(--value-card-ease);
+  transition: opacity 420ms var(--ease-out);
 }
 
 .value-cards__card[data-value-card-ready="true"] .value-cards__stage {
@@ -155,19 +158,19 @@
   gap: 6px;
   margin: 16px 0 0;
   padding-top: 12px;
-  border-top: 1px dashed var(--value-card-edge);
+  border-top: 1px solid var(--value-card-edge);
   color: var(--value-card-faint);
-  transition: color 160ms ease;
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
 .value-cards__card .value-cards__arrow {
   width: 13px;
   height: 13px;
-  transition: transform 200ms var(--value-card-ease);
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 
 .value-cards__card a.value-cards__face:active > * {
-  transform: scale(.985);
+  transform: scale(var(--active-scale));
 }
 
 .value-cards__card a.value-cards__face:focus-visible .value-cards__action {

@@ -1,6 +1,6 @@
 @layer regents-product {
-/* Stake stands on the marketing page's grammar: one ground, hairline panels,
-   square corners, the display face for headings and a mono voice for kickers. */
+/* Stake stands on the marketing page's grammar: one ground, rounded cards with a
+   soft shadow, the display face for headings and a mono voice for kickers. */
 
 .stake-page {
   display: grid;
@@ -8,16 +8,15 @@
   min-width: 0;
 }
 
-.stake-heading,
-.stake-actions,
+/* Verification is a card like the shared panels beside it. Its last edge takes
+   the card's hairline too. */
 .stake-contract-details {
+  --rg-local-rule: var(--hairline);
   min-width: 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
-}
-
-.stake-heading {
-  padding: var(--rg-panel-padding);
+  box-shadow: var(--shadow-sm);
 }
 
 .stake-heading-copy {
@@ -57,8 +56,9 @@
 
 .stake-yield-badge {
   justify-self: start;
-  padding: 0.3rem 0.65rem;
+  padding: 0.25rem 0.75rem;
   border: 1px solid color-mix(in srgb, var(--palette-tangerine-tango) 35%, var(--color-border));
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--palette-tangerine-tango) 12%, var(--color-surface));
   color: color-mix(in srgb, var(--palette-tangerine-tango) 55%, var(--color-fg));
   font-size: 0.875rem;
@@ -84,7 +84,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 2.8rem;
-  color: var(--ash-signal);
+  color: var(--color-link);
   text-decoration: underline;
   text-underline-offset: 0.22em;
 }
@@ -156,10 +156,6 @@
   scroll-margin: 1rem;
 }
 
-.stake-actions {
-  padding: var(--rg-panel-padding);
-}
-
 /* One sheet of figures: each group a heading over a short list, the name at
    the start of its row and the figure at the end, ruled like the position in
    the trade card. A figure too wide for its row drops whole below its name. */
@@ -177,7 +173,7 @@
 .stake-figure-list {
   display: grid;
   margin: 0;
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .stake-figure-list > div {
@@ -188,7 +184,7 @@
   gap: 0.25rem 1rem;
   min-height: 2.75rem;
   padding-block: 0.35rem;
-  border-block-end: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--hairline);
 }
 
 .stake-figure-list dt {
@@ -236,17 +232,17 @@
   color: var(--color-fg-muted);
 }
 
-/* Stake | Unstake: a rounded track with the chosen side's fill gliding under the
-   two words. The fill comes first in the track, so the words paint over it. */
+/* Stake | Unstake: a sunken track with the chosen side raised on a small card
+   gliding under the two words. The card comes first in the track, so the words
+   paint over it. */
 .stake-switch {
-  --radius: 999px;
   position: relative;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 3px;
-  border: 1px solid var(--ash-quiet);
-  border-radius: var(--radius);
-  background: var(--ash-raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
 }
 
 .stake-switch__ink {
@@ -254,8 +250,9 @@
   inset-block: 3px;
   left: 0;
   width: calc((100% - 6px) / 2);
-  border-radius: var(--radius);
-  background: var(--color-fg);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
   transform-origin: 0 50%;
   pointer-events: none;
 }
@@ -265,7 +262,7 @@
 }
 
 .stake-switch [role="tab"][aria-selected="true"] {
-  --rg-local-ink: var(--color-bg);
+  --rg-local-ink: var(--color-fg);
 }
 
 /* The form's rows. One a choice leaves unused keeps its room, unseen, after the
@@ -283,18 +280,15 @@
   visibility: hidden;
 }
 
-/* One box: the figure large, REGENT beside it, Available and the two fills
-   under it. */
+/* One box, drawn as a field: the figure large, REGENT beside it, Available and
+   the two fills under it. */
 .stake-amount {
   display: grid;
   gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--ash-quiet);
-  background: var(--ash-raised);
-}
-
-.stake-amount:focus-within {
-  border-color: var(--color-fg);
+  padding: 0.75rem var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 /* The field takes its type from this row. */
@@ -315,6 +309,7 @@
   padding: 0;
   border: 0;
   background: transparent;
+  box-shadow: none;
   color: var(--color-fg);
   font-variant-numeric: tabular-nums;
 }
@@ -367,7 +362,7 @@
   width: 0.9rem;
   height: 0.9rem;
   margin: 0;
-  accent-color: var(--color-fg);
+  accent-color: var(--color-button);
 }
 
 .stake-for-other__change {
@@ -377,7 +372,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-fg);
+  color: var(--color-link);
   font-size: inherit;
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -498,12 +493,12 @@
 .stake-position {
   display: grid;
   margin: 0;
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .stake-position > div {
   min-height: 2.75rem;
-  border-block-end: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--hairline);
 }
 
 .stake-rewards {
@@ -578,72 +573,12 @@
   display: none;
 }
 
-/* The contract reading's refresh is a square cell in the Sans UI voice. */
-.stake-shared-refresh {
-  min-height: 2.8rem;
-  padding-inline: 1rem;
-  border: 1px solid var(--ash-quiet);
-  border-radius: 0;
-  background: transparent;
-  color: var(--color-fg);
-  font-family: var(--font-family-ui);
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  transition:
-    border-color 180ms var(--ease-out),
-    background-color 180ms var(--ease-out),
-    color 180ms var(--ease-out),
-    opacity 180ms var(--ease-out);
-}
-
 /* The two token links sit under the lede, where somebody deciding whether to
    stake is already reading. */
 .stake-token-links {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-}
-
-.stake-buy {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.8rem;
-  padding-inline: 1rem;
-  border: 1px solid var(--ash-quiet);
-  border-radius: 0;
-  color: var(--color-fg);
-  font-family: var(--font-family-ui);
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    border-color 140ms ease,
-    background-color 140ms ease,
-    color 140ms ease,
-    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .stake-buy:hover {
-    border-color: var(--ash-signal);
-    background: color-mix(in oklch, var(--color-fg) 5%, transparent);
-    color: var(--color-fg);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .stake-buy:active {
-    transform: scale(0.97);
-  }
-}
-
-.stake-shared-refresh:disabled {
-  color: var(--color-fg-muted);
-  cursor: not-allowed;
 }
 
 .stake-snapshot-note {
@@ -657,6 +592,7 @@
   width: 0.4rem;
   height: 0.4rem;
   margin-right: 0.45rem;
+  border-radius: var(--radius-full);
   background: var(--ash-signal);
   content: "";
   animation: stake-pulse 900ms ease-in-out infinite alternate;
@@ -667,30 +603,14 @@
 }
 
 .stake-contract-details summary {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  align-items: center;
-  padding: 1rem clamp(1rem, 3vw, 2rem);
-  cursor: pointer;
-  list-style: none;
-}
-
-.stake-contract-details summary::-webkit-details-marker { display: none; }
-.stake-contract-details summary > span:first-child { display: grid; gap: 0.25rem; }
-.stake-contract-details[open] summary > span:last-child { transform: rotate(45deg); }
-
-.stake-contract-details summary > span:last-child {
-  color: var(--color-fg-muted);
-  font-family: var(--font-family-ui);
-  transition: transform 180ms var(--ease-out);
+  padding-inline: var(--space-3);
 }
 
 .stake-contract-details-body {
   display: grid;
   gap: 1rem;
-  padding: 0 clamp(1rem, 3vw, 2rem) clamp(1rem, 3vw, 2rem);
-  border-top: 1px solid var(--color-border);
+  padding: var(--space-2) var(--space-3) 0;
+  border-top: 1px solid var(--hairline);
 }
 
 .stake-contract-link {
@@ -702,7 +622,7 @@
   grid-template-columns: minmax(9rem, 0.35fr) minmax(0, 1fr);
   gap: 1rem;
   padding-block: 0.85rem;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--hairline);
 }
 
 .stake-contract-facts dd {
@@ -720,11 +640,19 @@
   word-break: break-all;
 }
 
+/* A note is an info callout; one that reports an error takes the error tint. */
 .stake-notice,
 .stake-status {
-  padding: 0.75rem;
-  border-left: 3px solid var(--ash-signal);
-  background: var(--ash-raised);
+  padding: 0.75rem var(--space-2);
+  border: 1px solid color-mix(in oklab, var(--color-info) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--color-info-tint);
+}
+
+.stake-notice[role="alert"],
+.stake-status {
+  border-color: color-mix(in oklab, var(--color-error) 30%, transparent);
+  background: var(--color-error-tint);
 }
 
 .stake-notice {
@@ -750,14 +678,14 @@
 .stake-holdings {
   display: grid;
   margin: 0 0 1.25rem;
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .stake-holdings > div {
   display: grid;
   gap: 0.3rem;
   padding-block: 0.8rem;
-  border-block-end: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--hairline);
 }
 
 .stake-holdings dt {
@@ -790,13 +718,6 @@
 .stake-dialog-summary { margin-block: 0 0.75rem; }
 .stake-dialog-summary { font-size: 1.05rem; }
 
-@media (hover: hover) and (pointer: fine) {
-  .stake-shared-refresh:not(:disabled):hover {
-    border-color: var(--ash-signal);
-    color: var(--ash-signal);
-  }
-}
-
 @media (max-width: 64rem) {
   .stake-layout,
   .stake-layout[data-trade="open"] {
@@ -807,9 +728,8 @@
 }
 
 @media (max-width: 30rem) {
-  .stake-heading,
-  .stake-actions,
-  .stake-figures { padding: 1rem; }
+  /* The cards keep a smaller edge on a phone. */
+  .stake-page { --rg-panel-padding: var(--space-3); }
   /* Buy and Chart side by side, so the Stake box stays near the top. */
   .stake-token-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
   /* The Tour button takes the row under the two links. */
@@ -819,8 +739,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .stake-inline-loading::before { animation: none; }
-  .stake-shared-refresh,
-  .stake-contract-details summary > span:last-child { transition: none; }
 }
 
 /* The error and the warning take turns in one slot sized to the warning. */
@@ -866,7 +784,7 @@
   width: 1rem;
   height: 1rem;
   margin-top: 0.15rem;
-  accent-color: var(--ash-signal);
+  accent-color: var(--color-button);
 }
 
 .stake-check span {
@@ -884,23 +802,6 @@
 .stake-recipient-done {
   display: flex;
   justify-content: flex-end;
-}
-
-#staking-recipient {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 44px;
-  padding: 0.65rem 0.8rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0;
-  background: var(--color-surface);
-  color: inherit;
-  font: inherit;
-}
-
-.stake-recipient-dialog input:focus-visible {
-  outline: 2px solid var(--ash-ink);
-  outline-offset: 3px;
 }
 
 #staking-recipient-error {
@@ -926,7 +827,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid currentColor;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-fg-muted);
   font-family: var(--font-family-title);
@@ -940,8 +841,6 @@
 
 .stake-page .stake-info:focus-visible {
   color: var(--color-fg);
-  outline: 2px solid var(--ash-ink);
-  outline-offset: 2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -971,18 +870,15 @@
     width: 1.15rem;
     height: 1.15rem;
     border: 1px solid currentColor;
-    border-radius: 50%;
+    border-radius: var(--radius-full);
   }
 }
 
-/* On a phone the two token links share a row. The shared button's padding and
- * type size sit outside this layer, so the narrower fit is set here. */
+/* On a phone the two token links share a row. The shared button's padding sits
+   outside this layer, so the narrower fit is set here. */
 @media (max-width: 30rem) {
   .stake-token-links .stake-buy {
-    padding-inline: 0.5rem;
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    white-space: nowrap;
+    padding-inline: var(--space-1);
   }
 
   /* Below 360px wide the two links no longer fit side by side, so each takes
@@ -993,7 +889,24 @@
 }
 
 /* The shared button and field rules sit outside the page layer, so the trade
-   card's sizes, its amount box's focus ring and the landed approval are set here. */
+   card's sizes, the switch's corners, its amount box's focus ring and the landed
+   approval are set here. */
+
+/* Verification's heading row takes the card's inner corners for its hover fill;
+   the shared rule gives it smaller ones. */
+.stake-contract-details > summary {
+  border-radius: calc(var(--radius-lg) - 1px);
+}
+
+.stake-contract-details[open] > summary {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+/* The two words take the corners of the card that glides under them. */
+.stake-switch .rg-button {
+  border-radius: var(--radius-sm);
+}
 
 /* The main step, and Approve beside it, are taller than an ordinary button. */
 .stake-actions .rg-button.stake-submit {
@@ -1001,15 +914,12 @@
   padding-inline: 0.75rem;
 }
 
-/* The amount box shows the shell's focus ring, not the bare field inside it. The
-   shell draws its ring from #app-shell, so the field's own is put out there. */
-#app-shell .stake-amount__entry input:focus-visible {
-  outline: none;
-}
-
+/* The amount box shows focus as a field does: its edge in the focus colour and
+   a soft ring round it. */
 .stake-amount:has(input:focus-visible) {
-  outline: 2px solid var(--ash-ink);
-  outline-offset: 2px;
+  border-color: var(--color-focus);
+  outline: 3px solid color-mix(in oklch, var(--color-focus) 28%, transparent);
+  outline-offset: 0;
 }
 
 /* 50% and Max sit small inside the box under a mouse; a finger keeps 44 px. */
@@ -1022,9 +932,9 @@
   }
 }
 
-/* Approve turns grey with a green edge once its approval landed, and still
+/* Approve takes the success tint and edge once its approval landed, and still
    takes presses. */
 #staking-approve[data-approved]::before {
-  border-color: var(--color-success);
-  background: color-mix(in srgb, var(--color-fg) 12%, var(--color-surface));
+  border-color: color-mix(in oklab, var(--color-success) 45%, transparent);
+  background-color: var(--color-success-tint);
 }

@@ -38,7 +38,7 @@
   justify-items: center;
   gap: 1.5rem;
   padding: var(--key-profile-card-pad);
-  border-inline-end: 1px solid var(--color-border);
+  border-inline-end: 1px solid var(--hairline);
   overflow: auto;
 }
 
@@ -74,7 +74,7 @@
   align-items: center;
   justify-content: space-between;
   padding-block: 1rem;
-  border-block-end: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--hairline);
   background: var(--color-surface);
 }
 
@@ -112,7 +112,7 @@
 
 .key-profile__section + .key-profile__section {
   padding-block-start: 1.5rem;
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
 }
 
 /* A heading with a tip beside it keeps the tip on its line. */
@@ -152,14 +152,18 @@
   align-items: center;
   gap: 0.75rem;
   justify-self: start;
-  padding: 0.35rem 0.75rem 0.35rem 0.35rem;
-  border: 1px solid var(--color-border);
+  padding: 0.375rem 0.875rem 0.375rem 0.375rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
   text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .key-profile-posts-as:hover {
-    border-color: var(--color-fg);
+    background: var(--color-surface-hover);
   }
 }
 
@@ -180,7 +184,8 @@
   display: block;
   inline-size: 2.5rem;
   aspect-ratio: 767 / 959;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
   object-fit: cover;
 }
 
@@ -212,7 +217,7 @@
   gap: 1rem;
   min-width: 0;
   padding-block: 0.6rem;
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .key-profile-facts > div:first-child {
@@ -257,7 +262,7 @@
 }
 
 .key-profile-shards li + li {
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .key-profile-shard__who {
@@ -324,9 +329,10 @@
 
 .key-profile .rooms-composer textarea {
   width: 100%;
-  padding: 0.5rem;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--color-fg);
   font: inherit;
   resize: vertical;

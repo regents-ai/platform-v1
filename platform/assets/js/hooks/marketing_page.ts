@@ -66,13 +66,9 @@ export const MarketingPage: Hook = {
     const light = () => bar.toggleAttribute("data-lit", pointerIn || focusIn || active !== null)
 
     const measure = () => {
-      const heights = triggers.map(trigger => menuOf(trigger)?.offsetHeight ?? 0)
-      const maxH = heights.length > 0 ? Math.max(...heights) : 0
-      bar.style.setProperty("--menu-max", `${maxH}px`)
-      if (active) {
-        const menuH = menuOf(active)?.offsetHeight ?? 0
-        bar.style.setProperty("--open-h", `${bar.offsetHeight + menuH}px`)
-      }
+      if (!active) return
+      const menuH = menuOf(active)?.offsetHeight ?? 0
+      bar.style.setProperty("--open-h", `${bar.offsetHeight + menuH}px`)
     }
 
     const show = (trigger: HTMLButtonElement, how: "hover" | "press" | "keys") => {
@@ -104,7 +100,6 @@ export const MarketingPage: Hook = {
 
       menu.dataset.active = ""
       trigger.setAttribute("aria-expanded", "true")
-      measure()
       bar.style.setProperty("--open-h", `${bar.offsetHeight + menu.offsetHeight}px`)
       bar.dataset.open = ""
       active = trigger

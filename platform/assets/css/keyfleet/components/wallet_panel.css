@@ -74,8 +74,10 @@
   display: grid;
   gap: 0.25rem;
   justify-items: start;
-  padding-inline-start: 0.75rem;
-  border-inline-start: 3px solid var(--ash-accent);
+  padding: var(--space-1) 0.75rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -83,26 +85,22 @@
 .wallet-panel-sent li[data-state="reverted"],
 .wallet-panel-sent li[data-state="not_this_step"],
 .wallet-panel-sent li[data-state="unknown"] {
-  border-inline-start-color: var(--ash-accent-warm);
+  border-color: color-mix(in oklab, var(--color-warning) 35%, transparent);
+  background: var(--color-warning-tint);
 }
 }
 
 /* Outside the layer, because the button's paint is drawn by unlayered rules:
-   a step that has landed, as Approve once it has, is greyed with a green edge
-   all the way round. */
+   a step that has landed, as Approve once it has, sits on the success tint with
+   a green edge all the way round. */
 :scope .wallet-panel .wallet-panel-buttons .rg-button.rg-button[data-onchain-step][data-done] {
-  color: var(--color-fg-muted);
+  color: var(--color-success);
 }
 
 :scope .wallet-panel .wallet-panel-buttons .rg-button.rg-button[data-onchain-step][data-done]::before {
-  --rg-button-edge-ink: var(--color-success);
-  --rg-button-cut-ink: var(--color-success);
-  --rg-button-cut-gap: 0px;
-  background-color: color-mix(in srgb, var(--color-fg) 12%, var(--color-surface));
-  background-size:
-    var(--rg-cut-control) var(--rg-cut-control), var(--rg-cut-control) var(--rg-cut-control),
-    calc(100% - var(--rg-cut-control) + 1px) 1px, 1px calc(100% - var(--rg-cut-control) + 1px),
-    calc(100% - var(--rg-cut-control) + 1px) 1px, 1px calc(100% - var(--rg-cut-control) + 1px);
+  border: 1px solid color-mix(in oklab, var(--color-success) 45%, transparent);
+  background-color: var(--color-success-tint);
+  box-shadow: none;
 }
 
 :scope .wallet-panel .wallet-panel-buttons .rg-button.rg-button[data-onchain-step][data-done]::after {

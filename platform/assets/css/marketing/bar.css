@@ -1,5 +1,5 @@
-/* The Stripe-style marketing bar: fixed 4rem (3.5rem phone), transparent at rest,
-   one solid inverse panel on hover/focus, 3-column menus, second product row, and
+/* The marketing bar: fixed 4rem (3.5rem phone), clear at rest and solid once scrolled
+   or pointed at, rounded menu popovers, the product row below it, and the
    full-window phone sheet. Shared with public reading pages. */
 
 :is(:root[data-marketing], [data-public-header]) .bar {
@@ -19,80 +19,29 @@
   color: var(--ink);
 
   --rest-ink: var(--color-fg);
-  --rest-muted: var(--color-fg-muted);
-  --rest-line: var(--rule);
+  --rest-line: var(--hairline);
   --rest-ground: var(--color-bg);
-  --rest-key: var(--color-surface);
-  --panel-bg: #141414;
-  --panel-ink: #F5F5F0;
-  --panel-muted: #A6A6AE;
-  --panel-line: #2E2E2B;
-  --panel-tint: #1C1C1A;
-  --panel-hover: rgb(255 255 255 / 0.06);
-  --panel-shadow: 0 20px 48px rgb(0 0 0 / 0.45);
+  --rest-key: var(--color-bg);
   --ink: var(--rest-ink);
-  --muted: var(--rest-muted);
   --line: var(--rest-line);
+  --ground: var(--rest-ground);
   --key: var(--rest-key);
-  --focus: var(--ink);
-}
-
-:root[data-marketing][data-theme="dark"] .bar,
-:root[data-theme="dark"] [data-public-header] .bar {
-  --panel-bg: #141414;
-  --panel-ink: #F5F5F0;
-  --panel-muted: #A6A6AE;
-  --panel-line: #2E2E2B;
-  --panel-tint: #1C1C1A;
-  --panel-hover: rgb(255 255 255 / 0.06);
-  --panel-shadow: 0 20px 48px rgb(0 0 0 / 0.45);
-}
-
-:root[data-marketing][data-theme="light"] .bar,
-:root[data-theme="light"] [data-public-header] .bar {
-  --panel-bg: #F6F4EA;
-  --panel-ink: #161616;
-  --panel-muted: #5A5953;
-  --panel-line: #D4D1C0;
-  --panel-tint: #ECEADD;
-  --panel-hover: rgb(22 22 22 / 0.05);
-  --panel-shadow: 0 18px 40px rgb(22 22 22 / 0.12);
-}
-
-@media (prefers-color-scheme: light) {
-  :root[data-marketing]:not([data-theme]) .bar,
-  :root:not([data-theme]) [data-public-header] .bar {
-    --panel-bg: #F6F4EA;
-    --panel-ink: #161616;
-    --panel-muted: #5A5953;
-    --panel-line: #D4D1C0;
-    --panel-tint: #ECEADD;
-    --panel-hover: rgb(22 22 22 / 0.05);
-    --panel-shadow: 0 18px 40px rgb(22 22 22 / 0.12);
-  }
+  --color-focus: var(--ink);
 }
 
 :is(:root[data-marketing], [data-public-header]) .bar[data-over="hero"] {
   --rest-ink: #FFFFFF;
-  --rest-muted: #C4C4CC;
   --rest-line: #34342F;
   --rest-ground: #0B0B0B;
   --rest-key: #161616;
-  --panel-bg: #141414;
-  --panel-ink: #F5F5F0;
-  --panel-muted: #A6A6AE;
-  --panel-line: #2E2E2B;
-  --panel-tint: #1C1C1A;
-  --panel-hover: rgb(255 255 255 / 0.06);
-  --panel-shadow: 0 20px 48px rgb(0 0 0 / 0.45);
 }
 
 @media (width > 64rem) {
   :is(:root[data-marketing], [data-public-header]) .bar[data-lit] {
-    --ink: var(--panel-ink);
-    --muted: var(--panel-muted);
-    --line: var(--panel-line);
-    --key: var(--panel-bg);
+    --ink: var(--color-fg);
+    --line: var(--hairline);
+    --ground: var(--color-bg);
+    --key: var(--color-bg);
   }
 }
 
@@ -109,10 +58,6 @@
   background: var(--color-bg);
   color: var(--color-fg);
   font: 400 var(--type-body-size)/1.5 var(--font-family-serif);
-  --accent-ink: var(--color-fg);
-  --btn-fill: var(--color-fg);
-  --btn-on: var(--color-bg);
-  --focus: var(--color-fg);
   --marketing-bar-position: relative;
 }
 
@@ -129,7 +74,8 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--rest-ground);
+    background: var(--ground);
+    box-shadow: 0 1px 0 var(--line);
     opacity: 0;
     pointer-events: none;
   }
@@ -137,46 +83,10 @@
   .bar[data-sheet]::before {
     opacity: 1;
   }
-
-  .bar::after {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    inset-block-end: 0;
-    block-size: 1px;
-    background: var(--rest-line);
-    pointer-events: none;
-  }
-  .bar__frame::before,
-  .bar__frame::after {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    inline-size: 1px;
-    background: var(--rest-line);
-    pointer-events: none;
-  }
-  .bar__frame::before {
-    inset-inline-start: 0;
-  }
-  .bar__frame::after {
-    inset-inline-end: 0;
-  }
-
-  .bar__panel {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline: 0;
-    block-size: calc(var(--bar-h) + var(--menu-max, 0px));
-    background: var(--panel-bg);
-    outline: 1px solid var(--panel-line);
-    outline-offset: -1px;
-    opacity: 0;
-    clip-path: inset(0 0 calc(100% - var(--open-h)) 0);
-    pointer-events: none;
-  }
-  .bar[data-lit] .bar__panel {
-    opacity: 1;
+  @media (width > 64rem) {
+    .bar[data-lit]::before {
+      opacity: 1;
+    }
   }
 
   .bar__row {
@@ -206,25 +116,41 @@
     fill: currentColor;
   }
 
+  .bar__nav {
+    position: relative;
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+  }
   .bar__list {
     display: flex;
     align-items: center;
-    gap: 0;
+    gap: 4px;
   }
   .bar__trigger,
   .bar__link {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    min-block-size: var(--press);
-    padding: 0 var(--space-2);
+    min-block-size: 2.25rem;
+    padding: 0 12px;
     border: 0;
-    background: none;
+    border-radius: var(--radius-md);
+    background: transparent;
     color: var(--ink);
     font-family: var(--font-family-serif);
     font-size: 0.9375rem;
     text-decoration: none;
     cursor: pointer;
+  }
+  .bar__trigger[aria-expanded="true"] {
+    background: color-mix(in oklab, var(--ink) 8%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .bar__trigger:hover,
+    .bar__link:hover {
+      background: color-mix(in oklab, var(--ink) 8%, transparent);
+    }
   }
   .bar__chevron {
     inline-size: 14px;
@@ -247,14 +173,9 @@
     inline-size: 10.5rem;
   }
 
-  .bar .btn--primary {
+  .bar .btn--primary:not(.btn--brand) {
     --btn-fill: var(--ink);
     --btn-on: var(--key);
-    --focus: var(--ink);
-  }
-  .bar .btn--brand {
-    --btn-fill: var(--id-tile);
-    --btn-on: var(--id-mark);
   }
 
   .bar__menu-button {
@@ -262,12 +183,14 @@
     align-items: center;
     min-block-size: 2.75rem;
     padding: 0 var(--space-2);
-    border: 1px solid var(--ink);
-    background: none;
+    border: 1px solid color-mix(in oklab, var(--ink) 26%, transparent);
+    border-radius: var(--radius-md);
+    background: transparent;
     color: var(--ink);
     font-family: var(--font-family-serif);
     font-size: 0.9375rem;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
   .bar__menu-words {
     display: inline-grid;
@@ -289,30 +212,30 @@
     transition:
       color 0s linear var(--half),
       border-color 0s linear var(--half),
-      background-color 0s linear var(--half);
+      background-color var(--duration-fast) var(--ease-out);
   }
   .bar .btn {
     transition:
       color 0s linear var(--half),
+      background-color 0s linear var(--half),
       transform var(--duration-fast) var(--ease-out);
   }
-  .bar .btn::before {
-    transition:
-      background-color 0s linear var(--half),
-      border-color 0s linear var(--half);
-  }
 
+  /* Menus: rounded popovers under the main links. */
   .menu {
     position: absolute;
-    inset-block-start: var(--bar-h);
-    inset-inline: 0;
+    inset-block-start: calc(100% + var(--space-1));
+    inset-inline-start: 0;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    background: var(--panel-bg);
-    color: var(--panel-ink);
-    border: 1px solid var(--panel-line);
-    box-shadow: var(--panel-shadow);
-    clip-path: inset(0 0 calc(100% - var(--open-h) + var(--bar-h)) 0);
+    inline-size: min(100%, 48rem);
+    overflow: hidden;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-md);
+    color: var(--color-fg);
+    clip-path: inset(-1rem -2rem calc(100% - var(--open-h) + var(--bar-h) - 2rem) -2rem);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -330,14 +253,10 @@
     display: grid;
     align-content: start;
     gap: 2px;
-    padding: var(--space-3);
-    background: var(--panel-bg);
-  }
-  .menu__column + .menu__column {
-    border-inline-start: 1px solid var(--panel-line);
+    padding: var(--space-2);
   }
   .menu__column--tint {
-    background: var(--panel-tint);
+    background: var(--color-bg);
   }
   .menu__column--span {
     grid-column: span 2;
@@ -346,14 +265,14 @@
     padding-inline: 0;
   }
   .menu__column--span > * {
-    margin-inline: var(--space-3);
+    margin-inline: var(--space-2);
   }
   .menu__column--span > .menu__heading {
     grid-column: 1 / -1;
   }
   .menu__heading {
-    padding: 0 var(--space-1) var(--space-1);
-    color: var(--panel-muted);
+    padding: 4px 12px var(--space-1);
+    color: var(--color-fg-muted);
     font-family: var(--font-family-mono);
     font-size: 0.6875rem;
     letter-spacing: 0.16em;
@@ -368,9 +287,10 @@
     display: inline-flex;
     align-items: center;
     min-block-size: 1.625rem;
-    padding-inline: .55rem;
-    border: 1px solid var(--panel-line, var(--rule));
-    color: var(--panel-ink, var(--color-fg));
+    padding-inline: 8px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    color: var(--color-fg);
     font-family: var(--font-family-ui);
     font-size: .8125rem;
     letter-spacing: normal;
@@ -379,15 +299,17 @@
     white-space: nowrap;
   }
   .products-heading__home:focus-visible {
-    background: var(--panel-tint, var(--color-surface));
+    background: var(--color-surface-hover);
   }
   @media (hover: hover) and (pointer: fine) {
     .products-heading__home:hover {
-      background: var(--panel-tint, var(--color-surface));
+      background: var(--color-surface-hover);
     }
   }
   .sheet .products-heading__home {
     min-block-size: 2.75rem;
+    padding-inline: 12px;
+    border-radius: var(--radius-md);
   }
   .menu__link {
     display: grid;
@@ -395,13 +317,20 @@
     column-gap: 12px;
     align-items: center;
     min-block-size: 2.75rem;
-    padding: 6px var(--space-1);
-    color: var(--panel-ink);
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    color: var(--color-fg);
     text-decoration: none;
-    --focus: var(--panel-ink);
+    transition: background-color var(--duration-fast) var(--ease-out);
   }
   .menu__link:focus-visible {
     outline-offset: -2px;
+  }
+  .menu__link[aria-current="page"] {
+    background: var(--color-accent-tint);
+  }
+  .menu__link[aria-current="page"] .menu__name {
+    color: var(--color-link);
   }
   .menu__link > :only-child,
   .menu__link > .menu__words:first-child {
@@ -420,34 +349,22 @@
   .menu__name .icon {
     inline-size: 13px;
     block-size: 13px;
-    color: var(--panel-muted);
+    color: var(--color-fg-muted);
   }
   .menu__line {
-    color: var(--panel-muted);
+    color: var(--color-fg-muted);
     font-size: 0.8125rem;
     line-height: 1.35;
   }
   .menu .tile {
     inline-size: 2rem;
     block-size: 2rem;
-  }
-  .menu .tile[data-id="protocol"] {
-    outline: 1px solid var(--panel-line);
-    outline-offset: -1px;
+    border-radius: var(--radius-sm);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .menu__link {
-      border-radius: 6px;
-      transition: background-color var(--duration-fast) ease;
-    }
     .menu__link:hover {
-      background: var(--panel-hover);
-    }
-    .menu__link:hover .menu__name {
-      text-decoration: underline;
-      text-decoration-thickness: from-font;
-      text-underline-offset: 0.2em;
+      background: color-mix(in oklab, var(--color-fg) 6%, transparent);
     }
   }
 
@@ -479,10 +396,10 @@
     --clip-time: var(--open-time);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .bar__panel {
+    .bar::before {
       transition:
         opacity var(--fill-time) var(--ease-out),
-        clip-path var(--clip-time) var(--ease-out);
+        background-color var(--fill-time) var(--ease-out);
     }
     .bar__chevron {
       transition: transform var(--open-time) var(--ease-out);
@@ -518,7 +435,7 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .bar__panel {
+    .bar::before {
       transition: opacity var(--fill-time) var(--ease-out);
     }
     .menu {
@@ -546,7 +463,6 @@
 
   .bar[data-instant]
     :is(
-      .bar__panel,
       .menu,
       .bar__chevron,
       .bar__brand,
@@ -555,51 +471,58 @@
       .bar__menu-button,
       .btn
     ),
-  .bar[data-instant] .btn::before {
+  .bar[data-instant]::before {
     transition: none;
   }
 
-  /* Second row on product pages. */
+  /* Product row under the bar on product pages. */
   .subbar {
-    position: relative;
     inline-size: var(--measure);
     margin-inline: auto;
-    border-inline: 1px solid var(--rule);
-    border-block-end: 1px solid var(--rule);
   }
   .subbar__row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0 var(--space-2);
-    min-block-size: 3rem;
-    padding-inline: var(--space-3);
+    gap: 4px var(--space-2);
+    min-block-size: 3.5rem;
+    padding-block: 6px;
+    padding-inline: var(--bar-pad);
   }
   .subbar__name {
     display: inline-flex;
     align-items: center;
     gap: 10px;
     flex: none;
+    min-block-size: 2.5rem;
+    padding-inline: 10px 14px;
+    border-radius: var(--radius-md);
     color: var(--color-fg);
     font-size: 1.0625rem;
     text-decoration: none;
+  }
+  .subbar__name[aria-current="page"] {
+    background: var(--color-accent-tint);
   }
   .subbar__links {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0 var(--space-3);
+    gap: 4px;
   }
   .subbar__links a {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    min-block-size: var(--press);
+    min-block-size: 2.25rem;
+    padding-inline: 12px;
+    border-radius: var(--radius-md);
     color: var(--color-fg);
     font-size: 0.9375rem;
     text-decoration: none;
     white-space: nowrap;
+    transition: background-color var(--duration-fast) var(--ease-out);
   }
   .subbar__links .icon {
     inline-size: 14px;
@@ -607,9 +530,7 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .subbar__links a:hover {
-      text-decoration: underline;
-      text-decoration-thickness: from-font;
-      text-underline-offset: 0.2em;
+      background: var(--color-surface-hover);
     }
   }
 
@@ -631,15 +552,16 @@
   .sheet__inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
+    gap: var(--space-4);
     min-block-size: 100%;
     padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   }
   .sheet__section {
     display: grid;
-    gap: 0;
+    gap: 2px;
   }
   .sheet__heading {
+    padding-inline: 12px;
     padding-block-end: var(--space-1);
     color: var(--color-fg-muted);
   }
@@ -648,9 +570,14 @@
     align-items: center;
     gap: 12px;
     min-block-size: 2.75rem;
-    border-block-start: 1px solid var(--rule);
+    padding-inline: 12px;
+    border-radius: var(--radius-md);
     color: var(--color-fg);
     text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sheet__link:active {
+    background: var(--color-surface-hover);
   }
   .sheet__link .icon {
     inline-size: 14px;
@@ -667,7 +594,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-1);
     padding-block-end: var(--space-2);
-    border-bottom: 1px solid var(--rule);
+    border-bottom: 1px solid var(--hairline);
   }
   .sheet__top .btn,
   .sheet__foot .btn {
@@ -690,7 +617,6 @@
     .bar__end {
       grid-column: 3;
     }
-    .bar__panel,
     .menu {
       display: none;
     }
@@ -708,13 +634,8 @@
     .bar__brand {
       font-size: 1.0625rem;
     }
-    .subbar__row {
-      padding-inline: 12px;
-    }
-    .subbar__links {
-      gap: 12px;
-    }
     .subbar__links a {
+      padding-inline: 10px;
       font-size: 0.875rem;
     }
   }

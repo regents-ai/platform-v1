@@ -1,5 +1,5 @@
 @layer regents-product {
-/* Overview stands on the Stake and Redeem grammar: one ground, hairline panels,
+/* Overview stands on the Stake and Redeem grammar: one ground, rounded cards,
    display headings and a mono voice for kickers. Spacing runs on 8px steps and
    panels use a 24px inset. Nothing here is a global token. */
 
@@ -12,17 +12,10 @@
 .regent-ops-heading,
 .regent-ops-details {
   min-width: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 0;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
-}
-
-.regent-ops-details summary {
-  border-radius: 0;
-}
-
-.regent-ops-details[open] summary {
-  border-radius: 0;
+  box-shadow: var(--shadow-sm);
 }
 
 .regent-ops-page h1,
@@ -120,19 +113,29 @@
   gap: 0.5rem;
   min-height: 2.5rem;
   padding: 0.5rem 1rem;
-  border: 1px solid var(--ash-quiet);
-  border-radius: 0;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: inherit;
+  box-shadow: var(--shadow-sm);
   font-family: var(--font-family-ui);
   font-size: 0.85rem;
   text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
 }
 
-/* Only a mouse marks the link it rests on; on a phone a tap would leave the mark. */
-@media (hover: hover) and (pointer: fine) {
+/* Only a pointer that hovers marks the link it rests on; on a phone a tap would
+   leave the mark. */
+@media (hover: hover) {
   .regent-ops-actions a:hover {
-    border-color: currentColor;
+    background: var(--color-surface-hover);
   }
+}
+
+.regent-ops-actions a:active {
+  transform: scale(var(--active-scale));
 }
 
 /* Orientation strip: clear plain-English starting points for first-time visitors. */
@@ -141,8 +144,10 @@
   display: grid;
   gap: 1rem;
   padding: var(--rg-panel-padding);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
   min-width: 0;
 }
 
@@ -178,12 +183,18 @@
   display: grid;
   align-content: start;
   gap: 0.35rem;
-  padding: 0.95rem 1rem;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
   color: var(--color-fg);
   text-decoration: none;
-  transition: border-color 150ms ease-out;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.regent-ops-guide__item:active {
+  transform: scale(var(--active-scale));
 }
 
 .regent-ops-guide__label {
@@ -209,7 +220,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .regent-ops-guide__item:hover {
-    border-color: var(--color-fg);
+    background: var(--color-surface-hover);
   }
 }
 
@@ -271,9 +282,11 @@
 
 .regent-ops-summary {
   align-self: start;
-  padding: 0 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .regent-ops-signin,
@@ -299,8 +312,8 @@
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding-block: 0.5rem;
-  border-bottom: 1px solid var(--color-border);
+  padding-block: 0.625rem;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .regent-ops-metric:last-child {
@@ -328,10 +341,15 @@
 }
 
 .regent-ops-status {
-  padding: 1rem 1.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0;
-  background: var(--ash-raised);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.regent-ops-status[role="alert"] {
+  border-color: color-mix(in oklab, var(--color-error) 30%, transparent);
+  background: var(--color-error-tint);
 }
 
 @media (max-width: 48rem) {

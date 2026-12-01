@@ -1,14 +1,25 @@
 @scope (:root[data-product="techtree"]:not([data-marketing])) {
-/* Submitted-version navigation uses the product's shared palette and type. */
-#agent-version-browser { margin-block: 1.5rem; padding-block: 1rem; border-block: 1px solid var(--hairline); min-width: 0; }
-.agent-versions__families, .agent-versions__carousel, .agent-versions__list { display: flex; align-items: center; gap: .65rem; min-width: 0; }
-.agent-versions__families { flex-wrap: wrap; margin-bottom: .75rem; }
+/* Submitted versions as pill chips; the one on screen takes the product's tint. */
+#agent-version-browser { margin-block: var(--space-3); padding: var(--space-2); border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface); min-width: 0; }
+.agent-versions__families, .agent-versions__carousel, .agent-versions__list { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.agent-versions__families { flex-wrap: wrap; margin-bottom: var(--space-2); }
 .agent-versions__list { overflow-x: auto; flex: 1; padding: .25rem; scroll-snap-type: x proximity; }
-#agent-version-browser a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .5rem .8rem; border: 1px solid var(--hairline); color: var(--color-fg); text-decoration: none; flex-shrink: 0; scroll-snap-align: start; }
-#agent-version-browser a[aria-current="page"] { background: var(--color-accent); color: var(--color-fg-on-accent); border-color: var(--color-accent); border-bottom-color: currentColor; }
-#agent-version-browser a:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
-#agent-version-browser a span { margin-left: .3em; font-size: .8em; }
-#results-count { margin-top: .8rem; color: var(--color-fg-muted); font-size: .875rem; }
+#agent-version-browser a {
+  display: inline-flex; align-items: center; flex-shrink: 0; min-height: 2.25rem; padding: 0 var(--space-2);
+  border: 1px solid var(--hairline-strong); border-radius: var(--radius-full); background: var(--color-surface);
+  color: var(--color-fg); font-size: .875rem; text-decoration: none; scroll-snap-align: start;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+#agent-version-browser a[aria-current="page"] { border-color: color-mix(in oklab, var(--color-link) 45%, var(--color-surface)); background: var(--color-accent-tint); color: var(--color-link); }
+@media (hover: hover) and (pointer: fine) {
+  #agent-version-browser a:not([aria-current="page"]):hover { background: var(--color-surface-hover); }
+}
+#agent-version-browser a span { margin-left: .3em; color: var(--color-fg-muted); font-size: .8em; font-variant-numeric: tabular-nums; }
+#agent-version-browser a[aria-current="page"] span { color: inherit; }
+#results-count { margin-top: var(--space-1); color: var(--color-fg-muted); font-size: .875rem; }
+@media (pointer: coarse) {
+  #agent-version-browser a { min-height: 2.75rem; }
+}
 @media (max-width: 40rem) {
   .agent-versions__carousel { flex-wrap: wrap; }
   .agent-versions__list { order: -1; flex-basis: 100%; }

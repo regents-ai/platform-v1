@@ -1,7 +1,5 @@
 @scope (:root[data-product="autolaunch"]:not([data-marketing])) to (.regents-frame) {
-/* /stock/covered-call, the covered-call panel and the portfolio's covered-calls rows. Built as its
-   own stylesheet outside the public files (config :esbuild, covered_calls), and served and
-   linked only while covered calls are on. */
+/* /stock/covered-call, the covered-call panel and the portfolio's covered-calls rows. */
 .covered-calls { display: grid; gap: var(--space-4); width: min(100%, 58rem); min-width: 0; margin-inline: auto; }
 .covered-calls__header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-2) var(--space-4); }
 .covered-calls__intro { display: grid; gap: var(--space-1); max-width: 40rem; }
@@ -10,17 +8,19 @@
 .covered-calls__intro .covered-calls__eligibility { color: var(--color-fg-muted); font-size: .875rem; line-height: 1.5; }
 .covered-calls__header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 
-/* Sell and Buy: tabs of one width, so the bar under the chosen one (MotionTabs) fits either. */
-.covered-calls__tabs { position: relative; display: flex; flex-wrap: wrap; align-items: stretch; border-bottom: 1px solid var(--hairline); }
+/* Sell and Buy: tabs of one width, so the bar under the chosen one (MotionTabs) fits either.
+   The rule and the bar run under the tabs' own row, so on a phone where My calls wraps to a
+   second line, the bar still sits under the tab it marks. */
+.covered-calls__tabs { position: relative; display: flex; flex-wrap: wrap; align-items: stretch; background: linear-gradient(var(--hairline), var(--hairline)) 0 calc(2.75rem - 1px) / 100% 1px no-repeat; }
 .covered-calls__tabs a { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; min-block-size: 2.75rem; color: var(--color-fg-muted); text-decoration: none; white-space: nowrap; transition: color var(--duration-fast) var(--ease-out); }
 .covered-calls__tabs [data-tab] { inline-size: 6.5rem; }
 .covered-calls__tabs [aria-current="page"] { color: var(--color-fg); }
 .covered-calls__tabs a:focus-visible { outline: 2px solid var(--color-focus, currentColor); outline-offset: -2px; }
-.covered-calls__ink { position: absolute; bottom: -1px; left: 0; width: 100px; height: 3px; background: var(--color-fg); transform-origin: 0 50%; pointer-events: none; }
+.covered-calls__ink { position: absolute; top: calc(2.75rem - 3px); left: 0; width: 100px; height: 3px; background: var(--color-fg); transform-origin: 0 50%; pointer-events: none; }
 /* Until the script places the bar, the chosen tab draws its own. */
 .covered-calls__ink:not([style]) { visibility: hidden; }
 .covered-calls__tabs:has(.covered-calls__ink:not([style])) [aria-current="page"] { box-shadow: inset 0 -3px 0 var(--color-fg); }
-.covered-calls__count { min-inline-size: 1.5rem; padding-inline: .3rem; border: 1px solid var(--hairline-strong); font-size: .75rem; line-height: 1.25rem; font-variant-numeric: tabular-nums; text-align: center; }
+.covered-calls__count { min-inline-size: 1.5rem; padding-inline: .375rem; border-radius: var(--radius-full); background: var(--color-surface-sunken); font-size: .75rem; line-height: 1.25rem; font-variant-numeric: tabular-nums; text-align: center; }
 .covered-calls__tabs .covered-calls__mine { margin-inline-start: auto; padding-inline: var(--space-2); text-decoration: underline; text-underline-offset: .2em; }
 
 .covered-calls__section { display: grid; gap: var(--space-2); min-width: 0; }
@@ -29,7 +29,7 @@
 /* The stock a ticket or a table is on: symbol, issuer, chain and address, under its title. */
 .covered-calls__stock { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); margin: 0; color: var(--color-fg-muted); font-size: .8125rem; line-height: 1.5; }
 /* A holder's deadline, beside My calls. */
-.covered-calls__tabs .covered-calls__deadline { margin-inline-start: auto; font-size: .8125rem; }
+.covered-calls__tabs .covered-calls__deadline { align-self: center; margin-inline-start: auto; font-size: .8125rem; }
 .covered-calls__tabs .covered-calls__deadline + .covered-calls__mine { margin-inline-start: 0; }
 /* The reference price says it is one, and how old, beside the figure. */
 .covered-calls__reference { display: flex; align-items: baseline; gap: var(--space-1); }
@@ -37,7 +37,7 @@
 /* The best live price under the premium keeps its line whether there is one or not. */
 .covered-calls__live { min-block-size: 1.25rem; }
 /* What a seller gives up, ruled off under the outcomes. */
-.covered-calls__risks { margin: 0; padding: var(--space-2); border: 1px solid var(--hairline-strong); font-size: .875rem; line-height: 1.5; }
+.covered-calls__risks { margin: 0; padding: 14px 16px; border-radius: var(--radius-md); background: var(--color-warning-tint); font-size: .875rem; line-height: 1.5; }
 .covered-calls__risks > strong { display: block; font-weight: var(--font-weight-medium, 500); }
 .covered-calls__receipt > .covered-calls__note { margin-block-start: var(--space-2); }
 /* While the market is read, the Sell tab keeps the ticket's height, so the Contract below stays put. */
@@ -71,8 +71,8 @@
 .covered-calls__label > :is(label, h3, h4) { margin: 0; color: inherit; font-size: inherit; font-weight: var(--font-weight-regular, 400); }
 .covered-calls__hint { color: var(--color-fg-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .covered-calls__label > .covered-calls__hint { margin-inline-start: auto; }
-.covered-calls__input { display: flex; align-items: center; gap: var(--space-2); min-block-size: 2.75rem; padding-inline: var(--space-2); border: 1px solid var(--hairline-strong); background: var(--color-surface); }
-.covered-calls__input:focus-within { outline: 2px solid var(--color-focus, currentColor); outline-offset: -1px; }
+.covered-calls__input { display: flex; align-items: center; gap: var(--space-2); min-block-size: 2.75rem; padding-inline: var(--space-2); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease-out); }
+.covered-calls__input:focus-within { border-color: var(--color-focus); outline: 3px solid color-mix(in oklch, var(--color-focus) 28%, transparent); }
 .covered-calls__input > input { flex: 1 1 auto; min-width: 0; min-block-size: 2.5rem; padding: 0; border: 0; background: none; box-shadow: none; color: var(--color-fg); font-size: 1.125rem; font-variant-numeric: tabular-nums; }
 /* The box draws the ring, so the input inside draws none. */
 .covered-calls__input > input:focus { outline: none; }
@@ -89,18 +89,20 @@
 .covered-calls__max:disabled { color: var(--color-fg-muted); text-decoration: none; cursor: default; }
 .covered-calls__status { overflow: hidden; margin-inline-start: auto; color: var(--color-fg-muted); font-size: .8125rem; text-overflow: ellipsis; white-space: nowrap; }
 
-/* A choice of a few, side by side, the chosen one under a block that travels to it (MotionTabs). */
+/* A choice of a few, side by side on a sunken track, the chosen one raised on a
+   pill that travels to it (MotionTabs). */
 /* Buy's switch between buying a listing and posting a bid: two choices, no wider than they need. */
 .covered-calls__switch { inline-size: min(100%, 14rem); }
-.covered-calls__pills { position: relative; display: grid; grid-template-columns: repeat(var(--pills), minmax(0, 1fr)); padding: 3px; border: 1px solid var(--hairline-strong); background: var(--color-surface); }
-.covered-calls__pills > button { position: relative; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 2px; min-width: 0; min-block-size: 3rem; padding: 0 var(--space-1); border: 0; background: none; color: var(--color-fg-muted); font: .9375rem/1.15 var(--font-family-ui); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; transition: color var(--duration-fast) var(--ease-out); }
+.covered-calls__pills { position: relative; display: grid; grid-template-columns: repeat(var(--pills), minmax(0, 1fr)); padding: 4px; border-radius: var(--radius-md); background: var(--color-surface-sunken); box-shadow: inset 0 0 0 1px var(--hairline); }
+.covered-calls__pills > button { position: relative; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 2px; min-width: 0; min-block-size: 3rem; padding: 0 var(--space-1); border: 1px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--color-fg-muted); font: .9375rem/1.15 var(--font-family-ui); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; transition: color var(--duration-fast) var(--ease-out); }
 .covered-calls__pills > button small { font-size: .75rem; }
-.covered-calls__pills > button[aria-pressed="true"] { color: var(--color-bg); }
+.covered-calls__pills > button[aria-pressed="true"] { color: var(--color-fg); }
 .covered-calls__pills > button:disabled { cursor: default; }
 .covered-calls__pills > button:focus-visible { outline: 2px solid var(--color-focus, currentColor); outline-offset: -2px; }
-.covered-calls__pill-ink { position: absolute; top: 3px; bottom: 3px; left: 0; width: 100px; background: var(--color-fg); transform-origin: 0 50%; pointer-events: none; }
+.covered-calls__pill-ink,
+.covered-calls__pills:has(.covered-calls__pill-ink:not([style])) > [aria-pressed="true"] { border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--color-surface); box-shadow: var(--shadow-sm); }
+.covered-calls__pill-ink { position: absolute; top: 4px; bottom: 4px; left: 0; width: 100px; transform-origin: 0 50%; pointer-events: none; }
 .covered-calls__pill-ink:not([style]) { visibility: hidden; }
-.covered-calls__pills:has(.covered-calls__pill-ink:not([style])) > [aria-pressed="true"] { background: var(--color-fg); }
 
 /* The receipt and the outcomes: rows ruled apart, the first figure the largest. */
 .covered-calls__receipt { display: grid; gap: var(--space-1); min-width: 0; }
@@ -125,7 +127,7 @@
 .covered-calls__table small { color: var(--color-fg-muted); }
 .covered-calls .covered-calls__table thead th { color: var(--color-fg-muted); font-size: .6875rem; letter-spacing: var(--tracking-microlabel, .08em); text-transform: uppercase; }
 .covered-calls__table tbody td { font-variant-numeric: tabular-nums; }
-.covered-calls__table tr.covered-calls__chosen > td { background: color-mix(in srgb, var(--color-fg) 7%, var(--color-surface)); }
+.covered-calls__table tr.covered-calls__chosen > td { background: var(--color-accent-tint); }
 .covered-calls__table tr.covered-calls__chosen > td:first-child { box-shadow: inset 3px 0 0 var(--color-fg); }
 .covered-calls__row-action { text-align: right; }
 /* An open window's time left, over when it closes, both to the cell's side (right in the table, left on a phone); UTC wraps under the local time in a narrow cell. */
@@ -157,7 +159,6 @@
    over it (`.token-swap__stack`, `.token-swap__review`), share one cell. */
 .covered-call-panel { display: grid; gap: var(--space-3); min-width: 0; }
 .covered-call-panel__body, .covered-call-panel__form { display: grid; gap: var(--space-3); min-width: 0; align-content: start; }
-.covered-call-panel__body[inert] { opacity: .45; }
 .covered-call-panel__input { display: flex; align-items: center; gap: var(--space-2); }
 .covered-call-panel__input > input { flex: 1 1 auto; min-width: 0; font-variant-numeric: tabular-nums; }
 .covered-call-panel__input > span { color: var(--color-fg-muted); white-space: nowrap; font-size: .875rem; }
@@ -185,7 +186,7 @@
   .covered-calls__result { padding: var(--space-3) 0 0; border-inline-start: 0; border-block-start: 1px solid var(--hairline); }
   .covered-calls__pills > button { padding: 0 2px; font-size: .875rem; }
   .covered-calls__tabs [data-tab] { inline-size: 5.5rem; }
-  .covered-calls__table tr.covered-calls__chosen { background: color-mix(in srgb, var(--color-fg) 7%, var(--color-surface)); box-shadow: inset 3px 0 0 var(--color-fg); }
+  .covered-calls__table tr.covered-calls__chosen { background: var(--color-accent-tint); box-shadow: inset 3px 0 0 var(--color-fg); }
   .covered-calls__table tr.covered-calls__chosen > td:first-child { box-shadow: none; }
   /* On a phone each listing is a block of labelled figures, never wider than the screen. */
   .covered-calls__table thead { display: none; }

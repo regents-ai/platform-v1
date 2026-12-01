@@ -1,7 +1,7 @@
 @scope (:root[data-product="keyfleet"]:not([data-marketing])) to (.regents-frame) {
 @layer regents-product {
-/* The key page stands on the Account grammar: one ground, hairline panels, the
-   display face for headings and a mono voice for kickers. */
+/* The key page stands on the Account grammar: one ground, rounded hairline
+   panels, the display face for headings and a mono voice for kickers. */
 
 .key-page {
   display: grid;
@@ -12,8 +12,10 @@
 .key-heading,
 .key-panel {
   min-width: 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .key-page h1,
@@ -49,11 +51,14 @@
   padding: var(--rg-panel-padding);
 }
 
-/* The Key's own card, its stage reaching the panel's edges beside the number. */
+/* The Key's own card, its stage reaching the panel's edges beside the number
+   and rounding with the panel's corners there. */
 .key-heading__card {
   --key-stage-pad: clamp(1.25rem, 3vw, 2rem);
 
   padding: var(--key-stage-pad) clamp(1.5rem, 4vw, 3.5rem);
+  border-start-end-radius: calc(var(--radius-lg) - 1px);
+  border-end-end-radius: calc(var(--radius-lg) - 1px);
 }
 
 .key-heading__card .key-card__tilt {
@@ -65,6 +70,10 @@
 @media (max-width: 599px) {
   .key-heading {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .key-heading__card {
+    border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
   }
 
   .key-heading__card .key-card__tilt {
@@ -107,8 +116,9 @@
 
 .key-notice {
   grid-column: 1 / -1;
-  padding-inline-start: 0.75rem;
-  border-inline-start: 3px solid var(--ash-accent);
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--color-info-tint);
 }
 
 .key-wallet {
@@ -150,8 +160,9 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   justify-items: start;
-  padding: 0.75rem;
-  border: 1px solid var(--color-border);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
 }
 
 .key-shard-list li > div:first-child {

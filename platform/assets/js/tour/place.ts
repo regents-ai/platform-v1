@@ -7,11 +7,15 @@
 export type Box = {x: number; y: number; w: number; h: number}
 export type Size = {w: number; h: number}
 export type Spot = {x: number; y: number}
+/** A piece moved to (x, y) and stretched by (sx, sy) from its own size. */
+export type Piece = {x: number; y: number; sx: number; sy: number}
 
 /** The room left between a part and its ring. */
 export const ROOM = 6
-/** How thick the ring is. */
+/** How thick the ring is (--tour-edge in components/tour.css). */
 export const EDGE = 2
+/** How round a part with square corners is taken to be: the site's --radius-md. */
+const ROUND = 10
 /** The least space between the card and the screen's edge. */
 const MARGIN = 16
 /** The space between the ring and the card. */
@@ -45,32 +49,65 @@ export const mixSpot = (from: Spot, to: Spot, t: number): Spot => ({
 })
 
 /**
- * The dimming as four boxes round the hole (above, below, left, right) and the
- * ring as four lines just outside it, in the same order. Every edge falls on a
- * whole pixel, so the pieces meet without a seam. A ring shrinks to nothing as
- * its hole does.
+ * How round the hole's corners are, in whole pixels, round `part`: its own
+ * top left corner and ROOM more, so the ring keeps the same distance from the
+ * part all the way round its corner, and never more than half the hole's
+ * shorter side. A part with square corners is taken as ROUND.
  */
-export function pieces(hole: Box, view: Size): {shade: Box[]; ring: Box[]} {
-  const left = Math.round(Math.min(Math.max(hole.x, 0), view.w))
-  const top = Math.round(Math.min(Math.max(hole.y, 0), view.h))
-  const right = Math.round(Math.min(Math.max(hole.x + hole.w, left), view.w))
-  const bottom = Math.round(Math.min(Math.max(hole.y + hole.h, top), view.h))
-  const edge = Math.round(EDGE * Math.min(1, hole.w / 8, hole.h / 8))
+export function holeRadius(part: Element, hole: Box): number {
+  const [across] = getComputedStyle(part).borderTopLeftRadius.split(" ")
+  const corner = across.endsWith("%") ? (parseFloat(across) / 100) * part.getBoundingClientRect().width : parseFloat(across)
+  return Math.min(Math.round(corner || ROUND) + ROOM, Math.floor(Math.min(hole.w, hole.h) / 2))
+}
+
+/**
+ * The dimming and the ring round a hole whose corners are `radius` round,
+ * each as four lines and four corners. The lines are pieces one pixel square,
+ * stretched: the dimming's are the boxes above, below, left and right of the
+ * hole, out to the screen's edges, and the ring's lie just outside the hole's
+ * sides, `radius` short of each corner. The corners are pieces `radius`
+ * square (the ring's as much larger as the ring is thick), in the order top
+ * left, top right, bottom right, bottom left, only moved. Every edge falls on
+ * a whole pixel, so the pieces meet without a seam. A hole too small for its
+ * corners shrinks them with it, and its ring thins to nothing as it closes;
+ * `radius` is then how round the corners are drawn.
+ */
+export function pieces(hole: Box, view: Size, radius: number): {shade: Piece[]; ring: Piece[]; radius: number} {
+  const left = Math.round(hole.x)
+  const top = Math.round(hole.y)
+  const right = Math.max(Math.round(hole.x + hole.w), left)
+  const bottom = Math.max(Math.round(hole.y + hole.h), top)
   const [w, h] = [right - left, bottom - top]
+  const edge = Math.round(EDGE * Math.min(1, w / 8, h / 8))
+  const round = Math.min(radius, Math.floor(Math.min(w, h) / 2))
+  const shrink = radius > 0 ? round / radius : 0
+  const thin = (round + edge) / (radius + EDGE)
+  const [shadeLeft, shadeRight] = [clamp(left, 0, view.w), clamp(right, 0, view.w)]
+  const [shadeTop, shadeBottom] = [clamp(top, 0, view.h), clamp(bottom, 0, view.h)]
+  const line = (x: number, y: number, w: number, h: number): Piece => ({x, y, sx: w, sy: h})
 
   return {
     shade: [
-      {x: 0, y: 0, w: view.w, h: top},
-      {x: 0, y: bottom, w: view.w, h: view.h - bottom},
-      {x: 0, y: top, w: left, h},
-      {x: right, y: top, w: view.w - right, h},
+      line(0, 0, view.w, shadeTop),
+      line(0, shadeBottom, view.w, view.h - shadeBottom),
+      line(0, shadeTop, shadeLeft, shadeBottom - shadeTop),
+      line(shadeRight, shadeTop, view.w - shadeRight, shadeBottom - shadeTop),
+      {x: left, y: top, sx: shrink, sy: shrink},
+      {x: right - round, y: top, sx: shrink, sy: shrink},
+      {x: right - round, y: bottom - round, sx: shrink, sy: shrink},
+      {x: left, y: bottom - round, sx: shrink, sy: shrink},
     ],
     ring: [
-      {x: left - edge, y: top - edge, w: w + 2 * edge, h: edge},
-      {x: left - edge, y: bottom, w: w + 2 * edge, h: edge},
-      {x: left - edge, y: top, w: edge, h},
-      {x: right, y: top, w: edge, h},
+      line(left + round, top - edge, w - 2 * round, edge),
+      line(left + round, bottom, w - 2 * round, edge),
+      line(left - edge, top + round, edge, h - 2 * round),
+      line(right, top + round, edge, h - 2 * round),
+      {x: left - edge, y: top - edge, sx: thin, sy: thin},
+      {x: right - round, y: top - edge, sx: thin, sy: thin},
+      {x: right - round, y: bottom - round, sx: thin, sy: thin},
+      {x: left - edge, y: bottom - round, sx: thin, sy: thin},
     ],
+    radius: round,
   }
 }
 

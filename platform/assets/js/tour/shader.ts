@@ -18,17 +18,19 @@ struct Params {
   hole: vec4f,
   // The ring's light, as light on this page; w is unused.
   light: vec4f,
+  // How round the hole's corners are, in canvas pixels.
+  radius: f32,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
 
 const PI = 3.14159265;
 
-// How far a point lies outside a box centred on the origin: 0 on its edge,
-// less than 0 inside it.
-fn outside(p: vec2f, half: vec2f) -> f32 {
-  let q = abs(p) - half;
-  return length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0);
+// How far a point lies outside a box centred on the origin whose corners are
+// rounded by corner: 0 on its edge, less than 0 inside it.
+fn outside(p: vec2f, half: vec2f, corner: f32) -> f32 {
+  let q = abs(p) - half + corner;
+  return length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0) - corner;
 }
 
 // How far round the ring a point lies, from 0 at the top left corner,
@@ -58,7 +60,7 @@ fn round_ring(p: vec2f, half: vec2f) -> f32 {
     return vec4f(0.0);
   }
   let p = position.xy - params.hole.xy;
-  let d = outside(p, half);
+  let d = outside(p, half, params.radius);
   if (d < 0.0) {
     return vec4f(0.0);
   }

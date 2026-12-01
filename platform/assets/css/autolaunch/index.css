@@ -29,7 +29,6 @@
 @import "./components/share_dialog.css";
 @import "./components/shell_dialogs.css";
 @import "./components/site_buttons.css";
-@import "./shell/rail.css";
 @import "./pages/auction.css";
 @import "./pages/auction_next.css";
 @import "./pages/bid.css";
@@ -47,4 +46,3 @@
 @import "./pages/token_stake.css";
 @import "./pages/token_swap.css";
 @import "./pages/upcoming.css";
-@import "./shell/phone.css";

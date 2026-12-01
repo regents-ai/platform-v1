@@ -28,17 +28,17 @@
 #home-explore .home-backed h2 { margin: 0 0 14px; font-size: 1.125rem; }
 #home-explore .home-backed__row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(9.5rem, 1fr); gap: 16px; margin: 0; padding: 0 0 6px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: thin; }
 #home-explore .home-backed__row > li { min-width: 0; scroll-snap-align: start; }
-#home-explore .home-backed__card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; color: inherit; text-decoration: none; border-radius: var(--radius); }
-#home-explore .home-backed__art { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius); background: color-mix(in srgb, var(--color-fg) 5%, var(--color-surface)); color: var(--color-fg-muted); font-size: 2.5rem; }
+#home-explore .home-backed__card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; color: inherit; text-decoration: none; border-radius: var(--radius-lg); }
+#home-explore .home-backed__art { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface-sunken); color: var(--color-fg-muted); font-size: 2.5rem; }
 #home-explore .home-backed__art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-#home-explore .home-backed__rank { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 6px; box-sizing: border-box; border-radius: var(--radius); background: rgb(20 20 20 / .78); color: #fff; font-family: var(--font-family-title); font-size: .875rem; }
+#home-explore .home-backed__rank { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 6px; box-sizing: border-box; border-radius: var(--radius-sm); background: rgb(20 20 20 / .78); color: #fff; font-family: var(--font-family-title); font-size: .875rem; }
 #home-explore .home-backed__name { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 #home-explore .home-backed__name strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9375rem; }
 #home-explore .home-backed__name small { flex: none; color: var(--color-fg-muted); font-size: .8125rem; }
 #home-explore .home-backed__figures { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-top: -4px; color: var(--color-fg-muted); font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #home-explore .home-backed__figures span { overflow: hidden; text-overflow: ellipsis; }
 #home-explore .home-backed__figures span:first-child { color: var(--color-fg); }
-#home-explore .home-backed__card:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 3px; }
+#home-explore .home-backed__card:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) {
   #home-explore .home-backed__card { transition: transform var(--duration-fast) var(--ease-out); }
   #home-explore .home-backed__card:active { transform: scale(.97); }
@@ -47,18 +47,20 @@
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   #home-explore .home-backed__card:hover .home-backed__art img { transform: scale(1.03); }
 }
-/* Tabs on the left with an orange line under the one showing; Filter and the list or grid switch on the right. */
+/* The choices on the left; Filter and the list or grid switch on the right. */
 #home-explore .home-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 20px; }
 /* The list's choices, Auctions, Tokens and Options, and the token types under
-   Tokens: one segmented control each, its dark block gliding to the choice
-   (`MotionTabs`). Until the script places the block, the choice carries it. */
-#home-explore .home-switch { position: relative; display: inline-flex; margin-right: auto; padding: 3px; border: 1px solid var(--hairline-strong); background: var(--color-surface); }
-#home-explore .home-switch a { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; min-width: 5.5rem; min-height: 2.75rem; padding: 0 var(--space-2); color: var(--color-fg-muted); font-size: .9375rem; text-decoration: none; white-space: nowrap; transition: color var(--duration-fast) var(--ease-out); }
-#home-explore .home-switch a[aria-current] { color: var(--color-bg); }
+   Tokens: one segmented control each, a sunken track with the choice raised on
+   a pill that glides to it (`MotionTabs`). Until the script places the pill,
+   the choice carries it. */
+#home-explore .home-switch { position: relative; display: inline-flex; margin-right: auto; padding: 4px; border-radius: var(--radius-md); background: var(--color-surface-sunken); box-shadow: inset 0 0 0 1px var(--hairline); }
+#home-explore .home-switch a { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; min-width: 5.5rem; min-height: 2.5rem; padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--color-fg-muted); font-size: .9375rem; text-decoration: none; white-space: nowrap; transition: color var(--duration-fast) var(--ease-out); }
+#home-explore .home-switch a[aria-current] { color: var(--color-fg); }
 #home-explore .home-switch a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-#home-explore .home-switch__ink { position: absolute; top: 3px; bottom: 3px; left: 0; width: 100px; background: var(--color-fg); transform-origin: 0 50%; pointer-events: none; }
+#home-explore .home-switch__ink,
+#home-explore .home-switch:not(:has(> .home-switch__ink[style])) a[aria-current] { border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--color-surface); box-shadow: var(--shadow-sm); }
+#home-explore .home-switch__ink { position: absolute; top: 4px; bottom: 4px; left: 0; width: 100px; transform-origin: 0 50%; pointer-events: none; }
 #home-explore .home-switch__ink:not([style]) { visibility: hidden; }
-#home-explore .home-switch:not(:has(> .home-switch__ink[style])) a[aria-current] { background: var(--color-fg); }
 @media (hover: hover) and (pointer: fine) { #home-explore .home-switch a:not([aria-current]):hover { color: var(--color-fg); } }
 #home-explore .home-switch--kinds { display: flex; width: max-content; max-width: 100%; margin: -8px 0 20px; }
 #home-explore .home-switch--kinds a { min-width: 4.5rem; padding: 0 12px; font-size: .8125rem; }
@@ -67,26 +69,26 @@
   #home-explore .home-switch--kinds a { flex: 1; min-width: 0; padding: 0 6px; }
 }
 #home-explore .home-network { color: var(--color-fg-muted); font-size: .75rem; }
-#home-explore .home-display { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--hairline); border-radius: var(--radius); }
-#home-explore .home-display a { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: 0 9px; border-radius: var(--radius); color: var(--color-fg-muted); }
-#home-explore .home-display svg { width: 14px; height: 14px; }
-#home-explore .home-display a[aria-current] { background: var(--color-fg); color: var(--color-surface); }
+#home-explore .home-display { display: flex; gap: 2px; padding: 4px; border-radius: var(--radius-md); background: var(--color-surface-sunken); box-shadow: inset 0 0 0 1px var(--hairline); }
+#home-explore .home-display a { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; min-height: 2.5rem; padding: 0 9px; border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--color-fg-muted); }
+#home-explore .home-display svg { width: 16px; height: 16px; }
+#home-explore .home-display a[aria-current] { border-color: var(--hairline); background: var(--color-surface); box-shadow: var(--shadow-sm); color: var(--color-fg); }
 #home-explore .home-filter { position: relative; flex: none; }
-#home-explore .home-filter summary { display: flex; align-items: center; gap: 7px; min-height: 2.75rem; padding: 0 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--color-surface); color: var(--color-fg); font-size: .8125rem; list-style: none; white-space: nowrap; cursor: pointer; user-select: none; }
+#home-explore .home-filter summary { display: flex; align-items: center; gap: 7px; min-height: 2.75rem; padding: 0 14px; border: 1px solid var(--hairline-strong); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-sm); color: var(--color-fg); font-size: .875rem; list-style: none; white-space: nowrap; cursor: pointer; user-select: none; }
 #home-explore .home-filter summary::-webkit-details-marker { display: none; }
 #home-explore .home-filter summary::after { content: ""; width: 6px; height: 6px; margin: -3px 0 0 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 #home-explore .home-filter__active { width: 5px; height: 5px; background: currentColor; border-radius: 50%; }
-#home-explore .home-filter__panel { position: absolute; right: 0; top: calc(100% + 6px); transform-origin: top right; z-index: var(--rg-layer-tip); width: max-content; max-width: calc(100vw - 32px); max-height: min(70dvh, 420px); overflow-y: auto; overscroll-behavior: contain; display: grid; padding: 4px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--rg-layer-tip-shadow); font-size: .8125rem; transform-origin: top right; }
+#home-explore .home-filter__panel { position: absolute; right: 0; top: calc(100% + 6px); transform-origin: top right; z-index: var(--rg-layer-tip); width: max-content; max-width: calc(100vw - 32px); max-height: min(70dvh, 420px); overflow-y: auto; overscroll-behavior: contain; display: grid; padding: 6px; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-md); font-size: .8125rem; }
 #home-explore .home-filter__group { display: grid; padding: 4px 0; }
 #home-explore .home-filter__group + .home-filter__group { border-top: 1px solid var(--hairline); }
 #home-explore .home-filter__label { padding: 2px 8px 4px; color: var(--color-fg-muted); font-size: .6875rem; }
 #home-explore .home-filter__row { display: flex; gap: 2px; }
-#home-explore .home-filter__option { display: flex; align-items: center; gap: 6px; min-height: 2.75rem; padding: 0 10px 0 6px; border-radius: var(--radius); color: var(--color-fg); text-decoration: none; white-space: nowrap; }
+#home-explore .home-filter__option { display: flex; align-items: center; gap: 6px; min-height: 2.75rem; padding: 0 10px 0 6px; border-radius: var(--radius-md); color: var(--color-fg); text-decoration: none; white-space: nowrap; }
 #home-explore .home-filter__option .chain-icon, #home-explore .home-filter__option .link-icon { width: 15px; height: 15px; }
 #home-explore .home-filter__check { width: 12px; height: 12px; visibility: hidden; }
 #home-explore .home-filter__option[aria-current] .home-filter__check { visibility: visible; }
 @media (hover: hover) and (pointer: fine) {
-  #home-explore .home-filter__option:hover { background: color-mix(in srgb, var(--color-fg) 7%, transparent); }
+  #home-explore .home-filter__option:hover { background: var(--color-surface-hover); }
   #home-explore .home-display a:not([aria-current]):hover, #home-explore .home-filter summary:hover { color: var(--color-fg); }
 }
 /* A search names itself in the toolbar's free room, beside Filter, so it takes no line of its own;
@@ -98,8 +100,8 @@
 #home-explore .home-search-context button { flex: none; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--color-fg); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 #home-explore .home-coin-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: start; gap: 32px 18px; }
 #home-explore .home-coin-grid > * { display: block; grid-row: auto; min-width: 0; }
-#home-explore .home-coin__main { display: block; color: inherit; text-decoration: none; border-radius: var(--radius); }
-#home-explore .home-coin__art { width: 100%; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius); background: color-mix(in srgb, var(--color-fg) 5%, var(--color-surface)); }
+#home-explore .home-coin__main { display: block; color: inherit; text-decoration: none; border-radius: var(--radius-md); }
+#home-explore .home-coin__art { width: 100%; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--color-surface-sunken); }
 #home-explore .home-coin__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 #home-explore .home-coin__fallback { display: grid; width: 100%; height: 100%; place-items: center; font-size: 2.5rem; color: var(--color-fg-muted); }
 /* Every gallery card is framed; a card whose image has a known colour wears it as a border that fades into the card. */
@@ -152,10 +154,6 @@
 }
 #home-explore .home-coin__actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; }
 #home-explore .home-coin__action { min-height: 44px; padding: 4px; font-size: .8125rem; white-space: nowrap; overflow-wrap: normal; }
-#home-explore .home-coin__action.rg-button--secondary:focus-visible::before { border-color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 6%, var(--color-surface)); }
-@media (hover: hover) and (pointer: fine) {
-  #home-explore .home-coin__action.rg-button--secondary:hover::before { border-color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 6%, var(--color-surface)); }
-}
 /* The buttons lift toward the pointer; keyboard focus never moves them, and they stay still when motion is reduced.
    The lift moves `translate`, so the press's squish, which moves `transform`, plays on top of it. */
 @media (prefers-reduced-motion: no-preference) {
@@ -163,7 +161,7 @@
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) { #home-explore .home-coin__action:hover:not(:disabled) { translate: 0 -2px; } }
 /* An auction's bar at the foot of its card: how much of the auction's time has passed, in its chain's colour a little brighter than the chain's box. */
-#home-explore .home-coin__time { height: 4px; margin-top: 10px; overflow: hidden; border-radius: var(--radius); background: color-mix(in srgb, var(--color-fg) 10%, transparent); }
+#home-explore .home-coin__time { height: 4px; margin-top: 10px; overflow: hidden; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-fg) 10%, transparent); }
 #home-explore .home-coin__time span { display: block; height: 100%; background: var(--time-color); }
 #home-explore .home-coin__time--base { --time-color: #2970ff; }
 #home-explore .home-coin__time--robinhood { --time-color: #00e606; }
@@ -188,7 +186,7 @@
 #home-explore .home-market__error { margin-top: 24px; }
 #home-explore .home-load-more { display: flex; justify-content: center; margin-top: 32px; }
 #home-explore .home-result-count { margin: 20px 0 0; text-align: center; color: var(--color-fg-muted); font-size: .75rem; }
-#home-explore :is(a, button, select, summary):focus-visible { outline: 2px solid var(--color-fg); outline-offset: 3px; }
+#home-explore :is(a, button, select, summary):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 @media (max-width: 100rem) { #home-explore .home-coin-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 85rem) { #home-explore .home-coin-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 70rem) { #home-explore .home-coin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -214,16 +212,23 @@
 #home-explore .home-values { margin: 48px 0 40px; }
 #home-explore .home-values h2 { margin: 0 0 14px; font-size: 1.125rem; }
 #home-explore .home-values .value-card__face { color: inherit; text-decoration: none; }
+/* Opportunities: the ways into each market, a row of pills under the heading. */
+#home-explore .home-next > .market-list__routes { justify-content: flex-start; margin-top: 0; }
+#home-explore .home-next > .market-list__routes a { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 var(--space-2); border: 1px solid var(--hairline-strong); border-radius: var(--radius-full); background: var(--color-surface); box-shadow: var(--shadow-sm); color: var(--color-fg); font-size: .875rem; text-decoration: none; transition: background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { #home-explore .home-next > .market-list__routes a:hover { background: var(--color-surface-hover); } }
+#home-explore .home-next > .market-list__routes a:active { transform: scale(var(--active-scale)); }
+#home-explore .home-next > .market-list__routes a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+@media (pointer: coarse) { #home-explore .home-next > .market-list__routes a { min-height: 2.75rem; } }
 #home-explore .home-next__row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 /* A card that just dropped out takes no room, yet the list's motion can still show it fading while the others close up. Not `hidden`: base.css makes that win over every style, so the card would vanish at once. */
 #home-explore .home-next__row > [data-gone] { display: none; }
-#home-explore .home-next__card { display: grid; gap: 4px; min-width: 0; height: 100%; padding: var(--space-2); border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--color-surface); color: inherit; text-decoration: none; }
+#home-explore .home-next__card { display: grid; gap: 4px; min-width: 0; height: 100%; padding: var(--space-2) 20px; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); color: inherit; text-decoration: none; transition: border-color var(--duration-fast) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { #home-explore .home-next__card:hover { border-color: var(--hairline-strong); } }
 #home-explore .home-next__card:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 #home-explore .home-next__card strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #home-explore .home-next__card small { color: var(--color-fg-muted); font-size: .8125rem; }
-/* A dashed outline, with no fill, so the empty line never reads as a card to press. */
-#home-explore .home-next__empty { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px dashed var(--hairline-strong); border-radius: var(--radius); }
+/* A sunken well, with no edge or shadow, so the empty line never reads as a card to press. */
+#home-explore .home-next__empty { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-radius: var(--radius-lg); background: var(--color-surface-sunken); }
 #home-explore .home-next__mark { flex: none; width: 20px; height: 20px; color: var(--color-fg-muted); }
 #home-explore .home-next__empty > div { display: grid; gap: 2px; min-width: 0; }
 #home-explore .home-next__empty p { margin: 0; color: var(--color-fg-muted); font-size: .875rem; line-height: 1.45; }

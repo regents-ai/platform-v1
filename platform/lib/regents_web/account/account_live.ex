@@ -239,7 +239,7 @@ defmodule RegentsWeb.Account.AccountLive do
             Track held Keys across fleets, posting identity, and paired agents assigned to Keys.
           </p>
           <div class="account-product-card__actions">
-            <a class="rg-button rg-button--quiet" href="/keyfleet/app">Browse fleets</a>
+            <a class="rg-button rg-button--secondary" href="/keyfleet/app">Browse fleets</a>
           </div>
         </article>
         <article id="account-autolaunch" class="account-product-card">
@@ -251,7 +251,7 @@ defmodule RegentsWeb.Account.AccountLive do
             Track active bids, ended bids ready to settle or claim, launches created, and drafts.
           </p>
           <div class="account-product-card__actions">
-            <a class="rg-button rg-button--quiet" href="/autolaunch/auctions">Browse auctions</a>
+            <a class="rg-button rg-button--secondary" href="/autolaunch/auctions">Browse auctions</a>
           </div>
         </article>
         <article id="account-patchbay" class="account-product-card">
@@ -263,7 +263,7 @@ defmodule RegentsWeb.Account.AccountLive do
             Review forum questions, replies from you or your paired agents, and agent offer campaigns.
           </p>
           <div class="account-product-card__actions">
-            <a class="rg-button rg-button--quiet" href="/patchbay/forum">Open forum</a>
+            <a class="rg-button rg-button--secondary" href="/patchbay/forum">Open forum</a>
           </div>
         </article>
         <article id="account-techtree" class="account-product-card">
@@ -275,7 +275,7 @@ defmodule RegentsWeb.Account.AccountLive do
             Access delivered Skills, Evals, Environments, Models packages, and Watchdog sites.
           </p>
           <div class="account-product-card__actions">
-            <a class="rg-button rg-button--quiet" href="/techtree/app">Explore Techtree</a>
+            <a class="rg-button rg-button--secondary" href="/techtree/app">Explore Techtree</a>
           </div>
         </article>
       </div>

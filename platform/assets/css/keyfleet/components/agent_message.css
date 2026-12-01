@@ -50,11 +50,13 @@
   place-items: center;
   inline-size: 2.75rem;
   block-size: 2.75rem;
-  margin-inline-end: calc(var(--space-2) * -1);
+  margin-inline-end: calc(var(--space-1) * -1);
   border: 0;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-fg-muted);
   cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
 
 .agent-message__close:focus-visible {
@@ -63,6 +65,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .agent-message__close:hover {
+    background: var(--color-surface-hover);
     color: var(--color-fg);
   }
 }
@@ -90,8 +93,9 @@
   gap: var(--space-1);
   min-inline-size: 0;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
 }
 
 .agent-message__text pre {
@@ -110,7 +114,7 @@
   display: grid;
   gap: var(--space-2);
   padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .agent-message__fields {
@@ -141,7 +145,10 @@
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .admin-messages__meta {

@@ -26,19 +26,21 @@
 .toast .toast__notice {
   margin: 0;
   padding-inline-end: 2.75rem;
+  box-shadow: var(--shadow-md);
   overflow-wrap: anywhere;
 }
 
 .toast .toast__dismiss {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 0.25rem;
+  right: 0.25rem;
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  min-height: 2.75rem;
+  width: 2.5rem;
+  min-height: 2.5rem;
   padding: 0;
   border: 0;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--color-fg-muted);
   font-size: 1.25rem;
@@ -47,6 +49,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .toast .toast__dismiss:hover {
+    background: var(--color-surface-hover);
     color: var(--color-fg);
   }
 }

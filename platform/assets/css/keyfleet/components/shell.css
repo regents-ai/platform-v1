@@ -1,12 +1,17 @@
 @scope (:root[data-product="keyfleet"]:not([data-marketing])) to (.regents-frame) {
 /* Keyfleet sits inside the unified one-site workspace frame: the shared bar
    and sidebar own product/account navigation, so Keyfleet's shell gives the
-   full width to its scrolling route content. */
+   full width to its scrolling route content. Every Keyfleet page, the app's and
+   the public ones alike, spans the page beside the sidebar; its cards carry
+   the edges. */
+.rg-frame {
+  inline-size: 100%;
+  margin-inline: 0;
+}
+
 #app-shell {
   position: relative;
   isolation: isolate;
-  inline-size: 100%;
-  border-inline: 0;
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   min-width: 0;
@@ -51,7 +56,9 @@
   overscroll-behavior: contain;
 }
 
-#app-shell :focus-visible {
+/* Fields show focus with their own edge and ring (the shared field); everything
+   else that takes focus gets the ring outside it. */
+#app-shell :focus-visible:not(input, select, textarea) {
   outline: 2px solid var(--ash-ring);
   outline-offset: 2px;
 }
@@ -64,33 +71,6 @@ span.account-chip {
   border-color: var(--ash-line-strong);
 }
 
-/* A page with views shows them as tabs above its content. */
-.shell-tabs {
-  display: flex;
-  gap: 1.5rem;
-  padding-inline: var(--rg-panel-padding);
-  overflow-x: auto;
-  border-block-end: 1px solid var(--color-border);
-  scrollbar-width: thin;
-}
-
-.shell-tabs a {
-  border-block-end: 2px solid transparent;
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  min-height: 3rem;
-  min-inline-size: 2.75rem;
-  color: var(--color-fg-muted);
-  text-decoration: none;
-}
-
-.shell-tabs a[aria-current="page"] {
-  color: var(--color-fg);
-  border-block-end-color: var(--palette-tangerine-tango);
-}
-
 #route-content {
   width: 100%;
   min-height: 100%;
@@ -101,13 +81,6 @@ span.account-chip {
 @media (max-width: 47.99rem) {
   #app-shell {
     --rg-panel-padding: var(--space-2);
-  }
-
-  /* Four tabs fit a 320px phone; past that the strip scrolls on its own. */
-  .shell-tabs {
-    gap: 0.625rem;
-    padding-inline: 1rem;
-    font-size: 0.875rem;
   }
 
   #route-content {
@@ -126,7 +99,7 @@ span.account-chip {
 
 @media (hover: hover) {
   .regent-footer__social > a:hover {
-    background: color-mix(in oklch, var(--color-fg) 6%, transparent);
+    background: var(--color-surface-hover);
   }
 }
 

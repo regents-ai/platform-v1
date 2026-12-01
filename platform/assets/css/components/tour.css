@@ -1,14 +1,26 @@
 @layer regents-product {
 /* The guided tour (`RegentsWeb.Components.Tour`, hooks/tour.ts): a layer
    over the whole screen, in the tip's place, that takes no presses; only its
-   card does. The dimming and the ring are pieces one pixel square that the
-   script moves and stretches by transform alone. */
+   card does. The dimming and the ring are lines one pixel square that the
+   script moves and stretches, and corners it only moves, all by transform
+   alone. The script sets how round the hole's corners are, --tour-r, once a
+   step. */
 .tour {
+  /* How thick the ring is: EDGE in tour/place.ts. */
+  --tour-edge: 2px;
+  /* Half the blend across a corner's curved edge: one screen pixel. */
+  --tour-soft: 0.5px;
   position: fixed;
   inset: 0;
   z-index: var(--rg-layer-tip);
   overflow: clip;
   pointer-events: none;
+}
+
+@media (min-resolution: 2dppx) {
+  .tour {
+    --tour-soft: 0.25px;
+  }
 }
 
 .tour__stage,
@@ -44,7 +56,51 @@
 }
 
 .tour__edge > .tour__piece {
-  background: var(--ash-signal);
+  background: var(--color-focus);
+}
+
+/* A corner takes its colour from the lines' own rule and its shape from a
+   mask round the corner's centre, which never changes while it moves. A
+   corner of the dimming is the hole's radius square, with a quarter circle
+   taken out toward the hole; its edge lies under the middle of the ring, so
+   the ring's inner edge meets the page alone. A corner of the ring is as
+   much larger as the ring is thick: a quarter ring round the same centre. */
+.tour__piece.tour__corner {
+  width: var(--tour-r);
+  height: var(--tour-r);
+  mask-image: radial-gradient(
+    circle at var(--tour-at),
+    transparent calc(var(--tour-r) + var(--tour-edge) / 2 - var(--tour-soft)),
+    #000 calc(var(--tour-r) + var(--tour-edge) / 2 + var(--tour-soft))
+  );
+}
+
+.tour__edge > .tour__corner {
+  width: calc(var(--tour-r) + var(--tour-edge));
+  height: calc(var(--tour-r) + var(--tour-edge));
+  mask-image: radial-gradient(
+    circle at var(--tour-at),
+    transparent calc(var(--tour-r) - var(--tour-soft)),
+    #000 calc(var(--tour-r) + var(--tour-soft)),
+    #000 calc(var(--tour-r) + var(--tour-edge) - var(--tour-soft)),
+    transparent calc(var(--tour-r) + var(--tour-edge) + var(--tour-soft))
+  );
+}
+
+.tour__corner[data-corner="top-left"] {
+  --tour-at: 100% 100%;
+}
+
+.tour__corner[data-corner="top-right"] {
+  --tour-at: 0 100%;
+}
+
+.tour__corner[data-corner="bottom-right"] {
+  --tour-at: 0 0;
+}
+
+.tour__corner[data-corner="bottom-left"] {
+  --tour-at: 100% 0;
 }
 
 /* The light round the ring shows once a first frame of it has really been
@@ -61,8 +117,8 @@
   visibility: visible;
 }
 
-/* A tip: a firm edge on the page's own fill. On a phone it spans the screen,
-   less the page's gutter on each side. */
+/* A tip: a raised rounded card. On a phone it spans the screen, less the page's
+   gutter on each side. */
 .tour__spot {
   position: absolute;
   top: 0;
@@ -74,9 +130,10 @@
   display: grid;
   gap: var(--space-1);
   padding: var(--space-2);
-  border: 1px solid var(--ash-quiet);
-  background: var(--ash-ground);
-  color: var(--ash-ink);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-fg);
   box-shadow: var(--rg-layer-tip-shadow);
   font-family: var(--font-family-ui);
   font-size: var(--type-label-size);
@@ -100,11 +157,12 @@
 .tour__dots > li {
   width: 6px;
   height: 6px;
-  background: var(--ash-raised);
+  border-radius: var(--radius-full);
+  background: var(--color-border);
 }
 
 .tour__dots > [data-current] {
-  background: var(--ash-signal);
+  background: var(--color-button);
 }
 
 .tour__words {

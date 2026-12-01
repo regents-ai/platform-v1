@@ -1,5 +1,6 @@
 @layer regents-product {
-/* Utility pages use open sections, readable headings and quiet separators. */
+/* Utility pages: rounded cards on the surface, readable headings and quiet
+   separators inside them. */
 
 .account-page {
   display: grid;
@@ -12,9 +13,10 @@
 
 .account-panel {
   min-width: 0;
-  border: 0;
-  border-block-start: 1px solid var(--color-border);
-  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .account-page h1,
@@ -50,7 +52,7 @@
 .account-panel {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3) 0;
+  padding: var(--space-3);
 }
 
 /* The same size as the shared sections beside them (Agents). */
@@ -67,7 +69,7 @@
   margin: 0;
 }
 
-/* Rules go between rows only; the section's own rule is above its heading. */
+/* Rules go between rows only. */
 .account-details dl > div {
   display: grid;
   gap: var(--space-1);
@@ -75,7 +77,7 @@
 
 .account-details dl > div + div {
   padding-block-start: var(--space-2);
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .account-details dd {
@@ -118,8 +120,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
+  padding: 0.75rem var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .verified-connections__list li > div {
@@ -133,12 +137,15 @@
 }
 
 .verified-connections__notice {
-  padding-inline-start: var(--space-2);
-  border-inline-start: 3px solid var(--ash-signal);
+  padding: 0.75rem var(--space-2);
+  border: 1px solid color-mix(in oklab, var(--color-info) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--color-info-tint);
 }
 
 .verified-connections__notice--error {
-  border-inline-start-color: var(--ash-signal);
+  border-color: color-mix(in oklab, var(--color-error) 30%, transparent);
+  background: var(--color-error-tint);
 }
 
 @media (max-width: 30rem) {
@@ -206,7 +213,8 @@
   width: 6rem;
   height: 6rem;
   overflow: hidden;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
 }
 
 .account-agent-picture__frame img {
@@ -241,7 +249,7 @@
 
 /* The file field is hidden; its button shows where keyboard focus is. */
 .account-agent-picture form:has(input[type="file"]:focus-visible) .account-agent-picture__choose {
-  outline: 2px solid var(--color-focus-ring, Highlight);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -276,8 +284,10 @@
 .account-names__list li {
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
+  padding: 0.75rem var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .account-names__list li > div {
@@ -359,9 +369,11 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: var(--space-2);
   margin: 0;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .account-overview__strip > div {
@@ -406,8 +418,10 @@
   gap: var(--space-2);
   min-width: 0;
   padding: var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .account-product-card__head {
@@ -428,8 +442,9 @@
 .account-pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--color-border);
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
   color: var(--color-fg-muted);
   font-family: var(--font-family-mono);
   font-size: 0.75rem;
@@ -438,8 +453,8 @@
 }
 
 .account-pill--active {
-  border-color: var(--color-fg);
-  color: var(--color-fg);
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .account-product-card__stats {
@@ -448,7 +463,7 @@
   gap: var(--space-2);
   margin: 0;
   padding-block: var(--space-2);
-  border-block: 1px solid var(--color-border);
+  border-block: 1px solid var(--hairline);
 }
 
 .account-product-card__stats > div {
@@ -488,7 +503,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0.25rem var(--space-2);
-  color: var(--color-fg);
+  color: var(--color-link);
   font-size: 0.9375rem;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -552,8 +567,10 @@
   display: grid;
   gap: var(--space-1);
   padding: var(--space-4);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .account-agents__empty-detail {
@@ -578,21 +595,10 @@
   gap: var(--space-2);
   min-width: 0;
   padding: var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
-  transition: border-color 150ms ease-out;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .account-agent-card:hover {
-    border-color: var(--hairline-strong, var(--color-fg-muted));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .account-agent-card {
-    transition: none;
-  }
+  box-shadow: var(--shadow-sm);
 }
 
 .account-agent-card__head {
@@ -610,8 +616,9 @@
   inline-size: 3.5rem;
   block-size: 3.5rem;
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
 }
 
 .account-agent-card__media img {
@@ -676,7 +683,7 @@
   gap: 0.45rem;
   margin: 0;
   padding-block-start: var(--space-2);
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .account-agent-card__facts > div {
@@ -711,7 +718,7 @@
   gap: var(--space-1) var(--space-2);
   margin-block-start: auto;
   padding-block-start: var(--space-2);
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .account-agent-card__actions .rg-button--quiet {

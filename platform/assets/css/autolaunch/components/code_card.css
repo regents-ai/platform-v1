@@ -10,7 +10,9 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--code-card-accent) 45%, transparent);
+  border-radius: var(--radius-xl);
   background: #0a0c11;
+  box-shadow: var(--shadow-lg);
   color: var(--code-card-ink);
 }
 
@@ -21,7 +23,6 @@
 
 .code-card::backdrop {
   background: rgb(4 5 8 / 0.62);
-  backdrop-filter: blur(6px);
 }
 
 /* The guide link and the close button hold the top right corner. On a phone the
@@ -67,6 +68,7 @@
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
+  border-radius: var(--radius-md);
 }
 
 .code-card__close svg {
@@ -102,7 +104,8 @@
   gap: 0.3rem;
   min-width: 0;
   padding: 0.75rem 0.875rem;
-  border-left: 2px solid var(--code-card-accent);
+  border: 1px solid color-mix(in srgb, var(--code-card-ink) 10%, transparent);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--code-card-ink) 5%, transparent);
 }
 
@@ -134,6 +137,7 @@
 .code-card__tool pre {
   padding: 0.5rem 0.75rem;
   overflow-x: auto;
+  border-radius: var(--radius-sm);
   background: rgb(0 0 0 / 0.4);
 }
 

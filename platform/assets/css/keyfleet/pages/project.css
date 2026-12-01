@@ -1,8 +1,8 @@
 @scope (:root[data-product="keyfleet"]:not([data-marketing])) to (.regents-frame) {
 @layer regents-product {
-/* A project's page (`KeyfleetWeb.ProjectLive`) is one solid card over the
+/* A project's page (`KeyfleetWeb.ProjectLive`) is one rounded card over the
    swarm city, in the workspace's Key grammar: the display face for headings,
-   a mono kicker for each item's type, a framed badge for where it stands and
+   a mono kicker for each item's type, a tinted pill for where it stands and
    hairlines between rows. Its four lists sit two to a row where there is room
    and stack on a phone. Every title wraps wherever it must and opens its
    item. */
@@ -13,8 +13,10 @@
   min-width: 0;
   max-width: 72rem;
   padding: var(--rg-panel-padding);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
   overflow-wrap: anywhere;
 }
 
@@ -87,7 +89,7 @@
   align-content: start;
   min-width: 0;
   padding-block-start: 1rem;
-  border-block-start: 1px solid var(--ash-line-strong);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .project-part h2 {
@@ -125,7 +127,7 @@
 }
 
 .project-items li + li {
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .project-item {
@@ -145,7 +147,7 @@
   margin: 0.4rem 0 0 0.35rem;
   padding: 0 0 0 0.9rem;
   list-style: none;
-  border-inline-start: 1px solid var(--ash-line-strong);
+  border-inline-start: 1px solid var(--hairline-strong);
   font-size: 0.9rem;
 }
 
@@ -196,8 +198,9 @@
 }
 
 .project-standing {
-  padding: 0.1rem 0.4rem;
-  border: 1px solid var(--ash-line-strong);
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
   font-family: var(--font-family-ui);
   font-size: 0.7rem;
   letter-spacing: 0.08em;
@@ -230,17 +233,19 @@
 
 /* What only members see is said once, under the goals. */
 .project-note {
-  padding-inline-start: 0.75rem;
-  border-inline-start: 3px solid var(--ash-accent-warm);
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
   color: var(--color-fg-muted);
 }
 
 /* Public saved notebook runs surfaced at the top of a project page, clearly
    separated from the members-only workspace. */
 .project-demonstrations {
-  padding: var(--space-4, 1rem);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-elevated, var(--color-surface));
+  padding: var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-elevated);
 }
 
 .project-demo-note {

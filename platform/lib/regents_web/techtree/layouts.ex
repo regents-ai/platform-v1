@@ -39,7 +39,7 @@ defmodule RegentsWeb.Techtree.Layouts do
       sidebar_links={@service_links}
       sidebar_guides={@guide_navigation}
     >
-      <:workspace_actions><BookCall.book_call class="tt-book" /></:workspace_actions>
+      <:workspace_actions><BookCall.book_call /></:workspace_actions>
     </Shell.site_bar>
     <Regent.Structure.frame class="techtree-frame">
       {@inner_content}

@@ -1,7 +1,7 @@
 @scope (:root[data-product="keyfleet"]:not([data-marketing])) to (.regents-frame) {
 @layer regents-product {
 /* Proposals stand on the same Key grammar as the workspace: one ground,
-   hairline panels, the display face for headings and a mono voice for
+   rounded hairline panels, the display face for headings and a mono voice for
    kickers. Proposal text and addresses wrap, so nothing widens the page. */
 
 .proposals-page {
@@ -14,8 +14,10 @@
 .proposals-heading,
 .proposals-panel {
   min-width: 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .proposals-page h1,
@@ -60,9 +62,8 @@
 
 .proposals-notice {
   padding: 0.75rem 1rem;
-  border: 1px solid var(--color-border);
-  border-inline-start: 3px solid var(--ash-accent-warm);
-  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
   line-height: 1.5;
 }
 
@@ -114,8 +115,9 @@
   display: grid;
   gap: 0.6rem;
   min-width: 0;
-  padding: 0.9rem;
-  border: 1px solid var(--color-border);
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
 }
 
 .proposals-card-action {
@@ -129,8 +131,8 @@
   gap: 0.75rem;
   min-width: 0;
   padding: 0.75rem var(--rg-panel-padding);
-  border-inline-start: 1px solid var(--color-border);
-  border-block-end: 1px solid var(--color-border);
+  border-inline-start: 1px solid var(--hairline);
+  border-block-end: 1px solid var(--hairline);
 }
 
 .open-proposals h2 {
@@ -159,7 +161,7 @@
 
 .open-proposal + .open-proposal {
   padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .open-proposal p {
@@ -262,7 +264,7 @@
     grid-column: auto;
     grid-row: auto;
     padding: 0 0 1rem;
-    border-block-end: 1px solid var(--color-border);
+    border-block-end: 1px solid var(--hairline);
   }
 }
 
@@ -279,8 +281,9 @@
 }
 
 .proposals-badge {
-  padding: 0.1rem 0.4rem;
-  border: 1px solid var(--ash-line-strong);
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
   color: var(--color-fg);
   font-family: var(--font-family-ui);
   font-size: 0.7rem;
@@ -308,17 +311,16 @@
 }
 
 .proposals-badge[data-status="open"] {
-  border-color: var(--ash-accent);
-  color: var(--ash-accent);
+  background: var(--color-accent-tint);
+  color: var(--color-fg);
 }
 
 .proposals-badge:is([data-status="waiting"], [data-status="approved"], [data-status="executed"]) {
-  border-color: var(--color-success);
+  background: var(--color-success-tint);
   color: var(--color-success);
 }
 
 .proposals-badge:is([data-status="rejected"], [data-status="cancelled"], [data-status="execution_expired"]) {
-  border-color: var(--color-border);
   color: var(--color-fg-muted);
 }
 
@@ -336,6 +338,7 @@
   position: relative;
   grid-column: 1 / -1;
   height: 0.375rem;
+  border-radius: var(--radius-full);
   background: linear-gradient(
     to right in oklch,
     var(--color-success) 0 var(--yes),
@@ -475,7 +478,7 @@
   gap: 0.2rem;
   min-width: 0;
   padding-block-end: 0.75rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--hairline);
 }
 
 /* Each movement of money is one line: what moved, then to whom or for what. */
@@ -597,7 +600,7 @@
 .proposals-table th,
 .proposals-table td {
   padding: 0.4rem 0.75rem 0.4rem 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--hairline);
   text-align: start;
   white-space: nowrap;
 }
@@ -642,9 +645,9 @@
   #treasury-page .proposals-table { display: table; table-layout: fixed; }
   #treasury-page .proposals-table th, #treasury-page .proposals-table td { white-space: normal; overflow-wrap: anywhere; }
   .treasury-permissions { margin: 0; }
-  .treasury-permissions > div { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(14rem, 1fr); gap: 1rem; padding-block: .8rem; border-bottom: 1px solid var(--color-border); }
+  .treasury-permissions > div { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(14rem, 1fr); gap: 1rem; padding-block: .8rem; border-bottom: 1px solid var(--hairline); }
   .treasury-permissions dd { margin: 0; }
-  .treasury-history { display: grid; gap: 1rem; border-top: 1px solid var(--color-border); padding-block-start: 1.25rem; }
+  .treasury-history { display: grid; gap: 1rem; border-top: 1px solid var(--hairline); padding-block-start: 1.25rem; }
   @media (max-width: 40rem) { .treasury-permissions > div { grid-template-columns: 1fr; gap: .25rem; } }
   /* The month's usage: each figure large right under its name, with its count
      beneath when it has one. */

@@ -38,7 +38,6 @@
 @import "./pages/home.css";
 @import "./pages/legal.css";
 @import "./pages/reading.css";
-@import "./pages/early.css";
 @import "./pages/account.css";
 @import "./pages/fleet.css";
 @import "./pages/members.css";
@@ -56,7 +55,6 @@
 @import "./pages/atlas.css";
 @import "./pages/atlas_blocks.css";
 @import "./pages/seasons.css";
-@import "./pages/animations.css";
 @import "./pages/harbour.css";
 @import "./components/account_auth_status.css";
 @import "./app.css";

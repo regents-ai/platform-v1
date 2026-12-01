@@ -45,7 +45,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-fg);
   cursor: pointer;
@@ -70,7 +70,7 @@
   width: calc(var(--theme-switch-lens) + var(--theme-switch-travel));
   height: var(--theme-switch-track);
   border: 1px solid var(--color-fg-muted);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-bg);
 }
 

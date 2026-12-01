@@ -21,7 +21,6 @@
 @import "./components/lab_blocks.css";
 @import "./components/tour.css";
 @import "./pages/home.css";
-@import "./pages/home_pictures.css";
 @import "./pages/legal.css";
 @import "./pages/admin_pictures.css";
 @import "./pages/admin_links.css";
@@ -56,10 +55,6 @@
    their own. `:where` keeps each rule's weight as it was. */
 :root:where([data-brand="platform"]:not([data-product="keyfleet"])) {
   color-scheme: light dark;
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-button: 0px;
   font-family: var(--font-family-ui);
   font-synthesis: none;
 }
@@ -137,15 +132,50 @@ h6 {
 }
 
 /* Native fallback controls; actual application actions use Regent.Primitives.
-   In the lowest layer, so any component's own button or field rule wins. */
+   In the lowest layer, so any component's own button or field rule wins. A bare
+   button reads as the shared secondary button and a bare field as the shared
+   field: rounded, filled, edged in the strong border, 44px tall. */
 @layer regents-base {
   button:not(.rg-button),
-  input,
-  select {
-    border: 1px solid currentColor;
-    border-radius: 0;
-    background: var(--color-surface-elevated, Canvas);
-    color: var(--color-fg, CanvasText);
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]),
+  select,
+  textarea {
+    min-height: 2.75rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-fg);
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]),
+  textarea {
+    padding: 10px 12px;
+  }
+
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]), select, textarea):focus-visible {
+    border-color: var(--color-focus);
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-focus) 28%, transparent);
+  }
+
+  button:not(.rg-button) {
+    padding: 0.5rem var(--space-2);
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    :is(button:not(.rg-button), select):not(:disabled):hover {
+      background: var(--color-surface-hover);
+    }
+  }
+
+  button:not(.rg-button):not(:disabled):active {
+    transform: scale(var(--active-scale));
   }
 
   /* Any bare <select> outside a custom wrapper still gets an inset chevron so
@@ -156,8 +186,7 @@ h6 {
     --rg-base-chevron-inset: 14px;
     appearance: none;
     -webkit-appearance: none;
-    min-height: 2.75rem;
-    padding: 0.45rem calc(var(--rg-base-chevron-inset) + 22px) 0.45rem 0.75rem;
+    padding: 10px calc(var(--rg-base-chevron-inset) + 22px) 10px 12px;
     cursor: pointer;
     background-image:
       linear-gradient(45deg, transparent 42%, currentColor 42%, currentColor 58%, transparent 58%),
@@ -173,23 +202,18 @@ h6 {
     select {
       appearance: auto;
       background-image: none;
-      padding-inline-end: 0.75rem;
+      padding-inline-end: 12px;
     }
-  }
-
-  button:not(.rg-button) {
-    min-height: 2.75rem;
-    padding: 0.5rem 0.75rem;
-    cursor: pointer;
   }
 }
 
+/* Fields show focus with their own edge and ring (above); everything else that
+   takes focus gets the product's ring outside it. */
 button:focus-visible,
 a:focus-visible,
-input:focus-visible,
-select:focus-visible,
+input:is([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]):focus-visible,
 [tabindex]:not([tabindex="-1"]):focus-visible {
-  outline: 2px solid var(--color-focus-ring, Highlight);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -234,34 +258,37 @@ select:focus-visible,
   }
 }
 
-/* Shared product footer. Product sheets can override its layout. */
+/* Shared product footer: quiet and padded, its links in one row, no boxes. Product
+   sheets can override its layout. */
 .regent-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--rg-panel-padding);
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4) var(--rg-panel-padding);
   border-top: 1px solid var(--hairline);
+  color: var(--color-fg-muted);
   font-size: 0.8125rem;
 }
 .regent-footer p { margin: 0; }
-.regent-footer__social { display: flex; align-items: center; gap: var(--space-2); }
-.regent-footer__social > a { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; }
+.regent-footer__social { display: flex; align-items: center; gap: var(--space-1); }
+.regent-footer__social > a { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-md); }
 .regent-footer__social > a svg { width: 1.25rem; height: 1.25rem; }
 .regent-footer__links { display: flex; flex-wrap: wrap; column-gap: var(--space-3); }
-.regent-footer__links a { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; }
+.regent-footer__links a { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; text-decoration: none; }
 .regent-footer__links .regent-footer__guide {
   anchor-name: --rg-tip;
   display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0;
-  background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer;
+  background: none; color: inherit; font: inherit; cursor: pointer;
 }
 /* The two legal documents stay together, apart from the rest by a hairline where
    they share its line and on a line of their own on a phone. */
 .regent-footer__legal { display: flex; column-gap: var(--space-3); }
-.regent-footer :is(a, .regent-footer__guide) { transition: color 140ms ease; }
+.regent-footer :is(a, .regent-footer__guide) { transition: color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out); }
 @media (hover: hover) {
-  :where(.regent-footer :is(a, .regent-footer__guide)):hover { color: var(--ash-signal); }
+  :where(.regent-footer :is(a, .regent-footer__guide)):hover { color: var(--color-fg); }
+  :where(.regent-footer__social > a):hover { background: var(--color-surface-hover); }
 }
 @media (min-width: 48rem) {
   .regent-footer__legal { padding-inline-start: var(--space-3); border-inline-start: 1px solid var(--hairline); }
@@ -294,8 +321,6 @@ body:has(> .regent-footer) > [data-phx-main] { display: grid; grid-template-rows
 body > .regent-footer {
   margin-inline: auto;
   width: min(calc(100% - 2 * var(--rg-page-gutter)), var(--rg-frame-max));
-  border-inline: 1px solid var(--hairline);
-  border-bottom: 1px solid var(--hairline);
 }
 @media (max-width: 74.99rem) { body > .regent-footer { --rg-page-gutter: var(--space-3); } }
 @media (max-width: 47.99rem) { body > .regent-footer { --rg-page-gutter: var(--space-2); } }

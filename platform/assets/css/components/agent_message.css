@@ -1,7 +1,7 @@
 /* The Agent Message button on /agents, and its dialog (`AgentMessage.dialog`),
-   which wears the night frame the tools list wears (`agent_tools.css`). Each
-   text keeps its title and copy press on one line and wraps its code, so
-   nothing scrolls sideways on a phone. */
+   which wears the frame the tools list wears (`agent_tools.css`). Each text
+   keeps its title and copy press on one line and wraps its code, so nothing
+   scrolls sideways on a phone. */
 .agent-message-button {
   margin-block-start: var(--space-4);
 }
@@ -29,23 +29,13 @@
 }
 
 .agent-message__text pre code {
-  color: var(--agent-tools-ink);
+  color: var(--color-fg);
   font: 0.75rem/1.5 var(--font-family-mono);
   overflow-wrap: anywhere;
 }
 
-/* The person's own message, under the texts. The dialog is night in either
-   theme, so its fields, hints and receipt take the dark theme's colour roles. */
+/* The person's own message, under the texts. */
 .agent-message__form {
-  color-scheme: dark;
-  --color-bg: #0B0B0B;
-  --color-surface: #141414;
-  --color-border: #2A2A2A;
-  --color-fg: var(--agent-tools-ink);
-  --color-fg-muted: color-mix(in srgb, var(--color-fg) 65%, var(--color-bg));
-  --color-success: #7ED8A9;
-  --color-error: #FF9B8F;
-  --color-focus: #AECACD;
   display: grid;
   gap: var(--space-2);
   width: 100%;
@@ -87,7 +77,10 @@
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .admin-messages__meta {
@@ -113,21 +106,9 @@
 }
 }
 
-/* The copy buttons, in the dialog's colours in either theme. */
+/* The copy buttons, a step smaller than the page's. */
 .agent-message__head .rg-button {
-  --rg-local-fill: rgb(7 8 12 / 0.72);
-  --rg-local-ink: var(--agent-tools-ink);
   min-height: 2.75rem;
   padding: 0 0.75rem;
   font-size: 0.8125rem;
-}
-
-.agent-message__head .rg-button:focus-visible {
-  --rg-local-ink: var(--agent-tools-cool);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .agent-message__head .rg-button:hover {
-    --rg-local-ink: var(--agent-tools-cool);
-  }
 }

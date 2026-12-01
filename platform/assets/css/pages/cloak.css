@@ -171,7 +171,7 @@
 }
 
 .cloak-bar-gh:focus-visible {
-  outline: 2px solid var(--focus, var(--ink, var(--color-fg)));
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 

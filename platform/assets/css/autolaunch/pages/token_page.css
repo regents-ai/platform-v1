@@ -1,25 +1,66 @@
 @scope (:root[data-product="autolaunch"]:not([data-marketing])) to (.regents-frame) {
 /* The token page, in the manner of a trading site: the heading across the
-   top; then the price, the chart and the market figures, with the creator and
-   the contracts under them, beside the trade widget and Claim Rewards, which
-   stay in view while the page scrolls. On a phone the price, chart and
-   figures come first, then the widget, then the creator and contracts. */
+   top; then one card with the price, its chart and the market figures, with the
+   trade widget and Claim Rewards beside it on a wide screen and under it on a
+   narrow one; then the revenue, the creator and the contracts, each a card. */
+.token-page { max-width: 75rem; container-type: inline-size; }
 .token-page__head { display: grid; gap: var(--space-2); min-width: 0; }
 .token-page__note { margin: 0; color: var(--color-fg-muted); font-size: .875rem; }
-.token-page__layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "overview" "side" "details"; gap: var(--space-5); align-items: start; min-width: 0; }
-.token-page__overview { grid-area: overview; display: grid; gap: var(--space-5); min-width: 0; }
-.token-page__side { grid-area: side; display: grid; gap: var(--space-3); justify-items: stretch; min-width: 0; }
-.token-page__details { grid-area: details; display: grid; gap: var(--space-5); min-width: 0; }
-.token-page__title { margin: 0 0 var(--space-2); font-size: 1.25rem; font-weight: 400; }
+.token-page__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-items: start; min-width: 0; }
+.token-page__overview, .token-page__side, .token-page__details { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
+@container (min-width: 52rem) {
+  .token-page__layout {
+    grid-template-columns: minmax(0, 1fr) 23rem;
+    grid-template-areas: "overview side" "details side";
+    column-gap: var(--space-4);
+  }
+  .token-page__overview { grid-area: overview; }
+  .token-page__side { grid-area: side; }
+  .token-page__details { grid-area: details; }
+  /* The trade widget and Claim Rewards stay in view while the page scrolls. In a
+     window too short to hold them they scroll with the page instead, so their
+     lower part is never out of reach. */
+  @media (min-height: 56rem) { .token-page__side { position: sticky; top: var(--space-4); } }
+}
+.token-page__title { margin: 0 0 var(--space-2); font-size: 1.125rem; font-weight: 400; }
 /* While the token is first read, the page holds a screen's height, so the
    footer does not sit under the reading card and jump when the token arrives. */
 .token-page__reading { min-height: 100svh; }
-@container shell-page (min-width: 60rem) {
-  .token-page__layout { grid-template-columns: minmax(0, 1fr) minmax(21rem, 24rem); grid-template-areas: "overview side" "details side"; }
-  /* In a window too short to hold them, they scroll with the page instead,
-     so their lower part is never out of reach. */
-  @media (min-height: 56rem) { .token-page__side { position: sticky; top: var(--space-4); } }
+
+/* The price, its chart and the market figures share one card. The chart's own
+   panel lies flat inside it. */
+.token-page__overview {
+  padding: clamp(1rem, 3cqi, 1.5rem);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
+.token-page__overview > .token-page__chart { border: 0; border-radius: var(--radius-lg); background: none; box-shadow: none; }
+
+/* The price chart (`PriceChart`): what the line shows with the Trades or Time
+   choice above it, the line in the colour of the token's picture, and the low,
+   the high and the trades under it. */
+.price-chart { --price-line: var(--image-color, var(--color-fg)); display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding-block: var(--space-3) 0; }
+.price-chart__caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; color: var(--color-fg-muted); font-size: .8125rem; }
+.price-chart__change { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+/* Trades or Time: a sunken track with the chosen one raised. */
+.price-chart__scale { display: inline-flex; gap: 2px; margin-inline-start: auto; padding: 3px; border-radius: var(--radius-md); background: var(--color-surface-sunken); box-shadow: inset 0 0 0 1px var(--hairline); }
+.price-chart__scale label { position: relative; display: inline-grid; place-items: center; min-height: 28px; padding: 0 10px; border-radius: var(--radius-sm); color: var(--color-fg-muted); font-size: .8125rem; cursor: pointer; transition: color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out); }
+.price-chart__scale input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.price-chart__scale label:has(input:checked) { background: var(--color-surface); color: var(--color-fg); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm); }
+.price-chart__scale label:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) { .price-chart__scale label:hover { color: var(--color-fg); } }
+@media (pointer: coarse) { .price-chart__scale label { min-height: 44px; } }
+.price-chart__line { display: block; width: 100%; height: 280px; border-radius: var(--radius-md); }
+.price-chart__line[data-unavailable] { display: none; }
+.price-chart:has(.price-chart__line[data-unavailable]) .price-chart__scale { display: none; }
+.price-chart__caption-reading { width: 50%; height: 1rem; }
+.price-chart__facts-reading { width: 70%; height: 1.25rem; }
+.price-chart__facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin: 0; color: var(--color-fg-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.price-chart__facts div { display: flex; gap: 6px; min-width: 0; }
+.price-chart__facts dd { margin: 0; color: var(--color-fg); overflow-wrap: anywhere; }
+@media (max-width: 40rem) { .price-chart__line { height: 200px; } }
 
 /* The price, large, with its move since the pool opened, and the price in
    the currency under it. The number is never broken: a price too long for its
@@ -30,109 +71,211 @@
 .token-figures__price { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); }
 .token-figures__price strong { font-size: min(clamp(2.25rem, 1.6rem + 2.4vw, 3rem), calc(100cqi / (var(--figure-length, 12) * .58))); font-weight: 400; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .token-figures__price .figure__value { white-space: nowrap; }
-.token-figures__move { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font-size: .9375rem; font-variant-numeric: tabular-nums; }
-.token-figures__move--up { color: var(--color-success); background: color-mix(in srgb, var(--color-success) 12%, transparent); }
-.token-figures__move--down { color: var(--color-error); background: color-mix(in srgb, var(--color-error) 12%, transparent); }
+.token-figures__move { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: var(--radius-full); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.token-figures__move--up { color: var(--color-success); background: var(--color-success-tint); }
+.token-figures__move--down { color: var(--color-error); background: var(--color-error-tint); }
 .token-figures__unit { color: var(--color-fg-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
 
-/* The chart in its sheet: what the line is and the Trades or Time choice
-   above, the low, the high and the trades in a footer. */
-.token-page__chart .price-chart { gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 0; background: none; }
-.token-page__chart .price-chart__caption { align-items: center; font-size: .8125rem; }
-.token-page__chart .price-chart__line { height: 280px; }
-.token-page__chart .price-chart__facts { gap: var(--space-1) var(--space-5); padding-top: var(--space-2); border-top: 1px solid var(--hairline); color: var(--color-fg-muted); }
-.token-page__chart .price-chart__facts dd { color: var(--color-fg); }
-@media (max-width: 40rem) { .token-page__chart .price-chart__line { height: 200px; } }
-
-/* The market figures, three to a row on a wide screen and two on a phone. A
-   figure is never broken: one too long to share its row takes a row to itself. */
-.token-market__stats { display: flex; flex-wrap: wrap; margin: 0; border-top: 1px solid var(--hairline); }
-.token-market__stats > div { flex: 1 1 calc(100% / 3); display: grid; align-content: start; gap: 4px; min-width: max-content; padding: var(--space-3) var(--space-3) var(--space-3) 0; border-bottom: 1px solid var(--hairline); }
+/* The market figures, a label over each value, three to a row on a wide card
+   and two on a phone. A figure is never broken: one too long to share its row
+   takes a row to itself. */
+.token-market { padding-top: var(--space-3); border-top: 1px solid var(--hairline); }
+.token-market__stats { display: flex; flex-wrap: wrap; gap: var(--space-3) 0; margin: 0; }
+.token-market__stats > div { flex: 1 1 calc(100% / 3); display: grid; align-content: start; gap: 4px; min-width: max-content; padding-inline-end: var(--space-3); }
 .token-market__stats dt { color: var(--color-fg-muted); font-size: .8125rem; }
-.token-market__stats dd { margin: 0; font-size: 1.125rem; white-space: nowrap; }
-@media (max-width: 40rem) { .token-market__stats > div { flex-basis: 50%; } }
+.token-market__stats dd { margin: 0; font-size: 1.125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@container (max-width: 30rem) { .token-market__stats > div { flex-basis: 50%; } }
 
-/* The creator and the contracts as plain lists: a label and its value on
-   each ruled row. */
-.token-facts { gap: var(--space-5); }
-.token-facts .launch-trust__block { gap: 0; padding: 0; border: 0; background: none; }
-.token-facts .launch-trust__block > h2 { margin: 0 0 var(--space-2); font-size: 1.25rem; font-weight: 400; }
-.token-facts .launch-trust__rows { display: block; border-top: 1px solid var(--hairline); font-size: .9375rem; }
-.token-facts .launch-trust__rows > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: center; gap: var(--space-3); min-height: 48px; padding-block: 6px; border-bottom: 1px solid var(--hairline); }
+/* The creator and the contracts, each a card of label and value rows with a
+   hairline between them. */
+.token-facts { gap: var(--space-3); }
+.token-facts > section {
+  display: grid;
+  min-width: 0;
+  padding: var(--space-2) clamp(1rem, 3cqi, 1.5rem) var(--space-1);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.token-facts .launch-trust__block { gap: 0; }
+.token-facts .launch-trust__block > h2 { margin: 0 0 var(--space-1); font-size: 1.125rem; font-weight: 400; }
+.token-facts .token-page__title { margin-bottom: var(--space-1); }
+.token-facts .launch-trust__rows { display: block; font-size: .9375rem; }
+.token-facts .launch-trust__rows > div,
+.token-facts__list > li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: center; gap: var(--space-3); min-height: 48px; padding-block: 6px; }
+.token-facts .launch-trust__rows > div + div,
+.token-facts__list > li + li { border-top: 1px solid var(--hairline); }
 .token-facts .launch-trust__rows dt { font-size: .875rem; }
-.token-facts__list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--hairline); }
-.token-facts__list > li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: center; gap: var(--space-3); min-height: 48px; padding-block: 6px; border-bottom: 1px solid var(--hairline); font-size: .9375rem; }
+.token-facts__list { margin: 0; padding: 0; list-style: none; }
+.token-facts__list > li { font-size: .9375rem; }
 .token-facts__label { color: var(--color-fg-muted); font-size: .875rem; }
-@media (max-width: 30rem) {
-  .token-facts .launch-trust__rows > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .token-facts__list > li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+@container (max-width: 30rem) {
+  .token-facts .launch-trust__rows > div { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-block: 10px; }
+  .token-facts__list > li { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-block: 10px; }
 }
 
-/* The trade widget: a sliding selector over one view at a time. */
-.token-trade { position: relative; display: grid; gap: var(--space-2); width: 100%; min-width: 0; }
-.token-trade__tabs { position: relative; display: inline-flex; justify-self: start; padding: 3px; border: 1px solid var(--hairline-strong); background: var(--color-surface); }
-.token-trade__tabs [role="tab"] { position: relative; z-index: 1; min-width: 5.5rem; min-height: 2.75rem; padding: 0 var(--space-2); border: 0; background: none; color: var(--color-fg-muted); font: .9375rem/1 var(--font-family-ui); cursor: pointer; transition: color var(--duration-fast) var(--ease-out); }
-.token-trade__tabs [role="tab"][aria-selected="true"] { color: var(--color-bg); }
-.token-trade__tabs [role="tab"]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-.token-trade__ink { position: absolute; top: 3px; bottom: 3px; left: 0; width: 100px; background: var(--color-fg); transform-origin: 0 50%; pointer-events: none; }
-/* Until the script places the ink, the chosen tab fills itself. */
-.token-trade__ink:not([style]) { visibility: hidden; }
-.token-trade__tabs:has(.token-trade__ink:not([style])) [aria-selected="true"] { background: var(--color-fg); }
-.token-trade__panes { min-width: 0; }
+/* A Revstake token's revenue history: each payment's amount, day and
+   transaction, newest first, in a card. */
+.revenue-history {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) clamp(1rem, 3cqi, 1.5rem);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.revenue-history h2 { margin: 0; font-size: 1.125rem; font-weight: 400; }
+.revenue-history__note { margin: 0; color: var(--color-fg-muted); font-size: .875rem; }
+.revenue-history__rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.revenue-history__rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: var(--space-2); padding-block: 12px; font-variant-numeric: tabular-nums; }
+.revenue-history__rows > li + li { border-top: 1px solid var(--hairline); }
+.revenue-history__rows strong { overflow-wrap: anywhere; }
+.revenue-history__rows time { color: var(--color-fg-muted); font-size: .875rem; }
+.revenue-history__rows a { font-size: .875rem; text-underline-offset: .2em; }
+.revenue-history__rows strong span { color: var(--color-fg-muted); font-weight: var(--font-weight-regular); }
+
+/* The side column: the trade widget, Claim Rewards under it, then the payment
+   and convert cards. The light behind the buttons shows only around the cards. */
+.token-page__side { gap: var(--space-2); }
+
+/* The trade widget: one card with a segmented selector of its views and the
+   refresh beside it, over the view showing. */
+.token-trade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: clamp(1rem, 4cqi, 1.25rem);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+.token-trade__refresh { inline-size: 2.75rem; min-height: 2.75rem; padding: 0; color: var(--color-fg-muted); }
+.token-trade__refresh svg { display: block; width: 20px; height: 20px; }
+/* A press turns the icon once; it is back where it started when the turn ends. */
+@media (prefers-reduced-motion: no-preference) {
+  .token-trade__refresh--turn svg { rotate: 1turn; transition: rotate 600ms var(--ease-out); }
+}
+.token-trade__panes { grid-column: 1 / -1; min-width: 0; }
 .token-trade__views { min-width: 0; }
 /* While the widget eases to another view's height, what does not fit yet is clipped. */
 .token-trade__views[data-resizing] { overflow: clip; }
 .token-trade__pane { min-width: 0; }
 .token-trade .token-swap { max-width: none; }
-/* Refresh balances ends the selector's row, with the swap's settings before it. */
-.token-trade__refresh { position: absolute; top: 2px; right: 0; min-width: 44px; min-height: 44px; padding: .5rem; color: var(--color-fg-muted); }
-@media (hover: hover) and (pointer: fine) { .token-trade__refresh:hover { color: var(--color-fg); } }
-.token-trade__refresh svg { width: 20px; height: 20px; }
-.token-trade__refresh--turn svg { animation: token-trade-turn 600ms var(--ease-out); }
-@keyframes token-trade-turn { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .token-trade__refresh--turn svg { animation: none; } }
-.token-trade .token-swap__bar { position: absolute; top: 2px; right: 44px; margin: 0; }
-.token-trade .token-swap__mode { display: none; }
-.token-trade__label { color: var(--color-fg-muted); font-size: 1rem; }
+
+/* The selector: a sunken track, with the view showing raised on a surface
+   pill. The pill slides between the tabs (`MotionTabs`); until that motion
+   places it, the chosen tab paints the same pill itself, so nothing moves. */
+.token-trade__tabs {
+  --tabs: 1;
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  min-width: 0;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+.token-trade__tabs:has(> [role="tab"]:not([hidden]) ~ [role="tab"]:not([hidden])) { --tabs: 2; }
+.token-trade__tabs:has(> [role="tab"]:not([hidden]) ~ [role="tab"]:not([hidden]) ~ [role="tab"]:not([hidden])) { --tabs: 3; }
+.token-trade__tabs:has(> [role="tab"]:not([hidden]) ~ [role="tab"]:not([hidden]) ~ [role="tab"]:not([hidden]) ~ [role="tab"]:not([hidden])) { --tabs: 4; }
+.token-trade__ink,
+.token-trade__tabs:not(:has(> .token-trade__ink[style])) > [aria-selected="true"] {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.token-trade__ink {
+  position: absolute;
+  inset-block: 4px;
+  left: 0;
+  width: calc((100% - 8px) / var(--tabs));
+  transform-origin: left center;
+  pointer-events: none;
+}
+.token-trade__ink:not([style]) { visibility: hidden; }
+.token-trade__tabs > [role="tab"] {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-fg-muted);
+  font: inherit;
+  font-size: .9375rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+.token-trade__tabs > [role="tab"][aria-selected="true"] { color: var(--color-fg); }
+.token-trade__tabs > [role="tab"]:focus-visible { outline-offset: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .token-trade__tabs > [role="tab"]:hover { color: var(--color-fg); }
+}
+
+/* The Stake and Unstake views. */
+.token-trade__label { color: var(--color-fg-muted); font-size: .875rem; }
 .token-trade__figure[data-empty] { color: var(--color-fg-muted); }
-.token-trade__reason { margin: 0; color: var(--color-fg-muted); font-size: .875rem; }
-.token-trade__status { display: grid; justify-items: start; gap: var(--space-2); margin: 0; color: var(--color-fg-muted); }
+.token-trade__fee-note, .token-trade__reason { margin: 0; color: var(--color-fg-muted); font-size: .8125rem; line-height: 1.5; text-align: center; }
+/* While the pool is read, before it opens, or when it cannot be read: a
+   sunken well where the view would be. */
+.token-trade__status {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4) var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  color: var(--color-fg-muted);
+  text-align: center;
+}
 .token-trade__status p { margin: 0; }
 
-/* Claim Rewards, and the copy of the token's details above it. */
-.token-claim { display: grid; gap: var(--space-2); min-width: 0; }
-.token-claim__copy { width: 100%; }
+/* Claim Rewards: a card of label and amount rows, its claim the one filled
+   button, the contract's other two actions side by side under it (stacked on a
+   narrow card), and the copy for an agent at its foot. */
+.token-claim {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
 .token-claim__card { min-width: 0; }
 .token-claim__body { display: grid; gap: var(--space-2); min-width: 0; }
-.token-claim__body[inert] { opacity: .45; }
-.token-claim__title { margin: 0; font-size: 1.25rem; }
-.token-claim__rows { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.token-claim__rows > li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px var(--space-2); min-width: 0; padding-block: var(--space-1); border-bottom: 1px solid var(--hairline); }
+.token-claim__title { margin: 0; font-size: 1.125rem; font-weight: 400; }
+.token-claim__rows { margin: 0; padding: 0; list-style: none; }
+.token-claim__rows > li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); min-width: 0; padding-block: 12px; }
+.token-claim__rows > li + li { border-top: 1px solid var(--hairline); }
 .token-claim__what { color: var(--color-fg-muted); font-size: .9375rem; }
-.token-claim__amount { font-size: 1.25rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.token-claim__amount--missing { color: var(--color-fg-muted); font-size: .9375rem; font-weight: var(--font-weight-regular); }
-.token-claim__note { margin: 0; color: var(--color-fg-muted); font-size: .875rem; }
-.token-claim__more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
-.token-claim__settle { display: inline-flex; align-items: center; gap: 2px; }
-.token-claim .token-swap__submit { margin-top: 0; }
-.token-trade .token-swap__leg-head label { white-space: nowrap; }
-/* After a claim: why to stake, under the Stake button. */
-.token-trade__fee-note { margin: 0; color: var(--color-fg); font-size: .9375rem; }
-
-/* Claim Rewards' place while the pool is first read: the copy button, then the
-   card, about as tall as the signed-out card that replaces it. */
-.token-claim--reading { grid-template-rows: auto 1fr; min-height: 22rem; }
-.token-claim--reading .token-claim__copy { min-height: 2.75rem; }
-
-/* A Revstake token's revenue history: each payment's amount, day and
-   transaction, newest first. */
-.revenue-history { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
-.revenue-history h2 { margin: 0; font-size: 1.125rem; }
-.revenue-history__note { margin: 0; color: var(--color-fg-muted); font-size: .875rem; }
-.revenue-history__rows { display: grid; margin: 0; padding: 0; list-style: none; }
-.revenue-history__rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: var(--space-2); padding-block: var(--space-1); border-bottom: 1px solid var(--hairline); font-variant-numeric: tabular-nums; }
-.revenue-history__rows strong { overflow-wrap: anywhere; }
-.revenue-history__rows time { color: var(--color-fg-muted); font-size: .875rem; }
-.revenue-history__rows a { font-size: .875rem; text-underline-offset: .2em; }
-.revenue-history__rows strong span { color: var(--color-fg-muted); font-weight: var(--font-weight-regular); }
+.token-claim__amount { min-width: 0; font-variant-numeric: tabular-nums; text-align: end; overflow-wrap: anywhere; }
+.token-claim__amount--missing { color: var(--color-fg-muted); }
+.token-claim__note { margin: 0; color: var(--color-fg-muted); font-size: .8125rem; line-height: 1.5; }
+.token-claim__more { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-1); }
+.token-claim__more > .rg-button { width: 100%; }
+.token-claim__settle { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.token-claim__settle > .rg-button { flex: 1 1 auto; }
+.token-claim > .token-claim__copy { width: 100%; justify-content: center; color: var(--color-fg-muted); }
+.token-claim__copy .rg-copy__idle { display: inline-flex; align-items: center; gap: var(--space-1); }
+.token-claim__copy-icon { display: inline-flex; }
+.token-claim__copy-icon svg { width: 1rem; height: 1rem; }
+/* Claim Rewards' place while the pool is first read, the card's own size. */
+.token-claim--reading { gap: var(--space-2); }
+.token-claim--reading > .token-claim__card { display: block; min-height: 14rem; border-radius: var(--radius-lg); }
+.token-claim--reading > .token-claim__copy { display: block; min-height: 2.5rem; border-radius: var(--radius-md); }
 }

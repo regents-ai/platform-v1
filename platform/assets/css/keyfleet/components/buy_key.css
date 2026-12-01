@@ -10,9 +10,9 @@
 .buy-key .rg-dialog__body { display: grid; grid-auto-rows: max-content; gap: var(--space-3); padding: var(--buy-key-pad); }
 .buy-key h2 { margin: 0; font-size: 1.5rem; line-height: 1.1; }
 .buy-key h2:focus { outline: none; }
-/* The cards turn on the same charcoal stage as a Key's own card, reaching the
-   window's edges. */
-.buy-key__stage { margin-inline: calc(-1 * var(--buy-key-pad)); padding-block: clamp(1.25rem, 4vw, 2rem); }
+/* The cards turn on the same charcoal stage as a Key's own card, a rounded
+   well inside the window. */
+.buy-key__stage { padding-block: clamp(1.25rem, 4vw, 2rem); border-radius: var(--radius-lg); }
 .buy-key .key-cards { inline-size: min(100%, 12rem); }
 .buy-key__facts { display: grid; margin: 0; border-block-start: 1px solid var(--hairline); }
 .buy-key__facts > div {

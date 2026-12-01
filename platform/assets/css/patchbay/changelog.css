@@ -63,13 +63,37 @@
 .pb-changelog pre {
   max-width: 100%;
   overflow-x: auto;
-  padding: var(--space-2);
-  background: var(--pb-surface);
+  padding: .75rem var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-size: .875rem;
+}
+.pb-changelog :not(pre) > code {
+  padding: .0625rem .3125rem;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-sunken);
+  font-size: .875em;
 }
 .pb-changelog table {
   display: block;
   max-width: 100%;
   overflow-x: auto;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.pb-changelog th, .pb-changelog td {
+  padding: .5rem .75rem;
+  border-bottom: 1px solid var(--hairline);
+  text-align: start;
+  vertical-align: top;
+}
+.pb-changelog th {
+  background: var(--color-surface-sunken);
+}
+.pb-changelog tr:last-child > td {
+  border-bottom: 0;
 }
 .pb-changelog__pages {
   display: flex;

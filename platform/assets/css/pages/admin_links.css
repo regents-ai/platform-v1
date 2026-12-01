@@ -26,8 +26,10 @@
     gap: var(--space-3);
     margin: var(--space-4) 0;
     padding: var(--space-3);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
     background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
   }
 
   .admin-links__stats > div {
@@ -59,7 +61,7 @@
   .admin-links__table th,
   .admin-links__table td {
     padding: 0.55rem 0.65rem;
-    border-block-end: 1px solid var(--color-border);
+    border-block-end: 1px solid var(--hairline);
     text-align: start;
     vertical-align: top;
     overflow-wrap: anywhere;

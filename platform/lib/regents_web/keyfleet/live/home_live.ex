@@ -370,7 +370,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
             id="home-explore"
             href={Fleets.path(@classic.id)}
             data-step="watch"
-            class="rg-button rg-button--primary"
+            class="rg-button rg-button--secondary"
           >
             <span class="rg-button__label">Explore Classic #1</span>
           </.link>

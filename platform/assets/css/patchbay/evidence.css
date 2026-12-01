@@ -1,6 +1,6 @@
 @scope (:root[data-product="patchbay"]:not([data-marketing])) to (.regents-frame) {
 /* The evidence panel on a tool page: one row per level, a level the records
-   hold marked with a filled square, one they do not with an empty one. */
+   hold marked with a filled dot, one they do not with an empty one. */
 .pb-evidence-levels { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--pb-line); }
 .pb-evidence-level {
   display: grid;
@@ -10,7 +10,7 @@
   padding: .65rem 0;
   border-bottom: 1px solid var(--pb-line);
 }
-.pb-evidence-mark { width: .6rem; height: .6rem; border: 1px solid var(--pb-line-strong); background: transparent; }
+.pb-evidence-mark { width: .6rem; height: .6rem; border: 1px solid var(--hairline-strong); border-radius: var(--radius-full); background: transparent; }
 .pb-evidence-level.is-held .pb-evidence-mark { border-color: var(--pb-good); background: var(--pb-good); }
 .pb-evidence-copy { min-width: 0; }
 .pb-evidence-name { margin: 0; font-family: var(--font-family-title); font-size: var(--pb-fs-sm); font-weight: 400; letter-spacing: -.01em; }

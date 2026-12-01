@@ -7,28 +7,19 @@
   min-width: 0;
   min-height: 3.25rem;
   padding: .75rem 1rem;
-  border: 1px solid var(--pb-text);
-  background: var(--pb-surface);
-  color: var(--pb-text);
-  font: inherit;
   font-size: 1.0625rem;
 }
 /* The question fits a phone-wide box whole; typed words keep the full size. */
 .pb-fix-ask input::placeholder { font-size: min(1em, 4.2vw); }
-.pb-fix-ask input:focus-visible { outline: 2px solid var(--pb-accent-deep); outline-offset: 2px; }
 /* In the post form the question box is a field like the rest: its name is
    for screen readers only, and the line under it says what to fix. */
 .rg-field.pb-fix-ask { display: grid; gap: var(--space-1); }
 .pb-fix-ask .rg-field__label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* A field to fix takes the error ink on its edge, whichever box it stands in. */
-#pb-hero-form [aria-invalid="true"] { border-color: var(--pb-bad); }
+#pb-hero-form [aria-invalid="true"] { border-color: var(--color-error); }
 .pb-fix-more { display: grid; gap: .6rem; }
-.pb-fix-more :is(input:not([type=checkbox]):not([type=radio]), textarea, select) { width: 100%; min-height: 2.75rem; padding: .5rem .7rem; border: 1px solid var(--pb-line); background: var(--pb-surface); color: var(--pb-text); font: inherit; font-size: .875rem; }
-/* The fields show from the start, so each is a full finger tall, and a phone
-   does not zoom in on one when it takes focus. */
-@media (pointer: coarse) {
-  .pb-fix-more :is(input:not([type=checkbox]):not([type=radio]), textarea, select) { font-size: 1rem; }
-}
+/* The fields show from the start, so each is a full finger tall. */
+.pb-fix-more :is(input:not([type=checkbox]):not([type=radio]), textarea, select) { width: 100%; min-height: 2.75rem; }
 .pb-fix-more label { display: block; margin-bottom: .25rem; font-size: .75rem; color: var(--pb-text-muted); }
 .pb-fix-more .rg-muted { margin-top: .3rem; font-size: .6875rem; color: var(--pb-text-muted); }
 /* The site's tools, A to Z: a scrolling list of rows, each picked or unpicked
@@ -37,17 +28,17 @@
 .pb-fix-tools[hidden] { display: none; }
 .pb-fix-tools legend { display: flex; justify-content: space-between; width: 100%; padding: 0; margin-bottom: .3rem; font-size: .75rem; color: var(--pb-text-muted); }
 .pb-fix-tools-count { font-variant-numeric: tabular-nums; color: var(--pb-text); }
-.pb-fix-tools-list { max-height: 15rem; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; border: 1px solid var(--pb-line); background: var(--pb-surface); }
-.pb-fix-tools-list li + li { border-top: 1px solid var(--pb-line); }
+.pb-fix-tools-list { max-height: 15rem; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); }
+.pb-fix-tools-list li + li { border-top: 1px solid var(--hairline); }
 .pb-fix-more .pb-fix-tools-list label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .1rem .6rem; margin: 0; padding: .5rem .7rem; font-size: .8125rem; color: var(--pb-text); cursor: pointer; }
 .pb-fix-tools-list input { grid-row: span 2; margin: .15rem 0 0; accent-color: var(--pb-accent-deep); }
 .pb-fix-tools-list code { overflow-wrap: anywhere; }
 .pb-fix-tools-list span { color: var(--pb-text-muted); font-size: .75rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 @media (hover: hover) and (pointer: fine) {
-  .pb-fix-tools-list li:hover { background: var(--pb-accent-wash); }
+  .pb-fix-tools-list li:hover { background: var(--color-surface-hover); }
 }
-.pb-fix-tools-list li[data-pb-picked] { background: var(--pb-accent); }
-.pb-fix-tools-list li[data-pb-picked] label, .pb-fix-tools-list li[data-pb-picked] span { color: var(--pb-accent-ink); }
+.pb-fix-tools-list li[data-pb-picked] { background: var(--color-accent-tint); }
+.pb-fix-more .pb-fix-tools-list li[data-pb-picked] label { color: var(--color-button); }
 .pb-fix-tools-list input:disabled + code, .pb-fix-tools-list input:disabled ~ span { opacity: .55; }
 .pb-fix-tools-list input:disabled { cursor: not-allowed; }
 .pb-fix-tools-list label:has(input:disabled) { cursor: not-allowed; }
@@ -64,7 +55,7 @@
   transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
 }
 @starting-style { .pb-picture { opacity: 0; transform: scale(.96); } }
-.pb-picture img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; border: 1px solid var(--pb-line); background: var(--pb-canvas); }
+.pb-picture img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; border-radius: var(--radius-md); outline: 1px solid light-dark(oklch(0 0 0 / .1), oklch(1 0 0 / .1)); outline-offset: -1px; background: var(--color-surface-sunken); }
 /* The Remove is a finger's 44 px around the small square it draws, which sits
    just inside the picture's corner. */
 .pb-picture-remove {
@@ -74,33 +65,34 @@
 }
 .pb-picture-remove .rg-icon {
   box-sizing: content-box; inline-size: .875rem; block-size: .875rem; padding: .25rem;
-  border: 1px solid var(--pb-text); background: var(--pb-surface);
-  transition: transform 160ms var(--ease-out);
+  border: 1px solid var(--hairline-strong); border-radius: var(--radius-full); background: var(--color-surface); box-shadow: var(--shadow-sm);
+  transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
-  .pb-picture-remove:hover .rg-icon { background: var(--pb-accent-wash); }
+  .pb-picture-remove:hover .rg-icon { background: var(--color-surface-hover); }
 }
-.pb-picture-remove:active .rg-icon { transform: scale(.94); }
+.pb-picture-remove:active .rg-icon { transform: scale(var(--active-scale)); }
 .pb-picture-remove:focus-visible { outline: none; }
-.pb-picture-remove:focus-visible .rg-icon { outline: 2px solid var(--pb-accent-deep); outline-offset: 2px; }
+.pb-picture-remove:focus-visible .rg-icon { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .pb-pictures-drop {
   display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem;
-  padding: .5rem; border: 1px dashed var(--pb-text);
+  padding: .75rem; border: 1px dashed var(--color-border-strong); border-radius: var(--radius-md);
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
 }
-.pb-pictures-drop.phx-drop-target-active { border-style: solid; background: var(--pb-accent-wash); }
+.pb-pictures-drop.phx-drop-target-active { border-style: solid; border-color: var(--color-button); background: var(--color-accent-tint); }
 .pb-pictures-add {
-  display: inline-flex; align-items: center; gap: .5rem; min-block-size: max(2.75rem, 44px); padding: 0 .875rem;
-  border: 1px solid var(--pb-text); background: var(--pb-surface); color: var(--pb-text);
-  font: inherit; font-size: .875rem; cursor: pointer;
-  transition: transform 160ms var(--ease-out);
+  display: inline-flex; align-items: center; gap: .5rem; min-block-size: max(2.5rem, 44px); padding: 0 1rem;
+  border: 1px solid var(--hairline-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-fg); box-shadow: var(--shadow-sm);
+  font-size: .875rem; cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
-  .pb-pictures-add:hover { background: var(--pb-accent-wash); }
+  .pb-pictures-add:not([aria-disabled="true"]):hover { background: var(--color-surface-hover); }
 }
-.pb-pictures-add:active { transform: scale(.97); }
-.pb-pictures-add:focus-visible { outline: 2px solid var(--pb-accent-deep); outline-offset: 2px; }
+.pb-pictures-add:active { transform: scale(var(--active-scale)); }
+.pb-pictures-add:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 /* Full: the button stays, to say why when pressed, but reads as spent. */
-.pb-pictures-add[aria-disabled="true"] { border-color: var(--pb-line); background: var(--pb-surface); color: var(--pb-text-muted); cursor: not-allowed; }
+.pb-pictures-add[aria-disabled="true"] { border-color: var(--hairline); background: var(--color-surface-sunken); color: var(--pb-text-muted); box-shadow: none; cursor: not-allowed; }
 .pb-pictures-add[aria-disabled="true"]:active { transform: none; }
 .pb-pictures-hint { font-size: .75rem; color: var(--pb-text-muted); }
 @media (prefers-reduced-motion: reduce) {
@@ -113,17 +105,18 @@
 .pb-ask-more.pb-hero-details { padding-top: 0; border-top: 0; }
 .pb-hero-details > summary {
   justify-content: space-between; gap: .75rem; padding: 0 1rem;
-  border: 1px solid var(--pb-text); background: var(--pb-surface); list-style: none;
+  border: 1px solid var(--hairline-strong); border-radius: var(--radius-md); background: var(--color-surface); list-style: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 .pb-hero-details > summary::-webkit-details-marker { display: none; }
 @media (hover: hover) and (pointer: fine) {
-  .pb-hero-details > summary:hover { background: var(--pb-accent-wash); }
+  .pb-hero-details > summary:hover { background: var(--color-surface-hover); }
 }
-.pb-hero-details > summary:focus-visible { outline: 2px solid var(--pb-accent-deep); outline-offset: 2px; }
-.pb-ask-more-chevron { transition: transform 180ms ease; }
+.pb-hero-details > summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.pb-ask-more-chevron { transition: transform 180ms var(--ease-out); }
 .pb-hero-details[open] > summary .pb-ask-more-chevron { transform: rotate(180deg); }
-.pb-hero-details[open] { border: 1px solid var(--pb-text); }
-.pb-hero-details[open] > summary { border-width: 0 0 1px; }
+.pb-hero-details[open] { border: 1px solid var(--hairline-strong); border-radius: var(--radius-md); }
+.pb-hero-details[open] > summary { border-width: 0 0 1px; border-color: var(--hairline); border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0; }
 .pb-hero-details > .pb-ask-more-fields { margin-top: 0; padding: 1rem; }
 @media (prefers-reduced-motion: reduce) { .pb-ask-more-chevron { transition: none; } }
 /* The type of post: four buttons, two by two, one picked at a time. */
@@ -131,16 +124,17 @@
 .pb-hero-kind legend { padding: 0; margin-bottom: .25rem; font-size: .75rem; color: var(--pb-text-muted); }
 .pb-fix-more .pb-hero-kind label {
   position: relative; display: flex; align-items: center; justify-content: center; min-height: 2.75rem;
-  margin: 0; padding: .5rem .75rem; border: 1px solid var(--pb-text); background: var(--pb-surface);
-  color: var(--pb-text); font-size: .875rem; text-align: center; cursor: pointer;
+  margin: 0; padding: .5rem .75rem; border: 1px solid var(--hairline-strong); border-radius: var(--radius-md); background: var(--color-surface);
+  color: var(--color-fg); font-size: .875rem; text-align: center; cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
 /* The hidden choice covers its whole button, border included. */
 .pb-hero-kind input { position: absolute; inset: -1px; margin: 0; opacity: 0; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) {
-  .pb-fix-more .pb-hero-kind label:hover { background: var(--pb-accent-wash); }
+  .pb-fix-more .pb-hero-kind label:hover { background: var(--color-surface-hover); }
 }
-.pb-fix-more .pb-hero-kind label:has(input:checked) { background: var(--pb-accent); color: var(--pb-accent-ink); }
-.pb-hero-kind label:has(input:focus-visible) { outline: 2px solid var(--pb-accent-deep); outline-offset: 2px; }
+.pb-fix-more .pb-hero-kind label:has(input:checked) { border-color: var(--color-button); background: var(--color-accent-tint); color: var(--color-button); }
+.pb-hero-kind label:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 @media (forced-colors: active) {
   .pb-hero-kind input { opacity: 1; position: static; }
 }
@@ -171,8 +165,8 @@
 .pb-fix-page { display: grid; align-content: start; gap: 1.25rem; max-width: 64rem; margin: 0 auto 3rem; }
 .pb-fix-head h1 { margin: .2rem 0 .4rem; font-family: var(--font-family-title); font-weight: 400; font-size: clamp(1.35rem, 2.6vw, 1.9rem); line-height: 1.15; }
 .pb-fix-request { margin: 0; color: var(--pb-text-muted); font-size: .875rem; overflow-wrap: anywhere; }
-.pb-fix-panel { border: 1px solid var(--pb-line); background: var(--pb-ink); color: var(--pb-text-on-ink); }
-.pb-fix-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem 1rem; border-bottom: 1px solid var(--pb-line); }
+.pb-fix-panel { overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--pb-text-on-ink); box-shadow: var(--shadow-sm); }
+.pb-fix-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 1.25rem; border-bottom: 1px solid var(--hairline); }
 .pb-fix-panel-head h2 { margin: 0; font-family: var(--font-family-title); font-weight: 400; font-size: .8125rem; text-transform: uppercase; letter-spacing: .08em; }
 .pb-fix-working { font-size: .75rem; color: var(--pb-text-on-ink-muted); }
 /* The dot pulses while the fix runs; asked for less motion, it holds still, and
@@ -182,7 +176,7 @@
   .pb-fix-working::before { animation: pb-fix-pulse 1.2s ease-in-out infinite; }
 }
 @keyframes pb-fix-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
-.pb-fix-log { padding: .75rem 1rem 1rem; font: var(--pb-fs-xs)/1.6 var(--font-family-ui); }
+.pb-fix-log { padding: .75rem 1.25rem 1.25rem; font: var(--pb-fs-xs)/1.6 var(--font-family-ui); }
 .pb-fix-line { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .pb-fix-at { color: var(--pb-text-on-ink-muted); }
 /* On a phone the time column is as wide as "+10.3s" and no wider. */
@@ -197,23 +191,23 @@
 .pb-fix-line--jev { color: color-mix(in srgb, var(--pb-human-edge) 50%, var(--pb-text)); }
 .pb-fix-line--done { color: var(--pb-good); }
 .pb-fix-line--wait, .pb-fix-line--fail { color: var(--pb-bad); }
-.pb-fix-answer { border: 1px solid var(--pb-line); background: var(--pb-surface); }
-.pb-fix-answer-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem 1rem; border-bottom: 1px solid var(--pb-line); }
+.pb-fix-answer { overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); }
+.pb-fix-answer-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 1.25rem; border-bottom: 1px solid var(--hairline); }
 .pb-fix-answer-head h2 { margin: 0; font-family: var(--font-family-title); font-weight: 400; font-size: 1rem; }
-.pb-fix-answer-head .rg-button { flex: none; white-space: nowrap; }
-.pb-fix-answer-text { margin: 0; padding: 1rem; font: var(--pb-fs-xs)/1.6 var(--font-family-ui); white-space: pre-wrap; overflow-wrap: anywhere; }
+.pb-fix-answer-head .rg-button { flex: none; font-size: .8125rem; white-space: nowrap; }
+.pb-fix-answer-text { margin: 0; padding: 1.25rem; font: var(--pb-fs-xs)/1.6 var(--font-family-ui); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pb-fix-known { margin-bottom: 1rem; }
-.pb-fix-known-body { padding: .25rem 1rem 1rem; font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere; }
+.pb-fix-known-body { padding: .25rem 1.25rem 1.25rem; font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere; }
 .pb-fix-known-body h3 { margin: 1rem 0 .25rem; font-size: .8125rem; }
 .pb-fix-known-body ul { margin: 0; padding-left: 1.25rem; list-style: disc; }
 .pb-fix-known-body ol { margin: 0; padding-left: 1.25rem; list-style: decimal; }
 .pb-fix-known-body li + li { margin-top: .25rem; }
 .pb-fix-known-body p { margin: .25rem 0; }
 .pb-fix-known-match { color: var(--pb-text-muted); }
-.pb-fix-known-report { padding: .75rem 1rem 1rem; border-top: 1px solid var(--pb-line); font-size: .8125rem; }
+.pb-fix-known-report { padding: 1rem 1.25rem 1.25rem; border-top: 1px solid var(--hairline); font-size: .8125rem; }
 .pb-fix-known-report p { margin: 0 0 .6rem; }
 .pb-fix-known-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
-.pb-fix-again { margin: 0; padding: .6rem 1rem .9rem; font-size: .8125rem; color: var(--pb-text-muted); }
+.pb-fix-again { margin: 0; padding: .75rem 1.25rem 1rem; font-size: .8125rem; color: var(--pb-text-muted); }
 
 /* Signed out, the form says before anything is written that posting takes a sign-in. */
 .pb-hero-sign-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; margin: 0; font-size: .8125rem; }

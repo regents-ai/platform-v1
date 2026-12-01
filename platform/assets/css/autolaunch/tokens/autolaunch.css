@@ -11,7 +11,6 @@
   --color-focus: #A33208;
   --color-chosen: #FF5B19;
   --color-fg-on-chosen: #161616;
-  --color-button-mark: initial;
 }
 
 :scope[data-product][data-theme="dark"],
@@ -22,7 +21,6 @@
   --color-focus: #AECACD;
   --color-chosen: #FF5B19;
   --color-fg-on-chosen: #161616;
-  --color-button-mark: initial;
 }
 
 @media (prefers-color-scheme: light) {

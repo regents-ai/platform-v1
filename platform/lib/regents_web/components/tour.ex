@@ -22,6 +22,9 @@ defmodule RegentsWeb.Components.Tour do
   # The browser remembers each tour that was seen under this prefix and the tour's name.
   @seen_prefix "regent:tour:"
 
+  # The hole's corners, in the order tour/place.ts places them.
+  @corners ~w(top-left top-right bottom-right bottom-left)
+
   attr :id, :string, required: true
   attr :name, :string, required: true, doc: "names the tour in the browser's memory"
 
@@ -30,7 +33,7 @@ defmodule RegentsWeb.Components.Tour do
     doc: "maps of `title`, `text` and, for a step that points at a part, `target`"
 
   def tour(assigns) do
-    assigns = assign(assigns, :key, @seen_prefix <> assigns.name)
+    assigns = assign(assigns, key: @seen_prefix <> assigns.name, corners: @corners)
 
     ~H"""
     <div id={@id} phx-hook="Tour" phx-update="ignore" data-tour-key={@key} hidden>
@@ -50,10 +53,12 @@ defmodule RegentsWeb.Components.Tour do
           <div class="tour__stage" data-tour-stage hidden>
             <div class="tour__shade" aria-hidden="true">
               <span :for={_ <- 1..4} class="tour__piece"></span>
+              <span :for={corner <- @corners} class="tour__piece tour__corner" data-corner={corner}></span>
             </div>
             <canvas class="tour__light" data-tour-canvas aria-hidden="true"></canvas>
             <div class="tour__edge" aria-hidden="true">
               <span :for={_ <- 1..4} class="tour__piece"></span>
+              <span :for={corner <- @corners} class="tour__piece tour__corner" data-corner={corner}></span>
             </div>
             <div class="tour__spot">
               <section

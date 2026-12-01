@@ -1,148 +1,21 @@
 @scope (:root[data-product="techtree"]:not([data-marketing])) {
-/* Techtree's row under the site's bar with its Services panel, the frame and the footer
-   on every page (`RegentsWeb.Techtree.Layouts`). The site's bar draws itself and carries
-   no Techtree links. */
-/* The site's bar is 4rem tall, 3.5rem at 48rem and below (Regent UI's site.css); the row
-   under it is 3rem, and 2.75rem there. */
-:scope { --tt-bar: 4rem; --tt-row: 3rem; }
-@media (max-width: 48rem) { :scope { --tt-bar: 3.5rem; --tt-row: 2.75rem; } }
+/* The frame and the footer on every Techtree page (`RegentsWeb.Techtree.Layouts`).
+   The site's bar draws itself; it is 4rem tall, 3.5rem at 48rem and below. */
+:scope { --tt-bar: 4rem; }
+@media (max-width: 48rem) { :scope { --tt-bar: 3.5rem; } }
 
-/* Whatever in the page a Tab or an in-page link brings into view stops clear of the bar
-   and the row. Only the page's own content: a control in the bar or the row, already on
-   screen, moves nothing when it takes focus. */
+/* Whatever in the page a Tab or an in-page link brings into view stops clear of the
+   bar. */
 .techtree-frame :is(a[href], button, input, select, textarea, summary, [tabindex], [id]) {
-  scroll-margin-top: calc(var(--tt-bar) + var(--tt-row) + var(--space-2));
+  scroll-margin-top: calc(var(--tt-bar) + var(--space-2));
 }
 
-.techtree-frame { min-height: calc(100dvh - var(--tt-bar) - var(--tt-row)); display: flex; flex-direction: column; }
+.techtree-frame { min-height: calc(100dvh - var(--tt-bar)); display: flex; flex-direction: column; }
 
-/* The row: sticky under the bar, opaque and square, the same at every width. Its sides
-   are the bar's, so the first word starts where the crown does and Book Call ends where
-   Sign in does. Its foot is techtree.sh's masthead rule (22% ink), drawn in the
-   background so the links can fill the whole row on a phone. */
-.tt-row {
-  --tt-link-pad: var(--space-1);
-  --tt-rule: color-mix(in srgb, var(--color-fg) 22%, var(--color-bg));
-  position: sticky; inset-block-start: var(--tt-bar); z-index: var(--rg-layer-panel);
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-1);
-  max-inline-size: 100%; block-size: var(--tt-row); padding-inline: var(--space-4);
-  background: linear-gradient(in oklch, var(--tt-rule) 0 0) bottom / 100% 1px no-repeat var(--color-bg);
-  color: var(--color-fg); font-size: .9375rem; line-height: 1.5;
-}
-/* Pulled out by the links' padding, so the first word lines up with the crown. */
-.tt-row__links {
-  display: flex; flex: 1 1 auto; gap: var(--space-1); min-inline-size: 0;
-  overflow-x: auto; scrollbar-width: none;
-  margin-inline-start: calc(-1 * var(--tt-link-pad));
-}
-.tt-row__links::-webkit-scrollbar { display: none; }
-.tt-row__link {
-  display: inline-flex; align-items: center; gap: .375rem;
-  min-height: 2.75rem; margin: 0; padding: 0 var(--tt-link-pad);
-  border: 0; background: none; color: var(--color-fg); font: inherit;
-  text-decoration: none; white-space: nowrap; cursor: pointer;
-}
-@media (hover: hover) {
-  .tt-row__link:hover { color: var(--color-link); text-decoration: none; }
-}
-.tt-row__link[aria-current="page"] {
-  text-decoration: underline; text-decoration-thickness: auto; text-underline-offset: .3em;
-}
-/* techtree.sh's ring, drawn inside the box: outside it would run under the bar. */
-.tt-row__link:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-.tt-row__caret { inline-size: 1rem; block-size: 1rem; }
-.tt-row__link[aria-expanded="true"] .tt-row__caret { rotate: 180deg; }
-
-/* Book Call: Techtree's own main button, 36px tall inside the row's 44px press area: its
-   paint (and, from the keyboard, its ring) sits 4px inside the box top and bottom. */
-.tt-book { flex: none; min-height: 2.75rem; }
-.tt-book::before { inset: 3px -1px; }
-.tt-book:focus-visible::before { inset: calc(3px - var(--rg-ring-reach)) calc(-1px - var(--rg-ring-reach)); }
-
-/* On a phone the row takes the bar's phone sides (0.75rem), the links touch, and
-   narrower screens tighten padding and drop Book Call's arrow so Services, Results,
-   Projects, Docs and Book Call stay inside the viewport without clipping. */
-@media (max-width: 48rem) {
-  .tt-row { --tt-link-pad: 6px; padding-inline: 0.75rem; font-size: .875rem; }
-  .tt-row__links { gap: 0; }
-  .tt-book { padding-inline: 12px; }
-  .tt-book::before { inset: 3px 0; }
-}
-@media (max-width: 30rem) {
-  .tt-row { --tt-link-pad: 5px; gap: 4px; font-size: .8125rem; }
-  .tt-row__link { gap: .25rem; }
-  .tt-book { padding-inline: 10px; font-size: .8125rem; }
-}
-@media (width < 25rem) {
-  .tt-row { --tt-link-pad: 4px; }
-  .tt-book::after { display: none; }
-}
-
-/* The Services panel: the browser's popover, hung under the row across the page. Opaque
-   and square, a hairline at its foot. Taller than the space left, it scrolls on its own
-   and the page behind it stays put. */
-.tt-panel {
-  position: fixed; inset: calc(var(--tt-bar) + var(--tt-row)) 0 auto;
-  inline-size: auto; block-size: auto; max-block-size: calc(100dvh - var(--tt-bar) - var(--tt-row));
-  margin: 0; padding: var(--space-5) var(--space-4);
-  overflow-y: auto; overscroll-behavior: contain;
-  border: 0; border-block-end: 1px solid var(--hairline-strong);
-  background: var(--color-surface-elevated); color: var(--color-fg);
-}
-/* The four services two by two, then Security and Swarm Verify in one column beside them,
-   set apart and a step smaller, so no service is left alone on a line. */
-.menu-columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-4) var(--space-3); }
-.menu-columns__column--services ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-3); }
-.menu-columns__column--also { padding-inline-start: var(--space-3); border-inline-start: 1px solid var(--hairline); }
-.menu-columns__column--also .menu-page__name { font-size: .875rem; }
-.menu-columns__column--also .menu-page__icon { width: 2rem; height: 2rem; padding: .4375rem; }
-.menu-columns__column--also .menu-page { grid-template-columns: 2rem minmax(0, 1fr); }
-.menu-page {
-  display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); column-gap: var(--space-2); align-items: center;
-  min-height: 2.75rem; padding: var(--space-1); margin-inline: calc(-1 * var(--space-1));
-  color: inherit; text-decoration: none;
-}
-.menu-page:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-.menu-page__icon {
-  grid-row: 1 / span 2; width: 2.25rem; height: 2.25rem; padding: .5rem;
-  border: 1px solid var(--hairline-strong); background: var(--color-bg);
-  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
-}
-.menu-page__name { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem .5rem; font-size: .9375rem; line-height: 1.3; }
-.menu-page__line { grid-column: 2; color: var(--color-fg-muted); font-size: .8125rem; line-height: 1.35; }
-.menu-page[aria-current="page"] .menu-page__name { text-decoration: underline; text-underline-offset: .2em; }
-@media (hover: hover) {
-  a.menu-page:hover { background: var(--color-surface); color: inherit; text-decoration: none; }
-  a.menu-page:hover .menu-page__name { text-decoration: underline; text-underline-offset: .2em; }
-  a.menu-page:hover .menu-page__icon { border-color: transparent; background: var(--color-accent); color: var(--color-fg-on-accent); }
-}
-/* On a phone, one column. */
-@media (max-width: 48rem) {
-  .tt-panel { padding: var(--space-3) var(--space-2); }
-  .menu-columns, .menu-columns__column--services ul { grid-template-columns: minmax(0, 1fr); }
-  .menu-columns__column--also { padding-inline-start: 0; border-inline-start: 0; }
-}
-/* A pointer opens the panel with a short fade and turns the caret; a key does both at
-   once (`data-instant`, assets/js/techtree/site_menu.ts), and with less motion asked for
-   nothing moves. */
-@media (prefers-reduced-motion: no-preference) {
-  .tt-row__link:not([data-instant]) .tt-row__caret { transition: rotate var(--duration-base) var(--ease-out); }
-  .tt-row__link:not([data-instant]) + .tt-panel:popover-open { transition: opacity 120ms var(--ease-out); }
-  @starting-style {
-    .tt-row__link:not([data-instant]) + .tt-panel:popover-open { opacity: 0; }
-  }
-}
-.menu-columns__title, .regent-footer__title {
-  display: flex; align-items: center; gap: .625rem; margin-bottom: var(--space-1);
+.regent-footer__title {
+  margin-bottom: var(--space-1);
   color: var(--color-fg-muted); font-family: var(--font-family-mono); font-size: .6875rem;
   letter-spacing: .12em; text-transform: uppercase;
-}
-/* A plus mark before each column's name: the frame's corner marks, small. */
-.menu-columns__title::before, .regent-footer__title::before {
-  content: ""; width: 9px; height: 9px; flex: 0 0 auto;
-  background:
-    linear-gradient(in oklch, currentColor 0 0) center / 100% 1px no-repeat,
-    linear-gradient(in oklch, currentColor 0 0) center / 1px 100% no-repeat;
 }
 
 /* The directory spans the footer above the shared actions and product links. */

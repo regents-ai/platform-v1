@@ -27,9 +27,7 @@
   --atlas-rest: light-dark(var(--ash-panel-strong), var(--color-border));
   --atlas-line: light-dark(var(--palette-cornflower), var(--palette-powder-blue));
   --atlas-today: var(--ash-accent-warm);
-  /* The Atlas's corners and the height of its controls, a full finger's
-     under a finger. */
-  --atlas-radius: 0.5rem;
+  /* The height of the Atlas's controls, a full finger's under a finger. */
   --atlas-control: 2.25rem;
 
   display: grid;
@@ -48,8 +46,10 @@
   gap: 1rem;
   min-width: 0;
   padding: var(--rg-panel-padding);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .atlas-head {
@@ -86,7 +86,7 @@
   align-items: center;
   justify-self: start;
   padding: 0 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--atlas-tone-1);
   color: var(--color-fg);
   font-size: 0.6875rem;
@@ -117,10 +117,14 @@
 
 .atlas-active__things {
   display: grid;
-  gap: 0.125rem;
   margin: 0 -0.5rem;
   padding: 0;
   list-style: none;
+}
+
+.atlas-active__things > li + li,
+.atlas-things > li + li {
+  border-block-start: 1px solid var(--hairline);
 }
 
 .atlas-active__thing {
@@ -129,7 +133,7 @@
   width: 100%;
   padding: 0.625rem 0.5rem;
   border: 0;
-  border-radius: var(--atlas-radius);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-fg);
   text-align: left;
@@ -138,7 +142,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .atlas-active__thing:hover {
-    background: var(--ash-panel-strong);
+    background: var(--color-surface-hover);
   }
 }
 
@@ -228,8 +232,8 @@
   align-items: center;
   min-height: var(--atlas-control);
   padding: 0 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-full);
   background: var(--color-surface);
   color: var(--color-fg);
   text-decoration: none;
@@ -237,7 +241,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .atlas-list__window a:hover {
-    background: var(--ash-panel-strong);
+    background: var(--color-surface-hover);
   }
 }
 
@@ -255,8 +259,9 @@
 
 .atlas-totals > div {
   padding: 0.75rem 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--atlas-radius);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
 }
 
 .atlas-totals dt {
@@ -271,17 +276,24 @@
 }
 
 .atlas-table {
-  display: block;
   width: 100%;
-  overflow-x: auto;
   border-collapse: collapse;
   font-size: 0.875rem;
 }
 
 .atlas-table :is(th, td) {
-  padding: 0.5rem 0.5rem 0.5rem 0;
-  border-bottom: 1px solid var(--color-border);
-  text-align: left;
+  padding-block: 0.75rem;
+  padding-inline: 1rem 0;
+  border-block-end: 1px solid var(--hairline);
+  text-align: start;
+}
+
+.atlas-table :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.atlas-table tbody tr:last-child > :is(th, td) {
+  border-block-end: 0;
 }
 
 .atlas-table thead th {
@@ -295,16 +307,15 @@
 
 .atlas-table td {
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: end;
 }
 
 .atlas-table thead th:not(:first-child) {
-  text-align: right;
+  text-align: end;
 }
 
 .atlas-things {
   display: grid;
-  gap: 0.125rem;
   margin: 0 -0.5rem;
   padding: 0;
   list-style: none;
@@ -314,14 +325,14 @@
   display: grid;
   gap: 0.375rem;
   padding: 0.625rem 0.5rem;
-  border-radius: var(--atlas-radius);
+  border-radius: var(--radius-md);
   color: var(--color-fg);
   text-decoration: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .atlas-thing:hover {
-    background: var(--ash-panel-strong);
+    background: var(--color-surface-hover);
   }
 }
 

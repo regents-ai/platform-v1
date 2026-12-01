@@ -30,8 +30,9 @@
   display: grid;
   gap: 0.375rem;
   min-inline-size: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--color-border);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
 }
 
 .member-card__who,
@@ -83,7 +84,7 @@
   mask-image: linear-gradient(to right in oklch, #000 calc(100% - 1.5rem), transparent);
 }
 
-/* The Key the person posts as leads the row in a slot of its own, framed and
+/* The Key the person posts as leads the row in a slot of its own, tinted and
    named, with a rule between it and the rest. */
 .member-card__face {
   display: grid;
@@ -91,11 +92,11 @@
   gap: 0.25rem;
   padding: 0.25rem 0.5rem 0 0.25rem;
   margin-inline-end: 0.25rem;
-  border-inline-end: 1px solid var(--color-border);
+  border-inline-end: 1px solid var(--hairline);
 }
 
 .member-card__face .fleet-entry__card {
-  border-color: var(--color-fg);
+  background: var(--color-accent-tint);
   font-weight: 600;
 }
 

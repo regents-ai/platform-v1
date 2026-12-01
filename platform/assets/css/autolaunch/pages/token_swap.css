@@ -7,12 +7,12 @@
   color: var(--color-fg);
   font-family: var(--font-family-ui);
 }
-/* The form and the panel that opens over it share one cell, so the panel
-   covers the form from the bottom and the widget never jumps in height. */
+/* The form and the panel that opens over it share one cell, so the widget
+   never jumps in height; the form fades out while the panel covers it. */
 .token-swap__stack { display: grid; }
-.token-swap__stack > * { grid-area: 1 / 1; min-width: 0; }
+.token-swap__stack > * { grid-area: 1 / 1; min-width: 0; transition: opacity var(--duration-fast) var(--ease-out); }
+.token-swap__stack > [inert] { opacity: 0; }
 .token-swap__form { display: grid; gap: var(--space-1); }
-.token-swap__form[inert] { opacity: .45; }
 
 .token-swap__bar {
   position: relative;
@@ -22,12 +22,7 @@
   gap: var(--space-2);
   margin-bottom: var(--space-1);
 }
-.token-swap__mode {
-  padding: .4rem .9rem;
-  border: 1px solid var(--hairline-strong);
-  background: var(--color-surface-elevated);
-  font-size: .9375rem;
-}
+.token-swap__mode { color: var(--color-fg-muted); font-size: .9375rem; }
 .token-swap__gear { min-width: 44px; min-height: 44px; padding: .5rem; color: var(--color-fg-muted); }
 .token-swap__gear[aria-expanded="true"] { color: var(--color-fg); }
 .token-swap__gear svg { display: block; width: 22px; height: 22px; }
@@ -38,10 +33,11 @@
   z-index: var(--rg-layer-tip);
   width: min(22rem, 100%);
   transform-origin: top right;
-  padding: var(--space-3);
-  border: 1px solid var(--hairline-strong);
+  padding: var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface-elevated);
-  box-shadow: var(--rg-layer-tip-shadow);
+  box-shadow: var(--shadow-md);
 }
 .token-swap__popover[hidden] { display: none; }
 .token-swap__slippage { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
@@ -50,11 +46,15 @@
   display: inline-flex;
   align-items: center;
   gap: .25rem;
-  padding: .35rem .75rem;
-  border: 1px solid var(--hairline-strong);
+  min-height: 2.5rem;
+  padding: 0 .75rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--color-fg-muted);
+  transition: border-color var(--duration-fast) var(--ease-out);
 }
-.token-swap__slippage-field:focus-within { border-color: var(--color-fg); }
+.token-swap__slippage-field:focus-within { border-color: var(--color-focus); outline: 3px solid color-mix(in oklch, var(--color-focus) 28%, transparent); }
 .token-swap__slippage-field input {
   width: 4.5ch;
   margin: 0;
@@ -68,21 +68,25 @@
 }
 .token-swap__slippage-field input:focus-visible { outline: none; }
 
+/* Each side of a trade is a sunken well inside the card, edged by a hairline. A
+   well being typed in takes the focus colour and its soft ring, like a field. */
 .token-swap__leg {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
-  padding: clamp(.875rem, 3.5vw, 1.25rem);
-  border: 1px solid var(--hairline-strong);
-  background: var(--color-surface);
+  padding: var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  transition: border-color var(--duration-fast) var(--ease-out);
 }
-.token-swap__leg--buy { background: var(--color-surface-elevated); }
+.token-swap__leg:has(input:focus-visible) { border-color: var(--color-focus); outline: 3px solid color-mix(in oklch, var(--color-focus) 28%, transparent); }
 .token-swap__leg-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 1.75rem; }
-.token-swap__leg-head label {
+.token-swap__leg-head :is(label, .token-trade__label) {
   margin: 0;
   color: var(--color-fg-muted);
   font-family: var(--font-family-ui);
-  font-size: 1rem;
+  font-size: .875rem;
   font-weight: 400;
   text-transform: none;
   letter-spacing: normal;
@@ -107,17 +111,21 @@
 }
 .token-swap__portions button {
   min-height: 1.75rem;
-  padding: 0 .5rem;
+  padding: 0 .625rem;
   border: 1px solid var(--hairline-strong);
-  background: transparent;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
   color: var(--color-fg-muted);
   font: inherit;
   font-size: .75rem;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
 }
-.token-swap__portions button:focus-visible { color: var(--color-fg); border-color: var(--color-fg); }
+.token-swap__portions button:focus-visible { color: var(--color-fg); outline-offset: 2px; }
+.token-swap__portions button:active { scale: var(--active-scale); }
 @media (hover: hover) and (pointer: fine) {
-  .token-swap__portions button:hover { color: var(--color-fg); border-color: var(--color-fg); }
+  .token-swap__portions button:hover { background: var(--color-surface-hover); color: var(--color-fg); }
 }
 /* On a touch screen each shortcut is a full 44px press, by the design system's
    touch rule, reaching over the head's edges so the head keeps its height. */
@@ -138,7 +146,7 @@
   margin: 0;
   padding: .125rem 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font-family: var(--font-family-ui);
@@ -147,22 +155,27 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
-.token-swap__amount-row input:focus-visible { outline-offset: 4px; }
+.token-swap__amount-row input:focus-visible { outline: none; }
+.token-swap__amount-row input::placeholder { color: var(--color-fg-muted); opacity: 1; }
 .token-swap__amount-row output { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .token-swap__amount-row output[data-empty] { color: var(--color-fg-muted); }
+/* The token beside the amount: a pill chip raised out of the well. */
 .token-swap__currency {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   max-width: min(13ch, 38vw);
   min-width: 0;
-  padding: .35rem .75rem .35rem .4rem;
-  border: 1px solid var(--hairline-strong);
-  background: var(--color-bg);
+  min-height: 2.25rem;
+  padding: .25rem .875rem .25rem .25rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
   font-size: 1rem;
 }
-.token-swap__currency:not(:has(img)) { padding-left: .75rem; }
-.token-swap__currency img { flex: 0 0 auto; width: 28px; height: 28px; object-fit: contain; }
+.token-swap__currency:not(:has(img)) { padding-left: .875rem; }
+.token-swap__currency img { flex: 0 0 auto; width: 28px; height: 28px; border-radius: var(--radius-full); object-fit: contain; }
 .token-swap__currency > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .token-swap__leg-foot {
   display: flex;
@@ -182,12 +195,15 @@
   line-height: 1.5;
 }
 .token-convert__floor input { flex: 0 0 auto; width: 1.125rem; height: 1.125rem; margin-top: .15rem; accent-color: var(--color-fg); }
-.token-swap__direction { display: flex; justify-content: center; margin-block: -1.25rem; z-index: 1; }
-.token-swap__direction .rg-button { padding: .5rem; }
-.token-swap__direction svg { display: block; width: 24px; height: 24px; }
+/* The round turn between the two wells sits over their 6px gap, ringed in the
+   card's own surface so it reads as cut into both. */
+.token-swap__direction { display: flex; justify-content: center; margin-block: -1.5625rem; z-index: 1; }
+.token-swap__direction .rg-button { inline-size: 2.5rem; min-height: 2.5rem; padding: 0; border-radius: var(--radius-full); }
+.token-swap__direction .rg-button::before { box-shadow: 0 0 0 4px var(--color-surface), var(--shadow-sm); }
+.token-swap__direction svg { display: block; width: 20px; height: 20px; }
 /* The arrow it draws is its whole label, so the button adds no arrow of its own. */
 .token-swap__direction .rg-button::after { content: none; }
-.token-swap__submit { width: 100%; margin-top: var(--space-1); }
+.token-swap__submit { width: 100%; min-height: 3rem; margin-top: var(--space-1); font-size: 1rem; }
 .token-swap__submit--idle { color: var(--color-fg-muted); }
 .token-swap__error, .token-swap__rate {
   margin: var(--space-2) 0 0;
@@ -205,9 +221,11 @@
   z-index: 2;
   display: grid;
   gap: var(--space-2);
-  padding: clamp(1rem, 4vw, 1.5rem);
-  border: 1px solid var(--hairline-strong);
+  padding: var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-md);
   animation: review-in var(--duration-base) var(--ease-out);
 }
 .token-swap__review-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
@@ -278,10 +296,11 @@ svg.token-swap__review-arrow { width: 20px; height: 20px; color: var(--color-fg-
   justify-content: space-between;
   gap: var(--space-3);
   width: min(24rem, calc(100vw - 2 * var(--space-3)));
-  padding: var(--space-3);
-  border: 1px solid var(--hairline-strong);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface-elevated);
-  box-shadow: var(--rg-layer-tip-shadow);
+  box-shadow: var(--shadow-md);
 }
 .token-swap__toast strong { font-size: 1rem; }
 .token-swap__toast > div > p { margin: .25rem 0 0; color: var(--color-fg-muted); font-size: .9375rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -297,21 +316,24 @@ svg.token-swap__review-arrow { width: 20px; height: 20px; color: var(--color-fg-
   max-height: calc(100dvh - 2rem);
   margin: auto;
   padding: var(--space-3);
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xl);
   background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
   color: var(--color-fg);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .token-swap-modal::backdrop { background: color-mix(in srgb, var(--color-bg) 80%, transparent); }
 .token-swap-modal__header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
 .token-swap-modal__header h2 { margin: 0; font-size: 1.25rem; }
 .token-swap-modal__title { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .token-swap-modal__title h2 { overflow-wrap: anywhere; }
-.token-swap-modal__art { position: relative; display: grid; flex-shrink: 0; place-items: center; width: 56px; height: 56px; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius); background: color-mix(in srgb, var(--color-fg) 5%, var(--color-surface)); color: var(--color-fg-muted); font-size: 1.25rem; }
+.token-swap-modal__art { position: relative; display: grid; flex-shrink: 0; place-items: center; width: 56px; height: 56px; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--color-surface-sunken); color: var(--color-fg-muted); font-size: 1.25rem; }
 .token-swap-modal__art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .token-swap-modal .token-swap { max-width: none; }
 @media (max-width: 480px) {
-  .token-swap-modal { padding: var(--space-2); }
+  .token-swap-modal { padding: var(--space-2); border-radius: var(--radius-lg); }
   .token-swap-modal__art { width: 44px; height: 44px; }
 }
 

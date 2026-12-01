@@ -1,6 +1,6 @@
 @scope (:root[data-product="keyfleet"]:not([data-marketing])) to (.regents-frame) {
 /* Schedule (KeyfleetWeb.Components.ScheduleCard): a quiet panel in the page's
-   own cut-corner style, never over it. Its title and Dismiss share a line,
+   own style, never over it. Its title and Dismiss share a line,
    then a sentence, then who with Copy line. On a fleet's page who is one line,
    the first agent and how many more, so the card keeps one height however
    many agents it names; on the Agents page it lists each agent. Unlayered, as
@@ -148,12 +148,13 @@
   place-items: center;
   inline-size: 2.75rem;
   block-size: 2.75rem;
-  margin: calc(var(--space-2) * -1);
+  margin: calc(var(--space-1) * -1);
   border: 0;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-fg-muted);
   cursor: pointer;
-  transition: color 150ms ease, transform 160ms ease-out;
+  transition: color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
 
 .schedule-card__dismiss:focus-visible {
@@ -161,11 +162,12 @@
 }
 
 .schedule-card__dismiss:active {
-  transform: scale(0.97);
+  transform: scale(var(--active-scale));
 }
 
 @media (hover: hover) and (pointer: fine) {
   .schedule-card__dismiss:hover {
+    background: var(--color-surface-hover);
     color: var(--color-fg);
   }
 }

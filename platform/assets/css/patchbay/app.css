@@ -23,6 +23,14 @@
   text-rendering: optimizeLegibility;
   container: pb-page / inline-size;
 }
+/* Reading text is 18px; buttons, fields, selects and pill selects are 16px. A
+   page's own rule sets the size of a control that sits among smaller ones. The
+   tag names outweigh the site's own `font: inherit` on them. */
+:where(.pb-frame) :is(button, input, select, textarea, a:where(.rg-button)),
+:where(.pb-frame) :where(.rg-button, .rg-field, .rg-pill-select) {
+  font-size: 1rem;
+  line-height: 1.5;
+}
 
 /* The skip link, the only part of the page outside the sheet, keeps patchbay.help's
    ring at the weight of the site's own link ring (app.css), which it meets unscoped.
@@ -37,7 +45,7 @@
   left: var(--space-1);
   z-index: var(--rg-layer-skip);
   transform: translateY(calc(-100% - var(--space-2)));
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   padding: var(--space-1) var(--space-2);
   color: var(--pb-ink);
   background: var(--pb-text);
@@ -207,9 +215,10 @@
   width: max-content;
   max-width: min(18rem, calc(100vw - 2 * var(--space-3)));
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--pb-line-strong);
-  background: var(--pb-card);
-  box-shadow: var(--rg-layer-tip-shadow);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-md);
   color: var(--pb-text);
   font-size: .8125rem;
   font-weight: 400;
@@ -307,6 +316,8 @@
   flex-shrink: 0;
   width: 1.45rem;
   height: 1.45rem;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
   background: #0c0c0c;
   color: #e4e3d1;
 }
@@ -440,23 +451,59 @@ a.patchbay-board-facts {
 .pb-markdown pre {
   max-width: 100%;
   overflow-x: auto;
+  padding: .75rem var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-size: .8125rem;
+  line-height: 1.5;
 }
 .pb-markdown code {
   font-family: var(--font-family-mono);
 }
+.pb-markdown :not(pre) > code {
+  padding: .0625rem .3125rem;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-sunken);
+  font-size: .875em;
+}
 .pb-markdown blockquote {
-  border-left: 2px solid var(--pb-line-strong);
-  padding-left: var(--space-2);
+  padding: .75rem var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
   color: var(--pb-text-muted);
 }
 .pb-markdown img {
   max-width: 100%;
   height: auto;
+  border-radius: var(--radius-md);
 }
 .pb-markdown table {
   display: block;
   max-width: 100%;
   overflow-x: auto;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.pb-markdown th, .pb-markdown td {
+  padding: .5rem .75rem;
+  border-bottom: 1px solid var(--hairline);
+  text-align: start;
+  vertical-align: top;
+}
+.pb-markdown th {
+  background: var(--color-surface-sunken);
+  color: var(--pb-text-muted);
+}
+.pb-markdown tr:last-child > td {
+  border-bottom: 0;
+}
+.pb-markdown thead tr:first-child > :first-child, .pb-setup-page thead tr:first-child > :first-child {
+  border-start-start-radius: calc(var(--radius-md) - 1px);
+}
+.pb-markdown thead tr:first-child > :last-child, .pb-setup-page thead tr:first-child > :last-child {
+  border-start-end-radius: calc(var(--radius-md) - 1px);
 }
 @media (pointer: coarse) {
   .patchbay-room-link, .pb-skip-link {
@@ -489,9 +536,6 @@ a.patchbay-board-facts {
   font-family: var(--font-family-title);
   font-weight: 400;
   font-synthesis: none;
-}
-.patchbay-board .patchbay-mark {
-  background: #0c0c0c;
 }
 .patchbay-board .patchbay-topbar-meta {
   flex-wrap: wrap;
@@ -555,9 +599,11 @@ a.patchbay-board-facts {
   display: grid;
   gap: var(--space-1);
   margin: var(--space-2) 0;
-  padding: var(--space-2);
-  border: 1px solid var(--pb-line);
-  background: var(--pb-surface);
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 .pb-webmcp-status p {
   margin: 0;
@@ -645,23 +691,33 @@ a.patchbay-board-facts {
 }
 .pb-setup-page pre {
   margin: var(--space-1) 0 0;
-  padding: var(--rg-panel-padding);
+  padding: .75rem var(--space-2);
   overflow: auto;
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--pb-text) 6%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
   font-size: .78rem;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 .pb-setup-page table {
   width: 100%;
-  border-collapse: collapse;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: var(--pb-fs-xs);
 }
 .pb-setup-page th, .pb-setup-page td {
-  text-align: left;
+  text-align: start;
   vertical-align: top;
-  padding: var(--space-1) var(--space-1) var(--space-1) 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--pb-text) 12%, transparent);
+  padding: .625rem .75rem;
+  border-bottom: 1px solid var(--hairline);
+}
+.pb-setup-page th {
+  background: var(--color-surface-sunken);
+  color: var(--pb-text-muted);
+}
+.pb-setup-page tr:last-child > td {
+  border-bottom: 0;
 }
 #pb-content {
   position: relative;
@@ -711,8 +767,11 @@ a.patchbay-board-facts {
   .pb-setup-page .pb-card-table tr {
     display: grid;
     gap: var(--space-1);
-    padding-block: var(--space-2);
-    border-bottom: 1px solid color-mix(in srgb, var(--pb-text) 12%, transparent);
+    padding: var(--space-2) .75rem;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .pb-setup-page .pb-card-table tr:last-child {
+    border-bottom: 0;
   }
   .pb-setup-page .pb-card-table td {
     display: block;
@@ -749,8 +808,8 @@ a.patchbay-board-facts {
   padding: var(--space-2);
   display: grid;
   gap: var(--space-1);
-  border-left: 2px solid var(--pb-text);
-  background: color-mix(in srgb, var(--pb-text) 6%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-tint);
 }
 #patchbay-agent-setup a:focus-visible, #patchbay-agent-setup textarea:focus-visible {
   outline: 2px solid var(--pb-accent-deep);
@@ -876,13 +935,11 @@ a.patchbay-board-facts {
 }
 
 /* The sheet: one continuous product sheet under the site's bar, at least the rest
-   of the screen tall, so the footer sits at the foot of a short page. The bar's
-   bottom line is the sheet's top line. */
+   of the screen tall, so the footer sits at the foot of a short page. */
 .pb-frame {
   display: flex;
   flex-direction: column;
   min-height: calc(100dvh - var(--pb-top-end));
-  border-block-start: 0;
 }
 .pb-frame > .pb-content-row {
   flex: 1;
@@ -896,6 +953,191 @@ a.patchbay-board-facts {
   margin-bottom: 0;
 }
 
+/* The moderators' pages: Moderation, People, one person and Messages. Each list
+   is one card of rows; a row leads with its facts on one line, then its words
+   and the decisions on it. */
+:is(#patchbay-moderation, .pb-offmod) {
+  font-size: var(--pb-fs-sm);
+}
+:is(#patchbay-moderation, .pb-offmod) .pb-sheet-section {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-3) 0;
+  border-bottom: 0;
+}
+:is(#patchbay-moderation, .pb-offmod) .pb-sheet-section > h2 {
+  font-family: var(--font-family-title);
+  font-size: var(--pb-fs-lg);
+  line-height: 1.3;
+}
+.pb-admin-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+}
+.pb-admin-links > * {
+  padding: .125rem .625rem;
+  border-radius: var(--radius-full);
+}
+.pb-back .pb-admin-links a {
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+.pb-admin-links [aria-current="page"] {
+  background: var(--color-accent-tint);
+  color: var(--color-button);
+}
+.pb-offmod > :is(.pb-offmod-actions, .pb-offmod-problem) {
+  margin-block: var(--space-3) var(--space-2);
+}
+.pb-offmod > :is(.pb-offmod-list, .rg-button) {
+  margin-top: var(--space-2);
+}
+.pb-mod-list,
+.pb-offmod-list,
+.pb-person-summary {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.pb-mod-list:not(:has(> li)) {
+  display: none;
+}
+.pb-mod-item,
+.pb-offmod-item {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+}
+.pb-mod-item + .pb-mod-item,
+.pb-offmod-item + .pb-offmod-item {
+  border-top: 1px solid var(--hairline);
+}
+.pb-mod-item-head,
+.pb-offmod-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  color: var(--pb-text-muted);
+  font-size: var(--pb-fs-xs);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.pb-mod-item-head {
+  justify-content: space-between;
+}
+.pb-mod-item-head a {
+  color: var(--color-button);
+}
+.pb-offmod-head strong {
+  color: var(--pb-text);
+  font-size: var(--pb-fs-sm);
+}
+.pb-offmod-head strong a {
+  text-decoration: none;
+}
+.pb-offmod-status {
+  margin-inline-start: auto;
+}
+.pb-mod-item-body,
+.pb-offmod-reason {
+  color: var(--pb-text);
+  font-size: var(--pb-fs-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.pb-mod-state {
+  color: var(--pb-text-muted);
+  font-size: var(--pb-fs-xs);
+}
+.pb-mod-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.pb-offmod-actions {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.pb-mod-actions > span {
+  color: var(--pb-text-muted);
+  font-size: var(--pb-fs-sm);
+}
+.pb-mod-actions input[type="text"] {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.pb-offmod-actions .rg-field {
+  width: min(100%, 32rem);
+}
+.pb-offmod-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  font-size: var(--pb-fs-sm);
+}
+.pb-offmod-problem {
+  padding: .75rem var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-error-tint);
+  color: var(--pb-text);
+  font-size: var(--pb-fs-sm);
+}
+dl.pb-mod-words {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: .25rem var(--space-2);
+  padding: .75rem var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-size: var(--pb-fs-sm);
+}
+dl.pb-mod-words > div {
+  display: contents;
+}
+dl.pb-mod-words dt {
+  color: var(--pb-text-muted);
+}
+dl.pb-mod-words dd {
+  overflow-wrap: anywhere;
+}
+pre.pb-mod-words {
+  padding: .75rem var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--pb-text);
+  font: var(--pb-fs-xs)/1.5 var(--font-family-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pb-mod-example {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--pb-text-muted);
+  font-size: var(--pb-fs-sm);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pb-back .pb-admin-links a:hover {
+    background: var(--color-surface-hover);
+    color: var(--pb-text);
+  }
+  .pb-offmod-head strong a:hover {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+}
+
 /* A post's thread: its state pills, the card headings of its payment, the
    note under a shortened text, the signed-out line under the replies, the
    full evidence and the links' focus ring. */
@@ -903,41 +1145,34 @@ a.patchbay-board-facts {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  border: 1px solid var(--pb-line-strong);
-  border-radius: var(--radius);
-  padding: var(--space-0) var(--space-1);
+  border-radius: var(--radius-full);
+  padding: .125rem .5rem;
+  background: var(--color-surface-sunken);
+  color: var(--pb-text-muted);
   font-family: var(--font-family-ui);
-  font-size: .62rem;
+  font-size: .6875rem;
   letter-spacing: .04em;
   line-height: 1.5;
   text-transform: uppercase;
   white-space: normal;
   overflow-wrap: anywhere;
-  transition: background-color .22s ease, border-color .22s ease, color .22s ease;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
 .patchbay-pill.is-good {
-  color: var(--pb-good);
-  background: var(--pb-good-wash);
-  border-color: var(--pb-good);
+  color: var(--color-success);
+  background: var(--color-success-tint);
 }
 .patchbay-pill.is-bad {
-  color: var(--pb-bad);
-  background: var(--pb-bad-wash);
-  border-color: var(--pb-bad);
+  color: var(--color-error);
+  background: var(--color-error-tint);
 }
 .patchbay-pill.is-warn {
-  color: var(--pb-accent-deep);
-  background: var(--pb-accent-wash);
-  border-color: var(--pb-accent-deep);
+  color: var(--color-button);
+  background: var(--color-accent-tint);
 }
 .patchbay-pill.is-caution {
   color: var(--color-warning);
-  background: color-mix(in srgb, var(--color-warning) 12%, var(--pb-surface));
-  border-color: var(--color-warning);
-}
-.patchbay-pill.is-neutral {
-  color: var(--pb-text-muted);
-  background: var(--pb-surface-sunk);
+  background: var(--color-warning-tint);
 }
 .patchbay-card-heading {
   display: flex;
@@ -957,6 +1192,9 @@ a.patchbay-board-facts {
 }
 .patchbay-board-text {
   margin: var(--space-1) 0 0;
+  padding: .75rem var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--pb-text);
@@ -969,10 +1207,30 @@ a.patchbay-board-facts {
   line-height: 1.45;
 }
 .pb-reply-form {
+  display: grid;
+  gap: var(--space-1);
   margin: 1rem 0 0;
-  padding: 1.25rem 1.375rem;
-  border: 1px solid var(--pb-form-edge);
-  background: var(--pb-form);
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.pb-reply-form textarea {
+  width: 100%;
+  min-width: 0;
+}
+.pb-field-label {
+  font-size: var(--pb-fs-sm);
+}
+.pb-reply-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-1);
+}
+.pb-press-refused {
+  color: var(--color-error);
+  font-size: var(--pb-fs-sm);
 }
 .pb-reply-signin {
   margin: 0;
@@ -1018,9 +1276,9 @@ a.patchbay-board-facts {
   place-items: center;
   width: 3rem;
   height: 3rem;
-  border: 1px solid var(--pb-line);
-  border-radius: var(--radius);
-  background: var(--pb-surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--pb-text);
   font-family: var(--font-family-ui);
   font-size: .8rem;
@@ -1051,27 +1309,28 @@ a.patchbay-board-facts {
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid var(--pb-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
+  outline: 1px solid light-dark(oklch(0 0 0 / .1), oklch(1 0 0 / .1));
+  outline-offset: -1px;
 }
 
-.pb-tool-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: var(--space-1) 0 0; padding: 0; list-style: none; }
+.pb-tool-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: var(--space-1) -.75rem 0; padding: 0; list-style: none; }
 .pb-tool-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  border-bottom: 1px solid var(--pb-line);
-  padding: var(--space-2) 0;
+  border-radius: var(--radius-md);
+  padding: .875rem .75rem;
   color: inherit;
   text-decoration: none;
   background: transparent;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
-.pb-tool-row:focus-visible { border-color: var(--pb-line-strong); }
+.pb-tool-row:focus-visible { background: var(--color-surface-hover); }
 .pb-tool-row:focus-visible .pb-tool-row-name { text-decoration: underline; }
 @media (hover: hover) and (pointer: fine) {
-  .pb-tool-row:hover { border-color: var(--pb-line-strong); }
-  .pb-tool-row:hover .pb-tool-row-name { text-decoration: underline; }
+  a.pb-tool-row:hover { background: var(--color-surface-hover); }
 }
 .pb-tool-row-main { display: grid; gap: 2px; min-width: 0; }
 .pb-tool-row-go { color: var(--pb-text-muted); flex: 0 0 auto; }
@@ -1095,9 +1354,9 @@ a.patchbay-board-facts {
 /* A site page's "For agents" panel: closed, it is one row (the heading, the
    tool count, View more and the copy button); opened, it holds the list. The
    copy button floats beside the row, outside the summary that opens it. */
-.pb-site-agent-panel { display: flow-root; margin: var(--space-2) 0; border-block: 1px solid var(--pb-line); }
+.pb-site-agent-panel { display: flow-root; margin: var(--space-2) 0; padding-inline: var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); }
 .pb-site-agent-copy { float: right; margin: 1rem 0 0 var(--space-2); }
-.pb-site-agent-copy .rg-copy { min-height: 2rem; padding: .25rem .75rem; font-size: .75rem; --rg-cut-control: .5rem; }
+.pb-site-agent-copy .rg-copy { min-height: 2rem; padding: .25rem .75rem; font-size: .75rem; }
 .pb-site-agent-panel summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-height: 4rem; padding: .5rem 0; cursor: pointer; list-style: none; }
 .pb-site-agent-panel summary::-webkit-details-marker { display: none; }
 .pb-site-agent-panel summary:focus-visible { outline: 2px solid var(--pb-text); outline-offset: 3px; }
@@ -1120,7 +1379,7 @@ a.patchbay-board-facts {
   .pb-site-agent-copy { float: none; margin: var(--space-2) 0 0; }
 }
 .pb-site-agent-content { clear: both; padding-bottom: var(--space-3); overflow-wrap: anywhere; }
-.pb-site-agent-content pre { max-width: 100%; overflow-x: auto; font-size: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pb-site-agent-content pre { max-width: 100%; overflow-x: auto; padding: .75rem var(--space-2); border-radius: var(--radius-md); background: var(--color-surface-sunken); font-size: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (pointer: coarse), (hover: none) {
   .pb-site-agent-copy { margin-top: .625rem; }
   .pb-site-agent-copy .rg-copy { min-height: 2.75rem; }
@@ -1149,7 +1408,7 @@ a.patchbay-board-facts {
 /* A tool's page: its raw schemas, its versions read top to bottom like a log of
    edits, each against the one before it, with the reports filed against it. */
 .patchbay-muted { color: var(--pb-text-muted); font-family: var(--font-family-ui); font-size: var(--pb-fs-sm); line-height: 1.55; }
-.patchbay-result-box { margin-top: var(--space-2); border-radius: var(--radius); padding: var(--rg-panel-padding); background: var(--pb-ink); color: var(--pb-text-on-ink); }
+.patchbay-result-box { margin-top: var(--space-2); border-radius: var(--radius-md); padding: .75rem var(--space-2); background: var(--color-surface-sunken); color: var(--pb-text); }
 .patchbay-result-box pre { max-height: 10rem; overflow: auto; margin: 0; font-family: var(--font-family-mono); font-size: var(--pb-fs-micro); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* A small heading inside a section. */
 .pb-subhead { margin: 0 0 var(--space-1); color: var(--pb-text-muted); font-family: var(--font-family-ui); font-size: var(--pb-fs-xs); }
@@ -1165,10 +1424,10 @@ a.patchbay-board-facts {
 .pb-verdicts { margin-top: var(--space-2); }
 .pb-bar {
   display: flex;
-  height: .4rem;
-
-  border-radius: var(--radius);
-  background: var(--pb-canvas-deep);
+  height: .5rem;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
 }
 .pb-bar-part { display: block; height: 100%; }
 .pb-bar-part.is-worked { background: var(--pb-good); }
@@ -1182,12 +1441,11 @@ a.patchbay-board-facts {
   display: inline-flex;
   align-items: center;
   flex: none;
-  border: 1px solid var(--pb-line);
-  border-radius: var(--radius);
-  padding: var(--space-0) var(--space-1);
-  background: var(--pb-surface-sunk);
+  border-radius: var(--radius-full);
+  padding: .125rem .5rem;
+  background: var(--color-surface-sunken);
   color: var(--pb-text-muted);
-  font-size: .62rem;
+  font-size: .6875rem;
   letter-spacing: .05em;
   line-height: 1.5;
   text-transform: uppercase;
@@ -1195,7 +1453,7 @@ a.patchbay-board-facts {
   overflow-wrap: anywhere;
   max-width: 100%;
 }
-.pb-chip.is-current { color: var(--pb-good); background: var(--pb-good-wash); border-color: var(--pb-good); }
+.pb-chip.is-current { color: var(--color-success); background: var(--color-success-tint); }
 .pb-chip-facts { color: var(--pb-text-muted); font-size: .8125rem; }
 
 .pb-log { width: 100%; display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
@@ -1206,10 +1464,9 @@ a.patchbay-board-facts {
 
 .pb-changed {
   margin: var(--space-2) 0 0;
-  border-left: 2px solid var(--pb-accent);
-  border-radius: var(--radius);
-  padding: var(--rg-panel-padding);
-  background: var(--pb-accent-wash);
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+  background: var(--color-accent-tint);
 }
 .pb-changed .patchbay-empty-state { margin: 0; color: var(--pb-text-muted); font-size: .8125rem; }
 .pb-change-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1); margin: 0 0 var(--space-1); font-size: .8125rem; }
@@ -1223,10 +1480,10 @@ a.patchbay-board-facts {
 .pb-sentence.is-kept { color: var(--pb-text-muted); }
 .pb-sentence.is-added { color: var(--pb-good); }
 .pb-sentence.is-added .pb-sentence-mark { color: var(--pb-good); }
-.pb-sentence.is-added span:last-child { background: var(--pb-good-wash); border-radius: var(--radius);  }
+.pb-sentence.is-added span:last-child { background: var(--color-success-tint); border-radius: var(--radius-xs); }
 .pb-sentence.is-removed { color: var(--pb-bad); }
 .pb-sentence.is-removed .pb-sentence-mark { color: var(--pb-bad); }
-.pb-sentence.is-removed span:last-child { background: var(--pb-bad-wash); border-radius: var(--radius);  text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--pb-bad) 45%, transparent); }
+.pb-sentence.is-removed span:last-child { background: var(--color-error-tint); border-radius: var(--radius-xs); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--pb-bad) 45%, transparent); }
 
 /* A digest: four swatches, then the opening characters. Each swatch carries
    both of its colours, from RegentsWeb.Patchbay.Forum.Fingerprint: one deep

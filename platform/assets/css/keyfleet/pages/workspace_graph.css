@@ -1,47 +1,56 @@
 @scope (:root[data-product="keyfleet"]:not([data-marketing])) to (.regents-frame) {
 @layer regents-product {
-/* The Project's two views, Board and Graph, each a small window; the open
-   one stands firmer. */
+/* The Project's two views, Board and Graph: a sunken track with the open
+   one raised on it. */
 .workspace-views {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 2px;
+  justify-self: start;
+  padding: 3px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
 }
 
 .workspace-views a {
   --rg-panel-fill: transparent;
+  --rg-panel-edge: transparent;
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  padding: 0.5rem 1.1rem;
+  min-height: 2.25rem;
+  padding: 0 1rem;
+  border-radius: calc(var(--radius-md) - 3px);
+  box-shadow: none;
   color: var(--color-fg-muted);
   font-family: var(--font-family-title);
   text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
 
 .workspace-views a:focus-visible {
-  --rg-panel-edge: color-mix(in srgb, var(--color-fg) 45%, transparent);
   color: var(--color-fg);
-  outline: 2px solid var(--color-fg);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .workspace-views a:hover {
-    --rg-panel-edge: color-mix(in srgb, var(--color-fg) 45%, transparent);
+  .workspace-views a:not([aria-current="page"]):hover {
+    --rg-panel-fill: var(--color-surface-hover);
     color: var(--color-fg);
   }
 }
 
 .workspace-views a[aria-current="page"] {
   --rg-panel-fill: var(--color-surface);
-  --rg-panel-edge: color-mix(in srgb, var(--color-fg) 60%, transparent);
+  --rg-panel-edge: var(--hairline);
+  box-shadow: var(--shadow-sm);
   color: var(--color-fg);
 }
 
-/* How many goals and tasks stand where: one line of numbers between
-   hairlines, each marked in its standing's colour as the graph draws it.
-   On a phone the line wraps into two columns, the last number across both. */
+/* How many goals and tasks stand where: one card of numbers with hairlines
+   between them, each marked in its standing's colour as the graph draws it.
+   On a phone the card wraps into two columns, the last number across both. */
 .workspace-counts {
   --kf-tone-open: var(--color-fg-muted);
   --kf-tone-doing: var(--color-info);
@@ -51,7 +60,11 @@
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   margin: 0 0 1rem;
-  border-block: 1px solid var(--color-border);
+  overflow: clip;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .workspace-counts [data-tone="open"] { --kf-tone: var(--kf-tone-open); }
@@ -64,8 +77,8 @@
   display: grid;
   gap: 0.25rem;
   min-width: 0;
-  padding: 0.75rem 1rem;
-  border-inline-start: 1px solid var(--color-border);
+  padding: 1rem 1.25rem;
+  border-inline-start: 1px solid var(--hairline);
 }
 
 .workspace-counts > div:first-child {
@@ -86,8 +99,9 @@
 .workspace-counts dt::before {
   content: "";
   flex: none;
-  width: 0.6rem;
-  height: 0.6rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
   background: var(--kf-tone);
 }
 
@@ -105,7 +119,7 @@
   }
 
   .workspace-counts > div {
-    border-block-start: 1px solid var(--color-border);
+    border-block-start: 1px solid var(--hairline);
   }
 
   .workspace-counts > div:nth-child(3n + 1) {
@@ -123,7 +137,7 @@
   }
 
   .workspace-counts > div {
-    border-block-start: 1px solid var(--color-border);
+    border-block-start: 1px solid var(--hairline);
   }
 
   .workspace-counts > div:nth-child(odd) {
@@ -176,27 +190,17 @@
   justify-items: start;
 }
 
-/* The stage: a frame with a bracket at each corner, the workspace's name
-   and when it last changed along its top, the goal it steps through, and
-   the canvas. */
+/* The stage: a rounded card holding the workspace's name and when it last
+   changed along its top, the goal it steps through, and the canvas. */
 .workspace-stage {
-  --kf-bracket: var(--color-fg);
-  --kf-bracket-reach: 1rem;
   display: grid;
   gap: 1rem;
   min-width: 0;
   padding: 1.25rem;
-  border: 1px solid var(--color-border);
-  background:
-    linear-gradient(in oklch, var(--kf-bracket) 0 0) left top / var(--kf-bracket-reach) 2px no-repeat,
-    linear-gradient(in oklch, var(--kf-bracket) 0 0) left top / 2px var(--kf-bracket-reach) no-repeat,
-    linear-gradient(in oklch, var(--kf-bracket) 0 0) right top / var(--kf-bracket-reach) 2px no-repeat,
-    linear-gradient(in oklch, var(--kf-bracket) 0 0) right top / 2px var(--kf-bracket-reach) no-repeat,
-    linear-gradient(in oklch, var(--kf-bracket) 0 0) left bottom / var(--kf-bracket-reach) 2px no-repeat,
-    linear-gradient(in oklch, var(--kf-bracket) 0 0) left bottom / 2px var(--kf-bracket-reach) no-repeat,
-    linear-gradient(in oklch, var(--kf-bracket) 0 0) right bottom / var(--kf-bracket-reach) 2px no-repeat,
-    linear-gradient(in oklch, var(--kf-bracket) 0 0) right bottom / 2px var(--kf-bracket-reach) no-repeat,
-    var(--color-bg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .workspace-stage-head {
@@ -253,15 +257,21 @@
 .workspace-step-move {
   display: inline-grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid var(--ash-line-strong);
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
   font-size: 1.1rem;
   text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
 
+.workspace-step-move:active { transform: scale(var(--active-scale)); }
+
 @media (hover: hover) and (pointer: fine) {
-  .workspace-step-move:hover { border-color: var(--ash-accent); }
+  .workspace-step-move:hover { background: var(--color-surface-hover); }
 }
 
 /* The ticker: the newest change, one line along the foot of the stage. */
@@ -274,7 +284,7 @@
   margin: 0;
   padding: 0.75rem 0 0;
   list-style: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--hairline);
   font-size: 0.9rem;
   line-height: 1.5;
 }
@@ -317,9 +327,10 @@
 .workspace-graph-mark {
   display: inline-block;
   flex: none;
-  width: 0.6rem;
-  height: 0.6rem;
+  width: 0.5rem;
+  height: 0.5rem;
   border: 1px solid var(--kf-tone);
+  border-radius: var(--radius-full);
   background: var(--kf-tone);
 }
 
@@ -343,8 +354,11 @@
   align-content: start;
   gap: 0.6rem;
   min-width: 0;
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--color-border);
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .workspace-instrument h3 {
@@ -380,6 +394,8 @@
   display: flex;
   gap: 2px;
   height: 0.5rem;
+  overflow: clip;
+  border-radius: var(--radius-full);
 }
 
 .workspace-instrument-bar > span {
@@ -387,7 +403,7 @@
   background: var(--kf-tone);
 }
 
-.workspace-instrument .workspace-toggle { justify-self: start; }
+.workspace-instrument .workspace-more { justify-self: start; }
 
 /* The list: every item on the canvas, the most recently changed first,
    with its links in words. */
@@ -398,7 +414,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--hairline);
 }
 
 .workspace-graph-list > li {
@@ -407,7 +423,7 @@
   gap: 0.35rem;
   min-width: 0;
   padding-block: 0.85rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .workspace-graph-list h3 {
@@ -453,14 +469,14 @@
   content: "";
   position: absolute;
   left: calc(-1 * var(--kf-map-indent) + 0.6rem);
-  border-left: 1px solid var(--ash-line-strong);
+  border-left: 1px solid var(--hairline-strong);
 }
 
 .workspace-map-branch .workspace-map-branch > li::before {
   top: -0.5rem;
   width: calc(var(--kf-map-indent) - 0.6rem);
   height: 1.85rem;
-  border-bottom: 1px solid var(--ash-line-strong);
+  border-bottom: 1px solid var(--hairline-strong);
 }
 
 .workspace-map-branch .workspace-map-branch > li:not(:last-child)::after {
@@ -473,39 +489,22 @@
   border-bottom-style: dashed;
 }
 
-/* Each card is cut at its top left and bottom right corners, as the
-   graph's cards are, and edged in the colour of where its item stands. */
+/* Each card is rounded, as the graph's cards are, with a stripe down its
+   leading edge in the colour of where its item stands. */
 .workspace-map-card {
-  position: relative;
-  isolation: isolate;
   display: grid;
   gap: 0.3rem;
-  padding: 0.65rem 0.9rem 0.75rem;
-}
-
-.workspace-map-card::before,
-.workspace-map-card::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-}
-
-.workspace-map-card::before {
-  z-index: -2;
-  inset: 0;
-  background: var(--kf-tone);
-}
-
-.workspace-map-card::after {
-  z-index: -1;
-  inset: 1px;
+  padding: 0.75rem 1rem;
+  border: 1px solid color-mix(in oklab, var(--kf-tone) 55%, var(--color-border));
+  border-inline-start: 4px solid var(--kf-tone);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
-  clip-path: polygon(7.6px 0, 100% 0, 100% calc(100% - 7.6px), calc(100% - 7.6px) 100%, 0 100%, 0 7.6px);
+  box-shadow: var(--shadow-sm);
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .workspace-map-card:hover::after { background: var(--ash-panel-strong); }
+  .workspace-map-card:hover { background: var(--color-surface-hover); }
 }
 
 .workspace-map-top {
@@ -520,7 +519,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.1rem 0.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--kf-tone) 14%, transparent);
   font-size: 0.8rem;
   white-space: nowrap;

@@ -1,25 +1,28 @@
 @scope (:root[data-product="techtree"]:not([data-marketing])) {
 /* Factory Experiments on /techtree/results.
-   Square architectural sheets, equal-width tabular figures in body ink,
-   single chart accent on winning arms, and honest caveats beside receipts. */
+   Rounded cards, equal-width tabular figures in body ink, a single chart accent
+   on winning arms, and honest caveats beside receipts. */
 
 .exp-section { display: grid; gap: var(--space-3); }
 .exp-section > * { min-width: 0; }
 
-/* 4-metric empirical summary strip */
+/* Four metric tiles */
 .exp-kpi-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--hairline-strong);
-  background: var(--color-surface);
+  gap: var(--space-2);
 }
 .exp-kpi {
   display: grid;
+  align-content: start;
   gap: .25rem;
   padding: var(--space-2) var(--space-3);
   min-width: 0;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
-.exp-kpi + .exp-kpi { border-inline-start: 1px solid var(--hairline); }
 .exp-kpi__label {
   font: .6875rem/1.3 var(--font-family-mono);
   text-transform: uppercase;
@@ -39,9 +42,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Instant Track + Lane filter bar (mirrors .results-filters rhythm) */
+/* Instant Track + Lane filters in one card (mirrors .results-filters) */
 .exp-filters {
-  border-block: 1px solid var(--hairline-strong);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 .exp-filter-row {
   display: grid;
@@ -66,39 +73,44 @@
   font: .6875rem var(--font-family-ui);
   color: var(--color-fg-muted);
 }
+/* Each choice a pill chip; the chosen one takes the product's tint. */
 .exp-filter-choices {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .5rem;
+  gap: var(--space-1);
+  min-height: 2.75rem;
 }
 .exp-choice {
   display: inline-flex;
   align-items: center;
   gap: .4rem;
-  min-height: 2.75rem;
-  padding: .5rem .875rem;
+  min-height: 2.25rem;
+  padding: .25rem var(--space-2);
   border: 1px solid var(--hairline-strong);
-  background: transparent;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
   color: var(--color-fg);
   font: .8125rem/1.2 var(--font-family-ui);
   cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 .exp-choice[aria-pressed="true"] {
-  background: var(--color-accent);
-  color: var(--color-fg-on-accent);
-  border-color: var(--color-accent);
+  border-color: color-mix(in oklab, var(--color-link) 45%, var(--color-surface));
+  background: var(--color-accent-tint);
+  color: var(--color-link);
 }
 .exp-choice:focus-visible,
 .exp-action-btn:focus-visible {
-  outline: 2px solid var(--color-fg);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 .exp-choice__count {
+  color: var(--color-fg-muted);
   font: .6875rem/1 var(--font-family-mono);
-  opacity: .75;
   font-variant-numeric: tabular-nums;
 }
+.exp-choice[aria-pressed="true"] .exp-choice__count { color: inherit; }
 
 .exp-toolbar {
   display: flex;
@@ -119,16 +131,20 @@
   display: inline-flex;
   align-items: center;
   gap: .4rem;
-  min-height: 2.75rem;
-  padding: .375rem .75rem;
+  min-height: 2.5rem;
+  padding: .375rem var(--space-2);
   border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
   color: var(--color-fg);
   font: .75rem/1.2 var(--font-family-mono);
   text-transform: uppercase;
   letter-spacing: .06em;
   cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), scale 120ms var(--ease-out);
 }
+.exp-action-btn:not(:disabled):active { scale: var(--active-scale); }
 
 /* Experiment cards */
 .exp-list {
@@ -138,15 +154,13 @@
 .exp-card {
   display: grid;
   gap: var(--space-3);
-  padding: var(--rg-panel-padding);
-  border: 1px solid var(--hairline-strong);
-  border-inline-start-width: 4px;
+  padding: var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 .exp-card > * { min-width: 0; }
-.exp-card--improved { border-inline-start-color: var(--color-success); }
-.exp-card--verified { border-inline-start-color: var(--color-chart-line); }
-.exp-card--mixed { border-inline-start-color: var(--color-warning); }
 
 .exp-card__head {
   display: grid;
@@ -192,12 +206,12 @@
 }
 .exp-stat-badge {
   display: inline-block;
-  padding: .2rem .5rem;
-  border: 1px solid var(--hairline-strong);
-  font: .75rem/1.2 var(--font-family-mono);
+  padding: .125rem .5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  font: .75rem/1.5 var(--font-family-mono);
   font-variant-numeric: tabular-nums;
 }
-.verdict--verified::before { background: var(--color-chart-line); }
 
 /* Horizontal arm comparison bars (consistent with train.css) */
 .exp-bars {
@@ -207,8 +221,9 @@
   --exp-bar-ref: color-mix(in oklch, var(--color-fg) 48%, transparent);
   display: grid;
   gap: .625rem;
-  padding-block: var(--space-2);
-  border-block: 1px solid var(--hairline);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
 }
 .exp-bar {
   display: grid;
@@ -224,12 +239,15 @@
 .exp-bar__track {
   display: block;
   block-size: 1.375rem;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
   background: var(--hairline);
   forced-color-adjust: none;
 }
 .exp-bar__fill {
   display: block;
   block-size: 100%;
+  border-radius: inherit;
   background: var(--exp-bar-base);
 }
 .exp-bar--reference .exp-bar__fill { background: var(--exp-bar-ref); }
@@ -304,8 +322,10 @@
   list-style: none;
 }
 .exp-tags > li {
-  padding: .2rem .5rem;
+  padding: .125rem .5rem;
   border: 1px solid var(--hairline);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
   font: .6875rem/1.3 var(--font-family-mono);
   color: var(--color-fg-muted);
 }
@@ -315,7 +335,7 @@
   display: grid;
   gap: var(--space-3);
   padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--hairline-strong);
+  border-block-start: 1px solid var(--hairline);
 }
 .exp-drawer h4 {
   margin: 0 0 var(--space-1);
@@ -327,6 +347,7 @@
 .exp-table-frame {
   overflow: auto;
   border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
 }
 .exp-table {
   width: 100%;
@@ -335,13 +356,13 @@
   font-variant-numeric: tabular-nums;
 }
 .exp-table :where(th, td) {
-  padding: .5rem .75rem;
+  padding: .5rem var(--space-2);
   border-block-end: 1px solid var(--hairline);
   text-align: start;
   vertical-align: top;
 }
 .exp-table thead th {
-  background: var(--color-bg);
+  background: var(--color-surface-sunken);
   font: .6875rem/1.3 var(--font-family-mono);
   text-transform: uppercase;
   letter-spacing: .06em;
@@ -383,7 +404,7 @@
   gap: .5rem;
   margin: 0;
   padding-inline-start: 1.125rem;
-  list-style: square;
+  list-style: disc;
   font-size: .8125rem;
   line-height: 1.45;
   color: var(--color-fg-muted);
@@ -391,18 +412,23 @@
 
 @media (hover: hover) and (pointer: fine) {
   .exp-choice:not([aria-pressed="true"]):hover,
-  .exp-action-btn:hover { background: var(--color-surface); border-color: var(--color-fg); }
+  .exp-action-btn:hover,
+  .exp-table tbody tr:hover { background: var(--color-surface-hover); }
+}
+/* On a touch screen every chip and action is a finger's 44 pixels tall. */
+@media (pointer: coarse) {
+  .exp-choice, .exp-action-btn { min-height: 2.75rem; }
 }
 
 @media (max-width: 60rem) {
   .exp-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .exp-kpi:nth-child(3) { border-inline-start: 0; border-block-start: 1px solid var(--hairline); }
-  .exp-kpi:nth-child(4) { border-block-start: 1px solid var(--hairline); }
   .exp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .exp-drawer__grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 47.99rem) {
+  .exp-filters { padding-inline: var(--space-2); }
+  .exp-card { padding: var(--space-3); }
   .exp-filter-row { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: var(--space-1) var(--space-2); }
   .exp-filter-label { min-height: 2rem; }
   .exp-card__head { grid-template-columns: minmax(0, 1fr); }
@@ -415,11 +441,11 @@
 
 @media (max-width: 30rem) {
   .exp-kpi-strip { grid-template-columns: minmax(0, 1fr); }
-  .exp-kpi + .exp-kpi { border-inline-start: 0; border-block-start: 1px solid var(--hairline); }
 }
 
 @media (forced-colors: active) {
   .exp-choice[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+  .exp-bars, .exp-stat-badge { border: 1px solid CanvasText; }
   .exp-bar__track { background: Canvas; outline: 1px solid CanvasText; }
   .exp-bar__fill { background: GrayText; }
   .exp-bar--winner .exp-bar__fill { background: CanvasText; }

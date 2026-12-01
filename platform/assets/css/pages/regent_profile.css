@@ -10,9 +10,10 @@
 .regent-profile-record,
 .regent-profile-status {
   padding: var(--rg-panel-padding);
-  border: 1px solid transparent;
-  border-radius: 0;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .regent-profile-record > *,

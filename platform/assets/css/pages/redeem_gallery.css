@@ -1,6 +1,6 @@
 @layer regents-product {
 /* The Regents Club gallery stands on the product-page grammar: one heading
-   panel, then every pass on the ground in a hairline grid. */
+   panel, then every pass as a small rounded card on the ground. */
 
 .gallery-page {
   display: grid;
@@ -65,17 +65,7 @@
 
 .gallery-jump input {
   width: 9rem;
-  min-height: 2.75rem;
-  padding: 0 0.75rem;
-  border: 1px solid var(--ash-quiet);
-  background: var(--ash-raised);
-  color: inherit;
   font: inherit;
-}
-
-.gallery-jump input:focus-visible {
-  border-color: var(--ash-signal);
-  outline: none;
 }
 
 .gallery-filter {
@@ -91,11 +81,20 @@
   align-items: center;
   min-height: 2.75rem;
   padding: 0 0.9rem;
-  border: 1px solid var(--ash-quiet);
-  background: var(--ash-raised);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: inherit;
+  box-shadow: var(--shadow-sm);
   font: inherit;
   cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .gallery-toggle:not(:disabled):hover {
+    background: var(--color-surface-hover);
+  }
 }
 
 .gallery-toggle:disabled {
@@ -103,19 +102,16 @@
   opacity: 0.55;
 }
 
-.gallery-toggle:focus-visible {
-  outline: 2px solid var(--ash-ink);
-  outline-offset: 2px;
-}
-
 .gallery-toggle__switch {
   position: relative;
   width: 2.25rem;
   height: 1.25rem;
-  border: 1px solid var(--ash-quiet);
-  border-radius: 999px;
-  background: var(--color-bg);
-  transition: background 150ms ease;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
 }
 
 .gallery-toggle__switch::after {
@@ -125,19 +121,21 @@
   inset-inline-start: 0.15rem;
   width: 0.85rem;
   height: 0.85rem;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   background: var(--color-fg-muted);
   transform: translateY(-50%);
-  transition: transform 150ms ease, background 150ms ease;
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
 .gallery-toggle[aria-pressed="true"] .gallery-toggle__switch {
-  border-color: var(--ash-signal);
-  background: var(--ash-signal);
+  border-color: var(--color-button);
+  background: var(--color-button);
 }
 
 .gallery-toggle[aria-pressed="true"] .gallery-toggle__switch::after {
-  background: var(--color-bg);
+  background: var(--color-fg-on-button);
   transform: translate(1rem, -50%);
 }
 
@@ -169,22 +167,25 @@
   display: grid;
   gap: 0.4rem;
   padding: 0.4rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: inherit;
+  box-shadow: var(--shadow-sm);
   text-decoration: none;
+  transition: border-color var(--duration-fast) var(--ease-out);
 }
 
 .gallery-pass a:focus-visible,
 .gallery-pass[data-found] a {
-  border-color: var(--ash-signal);
-  outline: none;
+  border-color: var(--color-link);
 }
 
-/* Only a mouse marks the pass it rests on; on a phone a tap would leave the mark. */
-@media (hover: hover) and (pointer: fine) {
+/* Only a pointer that hovers marks the pass it rests on; on a phone a tap would
+   leave the mark. */
+@media (hover: hover) {
   .gallery-pass a:hover {
-    border-color: var(--ash-signal);
+    border-color: var(--color-link);
   }
 }
 
@@ -193,7 +194,8 @@
   width: 100%;
   height: auto;
   aspect-ratio: 3 / 4;
-  background: var(--ash-raised);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-sunken);
 }
 
 @media (max-width: 36rem) {

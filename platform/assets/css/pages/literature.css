@@ -33,7 +33,11 @@
 
 .lit-switch {
   display: inline-flex;
-  border: 1px solid var(--ash-quiet);
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
 }
 
 /* The plot with its tick numbers down the left and along the bottom, and an
@@ -53,8 +57,10 @@
   container-type: inline-size;
   height: clamp(40rem, 82vh, 58rem);
   padding: 2.25rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .lit-plot {
@@ -122,7 +128,7 @@
 
 .lit-grid {
   position: absolute;
-  background: var(--ash-quiet);
+  background: var(--hairline-strong);
 }
 
 .lit-grid--x {
@@ -165,7 +171,7 @@
 }
 
 .lit-leaders line {
-  stroke: var(--ash-quiet);
+  stroke: var(--hairline-strong);
   stroke-width: 1;
 }
 
@@ -173,6 +179,7 @@
   position: absolute;
   width: 5px;
   height: 5px;
+  border-radius: var(--radius-full);
   background: var(--color-fg);
   transform: translate(-50%, -50%);
 }
@@ -200,16 +207,18 @@
   height: auto;
   aspect-ratio: 2 / 3;
   object-fit: cover;
+  border-radius: var(--radius-xs);
   box-shadow: 0 1px 3px color-mix(in oklab, var(--palette-charcoal) 45%, transparent);
-  transition: transform 160ms ease;
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 
 .lit-label {
   display: none;
   max-width: 9.5em;
-  padding: 0.3em 0.45em;
-  border: 1px solid var(--ash-quiet);
-  background: var(--color-bg);
+  padding: 0.3em 0.5em;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
   font-size: clamp(0.62rem, 1.15cqw, 0.8rem);
   line-height: 1.15;
   text-align: left;
@@ -246,7 +255,7 @@
 }
 
 .lit-book[data-open] .lit-label {
-  border-color: var(--ash-signal);
+  border-color: var(--color-link);
 }
 
 /* The details sit beside the book, on the side with more room, and the gap
@@ -286,7 +295,7 @@
   }
 
   .lit-book:hover .lit-label {
-    border-color: var(--ash-signal);
+    border-color: var(--color-link);
   }
 
   .lit-book:hover .lit-pop {
@@ -303,9 +312,11 @@
 }
 
 .lit-pop__card {
-  padding: 0.9rem 1rem 1rem;
-  border: 1px solid var(--ash-quiet);
-  background: var(--color-bg);
+  padding: var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
 }
 
 .lit-pop__title {
@@ -326,7 +337,7 @@
   gap: 1.25rem;
   margin: 0.7rem 0 0;
   padding: 0.5rem 0;
-  border-block: 1px solid var(--color-border);
+  border-block: 1px solid var(--hairline);
 }
 
 .lit-pop__scores div {
@@ -360,7 +371,7 @@
   gap: 0.3rem;
   min-height: 44px;
   margin-top: 0.25rem;
-  color: var(--ash-signal);
+  color: var(--color-link);
   font-size: 0.8rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -447,21 +458,19 @@
 
 .lit-chart .lit-switch button {
   min-width: 5.5rem;
-  min-height: 44px;
+  min-height: 2.75rem;
   padding: 0 1rem;
   border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-fg);
+  color: var(--color-fg-muted);
   font-size: 0.72rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-.lit-chart .lit-switch button + button {
-  border-left: 1px solid var(--ash-quiet);
-}
-
 .lit-chart .lit-switch button[aria-pressed="true"] {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  box-shadow: var(--shadow-sm);
 }

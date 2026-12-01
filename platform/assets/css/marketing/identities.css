@@ -1,176 +1,61 @@
-/* Product identities and home colour for the five marketing pages.
+/* Product identities on the marketing pages: each product mark wears its shared tile
+   colours, and the page's buttons and small marks take its product colour.
    The public header also uses the product marks. */
 
-:root[data-marketing],
-:is(:root[data-marketing], [data-public-header]) [data-id] {
-  --id-fill-l: var(--id-ink-l);
-  --id-on-l: #FFFFFF;
-  --id-fill-d: var(--id-tile);
-  --id-on-d: var(--id-mark);
-}
-
-:root[data-marketing][data-product="regents"],
 :is(:root[data-marketing], [data-public-header]) [data-id="regents"] {
-  --id-tile: var(--home-tile);
-  --id-mark: var(--home-tile-mark);
-  --id-ink-l: var(--home-ink-l);
-  --id-ink-d: var(--home-ink-d);
-  --id-line-l: var(--home-line-l);
-  --id-line-d: var(--home-line-d);
+  --id-tile: var(--rg-tile-regents);
+  --id-mark: var(--rg-tile-mark-regents);
 }
-:root[data-marketing][data-home="ink"][data-product="regents"],
-:root[data-marketing][data-home="ink"] [data-id="regents"] {
-  --id-fill-d: #FFFFFF;
-  --id-on-d: #161616;
-}
-:root[data-marketing][data-product="patchbay"],
 :is(:root[data-marketing], [data-public-header]) [data-id="patchbay"] {
-  --id-tile: #9BB4FF;
-  --id-mark: #142247;
-  --id-ink-l: #294EC3;
-  --id-ink-d: #9BB4FF;
-  --id-line-l: #294EC3;
-  --id-line-d: #9BB4FF;
+  --id-tile: var(--rg-tile-patchbay);
+  --id-mark: var(--rg-tile-mark-patchbay);
 }
-:root[data-marketing][data-product="keyfleet"],
 :is(:root[data-marketing], [data-public-header]) [data-id="keyfleet"] {
-  --id-tile: #FF5B19;
-  --id-mark: #161616;
-  --id-ink-l: #B33902;
-  --id-ink-d: #FF5B19;
-  --id-line-l: #E24900;
-  --id-line-d: #FF5B19;
+  --id-tile: var(--rg-tile-keyfleet);
+  --id-mark: var(--rg-tile-mark-keyfleet);
 }
-:root[data-marketing][data-product="autolaunch"],
 :is(:root[data-marketing], [data-public-header]) [data-id="autolaunch"] {
-  --id-tile: #FFB188;
-  --id-mark: #161616;
-  --id-ink-l: #965129;
-  --id-ink-d: #FFB188;
-  --id-line-l: #B56D46;
-  --id-line-d: #FFB188;
+  --id-tile: var(--rg-tile-autolaunch);
+  --id-mark: var(--rg-tile-mark-autolaunch);
 }
-:root[data-marketing][data-product="techtree"],
 :is(:root[data-marketing], [data-public-header]) [data-id="techtree"] {
-  --id-tile: #2FA866;
-  --id-mark: #0F1B14;
-  --id-ink-l: #1E6B45;
-  --id-ink-d: #2FA866;
-  --id-line-l: #238450;
-  --id-line-d: #2FA866;
+  --id-tile: var(--rg-tile-techtree);
+  --id-mark: var(--rg-tile-mark-techtree);
 }
-:root[data-marketing][data-product="protocol"],
 :is(:root[data-marketing], [data-public-header]) [data-id="protocol"] {
-  --id-tile: #FFFFFF;
-  --id-mark: #161616;
-  --id-ink-l: #161616;
-  --id-ink-d: #FFFFFF;
-  --id-line-l: #161616;
-  --id-line-d: #FFFFFF;
-  --id-fill-l: #161616;
-  --id-on-l: #FFFFFF;
+  --id-tile: var(--rg-tile-protocol);
+  --id-mark: var(--rg-tile-mark-protocol);
 }
-:root[data-marketing][data-product="siwa"],
 :is(:root[data-marketing], [data-public-header]) [data-id="siwa"] {
-  --id-tile: #AECACD;
-  --id-mark: #161616;
-  --id-ink-l: #4F686B;
-  --id-ink-d: #AECACD;
-  --id-line-l: #698386;
-  --id-line-d: #AECACD;
+  --id-tile: var(--rg-tile-siwa);
+  --id-mark: var(--rg-tile-mark-siwa);
 }
-:root[data-marketing][data-product="cloak"],
 :is(:root[data-marketing], [data-public-header]) [data-id="cloak"] {
-  --id-tile: #A97BF0;
-  --id-mark: #161616;
-  --id-ink-l: #794ABA;
-  --id-ink-d: #A97BF0;
-  --id-line-l: #9466D9;
-  --id-line-d: #A97BF0;
+  --id-tile: var(--rg-tile-cloak);
+  --id-mark: var(--rg-tile-mark-cloak);
 }
 
-/* Light/dark resolution (also default dark when no theme attribute is yet written). */
+/* Buttons take the product's fill; step numbers take a tint of it and eyebrow dots
+   its link colour, or the brand's own highlight where the brand has one. */
 :root[data-marketing],
-:is(:root[data-marketing], [data-public-header]) [data-id],
-:root[data-marketing][data-theme="dark"],
-:root[data-marketing][data-theme="dark"] [data-id],
-:root[data-theme="dark"] [data-public-header] [data-id] {
-  --id-ink: var(--id-ink-d);
-  --id-line: var(--id-line-d);
-  --id-fill: var(--id-fill-d);
-  --id-on: var(--id-on-d);
+[data-public-header] {
+  --btn-fill: var(--color-button);
+  --btn-on: var(--color-fg-on-button);
+  --highlight: var(--color-accent-tint);
+  --on-highlight: var(--color-link);
+  --mark: var(--color-link);
 }
-:root[data-marketing][data-theme="light"],
-:root[data-marketing][data-theme="light"] [data-id],
-:root[data-theme="light"] [data-public-header] [data-id] {
-  --id-ink: var(--id-ink-l);
-  --id-line: var(--id-line-l);
-  --id-fill: var(--id-fill-l);
-  --id-on: var(--id-on-l);
+:root[data-marketing][data-product="autolaunch"] {
+  --btn-fill: var(--color-accent);
+  --btn-on: var(--color-fg-on-accent);
+  --highlight: var(--color-accent);
+  --on-highlight: var(--color-fg-on-accent);
+  --mark: var(--color-accent);
 }
-@media (prefers-color-scheme: light) {
-  :root[data-marketing]:not([data-theme]),
-  :root[data-marketing]:not([data-theme]) [data-id],
-  :root:not([data-theme]) [data-public-header] [data-id] {
-    --id-ink: var(--id-ink-l);
-    --id-line: var(--id-line-l);
-    --id-fill: var(--id-fill-l);
-    --id-on: var(--id-on-l);
-  }
-}
-
-:root[data-marketing][data-home="ink"] {
-  --home-tile: #161616;
-  --home-tile-mark: #FFFFFF;
-  --home-ink-l: #161616;
-  --home-ink-d: #FFFFFF;
-  --home-large-l: #161616;
-  --home-large-d: #FFFFFF;
-  --home-line-l: #161616;
-  --home-line-d: #FFFFFF;
-  --home-pic-l: #161616;
-  --home-pic-d: #FFFFFF;
-  --home-fill: #FF5B19;
-  --home-on-fill: #161616;
-}
-:root[data-marketing][data-home="tangerine"] {
-  --home-tile: #FF5B19;
-  --home-tile-mark: #161616;
-  --home-ink-l: #B33902;
-  --home-ink-d: #FF5B19;
-  --home-large-l: #E24900;
-  --home-large-d: #FF5B19;
-  --home-line-l: #E24900;
-  --home-line-d: #FF5B19;
-  --home-pic-l: #FF5B19;
-  --home-pic-d: #FF5B19;
-  --home-fill: #FF5B19;
-  --home-on-fill: #161616;
-}
-:root[data-marketing][data-home="blue"] {
-  --home-tile: #3361FF;
-  --home-tile-mark: #FFFFFF;
-  --home-ink-l: #2750EE;
-  --home-ink-d: #6B95FF;
-  --home-large-l: #3361FF;
-  --home-large-d: #3361FF;
-  --home-line-l: #3361FF;
-  --home-line-d: #3361FF;
-  --home-pic-l: #3361FF;
-  --home-pic-d: #3361FF;
-  --home-fill: #3361FF;
-  --home-on-fill: #FFFFFF;
-}
-
-:root[data-marketing] {
-  --accent-ink: var(--id-ink);
-  --btn-fill: var(--id-fill);
-  --btn-on: var(--id-on);
-  --focus: var(--id-ink);
-}
-:root[data-marketing][data-brand][data-theme] {
-  --color-chosen: var(--id-fill);
-  --color-fg-on-chosen: var(--id-on);
+:root[data-marketing][data-product="techtree"] {
+  --highlight: var(--color-accent);
+  --on-highlight: var(--color-fg-on-accent);
+  --mark: var(--color-accent);
 }
 
 :is(:root[data-marketing], [data-public-header]) .tile {
@@ -179,16 +64,13 @@
   flex: none;
   inline-size: 1.375rem;
   block-size: 1.375rem;
+  border-radius: var(--radius-xs);
   background: var(--id-tile);
+  box-shadow: inset 0 0 0 1px var(--hairline);
   color: var(--id-mark);
 }
 :is(:root[data-marketing], [data-public-header]) .tile svg {
   inline-size: 72%;
   block-size: 72%;
   fill: currentColor;
-}
-:root[data-marketing][data-theme="light"] .tile[data-id="protocol"],
-:root[data-marketing][data-theme="dark"][data-home="ink"] .tile[data-id="regents"] {
-  outline: 1px solid var(--rule-strong);
-  outline-offset: -1px;
 }

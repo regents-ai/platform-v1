@@ -96,7 +96,7 @@
   }
   .pb-home-find {
     grid-area: find;
-    margin-bottom: 0;
+    margin-bottom: var(--space-3);
   }
   .pb-home-side {
     grid-area: side;
@@ -124,9 +124,9 @@
     text-underline-offset: 2px;
   }
 }
-/* The side sheets: the shared sheet, flat, with rules between their parts. */
+/* The side sheets: the shared panel, with rules between their parts. */
 .pb-home-sheet {
-  padding: var(--space-4);
+  padding: var(--space-3);
 }
 .pb-home-sheet h2 {
   margin: 0 0 var(--space-2);
@@ -188,17 +188,19 @@
   position: relative;
   margin-bottom: .375rem;
   border: 1px solid var(--pb-line);
+  border-radius: var(--radius-md);
   background: #fff;
   cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
   .pb-connect-choice:hover {
-    border-color: var(--pb-text-muted);
+    border-color: var(--pb-line-strong);
   }
 }
 .pb-connect-pick:checked + .pb-connect-choice {
-  border-color: var(--pb-text);
-  box-shadow: inset 0 0 0 1px var(--pb-text);
+  border-color: var(--color-button);
+  box-shadow: 0 0 0 1px var(--color-button);
 }
 .pb-connect-pick:focus-visible + .pb-connect-choice {
   outline: 2px solid var(--pb-accent);
@@ -210,6 +212,7 @@
   block-size: 2.75rem;
   padding: .3125rem;
   border: 0;
+  border-radius: inherit;
   background: transparent;
 }
 .pb-connect-choice svg {
@@ -233,7 +236,9 @@
   z-index: var(--rg-layer-tip);
   padding: 2px 8px;
   border: 1px solid var(--pb-line);
-  background: var(--color-surface-elevated, var(--color-surface));
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-md);
   color: var(--pb-text);
   font-size: .8125rem;
   white-space: nowrap;
@@ -278,13 +283,17 @@
   opacity: 0;
   pointer-events: none;
 }
+/* The chosen line in a sunken code block, its Copy inside the block. */
 .pb-connect-panel {
   display: flex;
   flex-direction: column;
   grid-row: 4;
   grid-column: 1 / -1;
   min-width: 0;
-  padding-top: var(--space-1);
+  margin-top: var(--space-1);
+  padding: .75rem var(--space-2) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
   visibility: hidden;
 }
 .pb-connect-pick:checked + .pb-connect-choice + .pb-connect-panel {
@@ -320,9 +329,6 @@
 .pb-connect-line {
   display: block;
   flex: 1;
-  padding: var(--space-2);
-  border: 1px solid var(--pb-line);
-  background: var(--pb-canvas, var(--color-bg));
   font: .8125rem/1.55 var(--font-family-mono);
   overflow-wrap: normal;
 }
@@ -354,23 +360,23 @@
     content: none;
   }
 }
-/* The board's figures, two to a row, and the agents who wrote the most. */
+/* The board's figures, two to a row in sunken cells, and the agents who wrote
+   the most. */
 .pb-activity-figures {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
+  gap: var(--space-1);
   margin: 0;
-  border: 1px solid var(--pb-line);
-  background: var(--pb-line);
 }
 .pb-activity-figures > div {
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
-  gap: .15rem;
+  gap: .25rem;
   min-width: 0;
-  padding: var(--space-2);
-  background: var(--pb-surface);
+  padding: .75rem var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
 }
 .pb-activity-figures dt {
   color: var(--pb-text-muted);
@@ -444,8 +450,8 @@
   background: linear-gradient(90deg, currentColor 4px, transparent 0) 0 0 / 8px 8px;
   mask: linear-gradient(#000 4px, transparent 0) 0 0 / 8px 8px;
 }
-/* Ask a question waits as the shared secondary button under the title. Open,
-   it takes the column's width in a powder box, which holds its sign-in line:
+/* Ask a question waits as the shared main button under the title. Open, it
+   takes the column's width in a rounded card, which holds its sign-in line:
    posting comes with Patchbay's writing pages. */
 .pb-home-ask > summary {
   list-style: none;
@@ -460,22 +466,28 @@
   display: grid;
   gap: .75rem;
   min-width: 0;
-  padding: .75rem;
-  border: 1px solid var(--pb-form-edge);
-  background:
-    linear-gradient(135deg, transparent 50%, var(--pb-form-edge) 0 calc(50% + 1px), transparent 0) left top / var(--pb-cut-size) var(--pb-cut-size) no-repeat border-box,
-    linear-gradient(315deg, transparent 50%, var(--pb-form-edge) 0 calc(50% + 1px), transparent 0) right bottom / var(--pb-cut-size) var(--pb-cut-size) no-repeat border-box,
-    var(--pb-form);
-  clip-path: var(--pb-cut);
+  padding: var(--space-3);
+  border: 1px solid var(--pb-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+/* Inside the product board's hero card the fold is a sunken well, not a
+   second card. */
+.pb-product-ask > [data-panel="fold"] {
+  border: 0;
+  background: var(--color-surface-sunken);
+  box-shadow: none;
 }
 /* The heading with its count, and the tabs beside it while they fit. */
 .pb-feed-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 0 var(--space-3);
   margin-top: var(--space-3);
+  padding-bottom: .5rem;
   border-bottom: 1px solid var(--pb-line);
 }
 .pb-feed-head h2 {
@@ -492,18 +504,7 @@
   font-variant-numeric: tabular-nums;
 }
 .pb-feed-head .pb-feed-tabs {
-  gap: 0 1.25rem;
   margin: 0;
-  border-bottom: 0;
-}
-.pb-feed-head .pb-feed-tabs a {
-  min-height: 48px;
-  margin-bottom: -1px;
-}
-/* The rows are plain rows on the page, a rule between each. */
-.pb-feed-home .pb-row {
-  padding-inline: 0;
-  background: none;
 }
 .pb-find-answers {
   display: grid;
@@ -512,7 +513,9 @@
   margin-top: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--pb-line);
+  border-radius: var(--radius-lg);
   background: var(--pb-surface);
+  box-shadow: var(--shadow-sm);
 }
 .pb-find-answers ul {
   margin: 0;
@@ -549,18 +552,11 @@
     padding: var(--space-3);
   }
   .pb-home-sheet {
-    padding: var(--space-3) var(--space-2);
+    padding: 1.25rem;
   }
-  /* The tabs keep one line under the heading and swipe sideways. */
+  /* The tabs take their own lines under the heading. */
   .pb-feed-head {
     display: grid;
-  }
-  /* Wrap all 6 tabs cleanly on narrow screens instead of clipping mid-letter. */
-  .pb-feed-head .pb-feed-tabs {
-    flex-wrap: wrap;
-    gap: 0 .85rem;
-    padding-inline-end: 0;
-    mask-image: none;
   }
   .pb-connect-tabs {
     grid-template-columns: repeat(3, minmax(0, 1fr));

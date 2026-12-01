@@ -4,7 +4,7 @@
    an instrument: a tall panel of small coloured glyphs that move (`HomeCells`),
    one pattern and one colour gradient a product; then the product's name in
    its own colour beside its place in the row, one line saying what it is for,
-   a sentence, and under a dashed rule what the link does. A still frame of the
+   a sentence, and under a hairline what the link does. A still frame of the
    panel is the picture until the panel has drawn, and without WebGPU. A press
    gives a little; a hover firms the edge and nudges the arrow. */
 #home-products {
@@ -31,11 +31,11 @@
 @media (max-width: 75rem) {
   #home-products .home-products__row[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-#home-products .home-product { display: grid; min-width: 0; border: 1px solid var(--home-card-edge); background: var(--home-card-ground); color: var(--home-card-ink); transition: border-color 160ms ease; }
+#home-products .home-product { display: grid; min-width: 0; overflow: hidden; border: 1px solid var(--home-card-edge); border-radius: var(--radius-lg); background: var(--home-card-ground); box-shadow: var(--shadow-sm); color: var(--home-card-ink); transition: border-color 160ms ease; }
 #home-products .home-product__face { display: grid; grid-template-rows: auto 1fr; min-width: 0; color: inherit; text-decoration: none; }
 /* The press gives inside the link, so the link itself never shrinks out from under the pointer. */
 #home-products .home-product__face > * { transition: transform 160ms var(--home-card-ease); }
-#home-products a.home-product__face:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+#home-products a.home-product__face:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; border-radius: var(--radius-lg); }
 /* The panel keeps one of three shapes (`shapes` in assets/js/home_cells/panels.ts), so its still frame always fits it. */
 #home-products .home-product__art { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1 / 1; background: var(--home-cells-ground); }
 #home-products .home-products__row:is([data-count="1"], [data-count="2"]) .home-product__art { aspect-ratio: 3 / 2; }
@@ -52,7 +52,7 @@
 #home-products .home-product__place { flex: none; color: var(--home-card-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #home-products .home-product__headline { margin: 12px 0 0; font-family: var(--font-family-title); font-size: 1.375rem; line-height: 1.2; text-wrap: balance; }
 #home-products .home-product__line { margin: 8px 0 0; color: var(--home-card-muted); font-size: .875rem; line-height: 1.45; text-wrap: pretty; }
-#home-products .home-product__action { display: flex; align-items: center; gap: 6px; margin: 16px 0 0; padding-top: 12px; border-top: 1px dashed var(--home-card-edge); color: var(--home-card-faint); transition: color 160ms ease; }
+#home-products .home-product__action { display: flex; align-items: center; gap: 6px; margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--home-card-edge); color: var(--home-card-faint); transition: color 160ms ease; }
 #home-products .home-product__arrow { width: 13px; height: 13px; transition: transform 200ms var(--home-card-ease); }
 #home-products div.home-product__face .home-product__arrow { display: none; }
 #home-products a.home-product__face:active > * { transform: scale(.985); }

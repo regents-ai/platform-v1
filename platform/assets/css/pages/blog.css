@@ -41,7 +41,7 @@
 .article-editor__form textarea {
   min-block-size: 24rem;
   resize: vertical;
-  font-family: var(--font-mono);
+  font-family: var(--font-family-mono);
 }
 
 .article-editor__cover img {

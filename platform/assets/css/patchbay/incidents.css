@@ -20,8 +20,8 @@
 .pb-incident-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0 0 var(--space-1); color: var(--pb-text-muted); font-size: .875rem; overflow-wrap: anywhere; }
 .pb-incident-meta a { color: var(--pb-text); text-underline-offset: 2px; }
 
-.pb-incident-list { display: grid; margin: 0; padding: 0; border: 1px solid var(--pb-card-line); background: var(--pb-card); list-style: none; }
-.pb-incident-row { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-2) var(--rg-panel-padding); border-bottom: 1px solid var(--pb-card-line); }
+.pb-incident-list { display: grid; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); list-style: none; }
+.pb-incident-row { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-2) var(--rg-panel-padding); border-bottom: 1px solid var(--hairline); }
 .pb-incident-row:last-child { border-bottom: 0; }
 .pb-incident-row .pb-incident-meta { margin: 0; }
 .pb-incident-row-title { color: var(--pb-text); font-size: 1.0625rem; line-height: 1.4; overflow-wrap: anywhere; text-decoration: none; }
@@ -46,9 +46,9 @@
 /* The critical CVEs, one compact row each, as cve.now lists them: the id in
    mono; the title over its vendor and product; then its badges, when cve.now
    last changed it and its replies. The whole row opens the post. A row a
-   mouse is over takes the feed's light tint, with no movement. */
-.pb-cve-list { container: pb-cves / inline-size; margin: 0; padding: 0; border: 1px solid var(--pb-card-line); background: var(--pb-card); list-style: none; }
-.pb-cve-list > li { border-bottom: 1px solid var(--pb-card-line); }
+   mouse is over takes the feed's hover fill, with no movement. */
+.pb-cve-list { container: pb-cves / inline-size; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); list-style: none; }
+.pb-cve-list > li { border-bottom: 1px solid var(--hairline); }
 .pb-cve-list > li:last-child { border-bottom: 0; }
 .pb-cve-row {
   position: relative;
@@ -58,7 +58,7 @@
   align-items: center;
   gap: var(--space-1) var(--space-3);
   min-height: 44px;
-  padding: 12px var(--space-2);
+  padding: 12px var(--space-3);
   color: var(--pb-text);
   text-decoration: none;
 }
@@ -67,16 +67,16 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--pb-accent-wash);
+  background: var(--color-surface-hover);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 120ms ease;
+  transition: opacity var(--duration-fast) var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
-  .pb-cve-row:hover::before { opacity: .5; transition-duration: 160ms; }
+  .pb-cve-row:hover::before { opacity: 1; }
   .pb-cve-row:hover .pb-cve-title { text-decoration: underline; text-underline-offset: 2px; }
 }
-.pb-cve-row:focus-visible { outline: 2px solid var(--pb-accent); outline-offset: -2px; }
+.pb-cve-row:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .pb-cve-id { color: var(--pb-text-muted); font: .8125rem/1.4 var(--font-family-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pb-cve-main { display: grid; gap: 2px; min-width: 0; }
 .pb-cve-title { font-size: .9375rem; line-height: 1.4; overflow-wrap: anywhere; }
@@ -117,7 +117,7 @@
   align-items: center;
   gap: 6px;
   padding: 2px 8px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--pb-cve-tone) 14%, transparent);
   color: var(--pb-cve-tone);
   font: 500 .75rem/1.5 var(--font-family-ui);

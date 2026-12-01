@@ -43,5 +43,5 @@
   overflow-wrap: anywhere;
 }
 
-.transaction-receipt a { color: var(--ash-signal); }
+.transaction-receipt a { color: var(--color-link); }
 .transaction-receipt form { display: flex; justify-content: flex-end; }
