@@ -416,7 +416,7 @@ defmodule RegentsWeb.KeyfleetPersonalAndTradingFleetsTest do
 
       assert String.contains?(html, "Trading #1")
       assert String.contains?(html, "Evidence gate active")
-      assert String.contains?(html, "Verified by Key #9")
+      assert String.contains?(html, "Reviewed by Key #9 (v2)")
       assert String.contains?(html, "SOL-USD volume breakout")
       assert String.contains?(html, "Paper only")
       assert String.contains?(html, "agents.coinbase.com/mcp")
