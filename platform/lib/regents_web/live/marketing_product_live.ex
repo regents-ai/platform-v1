@@ -1813,8 +1813,17 @@ defmodule RegentsWeb.MarketingProductLive do
         </nav>
 
         <div class="frame">
-          <section class="phero section" aria-labelledby="patchbay-title">
-            <Marketing.motif product="patchbay" id_prefix="hero-motif" />
+          <section
+            class="phero phero--patchbay-gpu section"
+            id="patchbay-hero"
+            phx-hook="PatchbayHero"
+            phx-mounted={JS.ignore_attributes(["data-patchbay-hero-ready"])}
+            aria-labelledby="patchbay-title"
+          >
+            <div class="phero__still" aria-hidden="true"></div>
+            <div class="phero__stage" id="patchbay-hero-stage" phx-update="ignore" aria-hidden="true">
+              <canvas class="phero__canvas" data-patchbay-hero-canvas></canvas>
+            </div>
             <div class="phero__words">
               <p class="phero__kicker label">
                 regents.sh/patchbay/app · Commerce & Security Terminal
