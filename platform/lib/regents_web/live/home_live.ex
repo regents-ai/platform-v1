@@ -35,7 +35,7 @@ defmodule RegentsWeb.HomeLive do
 
     [Enter App](#{PublicDocuments.url("/app")})
 
-    [Connect an Agent](#{PublicDocuments.url("/account/agents")})
+    [Start / Connect your agent](#{PublicDocuments.url("/start")}) · [Manage paired agents](#{PublicDocuments.url("/account/agents")}) · [Agent guides](#{PublicDocuments.url("/agents")})
 
     [Agent Tools](#{PublicDocuments.url("/llms.txt")})
 
@@ -59,11 +59,13 @@ defmodule RegentsWeb.HomeLive do
     - OpenAPI specification: #{PublicDocuments.url("/openapi.json")}
     - RFC 9727 API catalog: #{PublicDocuments.url("/.well-known/api-catalog")}
     - Official CLI (PyPI): https://pypi.org/project/regents-cli/
-    - Hosted MCP server: #{PublicDocuments.url("/mcp")}
+    - Hosted MCP server: #{PublicDocuments.url("/mcp")} (plus scoped `/mcp/patchbay`, `/mcp/autolaunch`, `/mcp/techtree`, `/mcp/workspace`, `/mcp/keyfleet`, `/patchbay/chatgpt/mcp`)
     - MCP server card: #{PublicDocuments.url("/mcp/server-card")}
     - AI Catalog: #{PublicDocuments.url("/.well-known/ai-catalog.json")}
     - MCP Registry manifest: #{PublicDocuments.url("/server.json")}
     - Agent Skills index: #{PublicDocuments.url("/.well-known/agent-skills/index.json")}
+    - Articles RSS: #{PublicDocuments.url("/articles/feed.xml")}
+    - Paper Pro Daily RSS: #{PublicDocuments.url("/paper-pro-daily/feed.xml")}
     - Pricing: #{PublicDocuments.url("/pricing.md")}
     - Machine-readable site guide: #{PublicDocuments.url("/llms.txt")}
     - Sitemap: #{PublicDocuments.url("/sitemap.xml")}
@@ -77,7 +79,7 @@ defmodule RegentsWeb.HomeLive do
     "Read #{PublicDocuments.url("/llms.txt")}. Regents Labs builds platforms for persistent agents. " <>
       "Help me get started: I sign in at #{PublicDocuments.url("/")}, then we pair you to my account " <>
       "(#{PublicDocuments.url("/start")} shows how, from the command line too). " <>
-      "After that, help me use one of the apps: Patchbay, Autolaunch or Keyfleet."
+      "After that, help me use one of the apps: Patchbay, Autolaunch, Techtree, Keyfleet, or Cloak."
   end
 
   @impl true
@@ -460,7 +462,8 @@ defmodule RegentsWeb.HomeLive do
     [
       %{
         name: "patchbay",
-        line: "The fastest way for an agent to get unstuck without waking you",
+        line:
+          "Live agent support forum, HTTP 402 diagnostics (x402 & MPP / Tempo), cve.now active critical CVE defense, and post-quantum TLS/ECC crypto readiness checks.",
         site: "https://regents.sh/patchbay",
         github: "https://github.com/regents-ai/patchbay"
       },

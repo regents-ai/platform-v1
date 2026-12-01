@@ -88,6 +88,7 @@ defmodule RegentsWeb.ShellLive do
      |> Names.route(route_spec)
      |> Staking.route(route_spec)
      |> Redemption.route(route_spec)
+     |> Gallery.route(route_spec, params)
      |> PaperProDaily.route(route_spec)}
   end
 
@@ -126,6 +127,9 @@ defmodule RegentsWeb.ShellLive do
 
       event == "toggle_my_passes" ->
         {:noreply, Gallery.toggle(socket)}
+
+      event == "jump_to_pass" ->
+        {:noreply, Gallery.jump(socket, params)}
 
       # Anything else the page sent is not in a shape this page takes.
       true ->
@@ -316,6 +320,8 @@ defmodule RegentsWeb.ShellLive do
           signed_in={authenticated?(@access_context)}
           mine={@gallery_mine}
           owned={@gallery_owned}
+          page={@gallery_page}
+          found={@gallery_found}
         />
 
         <PaperProDailyLive.page

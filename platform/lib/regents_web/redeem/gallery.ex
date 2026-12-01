@@ -8,14 +8,79 @@ defmodule RegentsWeb.Redeem.Gallery do
   """
 
   import Phoenix.Component, only: [assign: 2]
-  import Phoenix.LiveView, only: [start_async: 3]
+  import Phoenix.LiveView, only: [push_patch: 2, start_async: 3]
 
   alias Regents.Account.Actors.Human
   alias Regents.OpenSea
   alias RegentsWeb.Account.Identity
   alias RegentsWeb.Redeem.OpenSeaBudget
 
-  def init(socket), do: assign(socket, gallery_mine: false, gallery_owned: idle())
+  @total_passes 1998
+  @page_size 48
+  @total_pages div(@total_passes + @page_size - 1, @page_size)
+
+  def total_passes, do: @total_passes
+  def page_size, do: @page_size
+  def total_pages, do: @total_pages
+
+  def page_range(page) when is_integer(page) do
+    clamped = page |> max(1) |> min(@total_pages)
+    first = (clamped - 1) * @page_size + 1
+    last = min(clamped * @page_size, @total_passes)
+    first..last
+  end
+
+  def page_for_pass(pass) when is_integer(pass) and pass in 1..@total_passes,
+    do: div(pass - 1, @page_size) + 1
+
+  def init(socket),
+    do:
+      assign(socket,
+        gallery_mine: false,
+        gallery_owned: idle(),
+        gallery_page: 1,
+        gallery_found: nil
+      )
+
+  def route(socket, %{route_id: :redeem_gallery}, params) do
+    case parse_int(params["pass"], 1..@total_passes) do
+      {:ok, pass} ->
+        assign(socket, gallery_page: page_for_pass(pass), gallery_found: pass)
+
+      :error ->
+        page =
+          case parse_int(params["page"], 1..@total_pages) do
+            {:ok, parsed} -> parsed
+            :error -> 1
+          end
+
+        assign(socket, gallery_page: page, gallery_found: nil)
+    end
+  end
+
+  def route(socket, _route_spec, _params), do: socket
+
+  def jump(%{assigns: %{route_spec: %{route_id: :redeem_gallery}}} = socket, %{"pass" => raw}) do
+    case parse_int(raw, 1..@total_passes) do
+      {:ok, pass} ->
+        page = page_for_pass(pass)
+        push_patch(socket, to: "/redeem/gallery?page=#{page}&pass=#{pass}")
+
+      :error ->
+        socket
+    end
+  end
+
+  def jump(socket, _params), do: socket
+
+  defp parse_int(value, range) when is_binary(value) do
+    case Integer.parse(String.trim(value)) do
+      {number, ""} -> if number in range, do: {:ok, number}, else: :error
+      _ -> :error
+    end
+  end
+
+  defp parse_int(_, _), do: :error
 
   def toggle(
         %{assigns: %{route_spec: %{route_id: :redeem_gallery}, gallery_mine: false}} = socket

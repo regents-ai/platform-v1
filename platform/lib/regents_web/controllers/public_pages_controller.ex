@@ -90,6 +90,24 @@ defmodule RegentsWeb.PublicPagesController do
   end
 
   def developers(conn, _params), do: conn |> put_status(301) |> redirect(to: "/docs")
+  def redirect_blog(conn, _params), do: conn |> put_status(301) |> redirect(to: "/articles")
+
+  def redirect_blog_post(conn, %{"slug" => slug}) do
+    if byte_size(slug) in 1..63 and Regex.match?(~r/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/, slug) do
+      conn |> put_status(301) |> redirect(to: "/articles/" <> slug)
+    else
+      raise RegentsWeb.NotFoundError
+    end
+  end
+
+  def redirect_staking(conn, _params), do: conn |> put_status(301) |> redirect(to: "/stake")
+
+  def redirect_products(conn, _params),
+    do: conn |> put_status(301) |> redirect(to: "/docs/products")
+
+  def redirect_security(conn, _params),
+    do: conn |> put_status(301) |> redirect(to: "/.well-known/security.txt")
+
   def openapi(conn, _params), do: json(conn, PublicDocuments.openapi())
 
   def llms(conn, _params), do: send_cached(conn, "text/plain", PublicDocuments.llms())

@@ -14,7 +14,7 @@ defmodule RegentsWeb.Cloak do
   @heading [
     "Private AI for your Mac."
   ]
-  @subtitle "Regents Cloak lets you chat with offline models on Apple silicon or switch to private cloud AI per thread. Inspired by Vitalik's anon 'paranoid mode'."
+  @subtitle "Free, open-source (MIT) native macOS menu bar app for offline Local AI (Apple MLX / llama.cpp), Private Cloud inference (NEAR AI TEE, Venice AI, Boundless, unlinkable zkAPI over Tor), CloakDoor localhost gateway (127.0.0.1:8742) with enforceable Security Profiles, and Darkbloom Earn."
 
   @hero_compact [
     {:text,

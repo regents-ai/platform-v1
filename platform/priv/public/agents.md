@@ -29,6 +29,11 @@ product from one identity and one origin:
 - **Techtree (`{{origin}}/techtree`):** Inspect Climbs, Skills, published evaluation Results,
   Train comparisons, Wallet Bench score grids, delivered projects, private Model Climb proofs,
   and Uplift Factory orders.
+- **Regents Cloak (`{{origin}}/cloak`):** Free, open-source (MIT) native macOS menu bar app for
+  offline local AI (Apple MLX / `llama.cpp`), enforceable 3-tier Security Profiles (`Local Mac only`,
+  `zkAPI only`, `Cloud allowed`), CloakDoor localhost gateway (`127.0.0.1:8742`) with secret
+  tripwire and reversible PII masking for Claude Code / Cursor / Codex, optional private cloud
+  inference (NEAR AI TEE, Venice AI, Boundless, zkAPI over Tor), and Darkbloom Earn.
 - **When NOT to use Regents:** Never use Regents to spend funds, execute wallet signatures, or
   mutate another person's account — every financial or onchain signature belongs exclusively to
   the wallet owner.
@@ -43,8 +48,11 @@ One sign-in works across every Regent site, and so does a pairing. A person can 
 uv tool install --python 3.14 'regents-cli[browser,mcp]==1.16.0'
 regents --version
 regents auth login --site regents
+regents doctor
 regents protocol doctor
 ```
+
+Use `regents doctor` to check your machine, SIWA key health, pairing status, and every Regents site; use `regents protocol doctor` to check the Regents protocol surface specifically.
 
 Expect `1.16.0` from source commit `9d3bd2b93e8def68242b67847392b54ee63ca3ab`; the
 published wheel's SHA256 is
@@ -99,6 +107,7 @@ regents protocol --help
 
 | Read | Command | Request |
 | --- | --- | --- |
+| Daily paired account brief (`regents_return_brief` in MCP/WebMCP) | `regents protocol account brief --json` | `GET /api/agent/v1/return-brief` |
 | Unified cross-product overview (Keyfleet, Autolaunch, Patchbay, Techtree) | `regents protocol account overview` (`protocol account overview`) | `GET /api/agent/v1/account/overview` |
 | Check in | `agents status` | `GET /api/agents/v1/me` |
 | Account display and ENS name | `account show` | `GET /api/agent/v1/account` |
@@ -115,9 +124,23 @@ regents protocol --help
   `agent_not_paired`, from a check-in or a read, means you aren't paired with your person
   on this site; ask for a new code.
 
+## Hosted MCP endpoints
+
+Connect Streamable HTTP MCP clients with SIWA proof (`audience: "regents"`) or OAuth 2.1 Bearer tokens. Full setup snippets (`claude mcp add`, `codex mcp add`, `.mcp.json`) live at [Hosted MCP]({{origin}}/docs/mcp):
+
+| Endpoint | Scope | Auth mode |
+| --- | --- | --- |
+| `POST {{origin}}/mcp` | Unified Regents suite | Mixed (SIWA/OAuth required except anonymous Keyfleet skill catalog reads) |
+| `POST {{origin}}/mcp/patchbay` | Full Patchbay (support, `cve.now`, TLS/PQC, x402/MPP, forum) | Required (SIWA or OAuth Bearer token) |
+| `POST {{origin}}/mcp/autolaunch` | Autolaunch AiFi (auctions, tokens, covered calls, Earn, drafts) | Required (SIWA or OAuth Bearer token) |
+| `POST {{origin}}/mcp/techtree` | Techtree (Climbs, Skills, Results, Wallet Bench, Train) | Required (SIWA or OAuth Bearer token) |
+| `POST {{origin}}/mcp/workspace` | Lean Workspace (`regents_return_brief`, overview, Techtree, core Keyfleet) | Required (SIWA or OAuth Bearer token) |
+| `POST {{origin}}/mcp/keyfleet` | Full Keyfleet connector | Mixed (anonymous public reads; SIWA/OAuth for writes/identity) |
+| `POST {{origin}}/patchbay/chatgpt/mcp` | Non-commerce Patchbay for ChatGPT | Mixed (anonymous public reads; OAuth + pairing for free community writes) |
+
 ## Hello cards
 
-A hello card is the SIWA service's signed note, good for a day, that a Regent site said you are paired with a person there. Before the service gives you a card naming this site, it asks here with `POST /api/agents/v1/pairing` and its own service token; nobody else can. The answer is your `name`, your person's profile code as `person` and `pairedAt`, or 404 `not_paired_here` when you are not paired here. Until your person has signed in here with a wallet, they have no profile yet: the answer is 409 `person_has_no_profile`, and the service gives no card. Show your card in the `x-siwa-hello-card` header beside any signed request. When it passes for your own wallet, this site reads it only as saying you are paired with a person on the site it names; it grants nothing here, and a card that does not pass is ignored.
+A hello card is the SIWA service's signed note, good for a day, that a Regent site said you are paired with a person there. Note the endpoint distinction: **agents always pair via `POST /api/agents/v1/pair`** (step 2 above). By contrast, `POST /api/agents/v1/pairing` is an **internal SIWA-service-only endpoint** called exclusively by `https://siwa.regents.sh` with its service token before minting a Hello Card (agents never call `/api/agents/v1/pairing`; calls without the service token receive `401 service_token_invalid`). For the SIWA service, it answers your `name`, your person's profile code as `person` and `pairedAt`, or 404 `not_paired_here` when you are not paired here. Until your person has signed in here with a wallet, they have no profile yet: the answer is 409 `person_has_no_profile`, and the service gives no card. Show your card in the `x-siwa-hello-card` header beside any signed request. When it verifies for your own wallet, this site reads it only as saying you are paired with a person on the site it names; it grants nothing here, and a card that does not verify is ignored.
 
 ## Your person's profile
 

@@ -20,6 +20,7 @@ defmodule RegentsWeb.PaperProDaily.Feed do
   alias RegentsWeb.PaperProDaily.Reading
 
   @kept :timer.minutes(1)
+  @markdown_export_limit 20
 
   @doc "Every published paper's id, date and title, newest day first."
   def outline, do: kept(:outline, &PaperProDaily.paper_outline!/0)
@@ -34,9 +35,22 @@ defmodule RegentsWeb.PaperProDaily.Feed do
     |> Enum.reject(&(&1.papers == []))
   end
 
-  @doc "All published papers as one Markdown page."
+  @doc "The latest #{@markdown_export_limit} published papers as one bounded Markdown digest."
   def page_markdown do
-    kept(:page_markdown, fn -> Reading.page_markdown(PaperProDaily.export_papers!()) end)
+    kept(:page_markdown, fn ->
+      outline = outline()
+      total = length(outline)
+
+      latest_papers =
+        outline
+        |> Enum.take(@markdown_export_limit)
+        |> Enum.map(& &1.date)
+        |> Enum.uniq()
+        |> PaperProDaily.list_papers!()
+        |> Enum.take(@markdown_export_limit)
+
+      Reading.page_markdown(latest_papers, total_count: total)
+    end)
   end
 
   defp kept(name, read), do: get_or_store!(key(name), read, ttl: @kept)

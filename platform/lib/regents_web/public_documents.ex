@@ -11,6 +11,35 @@ defmodule RegentsWeb.PublicDocuments do
   # The About page's Key facts, repeated in llms.txt so AI tools read the same facts.
   [_about, facts] = String.split(@sources["about"], "\n## Key facts\n")
   @key_facts "## Key facts\n" <> String.trim_trailing(hd(String.split(facts, "\n## ", parts: 2)))
+  # The About page's FAQ entries, emitted as FAQPage JSON-LD on `/about`.
+  @about_faq (case String.split(@sources["about"], "\n## FAQ\n", parts: 2) do
+                [_before, rest] ->
+                  rest
+                  |> String.split("\n## ", parts: 2)
+                  |> hd()
+                  |> String.split(~r/(?:^|\n)###\s+/, trim: true)
+                  |> Enum.flat_map(fn block ->
+                    case String.split(String.trim(block), "\n\n", parts: 2) do
+                      [question, answer] ->
+                        q = String.trim(question)
+
+                        a =
+                          answer
+                          |> String.replace(~r/\[([^\]]+)\]\([^)]+\)/, "\\1")
+                          |> String.replace("`", "")
+                          |> String.replace(~r/\s+/, " ")
+                          |> String.trim()
+
+                        if q != "" and a != "", do: [{q, a}], else: []
+
+                      _ ->
+                        []
+                    end
+                  end)
+
+                _ ->
+                  []
+              end)
   @changes_path Path.join(@directory, "docs/changes.md")
   @external_resource @changes_path
   @changelog_date @changes_path
@@ -49,7 +78,7 @@ defmodule RegentsWeb.PublicDocuments do
   | --- | --- | --- |
   #{Enum.map_join(@tools, "\n", &"| `#{&1["name"]}` | #{Map.fetch!(@needs, &1["requires"])} | #{&1["description"]} |")}\
   """
-  @documents ~w(/ /app /about /contact /pricing /changelog /privacy /terms /start /cloak /cloak/install /siwa) ++
+  @documents ~w(/ /app /about /contact /pricing /changelog /privacy /terms /start /cloak /cloak/install /siwa /articles /paper-pro-daily /literature /stake /redeem /redeem/gallery) ++
                RegentsWeb.Docs.Pages.paths()
   alias RegentsWeb.AgentGuides
   alias RegentsWeb.Autolaunch.PublicDocuments, as: AutolaunchDocuments
@@ -172,7 +201,9 @@ defmodule RegentsWeb.PublicDocuments do
   def document("/cloak/install"), do: %{markdown: RegentsWeb.Cloak.install_markdown()}
   def document("/siwa"), do: %{markdown: RegentsWeb.SiwaLive.markdown()}
   def document("/articles"), do: %{markdown: articles_markdown()}
+  def document("/articles/" <> slug), do: article_document(slug)
   def document("/paper-pro-daily"), do: %{markdown: paper_pro_daily_markdown()}
+  def document("/paper-pro-daily/" <> anchor), do: paper_document(anchor)
   def document("/literature"), do: %{markdown: literature_markdown()}
   def document("/stake"), do: %{markdown: stake_markdown()}
   def document("/redeem"), do: %{markdown: redeem_markdown()}
@@ -243,29 +274,49 @@ defmodule RegentsWeb.PublicDocuments do
       page_description: "#{regent.display_name}'s public Regent profile on #{@site_name}."
     ]
 
-  def page({:paper, paper}),
-    do: [
+  def page({:paper, paper}) do
+    description =
+      Enum.join(
+        Enum.reject([@paper_share_heading, Reading.byline(paper)], &(&1 == "")),
+        " · "
+      )
+
+    [
       page_title: paper.title,
-      page_description:
-        Enum.join(
-          Enum.reject([@paper_share_heading, Reading.byline(paper)], &(&1 == "")),
-          " · "
-        )
+      page_description: description,
+      structured_data: paper_structured_data(paper, description)
     ]
+  end
 
-  def page({:blog_post, %{description: ""} = post}),
-    do: [
+  def page({:blog_post, %{description: ""} = post}) do
+    description = "#{post.title}, by #{post.author}, in #{@site_name} Articles."
+
+    [
       page_title: post.title,
-      page_description: "#{post.title}, by #{post.author}, in #{@site_name} Articles.",
-      share_image: %{url: url(post.image), size: {1600, 900}, alt: post.image_alt}
+      page_description: description,
+      share_image: %{url: url(post.image), size: {1600, 900}, alt: post.image_alt},
+      structured_data: blog_post_structured_data(post, description)
     ]
+  end
 
-  def page({:blog_post, post}),
-    do: [
+  def page({:blog_post, post}) do
+    [
       page_title: post.title,
       page_description: post.description,
-      share_image: %{url: url(post.image), size: {1600, 900}, alt: post.image_alt}
+      share_image: %{url: url(post.image), size: {1600, 900}, alt: post.image_alt},
+      structured_data: blog_post_structured_data(post, post.description)
     ]
+  end
+
+  def page("/about") do
+    {title, description} = Map.fetch!(@pages, "/about")
+
+    [
+      page_title: title,
+      page_description: description,
+      structured_data: about_structured_data()
+    ]
+  end
 
   # A page is filed under the address it is served at. Any other address, such as
   # one the router reads as a page's but spelled differently, is a missing page.
@@ -294,20 +345,50 @@ defmodule RegentsWeb.PublicDocuments do
 
   def llms, do: source("llms")
 
-  @doc "Full concatenated developer documentation and discovery index served at `/llms-full.txt`."
+  @doc """
+  Concise combined developer documentation and discovery digest served at `/llms-full.txt`.
+
+  Embeds `/llms.txt`, core Regents platform documentation, and each product's primary
+  overview while indexing deeper product reference pages by `.md` and per-product
+  `llms.txt` URLs so crawlers with a 100 KB cap receive complete coverage without truncation.
+  """
   def llms_full do
     origin = url("")
     key = {__MODULE__, :llms_full, origin}
 
     case :persistent_term.get(key, :miss) do
       :miss ->
+        all_pages = RegentsWeb.Docs.Pages.all()
+
+        {embedded, indexed} =
+          Enum.split_with(all_pages, fn page ->
+            page.product == "regents" and page.key not in ["changes", "webmcp"]
+          end)
+
         docs_sections =
-          RegentsWeb.Docs.Pages.all()
-          |> Enum.map_join("\n\n---\n\n", fn page ->
+          Enum.map_join(embedded, "\n\n---\n\n", fn page ->
             "> Source: #{origin}#{page.path}\n\n" <> RegentsWeb.Docs.markdown(page)
           end)
 
-        body = llms() <> "\n\n---\n\n" <> docs_sections
+        reference_index =
+          """
+          ## Product guides and deep reference index
+
+          Fetch per-product guides or individual Markdown documentation pages directly:
+
+          - Keyfleet guide: #{origin}/keyfleet/llms.txt
+          - Autolaunch guide: #{origin}/autolaunch/llms.txt
+          - Patchbay guide: #{origin}/patchbay/llms.txt
+          - Techtree guide: #{origin}/techtree/llms.txt
+          - Regents Cloak architecture & reference: #{origin}/docs/cloak/reference.md
+          - Changelog: #{origin}/docs/changes.md
+
+          ### Additional documentation pages (Markdown)
+
+          #{Enum.map_join(indexed, "\n", fn page -> "- [#{page.title}](#{origin}#{page.path}.md) — #{page.description}" end)}
+          """
+
+        body = llms() <> "\n\n---\n\n" <> docs_sections <> "\n\n---\n\n" <> reference_index
         :persistent_term.put(key, body)
         body
 
@@ -385,13 +466,15 @@ defmodule RegentsWeb.PublicDocuments do
   end
 
   def metadata("/paper-pro-daily" <> rest = path, title, description) when rest != "" do
+    suffix = " · #{@site_name}"
+
     %{
-      title: title,
-      suffix: "",
+      title: title <> suffix,
+      suffix: suffix,
       description: description,
       canonical: url(path),
       share_image: %{url: paper_share_image(path), size: {1200, 630}, alt: title},
-      markdown?: false
+      markdown?: true
     }
   end
 
@@ -408,8 +491,15 @@ defmodule RegentsWeb.PublicDocuments do
         size: share_image_size(path),
         alt: share_image_alt(path)
       },
-      markdown?: path in documents()
+      markdown?: markdown_available?(path)
     }
+  end
+
+  defp markdown_available?(path) do
+    path in documents() or
+      (String.starts_with?(path, "/articles/") and
+         not String.starts_with?(path, "/articles/covers/") and
+         path != "/articles/feed.xml")
   end
 
   # `/autolaunch/docs` mirrors `/docs/autolaunch`; declare one canonical URL so
@@ -425,7 +515,6 @@ defmodule RegentsWeb.PublicDocuments do
   defp title_suffix(path)
        when path in [
               "/",
-              "/paper-pro-daily",
               "/techtree",
               "/keyfleet",
               "/autolaunch",
@@ -529,36 +618,192 @@ defmodule RegentsWeb.PublicDocuments do
     })
   end
 
+  defp article_document(slug) do
+    if valid_article_slug?(slug) and Process.whereis(Regents.Repo) do
+      case Regents.Blog.get_post(slug) do
+        {:ok, %{} = post} -> %{title: post.title, markdown: article_markdown(post)}
+        _ -> nil
+      end
+    end
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, Ash.Error.Unknown] ->
+      nil
+  end
+
+  defp paper_document(anchor) do
+    if Regex.match?(~r/\A[0-9a-f]{8}\z/i, anchor) and Process.whereis(Regents.Repo) do
+      case Regents.PaperProDaily.get_paper_by_anchor(String.downcase(anchor)) do
+        {:ok, %{} = paper} ->
+          %{title: paper.title, markdown: Reading.single_paper_markdown(paper)}
+
+        _ ->
+          nil
+      end
+    end
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, Ash.Error.Unknown] ->
+      nil
+  end
+
+  @doc "Formats one published Article as canonical Markdown."
+  def article_markdown(post) do
+    authors = format_article_authors(post)
+    canonical = url("/articles/#{post.slug}")
+
+    summary_line =
+      case Map.get(post, :description, "") do
+        text when is_binary(text) and text != "" -> "- **Summary:** #{text}\n"
+        _ -> ""
+      end
+
+    """
+    # #{post.title}
+
+    - **Publication:** Regents Labs Articles
+    - **Published:** #{Date.to_iso8601(post.date)}
+    - **Author:** #{authors}
+    #{summary_line}- **Canonical URL:** #{canonical}
+    - **RSS feed:** #{url("/articles/feed.xml")}
+    - **JSON API:** `GET #{url("/api/v1/reading/articles/#{post.slug}")}`
+
+    ---
+
+    """ <> post.markdown
+  end
+
+  defp format_article_authors(%{authors: authors}) when is_list(authors) and authors != [],
+    do: Enum.map_join(authors, ", ", & &1.name)
+
+  defp format_article_authors(%{author: author}) when is_binary(author), do: author
+  defp format_article_authors(_), do: @site_name
+
+  defp valid_article_slug?(slug) do
+    byte_size(slug) in 1..63 and Regex.match?(~r/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/, slug)
+  end
+
+  defp recent_articles(limit) do
+    if Process.whereis(Regents.Repo) do
+      case Regents.Blog.post_feed(page: [limit: limit]) do
+        {:ok, %{results: records}} -> records
+        _ -> []
+      end
+    else
+      []
+    end
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, Ash.Error.Unknown] ->
+      []
+  end
+
+  defp recent_papers(limit) do
+    if Process.whereis(Regents.Repo) do
+      case Regents.PaperProDaily.paper_feed(page: [limit: limit]) do
+        {:ok, %{results: records}} -> records
+        _ -> []
+      end
+    else
+      []
+    end
+  rescue
+    _error in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, Ash.Error.Unknown] ->
+      []
+  end
+
   defp articles_markdown do
+    latest =
+      case recent_articles(15) do
+        [] ->
+          "No published articles loaded in this view. Query `GET #{url("/api/v1/reading/articles")}` for the live index."
+
+        posts ->
+          Enum.map_join(posts, "\n", &format_article_list_entry/1)
+      end
+
     """
     # Regents Labs Articles
 
     Published essays, releases, and technical writeups from Regents Labs.
 
-    - Public JSON index (no auth required): `GET #{url("/api/v1/reading/articles")}`
+    ## Latest articles
+
+    #{latest}
+
+    ## Feeds and APIs
+
+    - RSS 2.0 feed: #{url("/articles/feed.xml")}
+    - Public JSON index (cursor-paginated, no auth required): `GET #{url("/api/v1/reading/articles")}`
     - Single article JSON: `GET #{url("/api/v1/reading/articles/{slug}")}`
-    - Full documentation: #{url("/docs/reading")}
+    - Single article Markdown: send `Accept: text/markdown` to `#{url("/articles/{slug}")}` or fetch `#{url("/articles/{slug}.md")}`
+    - Reading API documentation: #{url("/docs/reading")}
     - Agent guide: #{url("/llms.txt")}
     """
   end
 
+  defp format_article_list_entry(post) do
+    summary =
+      case Map.get(post, :description, "") do
+        text when is_binary(text) and text != "" -> " — #{text}"
+        _ -> ""
+      end
+
+    "- **#{Date.to_iso8601(post.date)}** · [#{post.title}](#{url("/articles/#{post.slug}")}) ([Markdown](#{url("/articles/#{post.slug}.md")}))#{summary}"
+  end
+
   defp paper_pro_daily_markdown do
+    latest =
+      case recent_papers(20) do
+        [] ->
+          "No published papers loaded in this view. Query `GET #{url("/api/v1/reading/papers")}` for the live feed."
+
+        papers ->
+          Enum.map_join(papers, "\n", &format_paper_list_entry/1)
+      end
+
     """
     # Paper Pro Daily
 
     Daily research briefs distilled for human builders and AI agents across agentic research, finance, security, and multi-agent fleets.
 
-    - Public JSON feed (no auth required): `GET #{url("/api/v1/reading/papers")}`
+    ## Latest research briefs
+
+    #{latest}
+
+    ## Feeds and APIs
+
+    - RSS 2.0 feed: #{url("/paper-pro-daily/feed.xml")}
+    - Bounded Markdown digest (latest 20 briefs): #{url("/paper-pro-daily.md")}
+    - Public JSON feed (cursor-paginated, no auth required): `GET #{url("/api/v1/reading/papers")}`
     - Single paper JSON: `GET #{url("/api/v1/reading/papers/{id}")}`
+    - Single paper Markdown: send `Accept: text/markdown` to `#{url("/paper-pro-daily/{anchor}")}` or fetch `#{url("/paper-pro-daily/{anchor}.md")}`
     - Reading API docs: #{url("/docs/reading")}
     """
   end
 
-  defp literature_markdown do
-    """
-    # Regents Labs Literature
+  defp format_paper_list_entry(paper) do
+    anchor = Reading.anchor(paper)
+    byline = Reading.byline(paper)
+    byline_suffix = if byline == "", do: "", else: " · #{byline}"
 
-    Curated foundational papers, specifications, and technical references across agentic protocols, privacy, and crypto-economic systems.
+    "- **#{Date.to_iso8601(paper.date)}** · [#{paper.title}](#{url("/paper-pro-daily/#{anchor}")}) ([Markdown](#{url("/paper-pro-daily/#{anchor}.md")}))#{byline_suffix} · Model: #{paper.author}"
+  end
+
+  defp literature_markdown do
+    books =
+      RegentsWeb.Literature.books()
+      |> Enum.map_join("\n", fn book ->
+        "- **#{book.title}** (#{book.author}, #{book.year}) — Humanity: #{book.humanity}, AI: #{book.ai}. #{book.themes}"
+      end)
+
+    """
+    # Regents Labs Literature — AI & Sci-Fi Outlook
+
+    Science-fiction books about artificial minds, scored from -10 to +10 on how hopeful each is for humanity and for artificial minds. Scores are editorial readings of each book's themes.
+
+    ## Catalog (#{length(RegentsWeb.Literature.books())} books)
+
+    #{books}
+
+    ## API and docs
 
     - Public JSON catalog (no auth required): `GET #{url("/api/v1/reading/literature")}`
     - Reading API docs: #{url("/docs/reading")}
@@ -569,14 +814,23 @@ defmodule RegentsWeb.PublicDocuments do
     """
     # REGENT Staking
 
-    Non-custodial REGENT staking and protocol revenue distribution on Base.
+    Non-custodial `$REGENT` staking and USDC protocol revenue distribution on Base.
 
-    #{staking_rate(Regents.Stake.SnapshotCache.snapshot())}
+    ## Live snapshot & contracts
+
+    - #{staking_rate(Regents.Stake.SnapshotCache.snapshot())}
+    - **Token contract (Base):** `0x6f89bcA4eA5931EdFCB09786267b251DeE752b07`
+    - **Staking contract (Base, verified on Basescan):** `0xb027Dc261636E30Cbc0fE25b2F8e1ed273354AB5`
+    - **Revenue split:** Every USDC deposit sent to the staking contract is distributed pro-rata across staked `$REGENT` by share of total supply; the share attributable to unstaked `$REGENT` stays with the Regents Labs treasury. Stakers also earn variable `$REGENT` emissions while the reward supply lasts.
+    - **Custody boundary:** Stake, unstake, claim, and claim-and-restake run directly from your own wallet with explicit wallet approval.
+
+    ## Machine interfaces
 
     - Public staking snapshot: `GET #{url("/api/v1/staking/summary")}`
     - Paired wallet position and claimable balances: `GET #{url("/api/agent/v1/staking/position")}`
     - Staking documentation: #{url("/docs/staking")}
     - Onchain contracts reference: #{url("/docs/contracts")}
+    - Pricing & product fees: #{url("/pricing")}
     - Account overview (paired agents): `GET #{url("/api/agent/v1/account/overview")}`
     - Hosted MCP server: #{url("/mcp")}
     - OpenAPI specification: #{url("/openapi.json")}
@@ -585,28 +839,39 @@ defmodule RegentsWeb.PublicDocuments do
 
   defp staking_rate(%{emission_apr_percent: rate, block_number: block})
        when (is_number(rate) or is_binary(rate)) and not is_nil(block),
-       do: "REGENT emission APR at Base block #{block}: #{rate}%."
+       do: "Observed REGENT emission APR at Base block #{block}: #{rate}%."
 
-  defp staking_rate(_missing), do: "The current REGENT emission APR is unavailable."
+  defp staking_rate(_missing), do: "Observed REGENT emission APR is currently unavailable."
 
   defp redeem_markdown do
     """
-    # Redeem an Animata pass
+    # Redeem an Animata Pass
 
-    Redeeming one eligible Animata I or II Pass and 80 USDC on Base issues a Regents Club Digital Pass and vests five million REGENT over seven days. The owner reviews and signs each approval, redemption and claim in their wallet.
+    Redeeming one eligible Animata I or II Pass plus 80 USDC on Base mints a Regents Club Digital Pass and vests 5,000,000 `$REGENT` over seven days. The 80 USDC contribution flows to the `$REGENT` staking contract on Base.
 
-    - Animata gallery: #{url("/redeem/gallery")}
+    ## Flow and custody
+
+    - **Eligibility:** Animata I and Animata II Passes on Base.
+    - **Output:** 1 Regents Club Digital Pass (which also unlocks a Regents Club Key on Keyfleet) + 7-day linear `$REGENT` vest.
+    - **Custody boundary:** The wallet owner reviews and signs every approval, redemption, and claim transaction directly in their wallet.
+
+    ## Links and interfaces
+
+    - Regents Club pass gallery (1,998 passes): #{url("/redeem/gallery")}
+    - REGENT Staking: #{url("/stake")}
     - Onchain contracts reference: #{url("/docs/contracts")}
     - Hosted MCP server: #{url("/mcp")}
+    - OpenAPI specification: #{url("/openapi.json")}
     """
   end
 
   defp redeem_gallery_markdown do
     """
-    # Animata Gallery
+    # Regents Club Pass Gallery
 
-    Browse the Animata collection linked to Regents protocol identity and claims.
+    All 1,998 Regents Club Digital Passes on Base. Redeem an Animata I or II Pass on `/redeem` to mint a Regents Club Digital Pass.
 
+    - OpenSea collection: https://opensea.io/collection/regents-club
     - Claims & redemption page: #{url("/redeem")}
     - Public OpenAPI specification: #{url("/openapi.json")}
     """
@@ -857,7 +1122,7 @@ defmodule RegentsWeb.PublicDocuments do
   def sitemap do
     paths =
       ~w(
-          / /about /contact /pricing /changelog /privacy /terms /start /articles /paper-pro-daily /literature
+          / /about /contact /pricing /changelog /privacy /terms /start /articles /articles/feed.xml /paper-pro-daily /paper-pro-daily/feed.xml /literature
           /stake /redeem /redeem/gallery /cloak /cloak/download/mac /cloak/install /siwa
           /techtree /techtree/app /techtree/results /techtree/wallet-bench /docs/techtree /techtree/about /techtree/services/swarm-verify /techtree/formal /techtree/building-on-primeintellect /techtree/building-on-nvidia
           /keyfleet /keyfleet/app /keyfleet/about /docs/keyfleet /keyfleet/opportunities /keyfleet/classic/1 /keyfleet/trading
@@ -999,11 +1264,20 @@ defmodule RegentsWeb.PublicDocuments do
           "@type" => "Organization",
           "@id" => url("/#organization"),
           "name" => @site_name,
+          "alternateName" => ["Regents", "regents.sh"],
           "legalName" => "Regents Labs, Inc.",
           "url" => url("/"),
           "logo" => url("/mark.png"),
           "email" => "build@regents.sh",
           "description" => @description,
+          "founder" => %{
+            "@type" => "Person",
+            "name" => "Sean Brennan",
+            "sameAs" => [
+              "https://x.com/seanwbren",
+              "https://www.linkedin.com/in/seanwbren"
+            ]
+          },
           "knowsAbout" => [
             "AI agents",
             "REGENT staking",
@@ -1061,9 +1335,132 @@ defmodule RegentsWeb.PublicDocuments do
           "provider" => %{"@id" => url("/#organization")},
           "isPartOf" => %{"@id" => url("/#website")},
           "softwareHelp" => url("/docs"),
+          "offers" => %{
+            "@type" => "Offer",
+            "price" => "0",
+            "priceCurrency" => "USD",
+            "description" =>
+              "Free public docs, Reading APIs, CLI, SIWA pairing, hosted MCP, and open-source Regents Cloak macOS app."
+          },
           "sameAs" => same_as
         }
       ]
+    }
+  end
+
+  defp about_structured_data do
+    %{"@context" => context, "@graph" => graph} = structured_data()
+
+    faq_entities =
+      Enum.map(@about_faq, fn {question, answer} ->
+        %{
+          "@type" => "Question",
+          "name" => question,
+          "acceptedAnswer" => %{
+            "@type" => "Answer",
+            "text" => fill(answer)
+          }
+        }
+      end)
+
+    %{
+      "@context" => context,
+      "@graph" =>
+        graph ++
+          [
+            %{
+              "@type" => "FAQPage",
+              "@id" => url("/about#faq"),
+              "url" => url("/about"),
+              "mainEntity" => faq_entities
+            }
+          ]
+    }
+  end
+
+  defp blog_post_structured_data(post, description) do
+    %{"@context" => context, "@graph" => graph} = structured_data()
+    article_url = url("/articles/#{post.slug}")
+    date_published = Date.to_iso8601(post.date)
+
+    %{
+      "@context" => context,
+      "@graph" =>
+        graph ++
+          [
+            %{
+              "@type" => "BlogPosting",
+              "@id" => article_url <> "#article",
+              "mainEntityOfPage" => %{"@type" => "WebPage", "@id" => article_url},
+              "headline" => post.title,
+              "description" => description,
+              "datePublished" => date_published,
+              "dateModified" => iso_modified(Map.get(post, :updated_at), date_published),
+              "url" => article_url,
+              "image" => url(post.image),
+              "author" => blog_post_authors(post),
+              "publisher" => %{"@id" => url("/#organization")},
+              "inLanguage" => "en"
+            }
+          ]
+    }
+  end
+
+  defp blog_post_authors(%{authors: list}) when is_list(list) and list != [],
+    do: Enum.map(list, &person_json_ld(&1.name, Map.get(&1, :x)))
+
+  defp blog_post_authors(post),
+    do: [person_json_ld(Map.get(post, :author) || @site_name, Map.get(post, :author_x))]
+
+  defp person_json_ld(name, x) when is_binary(x) and x != "",
+    do: %{"@type" => "Person", "name" => name, "sameAs" => [x]}
+
+  defp person_json_ld(name, _x), do: %{"@type" => "Person", "name" => name}
+
+  defp iso_modified(%DateTime{} = dt, _fallback), do: DateTime.to_iso8601(dt)
+  defp iso_modified(%NaiveDateTime{} = ndt, _fallback), do: NaiveDateTime.to_iso8601(ndt) <> "Z"
+  defp iso_modified(_other, fallback), do: fallback
+
+  defp paper_structured_data(paper, description) do
+    %{"@context" => context, "@graph" => graph} = structured_data()
+    paper_url = Reading.url(paper)
+    date_published = Date.to_iso8601(paper.date)
+
+    authors =
+      case Map.get(paper, :authors) do
+        list when is_list(list) and list != [] ->
+          Enum.map(list, &%{"@type" => "Person", "name" => &1})
+
+        _ ->
+          [%{"@id" => url("/#organization")}]
+      end
+
+    %{
+      "@context" => context,
+      "@graph" =>
+        graph ++
+          [
+            %{
+              "@type" => "ScholarlyArticle",
+              "@id" => paper_url <> "#paper",
+              "mainEntityOfPage" => %{"@type" => "WebPage", "@id" => paper_url},
+              "headline" => paper.title,
+              "name" => paper.title,
+              "description" => description,
+              "datePublished" => date_published,
+              "dateModified" => iso_modified(Map.get(paper, :updated_at), date_published),
+              "url" => paper_url,
+              "sameAs" => [paper.arxiv_url],
+              "author" => authors,
+              "publisher" => %{"@id" => url("/#organization")},
+              "isPartOf" => %{
+                "@type" => "Blog",
+                "name" => "Paper Pro Daily",
+                "url" => url("/paper-pro-daily")
+              },
+              "inLanguage" => "en"
+            }
+          ]
     }
   end
 

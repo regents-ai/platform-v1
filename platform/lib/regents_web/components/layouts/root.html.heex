@@ -85,6 +85,18 @@
     <link rel="icon" type="image/png" sizes="32x32" href={~p"/favicon-32.png?v=2"} />
     <link rel="icon" type="image/svg+xml" sizes="any" href={~p"/favicon.svg?v=2"} />
     <link rel="apple-touch-icon" href={~p"/apple-touch-icon.png"} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Regents Labs Articles"
+      href={~p"/articles/feed.xml"}
+    />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Paper Pro Daily · Regents Labs"
+      href={~p"/paper-pro-daily/feed.xml"}
+    />
     <% {theme_dark, theme_light} =
       case @site_product do
         "techtree" ->

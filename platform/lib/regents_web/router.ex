@@ -556,6 +556,11 @@ defmodule RegentsWeb.Router do
   scope "/", RegentsWeb do
     get "/healthz", HealthController, :show
     get "/developers", PublicPagesController, :developers
+    get "/blog", PublicPagesController, :redirect_blog
+    get "/blog/:slug", PublicPagesController, :redirect_blog_post
+    get "/staking", PublicPagesController, :redirect_staking
+    get "/products", PublicPagesController, :redirect_products
+    get "/security", PublicPagesController, :redirect_security
     get "/openapi.json", PublicPagesController, :openapi
     get "/sitemap.xml", PublicPagesController, :sitemap
     get "/robots.txt", PublicPagesController, :robots
@@ -586,9 +591,11 @@ defmodule RegentsWeb.Router do
     get "/.well-known/agent-skills/regents/SKILL.md", PublicPagesController, :agent_skills_regents
     get "/.well-known/hub-jwks.json", Keyfleet.HubJwksController, :show
     get "/paper-pro-daily.md", PaperPageController, :show
+    get "/paper-pro-daily/feed.xml", ReadingFeedController, :papers_rss
     get "/paper-pro-daily/pictures/:id", PaperPictureController, :show
     get "/paper-pro-daily/share.png", PaperPictureController, :page_share
     get "/paper-pro-daily/:paper/share.png", PaperPictureController, :paper_share
+    get "/articles/feed.xml", ReadingFeedController, :articles_rss
     get "/articles/covers/:slug", BlogCoverController, :show
     get "/agents/:wallet/picture", Account.AgentPictureController, :show
     get "/agents/:agent/skill.md", PublicPagesController, :agent_skill

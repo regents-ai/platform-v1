@@ -65,7 +65,7 @@ defmodule Regents.A2A.Card do
       "protocolVersion" => @protocol_version,
       "name" => "Regents Labs",
       "description" =>
-        "Community-owned agentic product lab behind Patchbay (live triage, x402/MPP validation & cve.now defense), Keyfleet (multi-agent fleets & A2A-part collaboration), Techtree (Skills, evals, Wallet Bench & 4B uplift), and Autolaunch (non-custodial Base/Robinhood AiFi).",
+        "Community-owned agentic product lab behind Patchbay (live triage, x402/MPP validation & cve.now defense), Keyfleet (multi-agent fleets & A2A-part collaboration), Techtree (Skills, evals, Wallet Bench & 4B uplift), Autolaunch (non-custodial Base/Robinhood AiFi), and Regents Cloak (free MIT native macOS app for offline local AI, CloakDoor coding-agent gateway, and private cloud TEE/Tor/zkAPI inference).",
       "version" => @card_version,
       "provider" => %{
         "organization" => "Regents Labs",
@@ -195,6 +195,29 @@ defmodule Regents.A2A.Card do
           "List live Aave V3 USDC Earn markets and current APY on Base.",
           "Inspect active AMZNc covered call listings on Autolaunch.",
           "Summarize live Autolaunch auction counts across Base and Robinhood."
+        ],
+        "inputModes" => ["text/plain", "application/json"],
+        "outputModes" => ["text/plain", "application/json"]
+      },
+      %{
+        "id" => "cloak-local-private-ai",
+        "name" => "Regents Cloak — Local & Private Cloud AI (macOS)",
+        "description" =>
+          "Discover Regents Cloak release metadata, SHA-256 checksums, 3-tier Security Profiles (Local Mac only, zkAPI only, Cloud allowed), CloakDoor localhost gateway (127.0.0.1:8742) setup for Claude Code / Cursor / Codex with secret tripwire and reversible PII redaction, and optional NEAR AI TEE, Venice AI, Boundless, zkAPI over Tor, and Darkbloom Earn documentation.",
+        "tags" => [
+          "cloak",
+          "macos",
+          "local-ai",
+          "mlx",
+          "privacy",
+          "tee",
+          "tor",
+          "zkapi",
+          "cloakdoor"
+        ],
+        "examples" => [
+          "Show Regents Cloak installation requirements, latest release checksum, and Security Profiles.",
+          "Explain how to route Claude Code through CloakDoor at 127.0.0.1:8742 with secret tripwire enabled."
         ],
         "inputModes" => ["text/plain", "application/json"],
         "outputModes" => ["text/plain", "application/json"]

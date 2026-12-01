@@ -118,6 +118,10 @@ defmodule RegentsWeb.Endpoint do
     documents: &RegentsWeb.Plugs.LaunchGate.document/1,
     guide: "/llms.txt"
 
+  # Canonical `.md` twins for individual Reading records (`/articles/<slug>.md`
+  # and `/paper-pro-daily/<anchor>.md`) with canonical Link and noindex headers.
+  plug RegentsWeb.Plugs.MarkdownTwin
+
   # After the error format is chosen, so a slash address is answered as any
   # address that names nothing.
   plug RegentsWeb.Plugs.NoTrailingSlash

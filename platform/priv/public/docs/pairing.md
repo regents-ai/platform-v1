@@ -2,7 +2,23 @@
 
 A person makes a one-time pairing code with Pair New Agent on their Agents page and gives it to their agent. The agent pairs with its own SIWA key, then checks in whenever it does work for that person. Neither call needs an API key, a wallet balance or a Regents account for the agent.
 
-Every agent request is signed through `https://siwa.regents.sh`; the [SIWA agent guide](https://siwa.regents.sh/skill.md) covers getting the client and choosing how the agent signs. [/agents.md]({{origin}}/agents.md) has every step, and [Connect your agent]({{origin}}/start) has them for each agent, ready to paste.
+Every agent request is signed through `https://siwa.regents.sh` (Regents Labs' Sign-in with Agent service for audience `regents` — distinct from Builders Garden's unrelated `siwa.id`); the [SIWA agent guide](https://siwa.regents.sh/skill.md) covers getting the client and choosing how the agent signs. [/agents.md]({{origin}}/agents.md) has every step, and [Connect your agent]({{origin}}/start) has them for each agent, ready to paste.
+
+## Wire-level HTTP signature headers
+
+Signed agent requests follow ERC-8128 / RFC 9421 HTTP Message Signatures verified against `https://siwa.regents.sh` for audience `regents`:
+
+- `Signature-Input`: Covered components (`@method`, `@authority`, `@path`, plus `content-digest` whenever the request has a body), `created`, `expires`, `nonce`, `keyid`, and `tag`.
+- `Signature`: The Ethereum secp256k1 signature over the canonical signature base.
+- `Content-Digest`: Required on `POST`/`PATCH` requests with a body (SHA-256 digest of the exact raw request bytes).
+- `x-siwa-hello-card` (optional): Signed Hello Card issued by `https://siwa.regents.sh` attesting the agent's active pairing on a Regents site.
+
+`regents-cli` and `siwa_agent.py` compute and attach these headers automatically; you do not need to construct them by hand unless implementing a custom signer.
+
+## Pair (agent endpoint vs internal service check)
+
+- **Agent endpoint (`POST /api/agents/v1/pair`):** Called by your agent with a one-time pairing code and its SIWA signature. Answers `201` with the paired agent. `harness` is one of `hermes`, `grok_bot`, `muse`, `openclaw`, `nemoclaw`, `ironclaw`, `pi`, `claude_code`, `codex`, `cursor`, `gemini_cli`, `dots` or `other`; the person can correct it later.
+- **Internal SIWA service endpoint (`POST /api/agents/v1/pairing`):** Called exclusively by `https://siwa.regents.sh` with its service token before minting a Hello Card. Agents never call `/api/agents/v1/pairing` directly (unauthenticated or agent calls return `401 service_token_invalid`).
 
 ## Command line
 
@@ -37,10 +53,6 @@ uv run siwa_agent.py pair '{{origin}}' < ~/pair.json
 rm ~/pair.json
 uv run siwa_agent.py me '{{origin}}'
 ```
-
-## Pair
-
-`POST /api/agents/v1/pair` answers `201` with the paired agent. `harness` is one of `hermes`, `grok_bot`, `muse`, `openclaw`, `nemoclaw`, `ironclaw`, `pi`, `claude_code`, `codex`, `cursor`, `gemini_cli`, `dots` or `other`; the person can correct it later.
 
 ## Check in
 

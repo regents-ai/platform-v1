@@ -44,12 +44,22 @@ defmodule RegentAgentAccess.Plug do
   def call(conn, %{documents: documents} = opts) do
     conn =
       conn
-      |> register_before_send(&vary_accept/1)
+      |> register_before_send(&vary_and_etag/1)
       |> put_private(:phoenix_format, error_format(conn, opts))
 
-    case conn.method in ["GET", "HEAD"] && documents.(conn.request_path) do
-      %{markdown: markdown} -> public_document(conn, markdown, opts)
-      _ -> conn
+    if conn.method in ["GET", "HEAD"] do
+      case negotiate(conn, @document_formats) do
+        "html" ->
+          conn
+
+        format ->
+          case documents.(conn.request_path) do
+            %{markdown: markdown} -> public_document(conn, format, markdown, opts)
+            _ -> conn
+          end
+      end
+    else
+      conn
     end
   end
 
@@ -59,37 +69,86 @@ defmodule RegentAgentAccess.Plug do
 
   defp error_format(conn, _opts), do: negotiate(conn, @error_formats) || "html"
 
-  defp public_document(conn, markdown, %{guide: guide}) do
-    case negotiate(conn, @document_formats) do
-      "md" ->
-        conn
-        |> Phoenix.Controller.put_secure_browser_headers()
-        |> put_resp_content_type("text/markdown")
-        |> send_resp(200, markdown)
-        |> halt()
+  defp public_document(conn, "md", markdown, _opts) do
+    etag = variant_etag("md", markdown)
 
-      "html" ->
-        conn
+    conn =
+      conn
+      |> Phoenix.Controller.put_secure_browser_headers()
+      |> put_resp_header("etag", etag)
 
-      nil ->
-        conn
-        |> put_resp_content_type("text/plain")
-        |> send_resp(
-          406,
-          "This document is available as text/html or text/markdown. See #{guide}.\n"
-        )
-        |> halt()
+    if if_none_match_matches?(conn, etag) do
+      conn
+      |> send_resp(304, "")
+      |> halt()
+    else
+      conn
+      |> put_resp_content_type("text/markdown")
+      |> send_resp(200, markdown)
+      |> halt()
     end
+  end
+
+  defp public_document(conn, nil, _markdown, %{guide: guide}) do
+    conn
+    |> put_resp_content_type("text/plain")
+    |> send_resp(
+      406,
+      "This document is available as text/html or text/markdown. See #{guide}.\n"
+    )
+    |> halt()
   end
 
   defp negotiate(conn, formats),
     do: conn |> get_req_header("accept") |> RegentAgentAccess.negotiate(formats)
 
-  defp vary_accept(conn),
-    do:
-      put_resp_header(
-        conn,
-        "vary",
-        conn |> get_resp_header("vary") |> RegentAgentAccess.merge_vary()
-      )
+  defp vary_and_etag(conn) do
+    conn
+    |> put_resp_header(
+      "vary",
+      conn |> get_resp_header("vary") |> RegentAgentAccess.merge_vary()
+    )
+    |> maybe_put_variant_etag()
+  end
+
+  defp maybe_put_variant_etag(%Plug.Conn{method: method, status: 200} = conn)
+       when method in ["GET", "HEAD"] do
+    if get_resp_header(conn, "etag") == [] do
+      case variant_prefix(get_resp_header(conn, "content-type")) do
+        nil ->
+          conn
+
+        prefix ->
+          body = IO.iodata_to_binary(conn.resp_body || "")
+          put_resp_header(conn, "etag", variant_etag(prefix, body))
+      end
+    else
+      conn
+    end
+  end
+
+  defp maybe_put_variant_etag(conn), do: conn
+
+  defp variant_prefix(["text/html" <> _ | _]), do: "html"
+  defp variant_prefix(["text/markdown" <> _ | _]), do: "md"
+  defp variant_prefix(_), do: nil
+
+  defp variant_etag(prefix, body) do
+    digest =
+      :sha256
+      |> :crypto.hash(body)
+      |> Base.encode16(case: :lower)
+      |> binary_part(0, 16)
+
+    ~s(W/"#{prefix}-#{digest}")
+  end
+
+  defp if_none_match_matches?(conn, etag) do
+    bare = String.replace_prefix(etag, "W/", "")
+
+    conn
+    |> get_req_header("if-none-match")
+    |> Enum.flat_map(&Plug.Conn.Utils.list/1)
+    |> Enum.any?(&(&1 == "*" or String.replace_prefix(&1, "W/", "") == bare))
+  end
 end

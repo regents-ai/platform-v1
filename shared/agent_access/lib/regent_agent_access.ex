@@ -47,8 +47,13 @@ defmodule RegentAgentAccess do
   end
 
   @doc """
-  Adds `Accept` to the `vary` header values already on a response, keeping every
-  other dimension and collapsing to `*` when one of them is `*`.
+  Adds `Accept` and `Accept-Encoding` to the `vary` header values already on a
+  response, keeping every other dimension and collapsing to `*` when one of
+  them is `*`.
+
+  Including `Accept-Encoding` alongside `Accept` ensures HTTP compression layers
+  such as Bandit emit a single combined `Vary: Accept, Accept-Encoding` header
+  rather than prepending a separate `vary: accept-encoding` line.
   """
   @spec merge_vary([String.t()]) :: String.t()
   def merge_vary(values) do
@@ -56,7 +61,8 @@ defmodule RegentAgentAccess do
       values
       |> Enum.flat_map(&String.split(&1, ","))
       |> Enum.map(&String.trim/1)
-      |> Kernel.++(["Accept"])
+      |> Enum.reject(&(&1 == ""))
+      |> Kernel.++(["Accept", "Accept-Encoding"])
       |> Enum.uniq_by(&String.downcase/1)
 
     if "*" in values, do: "*", else: Enum.join(values, ", ")

@@ -8,6 +8,7 @@ Private reads live under `/api/agent/v1` and `/api/v1/account`. Every call needs
 
 | Request | Returns |
 | --- | --- |
+| `GET /api/agent/v1/return-brief` | Daily paired account brief (`regents_return_brief` in Hosted MCP and WebMCP; `regents protocol account brief --json` in `regents-cli`): Points, staking rewards, Keyfleet schedules, and suggested return cadence. |
 | `GET /api/agent/v1/account/overview` | Unified cross-product overview (Keyfleet keys, Autolaunch portfolio/auctions, Patchbay posts/offers, Techtree projects, Points, paired agents, and `next_steps`). |
 | `GET /api/agent/v1/account` | The person's account ID, display name and ENS name, plus the pairing ID and signing agent wallet. |
 | `POST /api/agent/v1/claims` | Their historical name claims. |

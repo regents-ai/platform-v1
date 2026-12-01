@@ -14,14 +14,22 @@ defmodule RegentsWeb.PaperProDaily.Reading do
   def byline(%{authors: [first, second, third, _fourth | _rest]}),
     do: Enum.join([first, second, third], ", ") <> " et al."
 
-  def byline(%{authors: authors}), do: Enum.join(authors, ", ")
+  def byline(%{authors: authors}) when is_list(authors), do: Enum.join(authors, ", ")
+  def byline(_), do: ""
 
   @doc "A paper's details and complete, original analysis as Markdown."
   def details_markdown(paper) do
+    authors_line =
+      case byline(paper) do
+        "" -> ""
+        names -> "Authors: #{names}\n"
+      end
+
     """
     ## #{paper.title}
 
     Date: #{Calendar.strftime(paper.date, "%m-%d-%Y")}
+    #{authors_line}Canonical URL: #{url(paper)}
     Paper URL: #{paper.arxiv_url}
     ChatGPT URL: #{paper.chatgpt_url}
     ChatGPT model: #{paper.author}
@@ -29,9 +37,48 @@ defmodule RegentsWeb.PaperProDaily.Reading do
     """ <> paper.answer
   end
 
-  @doc "All papers as Markdown, including those not yet reached by scrolling."
-  def page_markdown(papers) do
-    "# Paper Pro Daily\n\nA research paper each day, read with ChatGPT Astra 6 Pro.\n\n" <>
+  @doc "A single paper rendered as a standalone Markdown document (H1 title + metadata + full analysis)."
+  def single_paper_markdown(paper) do
+    authors_line =
+      case byline(paper) do
+        "" -> ""
+        names -> "- **Authors:** #{names}\n"
+      end
+
+    """
+    # #{paper.title}
+
+    - **Publication:** Paper Pro Daily (Regents Labs)
+    - **Date:** #{Date.to_iso8601(paper.date)}
+    #{authors_line}- **Canonical URL:** #{url(paper)}
+    - **Paper URL:** #{paper.arxiv_url}
+    - **ChatGPT URL:** #{paper.chatgpt_url}
+    - **Analysis model:** #{paper.author}
+    - **RSS feed:** #{RegentsWeb.PublicDocuments.url("/paper-pro-daily/feed.xml")}
+    - **JSON API:** `GET #{RegentsWeb.PublicDocuments.url("/api/v1/reading/papers/#{paper.id}")}`
+
+    ---
+
+    """ <> paper.answer
+  end
+
+  @doc "Recent published papers as a bounded Markdown digest, with pointers to cursor pagination and per-paper Markdown."
+  def page_markdown(papers, opts \\ []) do
+    origin = RegentsWeb.PublicDocuments.url("")
+    shown = length(papers)
+    total = Keyword.get(opts, :total_count, shown)
+
+    scope_note =
+      if total > shown do
+        "Showing the latest #{shown} of #{total} published briefs. " <>
+          "For the full archive, paginate `GET #{origin}/api/v1/reading/papers?after=<cursor>`, " <>
+          "subscribe via RSS at #{origin}/paper-pro-daily/feed.xml, or fetch any individual paper with " <>
+          "`Accept: text/markdown` at `#{origin}/paper-pro-daily/<id>` (or `#{origin}/paper-pro-daily/<id>.md`)."
+      else
+        "Showing #{shown} published briefs. Subscribe via RSS at #{origin}/paper-pro-daily/feed.xml or query `GET #{origin}/api/v1/reading/papers`."
+      end
+
+    "# Paper Pro Daily\n\nA research paper each day, read with ChatGPT Pro.\n\n#{scope_note}\n\n" <>
       Enum.map_join(papers, "\n\n---\n\n", &details_markdown/1)
   end
 
