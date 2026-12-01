@@ -725,7 +725,8 @@ defmodule RegentsWeb.Cloak.CloakLive do
             <p>
               Regents Cloak is free and open source (MIT) for offline Local AI. Optional Private
               Cloud rails pay inference providers directly with zero subscription markup. See
-              <a href="/pricing">regents.sh/pricing</a> for full Regents Labs pricing.
+              <a href="/pricing">regents.sh/pricing</a>
+              for full Regents Labs pricing.
             </p>
           </div>
           <div class="cloak-cost-table-wrap">

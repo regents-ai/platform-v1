@@ -410,7 +410,8 @@ defmodule RegentsWeb.Cloak do
     %{
       item: "zkAPI Anon Inference",
       cost: "Pay-as-you-go (actual token cost)",
-      method: "Reusable Ethereum Mainnet ETH deposit ($5+ recommended; 30-day protocol limit; fresh one-time ZK key per turn)"
+      method:
+        "Reusable Ethereum Mainnet ETH deposit ($5+ recommended; 30-day protocol limit; fresh one-time ZK key per turn)"
     },
     %{
       item: "Darkbloom Earn (macOS 27+)",
