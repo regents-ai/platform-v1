@@ -77,6 +77,22 @@ defmodule Regents.Keyfleet.Trading.PaperOrder do
       prepare build(sort: [inserted_at: :desc], limit: 200)
     end
 
+    read :all_in_fleet do
+      argument :fleet_id, :string, allow_nil?: false
+      argument :token_id, :integer, constraints: [min: 1]
+      argument :symbol, :string
+
+      validate KnownFleet
+
+      filter expr(
+               fleet_id == ^arg(:fleet_id) and
+                 (is_nil(^arg(:token_id)) or token_id == ^arg(:token_id)) and
+                 (is_nil(^arg(:symbol)) or symbol == ^arg(:symbol))
+             )
+
+      prepare build(sort: [inserted_at: :asc])
+    end
+
     create :place do
       accept [:fleet_id, :take_id, :side, :symbol, :quantity, :fill_price, :note, :execution_mode]
 
@@ -120,7 +136,7 @@ defmodule Regents.Keyfleet.Trading.PaperOrder do
   end
 
   policies do
-    policy action([:read, :in_fleet]) do
+    policy action([:read, :in_fleet, :all_in_fleet]) do
       authorize_if {Regents.Keyfleet.Access.Check, read: :general_room, scope: :fleet_id}
       authorize_if actor_attribute_equals(:role, :system)
     end

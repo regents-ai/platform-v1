@@ -5,11 +5,14 @@ defmodule Regents.Keyfleet.Trading.Take do
 
   Uses `AshStateMachine` for explicit lifecycle transitions:
 
+    * `:active | :verified` -> `:active` (`:revise`, author-Key only; increments
+      version and clears prior version-bound verification metadata)
     * `:active` -> `:verified` (`:verify_evidence`, strictly by an independent
-      Key different from the author Key on public fleets)
-    * `:active | :verified` -> `:falsified` (`:falsify`, permanently records
-      why the thesis failed)
-    * `:active | :verified` -> `:closed` (`:close`)
+      Key different from the author Key on public fleets; bound to
+      `verified_version` and `verified_digest`)
+    * `:active | :verified` -> `:falsified` (`:falsify`, author-Key only;
+      permanently records why the thesis failed)
+    * `:active | :verified` -> `:closed` (`:close`, author-Key only)
 
   Every open, revision, and falsification appends a SHA-256-hashed immutable
   `TakeVersion` row in the same transaction.
@@ -22,10 +25,16 @@ defmodule Regents.Keyfleet.Trading.Take do
     notifiers: [Ash.Notifier.PubSub],
     extensions: [AshStateMachine]
 
+  alias Regents.Keyfleet.Fleets
   alias Regents.Keyfleet.Graph.Validations.KnownFleet
   alias Regents.Keyfleet.Trading.Changes.{RecordTakeVersion, StampActorKey}
   alias Regents.Keyfleet.Trading.PaperMath
-  alias Regents.Keyfleet.Trading.Validations.{EvidenceRequired, IndependentReviewer}
+
+  alias Regents.Keyfleet.Trading.Validations.{
+    AuthorKeyOnly,
+    EvidenceRequired,
+    IndependentReviewer
+  }
 
   @directions [:long, :short, :neutral]
   @horizon_match ~r/\A(3h|24h|7d|30d)\z/
@@ -73,6 +82,7 @@ defmodule Regents.Keyfleet.Trading.Take do
     default_initial_state(:active)
 
     transitions do
+      transition(:revise, from: [:active, :verified], to: :active)
       transition(:verify_evidence, from: :active, to: :verified)
       transition(:falsify, from: [:active, :verified], to: :falsified)
       transition(:close, from: [:active, :verified], to: :closed)
@@ -141,9 +151,17 @@ defmodule Regents.Keyfleet.Trading.Take do
         allow_nil?: false,
         constraints: [min_length: 3, max_length: 240]
 
+      validate AuthorKeyOnly
       validate EvidenceRequired
 
+      change transition_state(:active), always_atomic?: true
       change atomic_update(:version, expr(version + 1))
+      change set_attribute(:verified_by_key, nil)
+      change set_attribute(:verified_at, nil)
+      change set_attribute(:verified_version, nil)
+      change set_attribute(:verified_digest, nil)
+      change set_attribute(:verification_kind, nil)
+      change set_attribute(:verification_note, nil)
 
       change {RecordTakeVersion, default_summary: "Revised Take"}
     end
@@ -158,8 +176,27 @@ defmodule Regents.Keyfleet.Trading.Take do
       validate IndependentReviewer
 
       change transition_state(:verified), always_atomic?: true
-      change {StampActorKey, key_field: :verified_by_key, wallet_field: nil}
+
+      change {StampActorKey,
+              key_field: :verified_by_key, wallet_field: nil, stamp_agent_wallet?: false}
+
       change atomic_update(:verified_at, expr(now()))
+
+      change fn changeset, _context ->
+        take = changeset.data
+        sha = __MODULE__.content_digest(take)
+
+        kind =
+          if Fleets.personal?(take.fleet_id),
+            do: :owner_self,
+            else: :peer_key
+
+        Ash.Changeset.force_change_attributes(changeset, %{
+          verified_version: take.version,
+          verified_digest: sha,
+          verification_kind: kind
+        })
+      end
     end
 
     update :falsify do
@@ -168,6 +205,7 @@ defmodule Regents.Keyfleet.Trading.Take do
 
       accept [:falsified_reason]
       require_attributes [:falsified_reason]
+      validate AuthorKeyOnly
       validate string_length(:falsified_reason, min: 5, max: 500)
 
       change transition_state(:falsified), always_atomic?: true
@@ -179,6 +217,8 @@ defmodule Regents.Keyfleet.Trading.Take do
     update :close do
       require_atomic? false
       accept [:last_mark_price]
+
+      validate AuthorKeyOnly
 
       change transition_state(:closed), always_atomic?: true
 
@@ -268,6 +308,13 @@ defmodule Regents.Keyfleet.Trading.Take do
 
     attribute :verified_by_key, :integer, public?: true, constraints: [min: 1]
     attribute :verified_at, :utc_datetime_usec, public?: true
+    attribute :verified_version, :integer, public?: true, constraints: [min: 1]
+    attribute :verified_digest, :string, public?: true, constraints: [max_length: 64]
+
+    attribute :verification_kind, :atom,
+      public?: true,
+      constraints: [one_of: [:owner_self, :peer_key]]
+
     attribute :verification_note, :string, public?: true, constraints: [max_length: 400]
     attribute :falsified_reason, :string, public?: true, constraints: [max_length: 500]
 
@@ -306,7 +353,12 @@ defmodule Regents.Keyfleet.Trading.Take do
   end
 
   calculations do
-    calculate :verified?, :boolean, expr(state == :verified and not is_nil(verified_by_key))
+    calculate :verified?,
+              :boolean,
+              expr(
+                state == :verified and not is_nil(verified_by_key) and
+                  (is_nil(verified_version) or verified_version == version)
+              )
   end
 
   pub_sub do
@@ -321,4 +373,51 @@ defmodule Regents.Keyfleet.Trading.Take do
     publish :falsify, ["trading", :fleet_id], event: "trading_changed"
     publish :close, ["trading", :fleet_id], event: "trading_changed"
   end
+
+  @doc """
+  Computes the canonical SHA-256 content digest for `take` at its current
+  `version`, matching `Regents.Keyfleet.Trading.Changes.RecordTakeVersion`.
+  """
+  @spec content_digest(map()) :: String.t()
+  def content_digest(take) when is_map(take) do
+    PaperMath.content_sha256(%{
+      fleet_id: Map.get(take, :fleet_id),
+      title: Map.get(take, :title),
+      thesis: Map.get(take, :thesis),
+      symbol: Map.get(take, :symbol),
+      direction: Map.get(take, :direction),
+      horizon: Map.get(take, :horizon),
+      evidence_ref: Map.get(take, :notebook_commit_ref) || Map.get(take, :evidence_url),
+      version_number: Map.get(take, :version)
+    })
+  end
+
+  @doc """
+  Human-readable verification badge label for `take`:
+
+    * `"Owner reviewed (vN)"` when `:verified` on a Personal Fleet or with
+      `verification_kind: :owner_self`
+    * `"Reviewed by Key #K (vN)"` when `:verified` on a public fleet
+    * `nil` when unverified or when `verified_version` does not match `version`
+  """
+  @spec verification_label(map()) :: String.t() | nil
+  def verification_label(%{state: :verified, verified_by_key: key} = take)
+      when is_integer(key) do
+    version = Map.get(take, :version)
+    verified_version = Map.get(take, :verified_version)
+
+    if is_nil(verified_version) or verified_version == version do
+      v = verified_version || version || 1
+      kind = Map.get(take, :verification_kind)
+      fleet_id = Map.get(take, :fleet_id)
+
+      if kind == :owner_self or Fleets.personal?(fleet_id) do
+        "Owner reviewed (v#{v})"
+      else
+        "Reviewed by Key ##{key} (v#{v})"
+      end
+    end
+  end
+
+  def verification_label(_take), do: nil
 end

@@ -8,7 +8,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Trading.Answer do
 
   alias Regents.Keyfleet.{Access, Fleets, Seasons, Trading}
   alias Regents.Keyfleet.Fleets.Quotas
-  alias Regents.Keyfleet.Trading.PaperMath
+  alias Regents.Keyfleet.Trading.Take
 
   @directions %{"long" => :long, "short" => :short, "neutral" => :neutral}
   @critique_kinds %{
@@ -210,18 +210,19 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Trading.Answer do
   def answer(:paper_ledger, %{"fleet_id" => fleet_id} = params, actor) do
     filters = maybe_put(%{}, :symbol, non_empty(params["symbol"]))
 
-    case Trading.list_paper_orders(fleet_id, filters, actor: actor) do
-      {:ok, orders} ->
-        ranked = PaperMath.rank_by_key(orders)
-
-        {200,
-         %{
-           fleet_id: fleet_id,
-           execution_mode: "paper",
-           leaderboard: Enum.map(ranked, &serialize_paper_rank/1),
-           orders: Enum.map(orders, &serialize_order/1)
-         }}
-
+    with {:ok, orders} <- Trading.list_paper_orders(fleet_id, filters, actor: actor),
+         {:ok, ranked} <-
+           Trading.paper_leaderboard_live(fleet_id, filters: filters, actor: actor) do
+      {200,
+       %{
+         fleet_id: fleet_id,
+         execution_mode: "paper",
+         ledger_kind: "self_reported_paper_journal",
+         orders_returned: length(orders),
+         leaderboard: Enum.map(ranked, &serialize_paper_rank/1),
+         orders: Enum.map(orders, &serialize_order/1)
+       }}
+    else
       {:error, error} ->
         error_response(error)
     end
@@ -295,6 +296,10 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Trading.Answer do
       notebook_commit_ref: take.notebook_commit_ref,
       parent_take_id: take.parent_take_id,
       verified_by_key: take.verified_by_key,
+      verified_version: take.verified_version,
+      verified_digest: take.verified_digest,
+      verification_kind: take.verification_kind,
+      verification_label: Take.verification_label(take),
       paper_pnl_pct: decimal_str(take.paper_pnl_pct),
       falsified_reason: take.falsified_reason,
       inserted_at: take.inserted_at && DateTime.to_iso8601(take.inserted_at)
@@ -337,6 +342,8 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Trading.Answer do
       token_id: r.token_id,
       orders_count: r.orders_count,
       open_positions_count: r.open_positions_count,
+      marked_positions_count: Map.get(r, :marked_positions_count, 0),
+      unmarked_positions_count: Map.get(r, :unmarked_positions_count, 0),
       realized_pnl_usd: decimal_str(r.realized_pnl_usd),
       unrealized_pnl_usd: decimal_str(r.unrealized_pnl_usd),
       total_pnl_usd: decimal_str(r.total_pnl_usd),

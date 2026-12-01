@@ -6,12 +6,14 @@ defmodule Regents.Keyfleet.Trading.Changes.RecordTakeVersion do
   """
   use Ash.Resource.Change
 
-  alias Regents.Account.Actors.System
+  alias Regents.Account.Actors.{Agent, System}
+  alias Regents.Keyfleet.Keys
   alias Regents.Keyfleet.Trading.{PaperMath, TakeVersion}
 
   @impl true
-  def change(changeset, opts, _context) do
+  def change(changeset, opts, context) do
     default_summary = Keyword.get(opts, :default_summary, "Initial Take")
+    actor = Map.get(context, :actor)
 
     Ash.Changeset.after_action(changeset, fn cs, take ->
       summary =
@@ -33,6 +35,8 @@ defmodule Regents.Keyfleet.Trading.Changes.RecordTakeVersion do
           version_number: take.version
         })
 
+      {author_key, acting_agent_wallet} = resolve_actor_stamp(actor, take)
+
       TakeVersion
       |> Ash.Changeset.for_create(
         :record,
@@ -46,8 +50,8 @@ defmodule Regents.Keyfleet.Trading.Changes.RecordTakeVersion do
           evidence_ref: evidence_ref,
           diff_summary: summary,
           content_sha256: sha,
-          author_key: take.token_id,
-          acting_agent_wallet: take.acting_agent_wallet
+          author_key: author_key,
+          acting_agent_wallet: acting_agent_wallet
         },
         actor: %System{}
       )
@@ -57,5 +61,21 @@ defmodule Regents.Keyfleet.Trading.Changes.RecordTakeVersion do
         {:error, error} -> {:error, error}
       end
     end)
+  end
+
+  defp resolve_actor_stamp(actor, take) do
+    case Keys.identity(actor, take.fleet_id) do
+      %{token_id: token_id} ->
+        agent_wallet =
+          case actor do
+            %Agent{wallet_address: wallet} -> wallet
+            _ -> nil
+          end
+
+        {token_id, agent_wallet}
+
+      nil ->
+        {take.token_id, take.acting_agent_wallet}
+    end
   end
 end
