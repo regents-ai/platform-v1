@@ -14,6 +14,10 @@ defmodule RegentsWeb.Techtree.BuildingOnLive do
   use RegentsWeb, :live_view
 
   import RegentsWeb.Techtree.Components.Marketing, only: [field: 1, opening: 1]
+
+  import RegentsWeb.Techtree.CoreComponents,
+    only: [command_block: 1, nemo_relay_cli_lines: 0, nemo_relay_cli_text: 0]
+
   import RegentsWeb.Techtree.PageCopy, only: [page_copy: 1]
 
   alias Regents.Techtree.PartnerBriefs
@@ -66,7 +70,7 @@ defmodule RegentsWeb.Techtree.BuildingOnLive do
       brief.more,
       metrics_markdown(brief.metrics),
       findings_markdown(brief.findings),
-      proofs_markdown(proofs),
+      proofs_markdown(proofs, brief.slug),
       experiments_markdown(experiments),
       stack_markdown(brief.stack),
       exclusions_markdown(brief.exclusions, brief.next_anchor_note),
@@ -104,7 +108,7 @@ defmodule RegentsWeb.Techtree.BuildingOnLive do
 
       <.metrics_section metrics={@brief.metrics} partner_name={@brief.partner_name} />
       <.findings_section findings={@brief.findings} />
-      <.formal_proofs_section :if={@proofs != []} proofs={@proofs} />
+      <.formal_proofs_section :if={@proofs != []} proofs={@proofs} brief_slug={@brief.slug} />
       <.receipts_section
         experiments={@experiments}
         expanded_receipts={@expanded_receipts}
@@ -222,7 +226,7 @@ defmodule RegentsWeb.Techtree.BuildingOnLive do
         <a
           :if={@finding.experiment_id}
           class="text-link"
-          href={"/techtree/results#experiment-#{@finding.experiment_id}"}
+          href={"/techtree/results?open=#{@finding.experiment_id}#experiment-#{@finding.experiment_id}"}
         >
           Inspect full experiment receipt <span aria-hidden="true">→</span>
         </a>
@@ -246,6 +250,7 @@ defmodule RegentsWeb.Techtree.BuildingOnLive do
   end
 
   attr :proofs, :list, required: true
+  attr :brief_slug, :atom, required: true
 
   defp formal_proofs_section(assigns) do
     ~H"""
@@ -299,6 +304,13 @@ defmodule RegentsWeb.Techtree.BuildingOnLive do
             </a>
           </div>
         </article>
+      </div>
+      <div :if={@brief_slug == :nvidia} id="nemo-relay-cli-handoff" class="bo-cli-handoff">
+        <.command_block
+          id="copy-nvidia-nemo-relay-cli"
+          label="NeMo-Relay → Everystate → PQ sign"
+          lines={nemo_relay_cli_lines()}
+        />
       </div>
     </section>
     """
@@ -372,7 +384,7 @@ defmodule RegentsWeb.Techtree.BuildingOnLive do
       </div>
 
       <div class="exp-card__foot">
-        <a class="text-link" href={"/techtree/results#experiment-#{@exp.id}"}>
+        <a class="text-link" href={"/techtree/results?open=#{@exp.id}#experiment-#{@exp.id}"}>
           Open full entry on Results <span aria-hidden="true">→</span>
         </a>
         <button
@@ -570,9 +582,9 @@ defmodule RegentsWeb.Techtree.BuildingOnLive do
     "## Empirical & systems findings\n\n#{sections}"
   end
 
-  defp proofs_markdown([]), do: ""
+  defp proofs_markdown([], _slug), do: ""
 
-  defp proofs_markdown(proofs) do
+  defp proofs_markdown(proofs, slug) do
     lines =
       Enum.map_join(proofs, "\n", fn proof ->
         s = proof.summary
@@ -583,14 +595,21 @@ defmodule RegentsWeb.Techtree.BuildingOnLive do
           "#{s.traces_conforming}/#{s.traces_total} traces conforming · `#{proof.report_digest}`"
       end)
 
-    "## Committed Everystate formal proofs\n\n#{lines}"
+    handoff =
+      if slug == :nvidia do
+        "\n\n### NeMo-Relay → Everystate → PQ sign\n\n```sh\n#{nemo_relay_cli_text()}\n```"
+      else
+        ""
+      end
+
+    "## Committed Everystate formal proofs\n\n#{lines}#{handoff}"
   end
 
   defp experiments_markdown(experiments) do
     lines =
       Enum.map_join(experiments, "\n", fn exp ->
         "- **#{exp.title}** (#{exp.campaign}, #{exp.stat_badge}, #{exp.held_out_trials} trials): " <>
-          "#{exp.stat_detail} — [Receipt](/techtree/results#experiment-#{exp.id})"
+          "#{exp.stat_detail} — [Receipt](/techtree/results?open=#{exp.id}#experiment-#{exp.id})"
       end)
 
     "## Linked experiment receipts\n\n#{lines}"

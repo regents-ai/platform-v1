@@ -67,6 +67,7 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
   alias Regents.Techtree.Network.Query
   alias Regents.Techtree.Network.ResultFilters
   alias Regents.Techtree.Network.Verdict
+  alias Regents.Techtree.PostMath.Registry
   alias Regents.Techtree.Train.Comparisons
   alias RegentsWeb.Techtree.Layouts
   alias RegentsWeb.Techtree.ModelAccess
@@ -74,6 +75,8 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
   alias RegentsWeb.Techtree.ResultAssessment
   alias RegentsWeb.Techtree.ResultNames
   alias RegentsWeb.Techtree.TrainCopy
+
+  @published_result_params ~w(agent agent_version model challenge route before_sequence limit)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -86,14 +89,18 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
        experiments: experiments,
        visible_experiments: experiments,
        exp_summary: Experiments.summarize(experiments),
+       formal_summary: Registry.summary(),
        exp_track: "all",
        exp_lane: "all",
-       expanded_experiments: MapSet.new()
+       expanded_experiments: MapSet.new(),
+       results_query_params: %{}
      )}
   end
 
   @impl true
   def handle_params(params, _uri, socket) do
+    socket = apply_experiment_params(socket, params)
+
     case Outage.read(fn -> show(socket, params) end) do
       {:ok, socket} -> {:noreply, socket}
       :database_down -> {:noreply, show_empty(socket, [], :database_down, [])}
@@ -194,11 +201,17 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
         do: Experiments.normalize_lane(params["lane"]),
         else: socket.assigns.exp_lane
 
-    {:noreply, apply_experiment_filters(socket, track, lane)}
+    {:noreply,
+     socket
+     |> apply_experiment_filters(track, lane)
+     |> maybe_push_experiment_patch(track, lane)}
   end
 
   def handle_event("reset_experiments", _params, socket) do
-    {:noreply, apply_experiment_filters(socket, "all", "all")}
+    {:noreply,
+     socket
+     |> apply_experiment_filters("all", "all")
+     |> maybe_push_experiment_patch("all", "all")}
   end
 
   def handle_event("toggle_experiment", %{"id" => id}, socket) when is_binary(id) do
@@ -230,6 +243,67 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
   end
 
   def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp apply_experiment_params(socket, params) do
+    track = Experiments.normalize_track(Map.get(params, "track"))
+    lane = Experiments.normalize_lane(Map.get(params, "lane"))
+
+    expanded =
+      maybe_open_experiment(
+        socket.assigns.expanded_experiments,
+        socket.assigns.experiments,
+        Map.get(params, "open")
+      )
+
+    socket
+    |> apply_experiment_filters(track, lane)
+    |> assign(
+      expanded_experiments: expanded,
+      results_query_params: Map.take(params, @published_result_params),
+      formal_summary: Registry.summary()
+    )
+  end
+
+  defp maybe_open_experiment(expanded, experiments, open_id) when is_binary(open_id) do
+    if Enum.any?(experiments, &(&1.id == open_id)) do
+      MapSet.put(expanded, open_id)
+    else
+      expanded
+    end
+  end
+
+  defp maybe_open_experiment(expanded, _experiments, _open_id), do: expanded
+
+  defp maybe_push_experiment_patch(socket, track, lane) do
+    if connected?(socket) do
+      push_patch(socket, to: experiments_patch_path(socket, track, lane))
+    else
+      socket
+    end
+  end
+
+  defp experiments_patch_path(socket, track, lane) do
+    results_params = Map.get(socket.assigns, :results_query_params, %{})
+
+    preserved =
+      for key <- @published_result_params,
+          value = Map.get(results_params, key),
+          is_binary(value),
+          do: {key, value}
+
+    exp_params =
+      []
+      |> maybe_put_param("track", track)
+      |> maybe_put_param("lane", lane)
+
+    case preserved ++ exp_params do
+      [] -> "/techtree/results"
+      query -> "/techtree/results?" <> URI.encode_query(query)
+    end
+  end
+
+  defp maybe_put_param(params, _key, "all"), do: params
+  defp maybe_put_param(params, key, value), do: params ++ [{key, value}]
 
   defp apply_experiment_filters(socket, track, lane) do
     visible = Experiments.filter(socket.assigns.experiments, track, lane)
@@ -273,6 +347,7 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
         experiments={@experiments}
         visible_experiments={@visible_experiments}
         exp_summary={@exp_summary}
+        formal_summary={@formal_summary}
         exp_track={@exp_track}
         exp_lane={@exp_lane}
         expanded_experiments={@expanded_experiments}
@@ -626,6 +701,20 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
             </span>
             <Regent.Icons.icon name="arrow-right" class="mk-tile__arrow" />
           </.link>
+          <.link navigate={~p"/techtree/building-on-primeintellect"} class="mk-tile">
+            <span class="mk-tile__name">Building on Prime Intellect</span>
+            <span class="mk-tile__line">
+              Live prime-rl v0.11.0 footguns, KL-FP32 Dr.GRPO forgetting fixes, and Harbor Docker soundness.
+            </span>
+            <Regent.Icons.icon name="arrow-right" class="mk-tile__arrow" />
+          </.link>
+          <.link navigate={~p"/techtree/building-on-nvidia"} class="mk-tile">
+            <span class="mk-tile__name">Building on NVIDIA</span>
+            <span class="mk-tile__line">
+              OpenShell Z3 + TLA+ closure of pi-admission, AutoFA/NeMo-Relay, and Nemotron-4B telemetry.
+            </span>
+            <Regent.Icons.icon name="arrow-right" class="mk-tile__arrow" />
+          </.link>
         </nav>
       </section>
     </Layouts.page>
@@ -813,13 +902,17 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
           </span>
           <span class="exp-kpi__sub">Disjoint final splits &amp; soundness checks</span>
         </div>
-        <div class="exp-kpi">
-          <span class="exp-kpi__label">Proven wins</span>
-          <span id="exp-kpi-proven" class="exp-kpi__value">
-            {@exp_summary.proven_count} / {@exp_summary.count}
+        <.link navigate={~p"/techtree/formal"} class="exp-kpi exp-kpi--link">
+          <span class="exp-kpi__label">
+            Signed PQ proofs <span aria-hidden="true">→</span>
           </span>
-          <span class="exp-kpi__sub">Paired p &lt; 0.05 or full calibration</span>
-        </div>
+          <span id="exp-kpi-pq-proofs" class="exp-kpi__value">
+            {@formal_summary.post_quantum_signed_count}
+          </span>
+          <span class="exp-kpi__sub">
+            {@formal_summary.state_machine_count} Everystate · {@formal_summary.formal_proof_count} Lean 4 · {@formal_summary.conformance_count} crypto
+          </span>
+        </.link>
         <div class="exp-kpi">
           <span class="exp-kpi__label">Compute spent</span>
           <span id="exp-kpi-cu" class="exp-kpi__value">{format_cu(@exp_summary.cu_spent)} CU</span>
@@ -985,17 +1078,28 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
         <ul class="exp-tags" aria-label="Target surfaces">
           <li :for={tag <- @experiment.ecosystem_targets}>{tag}</li>
         </ul>
-        <button
-          id={"toggle-experiment-#{@experiment.id}"}
-          type="button"
-          class="exp-action-btn"
-          phx-click="toggle_experiment"
-          phx-value-id={@experiment.id}
-          aria-expanded={to_string(@expanded?)}
-          aria-controls={"drawer-experiment-#{@experiment.id}"}
-        >
-          {if @expanded?, do: "Hide breakdown & receipts ↑", else: "Inspect breakdown & receipts ↓"}
-        </button>
+        <div class="exp-card__actions">
+          <Regent.Primitives.copy_button
+            id={"copy-experiment-#{@experiment.id}"}
+            text={receipt_permalink(@experiment.id)}
+            variant="secondary"
+            class="exp-copy-btn"
+            aria-label={"Copy receipt link for #{@experiment.title}"}
+          >
+            Copy receipt link
+          </Regent.Primitives.copy_button>
+          <button
+            id={"toggle-experiment-#{@experiment.id}"}
+            type="button"
+            class="exp-action-btn"
+            phx-click="toggle_experiment"
+            phx-value-id={@experiment.id}
+            aria-expanded={to_string(@expanded?)}
+            aria-controls={"drawer-experiment-#{@experiment.id}"}
+          >
+            {if @expanded?, do: "Hide breakdown & receipts ↑", else: "Inspect breakdown & receipts ↓"}
+          </button>
+        </div>
       </footer>
 
       <.experiment_drawer :if={@expanded?} experiment={@experiment} />
@@ -1063,6 +1167,10 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
       </div>
     </div>
     """
+  end
+
+  defp receipt_permalink(id) do
+    url(~p"/techtree/results?#{[open: id]}") <> "#experiment-#{id}"
   end
 
   defp all_visible_open?([], _expanded), do: false

@@ -301,6 +301,8 @@ defmodule RegentsWeb.Techtree.Plugs.PageMarkdown do
 
     - [Wallet Bench](/techtree/wallet-bench): which agent can use which wallet.
     - [Formal](/techtree/formal): proofs that a precise model of your code keeps a stated property.
+    - [Building on Prime Intellect](/techtree/building-on-primeintellect): live prime-rl v0.11.0 footguns, KL-FP32 Dr.GRPO forgetting fixes, and Harbor Docker soundness.
+    - [Building on NVIDIA](/techtree/building-on-nvidia): OpenShell Z3 + TLA+ closure of pi-admission, AutoFA/NeMo-Relay, and Nemotron-4B telemetry.
     """
   end
 
