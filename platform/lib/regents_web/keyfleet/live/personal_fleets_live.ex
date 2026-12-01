@@ -12,9 +12,14 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
   alias Regents.Account.Actors.Human
   alias Regents.Keyfleet.Fleets
   alias Regents.Keyfleet.Fleets.{Quotas, Validations.PersonalFleetLimit}
+  alias Regents.Keyfleet.InfluencerCurve
   alias RegentsWeb.Account.Identity
   alias RegentsWeb.Components.AgentReturnKit
   alias RegentsWeb.Keyfleet.{PublicDocuments, ShellLive}
+
+  @default_sim_supply 25
+  @default_sim_trade_size 1
+  @max_sim_trade_size 10_000
 
   @impl true
   def mount(_params, _session, socket) do
@@ -24,19 +29,21 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
       Phoenix.PubSub.subscribe(Regents.PubSub, Fleets.personal_topic(account.id))
     end
 
-    {:ok,
-     socket
-     |> assign(PublicDocuments.page(:personal))
-     |> assign(
-       account: account,
-       fleets: [],
-       form_name: "",
-       form_slug: "",
-       form_description: "",
-       form_error: nil,
-       status_notice: nil
-     )
-     |> load_fleets()}
+    socket =
+      socket
+      |> assign(PublicDocuments.page(:personal))
+      |> assign(
+        account: account,
+        fleets: [],
+        form_name: "",
+        form_slug: "",
+        form_description: "",
+        form_error: nil,
+        status_notice: nil
+      )
+      |> load_fleets()
+
+    {:ok, assign(socket, :influencer_sim, build_influencer_sim(%{}, socket.assigns.fleets))}
   end
 
   @impl true
@@ -89,6 +96,16 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
     end
   end
 
+  def handle_event("simulate_influencer", %{"sim" => params}, socket) when is_map(params) do
+    {:noreply,
+     assign(socket, :influencer_sim, build_influencer_sim(params, socket.assigns.fleets))}
+  end
+
+  def handle_event("simulate_influencer", params, socket) when is_map(params) do
+    {:noreply,
+     assign(socket, :influencer_sim, build_influencer_sim(params, socket.assigns.fleets))}
+  end
+
   @impl true
   def handle_info(%{event: "personal_fleets_changed"}, socket),
     do: {:noreply, load_fleets(socket)}
@@ -110,13 +127,122 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
     end
   end
 
+  defp build_influencer_sim(params, fleets) do
+    {base_price, base_price_input} =
+      parse_clamped_usdc(
+        params["base_price"],
+        InfluencerCurve.default_base_price(),
+        InfluencerCurve.min_base_price(),
+        InfluencerCurve.max_base_price()
+      )
+
+    {quad_slope, quad_slope_input} =
+      parse_clamped_usdc(
+        params["quad_slope"],
+        InfluencerCurve.default_quad_slope(),
+        InfluencerCurve.min_quad_slope(),
+        InfluencerCurve.max_quad_slope()
+      )
+
+    max_supply = InfluencerCurve.max_paid_supply() - 1
+
+    current_supply =
+      parse_clamped_int(params["current_supply"], @default_sim_supply, 0, max_supply)
+
+    max_trade = min(@max_sim_trade_size, InfluencerCurve.max_paid_supply() - current_supply)
+    trade_size = parse_clamped_int(params["trade_size"], @default_sim_trade_size, 1, max_trade)
+
+    fleet_slugs = Enum.map(fleets, &fleet_slug/1)
+    selected_slug = pick_fleet_slug(params["personal_fleet_slug"], fleet_slugs)
+
+    buy_quote =
+      case InfluencerCurve.quote_buy(current_supply, trade_size, base_price, quad_slope) do
+        {:ok, quote_map} -> quote_map
+        {:error, _reason} -> nil
+      end
+
+    sell_quote =
+      case InfluencerCurve.quote_sell(current_supply, trade_size, base_price, quad_slope) do
+        {:ok, quote_map} -> quote_map
+        {:error, _reason} -> nil
+      end
+
+    %{
+      base_price: base_price,
+      base_price_input: base_price_input,
+      quad_slope: quad_slope,
+      quad_slope_input: quad_slope_input,
+      current_supply: current_supply,
+      total_keys: 1 + current_supply,
+      trade_size: trade_size,
+      personal_fleet_slug: selected_slug,
+      spot_price: InfluencerCurve.price_at(current_supply, base_price, quad_slope),
+      locked_reserve: InfluencerCurve.reserve_at(current_supply, base_price, quad_slope),
+      buy_quote: buy_quote,
+      sell_quote: sell_quote,
+      checkpoints: InfluencerCurve.sample_checkpoints(base_price, quad_slope)
+    }
+  end
+
+  defp parse_clamped_usdc(raw, default, min_val, max_val) do
+    case InfluencerCurve.parse_usdc(raw) do
+      {:ok, parsed} ->
+        clamped = parsed |> max(min_val) |> min(max_val)
+        {clamped, plain_usdc_input(clamped)}
+
+      :error ->
+        {default, plain_usdc_input(default)}
+    end
+  end
+
+  defp plain_usdc_input(micro_usdc) do
+    micro_usdc
+    |> InfluencerCurve.format_usdc()
+    |> String.trim_leading("$")
+    |> String.replace(",", "")
+  end
+
+  defp parse_clamped_int(raw, default, min_val, max_val) when is_binary(raw) do
+    case Integer.parse(String.trim(raw)) do
+      {val, ""} -> val |> max(min_val) |> min(max_val)
+      _other -> default
+    end
+  end
+
+  defp parse_clamped_int(raw, _default, min_val, max_val) when is_integer(raw) do
+    raw |> max(min_val) |> min(max_val)
+  end
+
+  defp parse_clamped_int(_raw, default, _min_val, _max_val), do: default
+
+  defp fleet_slug(fleet) do
+    case Map.get(fleet, :slug) do
+      slug when is_binary(slug) and slug != "" -> slug
+      _other -> Map.get(fleet, :id, "")
+    end
+  end
+
+  defp pick_fleet_slug(raw, fleet_slugs) when is_binary(raw) do
+    trimmed = String.trim(raw)
+    if trimmed != "" and trimmed in fleet_slugs, do: trimmed, else: ""
+  end
+
+  defp pick_fleet_slug(_raw, _fleet_slugs), do: ""
+
+  defp key_plural(1), do: "1 Key"
+  defp key_plural(count), do: "#{count} Keys"
+
   @impl true
   def render(assigns) do
     actor = ShellLive.human_actor(%{assigns: assigns})
+    fleets = Map.get(assigns, :fleets, [])
+    influencer_sim = Map.get(assigns, :influencer_sim) || build_influencer_sim(%{}, fleets)
 
     assigns =
       assign(assigns,
         actor: actor,
+        fleets: fleets,
+        influencer_sim: influencer_sim,
         max_fleets: PersonalFleetLimit.max_personal_fleets()
       )
 
@@ -335,6 +461,261 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
             </form>
           </section>
         </div>
+
+        <section
+          id="influencer-graduation-preview"
+          class="kf-activate__card kf-influencer"
+          aria-labelledby="influencer-graduation-title"
+        >
+          <div class="kf-activate__step-head">
+            <div>
+              <p class="kf-activate__kicker">Keyfleet v2 · Bonding Curve Simulator</p>
+              <h2 id="influencer-graduation-title">
+                Graduate to an Influencer Fleet · v2 Bonding Curve Preview
+              </h2>
+            </div>
+            <span class="kf-activate__badge kf-activate__badge--done">
+              Audited · Opening next on Base
+            </span>
+          </div>
+
+          <p class="kf-activate__note">
+            Fork a solo Personal Fleet (<code>personalFleetSlug</code>) into a sovereign <strong>Influencer Fleet</strong>: you keep permanent non-sellable <strong>Genesis Key #1</strong>,
+            while fans and paired agents buy and sell whole subscriber Keys against an instant-liquidity
+            shallow quadratic USDC reserve (<code>100%</code>
+            reserve-backed redemptions, zero DAO treasury,
+            zero governance). Every buy and sell routes an exact <strong>5% fee split</strong>:
+            <code>2%</code>
+            Creator · <code>2%</code>
+            Active Key Holders · <code>1%</code> <code>REGENT</code>
+            Stakers.
+          </p>
+
+          <form
+            id="influencer-sim-form"
+            phx-change="simulate_influencer"
+            phx-submit="simulate_influencer"
+            class="kf-form kf-influencer__form"
+          >
+            <label :if={@actor != nil and @fleets != []} class="kf-form__field">
+              <span>Personal Fleet to fork (<code>personalFleetSlug</code>, optional)</span>
+              <select
+                id="influencer-sim-slug"
+                name="sim[personal_fleet_slug]"
+              >
+                <option value="" selected={@influencer_sim.personal_fleet_slug == ""}>
+                  Standalone Influencer Fleet (no linked Personal Fleet)
+                </option>
+                <option
+                  :for={fleet <- @fleets}
+                  value={fleet_slug(fleet)}
+                  selected={@influencer_sim.personal_fleet_slug == fleet_slug(fleet)}
+                >
+                  {fleet.name} ({fleet_slug(fleet)})
+                </option>
+              </select>
+            </label>
+
+            <div class="kf-form__grid">
+              <label class="kf-form__field">
+                <span>Base Price (USDC)</span>
+                <input
+                  id="influencer-sim-base-price"
+                  type="text"
+                  inputmode="decimal"
+                  name="sim[base_price]"
+                  value={@influencer_sim.base_price_input}
+                  aria-describedby="influencer-sim-bounds"
+                />
+              </label>
+
+              <label class="kf-form__field">
+                <span>Quadratic Slope (USDC / s²)</span>
+                <input
+                  id="influencer-sim-quad-slope"
+                  type="text"
+                  inputmode="decimal"
+                  name="sim[quad_slope]"
+                  value={@influencer_sim.quad_slope_input}
+                  aria-describedby="influencer-sim-bounds"
+                />
+              </label>
+
+              <label class="kf-form__field">
+                <span>Current Paid Keys</span>
+                <input
+                  id="influencer-sim-supply"
+                  type="number"
+                  min="0"
+                  max="999999"
+                  step="1"
+                  name="sim[current_supply]"
+                  value={@influencer_sim.current_supply}
+                />
+              </label>
+
+              <label class="kf-form__field">
+                <span>Trade Size (Keys)</span>
+                <input
+                  id="influencer-sim-trade-size"
+                  type="number"
+                  min="1"
+                  max="10000"
+                  step="1"
+                  name="sim[trade_size]"
+                  value={@influencer_sim.trade_size}
+                />
+              </label>
+            </div>
+
+            <p id="influencer-sim-bounds" class="kf-activate__note">
+              Contract bounds: Base Price <code>$0.10 – $1,000.00</code>
+              · Slope <code>$0.0001 – $1.00</code>
+              ·
+              Active Keys: <strong>{@influencer_sim.total_keys}</strong>
+              (Genesis Key #1 + {@influencer_sim.current_supply} paid).
+              <span :if={@influencer_sim.personal_fleet_slug != ""} id="influencer-sim-selected-slug">
+                · Fork slug: <code>{@influencer_sim.personal_fleet_slug}</code>
+              </span>
+            </p>
+          </form>
+
+          <dl id="influencer-sim-stats" class="kf-activate__stats">
+            <div>
+              <dt>Next Key Spot Price</dt>
+              <dd id="influencer-sim-spot-price">
+                {InfluencerCurve.format_usdc(@influencer_sim.spot_price)}
+              </dd>
+            </div>
+            <div>
+              <dt>Locked Curve Reserve</dt>
+              <dd id="influencer-sim-reserve">
+                {InfluencerCurve.format_usdc(@influencer_sim.locked_reserve)}
+              </dd>
+            </div>
+            <div>
+              <dt>Buy Total ({key_plural(@influencer_sim.trade_size)})</dt>
+              <dd id="influencer-sim-buy-total">
+                {if @influencer_sim.buy_quote,
+                  do: InfluencerCurve.format_usdc(@influencer_sim.buy_quote.total_cost),
+                  else: "—"}
+              </dd>
+            </div>
+            <div>
+              <dt>Sell Net Payout ({key_plural(@influencer_sim.trade_size)})</dt>
+              <dd id="influencer-sim-sell-payout">
+                {if @influencer_sim.sell_quote,
+                  do: InfluencerCurve.format_usdc(@influencer_sim.sell_quote.net_payout),
+                  else: "—"}
+              </dd>
+            </div>
+          </dl>
+
+          <div id="influencer-sim-breakdown" class="kf-influencer__quotes">
+            <div id="influencer-sim-buy-fees" class="kf-influencer__quote">
+              <div class="kf-activate__step-head">
+                <h3>Buy +{key_plural(@influencer_sim.trade_size)}</h3>
+                <span class="kf-activate__badge">+5% fees</span>
+              </div>
+              <dl :if={@influencer_sim.buy_quote} class="kf-influencer__rows">
+                <div>
+                  <dt>Curve principal (100% to reserve)</dt>
+                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.principal)}</dd>
+                </div>
+                <div>
+                  <dt>Creator fee (2%)</dt>
+                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.creator_fee)}</dd>
+                </div>
+                <div>
+                  <dt>Active Key Holders fee (2%)</dt>
+                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.holders_fee)}</dd>
+                </div>
+                <div>
+                  <dt><code>REGENT</code> Stakers fee (1%)</dt>
+                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.stakers_fee)}</dd>
+                </div>
+                <div class="kf-influencer__row--total">
+                  <dt>Total USDC cost</dt>
+                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.total_cost)}</dd>
+                </div>
+                <div>
+                  <dt>New spot price after buy</dt>
+                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.new_spot_price)}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div id="influencer-sim-sell-fees" class="kf-influencer__quote">
+              <div class="kf-activate__step-head">
+                <h3>Sell −{key_plural(@influencer_sim.trade_size)}</h3>
+                <span class="kf-activate__badge">−5% fees</span>
+              </div>
+              <dl :if={@influencer_sim.sell_quote} class="kf-influencer__rows">
+                <div>
+                  <dt>Curve principal (from reserve)</dt>
+                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.principal)}</dd>
+                </div>
+                <div>
+                  <dt>Creator fee (2%)</dt>
+                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.creator_fee)}</dd>
+                </div>
+                <div>
+                  <dt>Active Key Holders fee (2%)</dt>
+                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.holders_fee)}</dd>
+                </div>
+                <div>
+                  <dt><code>REGENT</code> Stakers fee (1%)</dt>
+                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.stakers_fee)}</dd>
+                </div>
+                <div class="kf-influencer__row--total">
+                  <dt>Net USDC payout</dt>
+                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.net_payout)}</dd>
+                </div>
+                <div>
+                  <dt>Remaining curve reserve</dt>
+                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.remaining_reserve)}</dd>
+                </div>
+              </dl>
+              <p :if={is_nil(@influencer_sim.sell_quote)} class="kf-activate__note">
+                Set Current Paid Keys to at least {@influencer_sim.trade_size} to quote selling {key_plural(
+                  @influencer_sim.trade_size
+                )}. Creator Genesis Key #1 is permanently non-sellable.
+              </p>
+            </div>
+          </div>
+
+          <div class="kf-influencer__table-wrap">
+            <table id="influencer-sim-checkpoints" class="kf-influencer__table">
+              <caption>
+                Bonding curve checkpoints for P(s) = Base + Slope · s²
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Paid Key</th>
+                  <th scope="col">Step (s)</th>
+                  <th scope="col">Marginal Price P(s)</th>
+                  <th scope="col">Cumulative Reserve R(n)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  :for={cp <- @influencer_sim.checkpoints}
+                  data-checkpoint-key={cp.key_number}
+                >
+                  <td>Key #{cp.key_number}</td>
+                  <td>{cp.step}</td>
+                  <td>{cp.price_formatted}</td>
+                  <td>{cp.reserve_formatted}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p id="influencer-graduation-callout" class="kf-activate__paired-notice">
+            v2 contracts (<code>KeyfleetInfluencer.sol</code>) audited — Base mainnet factory deployment opening next. Personal Fleets remain free and private unless you explicitly deploy an Influencer Fleet.
+          </p>
+        </section>
+
         <AgentReturnKit.access product="keyfleet" command="personal-fleets list">
           Every hour, sync the fleet you own and check its ActiveGraph tasks and Marimo notebook results. <a href="/keyfleet/automations.md">Set up a returning agent</a>.
         </AgentReturnKit.access>

@@ -1220,6 +1220,44 @@ defmodule RegentsWeb.MarketingProductLive do
             </ol>
           </section>
 
+          <section class="section" id="v2-contracts" aria-labelledby="v2-contracts-title">
+            <div class="shead">
+              <p class="eyebrow">Audited · Opening next on Base</p>
+              <h2 class="shead__title" id="v2-contracts-title">Next-Generation v2 Contracts</h2>
+              <p class="shead__lede">
+                Two governance-free v2 architectures audited alongside v1. Classic #1 continues unchanged on its immutable v1 60%-vote contract.
+              </p>
+            </div>
+            <ul class="launches">
+              <li class="launch" data-v2-mode="classic-v2">
+                <p class="eyebrow">Classic v2 · Socialist Bleed</p>
+                <h3 class="launch__title">Zero governance spending, immutable 1%/day bleed.</h3>
+                <p>
+                  Removes treasury proposal spending completely in favor of an immutable 1%/day (100 bps) 100% unconditional equal bleed across mature Keys with closed-form 1 − 0.99^d multi-day catch-up. Classic #1 stays on its immutable v1 60%-vote contract.
+                </p>
+                <div class="result__links">
+                  <a class="go" href="/keyfleet/about">
+                    Read v2 overview
+                    <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                  </a>
+                </div>
+              </li>
+              <li class="launch" data-v2-mode="influencer">
+                <p class="eyebrow">Influencer Fleets · Bonding Curve</p>
+                <h3 class="launch__title">Graduate a Personal Fleet into a creator curve.</h3>
+                <p>
+                  Fork a Personal Fleet into a sovereign creator-led shallow quadratic USDC curve with permanent Genesis Key #1, 100% reserve-backed redemptions, and a 2% Creator / 2% Active Key Holders / 1% REGENT Stakers fee split on every buy and sell.
+                </p>
+                <div class="result__links">
+                  <a class="go" href="/keyfleet/personal#influencer-graduation-preview">
+                    Preview bonding curve
+                    <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                  </a>
+                </div>
+              </li>
+            </ul>
+          </section>
+
           <section class="section" id="about" aria-labelledby="about-title">
             <div class="split">
               <h2 class="shead__title" id="about-title">About</h2>
