@@ -23,6 +23,16 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
 }
+.exp-kpi--link {
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+.exp-kpi--link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
 .exp-kpi__label {
   font: .6875rem/1.3 var(--font-family-mono);
   text-transform: uppercase;
@@ -305,7 +315,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Footer row: ecosystem tags + drawer toggle */
+/* Footer row: ecosystem tags + receipt permalink & drawer toggle */
 .exp-card__foot {
   display: flex;
   flex-wrap: wrap;
@@ -314,6 +324,20 @@
   gap: var(--space-2);
   padding-block-start: var(--space-2);
   border-block-start: 1px solid var(--hairline);
+}
+.exp-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.exp-copy-btn {
+  min-height: 2.5rem;
+  padding: .375rem var(--space-2);
+  font: .75rem/1.2 var(--font-family-mono);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: .06em;
 }
 .exp-tags {
   display: flex;
@@ -427,10 +451,17 @@
   .exp-choice:not([aria-pressed="true"]):hover,
   .exp-action-btn:hover,
   .exp-table tbody tr:hover { background: var(--color-surface-hover); }
+  .exp-kpi--link:hover {
+    background: var(--color-surface-hover);
+    border-color: var(--hairline-strong);
+    color: inherit;
+    text-decoration: none;
+  }
+  .exp-kpi--link:hover .exp-kpi__label { color: var(--color-link); }
 }
 /* On a touch screen every chip and action is a finger's 44 pixels tall. */
 @media (pointer: coarse) {
-  .exp-choice, .exp-action-btn { min-height: 2.75rem; }
+  .exp-choice, .exp-action-btn, .exp-copy-btn { min-height: 2.75rem; }
 }
 
 @media (max-width: 60rem) {
@@ -445,11 +476,12 @@
   .exp-bars { padding: .625rem .75rem; }
   .exp-filter-row { grid-template-columns: minmax(0, 1fr); gap: .25rem; padding-block: var(--space-1) var(--space-2); }
   .exp-filter-label { min-height: 1.75rem; }
-  .exp-choice, .exp-action-btn { min-height: 2.75rem; }
-  .exp-action-btn { justify-content: center; width: 100%; white-space: nowrap; }
+  .exp-choice, .exp-action-btn, .exp-copy-btn { min-height: 2.75rem; }
+  .exp-action-btn, .exp-copy-btn { justify-content: center; width: 100%; white-space: nowrap; }
   .exp-card__head { grid-template-columns: minmax(0, 1fr); }
   .exp-card__status { justify-items: start; text-align: left; }
   .exp-card__foot { flex-direction: column; align-items: stretch; }
+  .exp-card__actions { flex-direction: column; align-items: stretch; }
   /* On a phone each arm stacks: its name, its bar, the score and count on one line, then its note. */
   .exp-bar { grid-template-columns: minmax(0, 1fr); }
   .exp-bar__label { overflow-wrap: anywhere; }

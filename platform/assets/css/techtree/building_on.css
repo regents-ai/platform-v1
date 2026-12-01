@@ -295,6 +295,14 @@
   color: var(--color-fg);
   overflow-wrap: anywhere;
 }
+.bo-cli-handoff {
+  margin-top: var(--space-4);
+  min-width: 0;
+  max-width: 100%;
+}
+.bo-cli-handoff > .command {
+  margin-top: 0;
+}
 
 /* Linked experiment receipts drawer */
 .bo-receipts {

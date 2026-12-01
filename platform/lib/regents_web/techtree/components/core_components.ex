@@ -49,7 +49,8 @@ defmodule RegentsWeb.Techtree.CoreComponents do
 
   attr :lines, :list,
     default: nil,
-    doc: "ordered {:command, argv} and {:comment, text} lines for one copyable shell block"
+    doc:
+      "ordered {:command, argv}, {:chain, [argv, ...]}, and {:comment, text} lines for one copyable shell block"
 
   attr :label, :string, default: nil
   attr :copy, :boolean, default: true
@@ -206,6 +207,50 @@ defmodule RegentsWeb.Techtree.CoreComponents do
 
   defp plain_words(value), do: to_string(value)
 
+  @doc """
+  Ordered CLI lines for turning a NeMo-Relay trajectory into an Everystate trace,
+  emitting a formal proof draft, signing it with hybrid PQ keys, and submitting it.
+  """
+  @spec nemo_relay_cli_lines() :: [
+          {:command, [String.t()]} | {:chain, [[String.t()]]}
+        ]
+  def nemo_relay_cli_lines do
+    [
+      {:command,
+       [
+         "python3",
+         "runners/eval_build/nemo_relay_import.py",
+         "--input",
+         "relay.json",
+         "--out-everystate",
+         "trace.jsonl",
+         "--emit-formal-draft",
+         "draft.json",
+         "--tla-spec",
+         "formal/models/SessionHistoryIsolation.tla"
+       ]},
+      {:chain,
+       [
+         [
+           "regents",
+           "techtree",
+           "formal",
+           "sign",
+           "draft.json",
+           "--algorithm",
+           "hybrid",
+           "--out",
+           "proof.json"
+         ],
+         ["regents", "techtree", "formal", "submit", "--file", "proof.json"]
+       ]}
+    ]
+  end
+
+  @doc "The NeMo-Relay → Everystate → PQ sign CLI handoff formatted as shell lines."
+  @spec nemo_relay_cli_text() :: String.t()
+  def nemo_relay_cli_text, do: command_text(%{argv: nil, lines: nemo_relay_cli_lines()})
+
   # Display only. An argument that would need quoting in a shell is shown
   # quoted, so that what a reader copies is what the argument list means.
   defp display_command(argv), do: Enum.map_join(argv, " ", &quote_argument/1)
@@ -215,8 +260,14 @@ defmodule RegentsWeb.Techtree.CoreComponents do
 
   defp command_text(%{argv: nil, lines: lines}) when is_list(lines) do
     Enum.map_join(lines, "\n", fn
-      {:command, argv} when is_list(argv) -> display_command(argv)
-      {:comment, text} when is_binary(text) -> "# " <> text
+      {:command, argv} when is_list(argv) ->
+        display_command(argv)
+
+      {:chain, argvs} when is_list(argvs) and argvs != [] ->
+        Enum.map_join(argvs, " && ", &display_command/1)
+
+      {:comment, text} when is_binary(text) ->
+        "# " <> text
     end)
   end
 

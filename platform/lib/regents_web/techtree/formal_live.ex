@@ -19,6 +19,7 @@ defmodule RegentsWeb.Techtree.FormalLive do
   @allowed_kinds ~w(FormalProofReport CryptoConformanceReport StateMachineConformanceReport)
 
   import RegentsWeb.Techtree.Components.Marketing, only: [field: 1, opening: 1]
+  import RegentsWeb.Techtree.CoreComponents, only: [command_block: 1, nemo_relay_cli_lines: 0]
 
   @frontier [
     %{
@@ -509,6 +510,14 @@ defmodule RegentsWeb.Techtree.FormalLive do
               <code>{@submit_result.entry.report_digest}</code>
             </p>
           </div>
+        </div>
+
+        <div id="nemo-relay-cli-handoff" class="formal-cli-handoff">
+          <.command_block
+            id="copy-formal-nemo-relay-cli"
+            label="NeMo-Relay → Everystate → PQ sign"
+            lines={nemo_relay_cli_lines()}
+          />
         </div>
       </section>
 

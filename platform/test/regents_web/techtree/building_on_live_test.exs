@@ -38,6 +38,11 @@ defmodule RegentsWeb.Techtree.BuildingOnLiveTest do
 
         assert String.starts_with?(metric.href, "/techtree/") or
                  String.starts_with?(metric.href, "#")
+
+        if String.starts_with?(metric.href, "/techtree/results") do
+          assert metric.href =~ ~r|\A/techtree/results\?open=[a-z0-9-]+#experiment-[a-z0-9-]+\z|,
+                 "Results telemetry href #{inspect(metric.href)} should deep-link with ?open=<id>#experiment-<id>"
+        end
       end
     end
 
@@ -107,6 +112,11 @@ defmodule RegentsWeb.Techtree.BuildingOnLiveTest do
       assert [_, _, _, _] = Floki.find(doc, ".bo-tally__cta")
       assert conn.resp_body =~ "Result &amp; Trace"
       assert conn.resp_body =~ "/techtree/building-on-nvidia"
+
+      assert conn.resp_body =~
+               "/techtree/results?open=c4-proof-b-multiturn-ops-rl#experiment-c4-proof-b-multiturn-ops-rl"
+
+      assert Floki.find(doc, "#nemo-relay-cli-handoff") == []
     end
 
     test "GET /techtree/building-on-nvidia renders HTTP 200 HTML with OpenShell, SoL-Pi, AutoFA, NeMo-Relay, and Nemotron" do
@@ -123,6 +133,8 @@ defmodule RegentsWeb.Techtree.BuildingOnLiveTest do
       assert Floki.find(doc, "#finding-nemotron-mamba2-cross-architecture-telemetry") != []
       assert Floki.find(doc, "#finding-single-l4-oss-transfer-and-ada-fp8") != []
       assert Floki.find(doc, "#formal-proof-SessionHistoryIsolation") != []
+      assert Floki.find(doc, "#formal-proofs #nemo-relay-cli-handoff") != []
+      assert Floki.find(doc, "#copy-nvidia-nemo-relay-cli") != []
       assert Floki.find(doc, "#receipt-c7-cloak-pi-admission-solpi-z3") != []
       assert Floki.find(doc, "#honest-scope") != []
 
@@ -132,7 +144,17 @@ defmodule RegentsWeb.Techtree.BuildingOnLiveTest do
       assert conn.resp_body =~ "+13% vs −18%"
       assert conn.resp_body =~ "5–118 ms"
       assert [_, _, _, _] = Floki.find(doc, ".bo-tally__cta")
-      assert conn.resp_body =~ "/techtree/results#experiment-c4-proof-a-qwen3-14b-dependabot"
+
+      assert conn.resp_body =~
+               "/techtree/results?open=c4-proof-a-qwen3-14b-dependabot#experiment-c4-proof-a-qwen3-14b-dependabot"
+
+      assert conn.resp_body =~
+               "nemo_relay_import.py --input relay.json --out-everystate trace.jsonl"
+
+      assert conn.resp_body =~
+               "regents techtree formal sign draft.json --algorithm hybrid --out proof.json"
+
+      assert conn.resp_body =~ "regents techtree formal submit --file proof.json"
       assert conn.resp_body =~ "pi-admission"
       assert conn.resp_body =~ "openshell-prover"
       assert conn.resp_body =~ "SoL-Pi"
@@ -141,6 +163,28 @@ defmodule RegentsWeb.Techtree.BuildingOnLiveTest do
       assert conn.resp_body =~ "Nemotron-3-Nano-4B"
       assert conn.resp_body =~ "hybrid_ed25519_mldsa65"
       assert conn.resp_body =~ "/techtree/building-on-primeintellect"
+    end
+
+    test "GET /techtree/formal renders copyable NeMo-Relay -> Everystate -> PQ sign CLI handoff" do
+      conn =
+        Plug.Test.conn(:get, "/techtree/formal")
+        |> Endpoint.call(Endpoint.init([]))
+
+      assert conn.status == 200
+      assert {:ok, doc} = Floki.parse_document(conn.resp_body)
+      assert Floki.find(doc, "#formal-submit-bundle #nemo-relay-cli-handoff") != []
+      assert Floki.find(doc, "#copy-formal-nemo-relay-cli") != []
+
+      cli_text =
+        doc
+        |> Floki.find("#copy-formal-nemo-relay-cli-text")
+        |> Floki.text()
+
+      assert cli_text =~
+               "python3 runners/eval_build/nemo_relay_import.py --input relay.json --out-everystate trace.jsonl --emit-formal-draft draft.json --tla-spec"
+
+      assert cli_text =~
+               "regents techtree formal sign draft.json --algorithm hybrid --out proof.json && regents techtree formal submit --file proof.json"
     end
 
     test "both routes serve complete text/markdown mirrors via PageMarkdown" do
@@ -158,7 +202,13 @@ defmodule RegentsWeb.Techtree.BuildingOnLiveTest do
         assert Plug.Conn.get_resp_header(conn, "content-type") |> hd() =~ "text/markdown"
         assert conn.resp_body =~ expected_heading
         assert conn.resp_body =~ expected_snippet
+        assert conn.resp_body =~ "/techtree/results?open="
         assert conn.resp_body =~ "## Honest scope: what we intentionally left off"
+
+        if path == "/techtree/building-on-nvidia" do
+          assert conn.resp_body =~ "nemo_relay_import.py --input relay.json"
+          assert conn.resp_body =~ "regents techtree formal sign draft.json --algorithm hybrid"
+        end
       end
     end
 

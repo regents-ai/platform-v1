@@ -122,21 +122,24 @@ defmodule Regents.Techtree.PartnerBriefs do
           label: "Multi-turn RL lift after prime-rl KL fix",
           note:
             "Locking max_staleness=1 & max_ir=5.0 stopped A100 livelock (2,775 wasted rollouts) and held KL ≤ 0.0096 on Blackwell G4",
-          href: "/techtree/results#experiment-c4-proof-b-multiturn-ops-rl"
+          href:
+            "/techtree/results?open=c4-proof-b-multiturn-ops-rl#experiment-c4-proof-b-multiturn-ops-rl"
         },
         %{
           value: "89.7%",
           label: "LoRA weights silently frozen in BF16 RL",
           note:
             "At RL lr=5e-6, bfloat16 AdamW rounded 9 in 10 weights to zero vs. 99.99% live in float32 (8.3% → 19.4% vs 4.2% collapse)",
-          href: "/techtree/results#experiment-c6-exp6e-factory-gatekeeper-redteam"
+          href:
+            "/techtree/results?open=c6-exp6e-factory-gatekeeper-redteam#experiment-c6-exp6e-factory-gatekeeper-redteam"
         },
         %{
           value: "93% broken",
           label: "Static-valid Harbor tasks failed in Docker",
           note:
             "39 of 42 LLM-authored tasks passed static tasks.py yet broke in offline network_mode=none containers (incl. 2 free nop=1.0 cheats)",
-          href: "/techtree/results#experiment-c1-c3-sealed-harbor-soundness"
+          href:
+            "/techtree/results?open=c1-c3-sealed-harbor-soundness#experiment-c1-c3-sealed-harbor-soundness"
         },
         %{
           value: "240× faster",
@@ -407,28 +410,32 @@ defmodule Regents.Techtree.PartnerBriefs do
           label: "Single-L4 14B beat 32B-Thinking",
           note:
             "91.2% vs. 78.1% (5.57s vs. 62.0s, 28.7× fewer prompt tokens) using LLM.int8 + Ada FP8 on one 22.5 GiB L4",
-          href: "/techtree/results#experiment-c4-proof-a-qwen3-14b-dependabot"
+          href:
+            "/techtree/results?open=c4-proof-a-qwen3-14b-dependabot#experiment-c4-proof-a-qwen3-14b-dependabot"
         },
         %{
           value: "0.84 vs 0.79",
           label: "Vulnerability F1 on 48 real GitHub files",
           note:
             "Trained on synthetic data, tested zero-shot on 32 real repos & 4 unseen languages (93.8% vs 89.6% priority, 11.3× leaner)",
-          href: "/techtree/results#experiment-c6-exp6d-oss-transfer-mlx-scaling"
+          href:
+            "/techtree/results?open=c6-exp6d-oss-transfer-mlx-scaling#experiment-c6-exp6d-oss-transfer-mlx-scaling"
         },
         %{
           value: "+13% vs −18%",
           label: "Same prompt helped Qwen, hurt Nemotron",
           note:
             "Mamba2 Nemotron-4B diverged from Qwen Transformers on the same prompt edit (and flipped on 31 of 64 repeated runs)",
-          href: "/techtree/results#experiment-c1-skills-selection-gate-react"
+          href:
+            "/techtree/results?open=c1-skills-selection-gate-react#experiment-c1-skills-selection-gate-react"
         },
         %{
           value: "5–118 ms",
           label: "OpenShell Z3 sandbox policy proofs",
           note:
             "Proves Cloak guest containment & catches root/egress escapes via openshell-prover, paired with TLA+ closure of pi-admission",
-          href: "/techtree/results#experiment-c7-cloak-pi-admission-solpi-z3"
+          href:
+            "/techtree/results?open=c7-cloak-pi-admission-solpi-z3#experiment-c7-cloak-pi-admission-solpi-z3"
         }
       ],
       findings: [

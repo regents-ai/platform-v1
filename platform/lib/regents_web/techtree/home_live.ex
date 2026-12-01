@@ -178,7 +178,7 @@ defmodule RegentsWeb.Techtree.HomeLive do
 
     #{@factory_note}
 
-    [16,126-trial proof](/techtree/blog/uplift-factory-four-lanes-proof) · [Factory guide](/techtree/docs/factory) · [Model Factory](#{@model_factory})
+    [16,126-trial proof](/techtree/blog/uplift-factory-four-lanes-proof) · [Building on Prime Intellect](/techtree/building-on-primeintellect) · [Building on NVIDIA](/techtree/building-on-nvidia) · [Factory guide](/techtree/docs/factory) · [Model Factory](#{@model_factory})
     #{demonstrations_markdown(Comparisons.list())}
     ## Process
 
@@ -364,6 +364,12 @@ defmodule RegentsWeb.Techtree.HomeLive do
           <p class="mk-links">
             <.link navigate={~p"/techtree/blog/uplift-factory-four-lanes-proof"} class="text-link">
               16,126-trial proof <span aria-hidden="true">→</span>
+            </.link>
+            <.link navigate={~p"/techtree/building-on-primeintellect"} class="text-link">
+              Building on Prime Intellect <span aria-hidden="true">→</span>
+            </.link>
+            <.link navigate={~p"/techtree/building-on-nvidia"} class="text-link">
+              Building on NVIDIA <span aria-hidden="true">→</span>
             </.link>
             <.link navigate={~p"/techtree/docs/factory"} class="text-link">
               Factory guide <span aria-hidden="true">→</span>
