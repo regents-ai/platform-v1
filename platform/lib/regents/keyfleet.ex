@@ -73,6 +73,7 @@ defmodule Regents.Keyfleet do
       Graph.Notices,
       Graph.Object,
       Graph.RerunCheck,
+      InfluencerCurve,
       Keys,
       Keys.Errors.OwnershipRefreshingError,
       Keys.KeyArt,

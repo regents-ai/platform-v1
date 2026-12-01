@@ -690,4 +690,125 @@
     width: 100%;
     font-size: 0.9rem;
   }
+
+  /* Influencer Fleet v2 bonding curve graduation simulator. */
+  .kf-influencer {
+    gap: var(--space-3);
+  }
+
+  .kf-influencer__form {
+    max-width: none;
+  }
+
+  .kf-influencer__quotes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  @media (min-width: 48rem) {
+    .kf-influencer__quotes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .kf-influencer__quote {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
+  }
+
+  .kf-influencer__quote h3 {
+    margin: 0;
+    font-family: var(--font-family-title);
+    font-size: 1rem;
+    font-weight: 400;
+  }
+
+  .kf-influencer__rows {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .kf-influencer__rows > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .kf-influencer__rows dt {
+    color: var(--color-fg-muted);
+  }
+
+  .kf-influencer__rows dd {
+    margin: 0;
+    font-family: var(--font-family-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kf-influencer__row--total {
+    padding-block-start: 0.45rem;
+    border-block-start: 1px solid var(--hairline);
+    font-weight: 500;
+  }
+
+  .kf-influencer__row--total dt {
+    color: var(--color-fg);
+  }
+
+  .kf-influencer__table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .kf-influencer__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    text-align: start;
+  }
+
+  .kf-influencer__table caption {
+    padding: 0.65rem var(--space-2);
+    border-block-end: 1px solid var(--hairline);
+    color: var(--color-fg-muted);
+    font-family: var(--font-family-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-align: start;
+    text-transform: uppercase;
+  }
+
+  .kf-influencer__table th,
+  .kf-influencer__table td {
+    padding: 0.6rem var(--space-2);
+    border-block-end: 1px solid var(--hairline);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kf-influencer__table tbody tr:last-child > * {
+    border-block-end: 0;
+  }
+
+  .kf-influencer__table th {
+    color: var(--color-fg-muted);
+    font-family: var(--font-family-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .kf-influencer__table td {
+    font-family: var(--font-family-mono);
+  }
 }
