@@ -13,7 +13,7 @@ defmodule Regents.Autolaunch.Trade.Spreads do
   @chains [:base, :robinhood]
   @stable %{base: "USDC", robinhood: "USDG"}
 
-  @doc "Admitted Base stock tickers with a matching Robinhood 24/7 stock route."
+  @doc "Verified Base stock pools with a matching admitted Robinhood 24/7 stock route."
   def pairs, do: Catalog.stock_pairs()
 
   @doc """
@@ -242,24 +242,37 @@ defmodule Regents.Autolaunch.Trade.Spreads do
     end
   end
 
-  defp leg({:ok, {:ok, quote}}, now) do
-    if quote.block.timestamp in (now - @freshness_seconds)..(now + 15) do
-      {:ok,
-       %{
-         symbol: quote.buy.symbol,
-         asset: Map.take(quote.buy, [:symbol, :chain_id, :address, :decimals]),
-         decimals: quote.buy.decimals,
-         in_decimals: quote.sell.decimals,
-         amount_in: quote.amount_in,
-         amount_out: quote.best.amount_out,
-         block: Map.take(quote.block, [:hash, :number, :timestamp]),
-         timestamp: quote.block.timestamp
-       }}
-    else
-      {:error, :stale_quote}
+  defp leg(
+         {:ok,
+          {:ok,
+           %{
+             block: %{timestamp: timestamp} = block,
+             buy: %{symbol: symbol, decimals: decimals} = buy,
+             sell: %{decimals: in_decimals},
+             amount_in: input,
+             best: %{amount_out: output}
+           }}},
+         now
+       ) do
+    leg = %{
+      symbol: symbol,
+      asset: Map.take(buy, [:symbol, :chain_id, :address, :decimals]),
+      decimals: decimals,
+      in_decimals: in_decimals,
+      amount_in: input,
+      amount_out: output,
+      block: Map.take(block, [:hash, :number, :timestamp]),
+      timestamp: timestamp
+    }
+
+    with :ok <- validate_leg(leg) do
+      if timestamp in (now - @freshness_seconds)..(now + 15),
+        do: {:ok, leg},
+        else: {:error, :stale_quote}
     end
   end
 
+  defp leg({:ok, {:ok, _malformed}}, _now), do: {:error, :invalid_quote}
   defp leg({:ok, {:error, reason}}, _) when is_atom(reason), do: {:error, reason}
   defp leg({:exit, :timeout}, _), do: {:error, :quote_timeout}
   defp leg(_, _), do: {:error, :quote_unavailable}

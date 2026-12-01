@@ -2,7 +2,7 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
   @moduledoc "JSON Feed and RSS views of the same public auctions, markets, vaults and skills."
   use RegentsWeb, :controller
 
-  alias Regents.Autolaunch.{Automations, Earn, Trade}
+  alias Regents.Autolaunch.{Automations, Earn, MarketIntelligence, Trade}
   alias RegentsWeb.Autolaunch.MarketAnswer
   alias RegentsWeb.PublicResponse
 
@@ -29,7 +29,7 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
       items: items(origin)
     }
 
-    PublicResponse.send_cached(conn, "application/feed+json", Jason.encode!(feed))
+    send_feed(conn, "application/feed+json", Jason.encode!(feed))
   end
 
   def feed_xml(conn, _params) do
@@ -44,13 +44,25 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
     #{entries}</channel></rss>
     """
 
-    PublicResponse.send_cached(conn, "application/rss+xml", rss)
+    send_feed(conn, "application/rss+xml", rss)
+  end
+
+  defp send_feed(conn, media, body) do
+    conn
+    |> register_before_send(&put_resp_header(&1, "cache-control", "public, max-age=30"))
+    |> PublicResponse.send_cached(media, body)
   end
 
   defp items(origin) do
     {:ok, %{automations: skills}} = Automations.list()
 
-    auction_items(origin) ++
+    # The public market cache is supervised on serving nodes. Offline readers
+    # can still supply observations through the dedicated intelligence cache.
+    fallback = if Process.whereis(Regents.Autolaunch.Supervisor), do: MarketAnswer.cache()
+    snapshot = MarketIntelligence.snapshot(fallback_cache: fallback)
+
+    MarketIntelligence.feed_items(origin, snapshot) ++
+      auction_items(origin) ++
       stock_items(origin) ++
       vault_items(origin) ++
       Enum.map(skills, fn skill ->
@@ -59,21 +71,9 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
   end
 
   defp auction_items(origin) do
-    auctions =
-      if Process.whereis(MarketAnswer.cache()) do
-        MarketAnswer.auctions(%{"limit" => "20", "sort" => "newest"})
-      end
-
-    case auctions do
+    case recent_auctions() do
       {:ok, %{data: auctions}} ->
-        Enum.map(auctions, fn auction ->
-          item(
-            origin <> "/api/v1/autolaunch/auctions/" <> URI.encode(auction.id),
-            auction.title,
-            "#{auction.chain} · #{auction.state} · #{auction.token_symbol}",
-            "Auction"
-          )
-        end)
+        Enum.map(auctions, &auction_item(origin, &1))
 
       _unavailable ->
         [
@@ -84,6 +84,51 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
             "Auction"
           )
         ]
+    end
+  end
+
+  defp recent_auctions do
+    cache = MarketAnswer.cache()
+    params = %{"limit" => "20", "sort" => "newest"}
+
+    if Process.whereis(cache) do
+      case Cachex.get(cache, params) do
+        {:ok, nil} -> read_recent_auctions(params)
+        cached -> cached
+      end
+    end
+  catch
+    :exit, _restarting -> nil
+  end
+
+  defp read_recent_auctions(params) do
+    supervisor = Regents.Autolaunch.TaskSupervisor
+
+    if Process.whereis(Regents.Repo) && Process.whereis(supervisor) do
+      task = Task.Supervisor.async_nolink(supervisor, fn -> MarketAnswer.auctions(params) end)
+
+      case Task.yield(task, 150) || Task.shutdown(task, :brutal_kill) do
+        {:ok, result} -> result
+        _unavailable -> nil
+      end
+    end
+  end
+
+  defp auction_item(origin, auction) do
+    entry =
+      item(
+        origin <>
+          "/api/v1/autolaunch/auctions/" <> URI.encode(auction.id, &URI.char_unreserved?/1),
+        auction.title,
+        "#{auction.chain} · #{auction.state} · #{auction.token_symbol}",
+        "Auction"
+      )
+
+    with date when is_binary(date) <- auction[:opened_at],
+         {:ok, parsed, _offset} <- DateTime.from_iso8601(date) do
+      Map.put(entry, :date_published, DateTime.to_iso8601(parsed))
+    else
+      _undated -> entry
     end
   end
 
@@ -128,10 +173,14 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
     do: %{id: url, url: url, title: title, content_text: content, tags: [tag]}
 
   defp rss_item(item) do
+    date = MarketIntelligence.rfc2822(item[:date_published])
+    pub_date = if date, do: "<pubDate>#{xml(date)}</pubDate>", else: ""
+    categories = Enum.map_join(item.tags, &("<category>" <> xml(&1) <> "</category>"))
+
     """
     <item><guid isPermaLink="false">#{xml(item.id)}</guid><link>#{xml(item.url)}</link>
     <title>#{xml(item.title)}</title><description>#{xml(item.content_text)}</description>
-    <category>#{xml(List.first(item.tags) || "")}</category></item>
+    #{pub_date}#{categories}</item>
     """
   end
 

@@ -59,4 +59,12 @@
   .document-page td { padding: 0; border: 0; overflow-wrap: anywhere; }
   .document-page td > span:first-child { display: block; color: var(--color-fg-muted); font-size: var(--type-caption-size); line-height: var(--type-caption-line); }
 }
+/* Setup snippets wrap at narrow widths and keep their original clipboard text. */
+.agent-setup__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); align-items: start; gap: var(--space-2); }
+.agent-setup__card { display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-2); border: 1px solid var(--rg-page-rule); }
+.agent-setup__card h3, .agent-setup__snippet pre { margin: 0; }
+.agent-setup__snippet { min-width: 0; }
+.agent-setup__label { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); line-height: 1.4; font-size: .875rem; }
+.agent-setup__label > span:first-child { overflow-wrap: anywhere; }
+.agent-setup__snippet pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }

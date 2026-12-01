@@ -144,13 +144,15 @@ defmodule Regents.Autolaunch.Trade.Catalog do
 
   @robinhood_assets [@usdg_asset | @robinhood_stocks]
 
-  @stock_pairs for {%{"section" => "available", "ticker" => ticker, "symbol" => base}, _pools} <-
+  @stock_pairs for {%{"ticker" => ticker, "symbol" => base}, _pools} <-
                      @routed_stocks,
                    %{symbol: robinhood} <- @robinhood_stocks,
                    ticker == robinhood,
                    do: %{ticker: ticker, base_symbol: base, robinhood_symbol: robinhood}
 
-  @doc "Admitted Base stocks with a verified pool and their routed Robinhood counterparts."
+  @stock_pairs Enum.sort_by(@stock_pairs, & &1.ticker)
+
+  @doc "Base stocks with a verified pool and an admitted Robinhood counterpart, sorted by ticker."
   def stock_pairs, do: @stock_pairs
 
   @type chain :: :base | :robinhood
