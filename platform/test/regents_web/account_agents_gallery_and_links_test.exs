@@ -212,6 +212,10 @@ defmodule RegentsWeb.AccountAgentsGalleryAndLinksTest do
       assert html =~ "id=\"account-agents-supported\""
       assert html =~ "Supported agents"
 
+      {supported_pos, _} = :binary.match(html, "id=\"account-agents-supported\"")
+      {capabilities_pos, _} = :binary.match(html, "id=\"account-agents-capabilities\"")
+      assert supported_pos < capabilities_pos
+
       doc = Floki.parse_fragment!(html)
       kinds = doc |> Floki.find(".account-agents-logo") |> Floki.attribute("data-agent-kind")
       expected_kinds = Enum.map(Harness.values(), &Atom.to_string/1)
@@ -445,7 +449,15 @@ defmodule RegentsWeb.AccountAgentsGalleryAndLinksTest do
       snap = PageMissLog.snapshot()
       assert snap.total == 1
       assert snap.internal_total == 1
-      assert [%{source: "/account/agents", destination: "/keyfleet/classic/1", status: 400, count: 1}] =
+
+      assert [
+               %{
+                 source: "/account/agents",
+                 destination: "/keyfleet/classic/1",
+                 status: 400,
+                 count: 1
+               }
+             ] =
                snap.internal_pairs
     end
 

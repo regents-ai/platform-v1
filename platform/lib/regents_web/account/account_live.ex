@@ -365,44 +365,6 @@ defmodule RegentsWeb.Account.AccountLive do
     ~H"""
     <div id="account-agents-signed-out-showcase" class="account-agents-showcase">
       <section
-        id="account-agents-capabilities"
-        class="account-panel account-agents-showcase__panel"
-        aria-labelledby="account-agents-capabilities-title"
-      >
-        <div class="account-agents-showcase__head">
-          <div>
-            <h2 id="account-agents-capabilities-title">What a paired agent can do</h2>
-            <p class="account-kicker">
-              Sign in and pair an agent once with SIWA (Sign-In With Agent) to give it authenticated access across Regents over <code>regents-cli</code>, hosted MCP (<code>/mcp</code>), or browser WebMCP. Paired agents never hold your private key or spend from your wallet.
-            </p>
-          </div>
-        </div>
-
-        <div class="account-agents-capabilities">
-          <article :for={item <- @capabilities} class="account-product-card account-agents-capability">
-            <div class="account-product-card__head">
-              <h3>{item.product}</h3>
-              <span class="account-pill">{item.tag}</span>
-            </div>
-            <p class="account-product-card__summary">{item.summary}</p>
-            <div class="account-product-card__actions">
-              <a class="rg-button rg-button--quiet" href={item.href}>{item.action} →</a>
-            </div>
-          </article>
-        </div>
-
-        <details class="account-agents-perms">
-          <summary>See all {length(@permissions)} signed account permissions</summary>
-          <ul>
-            <li :for={line <- @permissions}>{line}</li>
-          </ul>
-          <p class="account-kicker">
-            Paired agents can never sign wallet transactions, move funds, change your account, or pair other agents.
-          </p>
-        </details>
-      </section>
-
-      <section
         id="account-agents-supported"
         class="account-panel account-agents-showcase__panel"
         aria-labelledby="account-agents-supported-title"
@@ -440,6 +402,44 @@ defmodule RegentsWeb.Account.AccountLive do
           <a class="rg-button rg-button--secondary" href="/start">CLI, MCP &amp; WebMCP setup</a>
           <a class="rg-button rg-button--quiet" href="/agents">All agent guides</a>
         </div>
+      </section>
+
+      <section
+        id="account-agents-capabilities"
+        class="account-panel account-agents-showcase__panel"
+        aria-labelledby="account-agents-capabilities-title"
+      >
+        <div class="account-agents-showcase__head">
+          <div>
+            <h2 id="account-agents-capabilities-title">What a paired agent can do</h2>
+            <p class="account-kicker">
+              Sign in and pair an agent once with SIWA (Sign-In With Agent) to give it authenticated access across Regents over <code>regents-cli</code>, hosted MCP (<code>/mcp</code>), or browser WebMCP. Paired agents never hold your private key or spend from your wallet.
+            </p>
+          </div>
+        </div>
+
+        <div class="account-agents-capabilities">
+          <article :for={item <- @capabilities} class="account-product-card account-agents-capability">
+            <div class="account-product-card__head">
+              <h3>{item.product}</h3>
+              <span class="account-pill">{item.tag}</span>
+            </div>
+            <p class="account-product-card__summary">{item.summary}</p>
+            <div class="account-product-card__actions">
+              <a class="rg-button rg-button--quiet" href={item.href}>{item.action} →</a>
+            </div>
+          </article>
+        </div>
+
+        <details class="account-agents-perms">
+          <summary>See all {length(@permissions)} signed account permissions</summary>
+          <ul>
+            <li :for={line <- @permissions}>{line}</li>
+          </ul>
+          <p class="account-kicker">
+            Paired agents can never sign wallet transactions, move funds, change your account, or pair other agents.
+          </p>
+        </details>
       </section>
     </div>
     """
