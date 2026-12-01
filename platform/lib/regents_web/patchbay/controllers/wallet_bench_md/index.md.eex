@@ -10,7 +10,7 @@ Each square shows the newest run for that agent and wallet, with its checks in o
 <%= for grid <- @matrix.grids do %>
 ## <%= grid_title(grid.grid) %>
 
-<%= grid.tested %> of <%= grid.total %> squares have results; <%= grid.never_run %> never run.
+<%= grid.tested %> of <%= grid.total %> squares have results; <%= max(grid.total - grid.tested - grid.never_run, 0) %> not yet tested<%= if grid.never_run > 0, do: "; #{grid.never_run} never run", else: "" %>.
 
 <%= grid_table(@matrix, grid) %>
 <% end %>

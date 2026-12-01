@@ -172,7 +172,7 @@ defmodule RegentsWeb.Patchbay.OffersAdminLive do
     ~H"""
     <main class="patchbay-shell patchbay-board pb-offmod pb-oa" id="pb-offers-admin">
       <.board_header>
-        <:back><.admin_links current="/admin/offers" /></:back>
+        <:back><.admin_links current="/patchbay/admin/offers" /></:back>
         <:title>Offers</:title>
         <:meta>
           <span class="patchbay-generation">Private</span>

@@ -9,8 +9,8 @@ defmodule RegentsWeb.Patchbay.AdminLinks do
   use Phoenix.Component
 
   @pages [
-    {"People", "/admin/people"},
-    {"Messages", "/admin/messages"}
+    {"People", "/patchbay/admin/people"},
+    {"Messages", "/patchbay/admin/messages"}
   ]
 
   attr :current, :string,
@@ -18,7 +18,9 @@ defmodule RegentsWeb.Patchbay.AdminLinks do
     doc: "the path of the page showing, when it is one of these"
 
   def admin_links(assigns) do
-    offers = if Regents.Patchbay.Offers.enabled?(), do: [{"Offers", "/admin/offers"}], else: []
+    offers =
+      if Regents.Patchbay.Offers.enabled?(), do: [{"Offers", "/patchbay/admin/offers"}], else: []
+
     assigns = assign(assigns, pages: @pages ++ offers)
 
     ~H"""

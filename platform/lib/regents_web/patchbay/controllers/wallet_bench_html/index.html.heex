@@ -6,7 +6,13 @@
       <div>
         <h2>{grid_title(@test.grid)}</h2>
         <p :if={@test.total > 0}>
-          {@test.tested} of {@test.total} squares have results · {@test.never_run} never run
+          <% awaiting = max(@test.total - @test.tested - @test.never_run, 0) %>
+          {@test.tested} of {@test.total} squares have results · {awaiting} not yet tested{if @test.never_run >
+                                                                                                0,
+                                                                                              do:
+                                                                                                " · #{@test.never_run} never run",
+                                                                                              else:
+                                                                                                ""}
         </p>
         <p id="pb-wb-read">{read_line(@read, DateTime.utc_now())}</p>
       </div>

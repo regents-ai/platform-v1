@@ -31,7 +31,11 @@ export function installAgentTools() {
     }
 
     const shown = target?.closest<HTMLDialogElement>("dialog[data-agent-tools]")
-    if (shown && (target === shown || target?.closest("[data-agent-tools-close]"))) shown.close()
+    if (shown && (target === shown || target?.closest("[data-agent-tools-close]"))) {
+      event.preventDefault()
+      event.stopPropagation()
+      shown.close()
+    }
   })
 }
 

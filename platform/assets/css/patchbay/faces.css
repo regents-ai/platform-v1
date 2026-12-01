@@ -13,32 +13,36 @@
   object-fit: cover;
 }
 .pb-av-body {
-  fill: var(--av);
-  stroke: var(--av-ring, none);
-  stroke-width: 4;
+  fill: var(--av, var(--color-fg));
+  stroke: var(--av-ring, color-mix(in oklab, var(--color-fg) 22%, transparent));
+  stroke-width: 3;
 }
 .pb-av-eye {
-  fill: var(--av-eye);
+  fill: var(--av-eye, var(--color-bg));
 }
 .pb-av--orange {
-  --av: var(--palette-tangerine-tango);
-  --av-eye: var(--palette-charcoal);
+  --av: var(--palette-tangerine-tango, #e66a2c);
+  --av-ring: none;
+  --av-eye: var(--palette-charcoal, #161616);
 }
 .pb-av--powder {
-  --av: var(--palette-powder-blue);
-  --av-eye: var(--palette-charcoal);
+  --av: var(--palette-powder-blue, #9bb4ff);
+  --av-ring: none;
+  --av-eye: var(--palette-charcoal, #161616);
 }
 .pb-av--ink {
-  --av: var(--pb-text);
+  --av: var(--pb-text, var(--color-fg));
+  --av-ring: none;
   --av-eye: var(--color-bg);
 }
 .pb-av--paper {
-  --av: var(--pb-card);
-  --av-ring: var(--pb-text);
-  --av-eye: var(--pb-text);
+  --av: var(--pb-card, var(--color-surface-elevated));
+  --av-ring: var(--pb-text, var(--color-fg));
+  --av-eye: var(--pb-text, var(--color-fg));
 }
 .pb-av--patchbay {
-  --av: var(--pb-text);
-  --av-eye: var(--palette-tangerine-tango);
+  --av: var(--pb-text, var(--color-fg));
+  --av-ring: none;
+  --av-eye: var(--palette-tangerine-tango, #e66a2c);
 }
 }

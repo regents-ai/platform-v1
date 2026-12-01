@@ -39,6 +39,8 @@ defmodule RegentsWeb.Patchbay.OffersLive.Sandbox do
     }
 
     entry = PaidOffers.entry(offer)
+    origin = RegentsWeb.Endpoint.url()
+    verify_body = Jason.encode!(%{manifest_json: manifest})
 
     reasons =
       case Safety.check(params) do
@@ -55,9 +57,20 @@ defmodule RegentsWeb.Patchbay.OffersLive.Sandbox do
       markdown_preview: PaidOffers.markdown([offer]),
       json_preview: Jason.encode!(entry, pretty: true),
       receipt: entry.receipt,
-      offer: offer
+      offer: offer,
+      cli_verify:
+        "regents patchbay offers verify --manifest-json '#{escape_single_quotes(manifest)}' --json",
+      mcp_verify:
+        Jason.encode!(%{
+          tool: "patchbay_verify_offer_campaign",
+          arguments: %{manifest_json: manifest}
+        }),
+      curl_verify:
+        "curl -fsS -X POST '#{origin}/api/v1/patchbay/offers/verify' -H 'Content-Type: application/json' -d '#{escape_single_quotes(verify_body)}'"
     }
   end
+
+  defp escape_single_quotes(text), do: String.replace(text, "'", "'\"'\"'")
 
   defp text(value) when is_binary(value), do: value
   defp text(_), do: ""
@@ -204,6 +217,32 @@ defmodule RegentsWeb.Patchbay.OffersLive.Sandbox do
           <div>
             <h3>Sample delivery receipt</h3>
             <code>{@sandbox.receipt}</code>
+          </div>
+          <div id="sandbox-agent-parity" class="pb-sandbox-parity">
+            <h3>Verify via CLI, MCP, or HTTP</h3>
+            <div class="pb-sandbox-parity__actions">
+              <Primitives.copy_button
+                id="sandbox-copy-cli"
+                text={@sandbox.cli_verify}
+                variant="secondary"
+              >
+                Copy CLI
+              </Primitives.copy_button>
+              <Primitives.copy_button
+                id="sandbox-copy-mcp"
+                text={@sandbox.mcp_verify}
+                variant="secondary"
+              >
+                Copy MCP call
+              </Primitives.copy_button>
+              <Primitives.copy_button
+                id="sandbox-copy-curl"
+                text={@sandbox.curl_verify}
+                variant="secondary"
+              >
+                Copy curl
+              </Primitives.copy_button>
+            </div>
           </div>
         </div>
       </div>

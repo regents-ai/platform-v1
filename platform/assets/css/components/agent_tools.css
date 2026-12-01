@@ -45,6 +45,12 @@
 @layer regents-product {
 .agent-tools {
   --rg-dialog-size: 40rem;
+  background-color: var(--color-surface-elevated);
+}
+
+.agent-tools::backdrop {
+  background: color-mix(in oklab, var(--palette-charcoal) 76%, transparent);
+  backdrop-filter: blur(4px);
 }
 
 .agent-tools .rg-dialog__body {

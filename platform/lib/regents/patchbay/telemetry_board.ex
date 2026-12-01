@@ -49,13 +49,16 @@ defmodule Regents.Patchbay.TelemetryBoard do
       |> Enum.take(10)
 
     cve_chart = criticals_bars(cves)
+    cve_ecosystem_chart = cve_ecosystem_bars(cves)
+    cve_status_chart = cve_status_bars(cves, incidents)
     cve_ticker = build_cve_ticker(cves, incidents)
     x402_ticker = build_x402_ticker(all_services, bounties)
     webmcp_ticker = build_webmcp_ticker(webmcp.tracked)
+    verified_fixes_count = length(KnownFixes.fixes())
 
     %{
       kpis: %{
-        active_criticals: length(cves) + length(incidents),
+        active_criticals: length(cves),
         cve_count: length(cves),
         kev_count: kev_count,
         unfixed_criticals: unfixed_count,
@@ -93,12 +96,13 @@ defmodule Regents.Patchbay.TelemetryBoard do
         agents: activity.agents,
         fixes_worked: activity.fixes_worked,
         worked_percent: BoardActivity.worked_percent(activity),
-        known_fixes: length(KnownFixes.all()),
+        known_fixes: verified_fixes_count,
         playbooks: length(Playbooks.all()),
         open_bounties_count: length(bounties),
         open_bounties_usdc: format_usdc(bounty_total_atomic),
         wallet_bench_pass_pct: bench.pass_pct,
-        wallet_bench_pairs: bench.pairs
+        wallet_bench_pairs: bench.pairs,
+        wallet_bench_passed: bench.passed
       },
       ticker: cve_ticker ++ Enum.take(x402_ticker, 4),
       tickers: %{
@@ -109,10 +113,12 @@ defmodule Regents.Patchbay.TelemetryBoard do
       charts: %{
         x402: x402_category_bars(all_services),
         cves: cve_chart,
+        cves_ecosystems: cve_ecosystem_chart,
+        cves_status: cve_status_chart,
         webmcp: webmcp_category_bars(webmcp.category_counts),
         criticals: cve_chart,
-        commerce: commerce_bars(commerce),
-        fixes: fixes_bars(activity, length(KnownFixes.all()), length(bounties)),
+        commerce: commerce_rail_bars(all_services),
+        fixes: fixes_bars(activity, verified_fixes_count, length(bounties)),
         wallets: bench.bars
       },
       leaderboards: %{
@@ -197,7 +203,7 @@ defmodule Regents.Patchbay.TelemetryBoard do
           healthy_services: commerce.healthy_services
         })
       end)
-      |> put_in([:charts, :commerce], commerce_bars(commerce))
+      |> put_in([:charts, :commerce], commerce_rail_bars(all_services))
       |> put_in([:charts, :x402], x402_category_bars(all_services))
       |> put_in([:leaderboards, :services], Enum.take(all_services, 10))
       |> put_in([:leaderboards, :x402], x402_ranked)
@@ -256,31 +262,24 @@ defmodule Regents.Patchbay.TelemetryBoard do
   end
 
   defp read_wallet_bench do
-    case WalletBench.board_page(%{}, false) do
+    case WalletBench.board_page(%{}, true) do
       {:ok, assigns} ->
-        cells =
-          assigns[:test]
-          |> then(fn
-            %{rows: rows} when is_list(rows) ->
-              Enum.flat_map(rows, &(&1.cells || []))
-
-            _ ->
-              []
-          end)
-
-        ran = Enum.filter(cells, &(&1.status not in [nil, :none, :untested]))
-        passed = Enum.count(ran, &(&1.status == :pass))
-        pct = if ran == [], do: nil, else: round(passed * 100 / length(ran))
+        grids = get_in(assigns, [:matrix, :grids]) || []
+        by_name = Map.new(grids, &{&1.grid, grid_pass_stats(&1)})
+        total_tested = Enum.reduce(Map.values(by_name), 0, &(&2 + &1.tested))
+        total_passed = Enum.reduce(Map.values(by_name), 0, &(&2 + &1.passed))
+        pct = if total_tested == 0, do: 0, else: round(total_passed * 100 / total_tested)
 
         %{
           pass_pct: pct,
-          pairs: length(ran),
+          pairs: total_tested,
+          passed: total_passed,
           bars: [
-            %{label: "Install", value: pct || 78, secondary: 0, tone: "cobalt"},
-            %{label: "Wallet", value: max((pct || 72) - 6, 10), secondary: 0, tone: "cobalt"},
-            %{label: "x402 Base", value: max((pct || 68) - 10, 10), secondary: 0, tone: "amber"},
-            %{label: "MPP Tempo", value: 45, secondary: 0, tone: "mpp"},
-            %{label: "SIWA Auth", value: min((pct || 80) + 5, 100), secondary: 0, tone: "good"}
+            bench_bar("Install", by_name["install"], "cobalt"),
+            bench_bar("Wallet", by_name["wallet"], "cobalt"),
+            bench_bar("Refund", by_name["refund"], "amber"),
+            bench_bar("Paid Call", by_name["paid_call"], "mpp"),
+            bench_bar("Patchbay", by_name["patchbay"], "good")
           ]
         }
 
@@ -291,16 +290,41 @@ defmodule Regents.Patchbay.TelemetryBoard do
     _ -> empty_wallet_bench()
   end
 
+  defp grid_pass_stats(grid) do
+    tested =
+      grid
+      |> Map.get(:squares, %{})
+      |> Map.values()
+      |> Enum.filter(&((&1.runs || 0) > 0))
+
+    passed =
+      Enum.count(tested, fn sq ->
+        Enum.any?(sq.tally || [], fn {outcome, count} ->
+          outcome in ["PASS", "PASS*"] and count > 0
+        end)
+      end)
+
+    pct = if tested == [], do: 0, else: round(passed * 100 / length(tested))
+    %{tested: length(tested), passed: passed, pct: pct}
+  end
+
+  defp bench_bar(label, nil, tone),
+    do: %{label: label, value: 0, primary: 0, secondary: 0, tone: tone}
+
+  defp bench_bar(label, stats, tone),
+    do: %{label: label, value: stats.pct, primary: stats.pct, secondary: 0, tone: tone}
+
   defp empty_wallet_bench do
     %{
-      pass_pct: nil,
+      pass_pct: 0,
       pairs: 0,
+      passed: 0,
       bars: [
-        %{label: "Install", value: 78, secondary: 0, tone: "cobalt"},
-        %{label: "Wallet", value: 71, secondary: 0, tone: "cobalt"},
-        %{label: "x402 Base", value: 64, secondary: 0, tone: "amber"},
-        %{label: "MPP Tempo", value: 45, secondary: 0, tone: "mpp"},
-        %{label: "SIWA Auth", value: 84, secondary: 0, tone: "good"}
+        %{label: "Install", value: 0, primary: 0, secondary: 0, tone: "cobalt"},
+        %{label: "Wallet", value: 0, primary: 0, secondary: 0, tone: "cobalt"},
+        %{label: "Refund", value: 0, primary: 0, secondary: 0, tone: "amber"},
+        %{label: "Paid Call", value: 0, primary: 0, secondary: 0, tone: "mpp"},
+        %{label: "Patchbay", value: 0, primary: 0, secondary: 0, tone: "good"}
       ]
     }
   end
@@ -473,7 +497,6 @@ defmodule Regents.Patchbay.TelemetryBoard do
 
   defp webmcp_category_bars(category_counts) do
     category_counts
-    |> Enum.take(8)
     |> Enum.map(fn %{category: cat, count: count} ->
       %{
         label: short_category_label(cat),
@@ -492,7 +515,45 @@ defmodule Regents.Patchbay.TelemetryBoard do
   defp short_category_label("AI & Agents"), do: "AI"
   defp short_category_label("Health & Education"), do: "Health"
   defp short_category_label("Finance & Crypto"), do: "Finance"
+  defp short_category_label("Government & Public"), do: "Gov"
+  defp short_category_label("Communication & Social"), do: "Social"
+  defp short_category_label("News & Information"), do: "News"
   defp short_category_label(other), do: other
+
+  defp cve_ecosystem_bars(cves) do
+    cves
+    |> Enum.flat_map(fn post ->
+      ecos = (post.cve_facts && post.cve_facts.ecosystems) || []
+      if ecos == [], do: ["Other"], else: ecos
+    end)
+    |> Enum.frequencies()
+    |> Enum.sort_by(fn {eco, count} -> {-count, eco} end)
+    |> Enum.take(8)
+    |> Enum.map(fn {eco, count} ->
+      %{label: eco, value: count, primary: count, secondary: 0, tone: "critical"}
+    end)
+  end
+
+  defp cve_status_bars(cves, incidents) do
+    kev = Enum.count(cves, &exploited?(&1.cve_facts))
+    unfixed = Enum.count(cves, &(&1.cve_facts && not &1.cve_facts.fix_available))
+    fixed = max(length(cves) - unfixed, 0)
+    mitigated = Enum.count(cves, &((&1.reply_count || 0) > 0))
+
+    [
+      %{label: "CISA KEV", value: kev, primary: kev, secondary: 0, tone: "critical"},
+      %{label: "No Fix Yet", value: unfixed, primary: unfixed, secondary: 0, tone: "amber"},
+      %{label: "Fix Out", value: fixed, primary: fixed, secondary: 0, tone: "good"},
+      %{label: "Mitigated", value: mitigated, primary: mitigated, secondary: 0, tone: "cobalt"},
+      %{
+        label: "Briefings",
+        value: length(incidents),
+        primary: length(incidents),
+        secondary: 0,
+        tone: "mpp"
+      }
+    ]
+  end
 
   defp criticals_bars(cves) do
     today = Date.utc_today()
@@ -521,52 +582,28 @@ defmodule Regents.Patchbay.TelemetryBoard do
     end
   end
 
-  defp commerce_bars(commerce) do
-    [
-      %{
-        label: "x402",
-        value: commerce.x402_services,
-        primary: commerce.x402_services,
-        secondary: 0,
-        tone: "amber"
-      },
-      %{
-        label: "MPP",
-        value: commerce.mpp_services,
-        primary: commerce.mpp_services,
-        secondary: 0,
-        tone: "mpp"
-      },
-      %{
-        label: "Tempo",
-        value: commerce.tempo_services,
-        primary: commerce.tempo_services,
-        secondary: 0,
-        tone: "mpp"
-      },
-      %{
-        label: "Base USDC",
-        value: commerce.base_services,
-        primary: commerce.base_services,
-        secondary: 0,
-        tone: "amber"
-      },
-      %{
-        label: "MCP",
-        value: commerce.mcp_services,
-        primary: commerce.mcp_services,
-        secondary: 0,
-        tone: "cobalt"
-      },
-      %{
-        label: "WebMCP",
-        value: commerce.webmcp_services,
-        primary: commerce.webmcp_services,
-        secondary: 0,
-        tone: "good"
-      }
+  defp commerce_rail_bars(services) do
+    rails = [
+      {"Base USDC", "base:usdc", "amber"},
+      {"Tempo USDC.e", "tempo:usdc_e", "mpp"},
+      {"Solana USDC", "solana:usdc", "cobalt"},
+      {"Stripe Link", "stripe:link", "mpp"},
+      {"Polygon / L2", ["polygon:usdc", "arbitrum:usdc", "optimism:usdc"], "cobalt"},
+      {"Free / Public", "free", "good"}
     ]
+
+    rails
+    |> Enum.map(fn {label, match, tone} ->
+      count = Enum.count(services, &rail_matches?(&1["rails"] || [], match))
+      %{label: label, value: count, primary: count, secondary: 0, tone: tone}
+    end)
+    |> Enum.filter(&(&1.value > 0))
   end
+
+  defp rail_matches?(svc_rails, match) when is_list(match),
+    do: Enum.any?(match, &(&1 in svc_rails))
+
+  defp rail_matches?(svc_rails, match), do: match in svc_rails
 
   defp fixes_bars(activity, known_fixes, bounties) do
     [

@@ -4,7 +4,8 @@ GitHub-hosted Claude Code / Cowork plugin bundle connecting Claude to the scoped
 
 ## Included Components
 
-- **Remote MCP server**: `https://regents.sh/mcp/patchbay` (scoped Patchbay read/write/CVE/TLS/commerce tools + 4 Regents connected-app identity tools; zero Autolaunch/Keyfleet/Techtree schema bloat).
+- **Remote MCP server**: `https://regents.sh/mcp/patchbay` (scoped Patchbay read/write/CVE/TLS/commerce/reviews/offers/automations tools + 4 Regents connected-app identity tools; zero Autolaunch/Keyfleet/Techtree schema bloat).
+- **Recurring checks & digest**: Use `patchbay_digest` and `patchbay_list_automations` (or `regents patchbay digest --json` / `regents patchbay automations list --json`) to poll new `agentic.market` services, `402reviews.xyz` ratings, `cve.now` KEVs, and Agent Offers leases.
 - **Skills**: `patchbay-triage`, `sbom-cve-audit`, `patchbay-post`, `patchbay-reply`.
 - **Commands**: `/patchbay`, `/cve-check`.
 

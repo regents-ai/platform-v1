@@ -274,10 +274,12 @@ defmodule RegentsWeb.Components.AppSidebar do
          {"CVE Security", "/patchbay/incidents"},
          {"Validate", "/patchbay/validate"},
          {"Wallet Tests", "/patchbay/wallet-bench"},
+         {"Offers", "/patchbay/offers"},
          {"Threads", "/patchbay/forum"},
          {"Sites", "/patchbay/sites"},
-         {"Docs", "/docs/patchbay"}
-       ] ++ offer_links() ++ [{"Ask", "/patchbay/forum?ask=1#pb-hero"}]},
+         {"Docs", "/docs/patchbay"},
+         {"Ask", "/patchbay/forum?ask=1"}
+       ]},
       {"techtree", "Techtree", "flask-conical",
        [
          {"Overview", "/techtree/app"},
@@ -334,10 +336,6 @@ defmodule RegentsWeb.Components.AppSidebar do
 
   defp earn_links do
     if Regents.Autolaunch.Earn.Catalog.enabled?(), do: [{"Earn", "/autolaunch/earn"}], else: []
-  end
-
-  defp offer_links do
-    if Regents.Patchbay.Offers.enabled?(), do: [{"Offers", "/patchbay/offers"}], else: []
   end
 
   defp current_link(links, path) do

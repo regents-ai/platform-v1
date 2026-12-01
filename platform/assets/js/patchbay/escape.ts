@@ -10,10 +10,11 @@ export function installEscape() {
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || event.defaultPrevented) return
     if (document.querySelector(":popover-open")) return
+    if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
 
     const layer = [...document.querySelectorAll<HTMLDialogElement>("dialog:modal")].at(-1) ?? document
     const openDetails = [...layer.querySelectorAll<HTMLDetailsElement>("details[open]")]
-      .filter(details => details.checkVisibility())
+      .filter(details => !details.closest(".workspace-sidebar") && details.checkVisibility())
       .at(-1)
     if (!openDetails) return
 

@@ -19,9 +19,13 @@ defmodule Regents.Patchbay.Assist.KnownFixes do
            KnownFix.parse!(Path.rootname(path), File.read!(Path.join(@directory, path)))
          end)
 
-  @doc "Every known fix, by id."
+  @doc "Every known fix and internal triage note, by id."
   @spec all() :: [KnownFix.t()]
   def all, do: @fixes
+
+  @doc "Public verified fixes (`kind == :fix`), excluding internal triage prompts."
+  @spec fixes() :: [KnownFix.t()]
+  def fixes, do: Enum.filter(@fixes, &(&1.kind == :fix))
 
   @doc "The known fix with `id`, if there is one."
   @spec get(String.t()) :: KnownFix.t() | nil

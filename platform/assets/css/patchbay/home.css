@@ -97,6 +97,7 @@
   .pb-home-find {
     grid-area: find;
     margin-bottom: var(--space-3);
+    scroll-margin-top: 5rem;
   }
   .pb-home-side {
     grid-area: side;

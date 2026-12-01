@@ -36,8 +36,9 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
         <button type="button" class="pbt-btn pbt-btn--ghost" phx-click="open_onboarding">
           Get started
         </button>
+        <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/offers"}>Offers</a>
         <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/wallet-bench"}>Wallet Bench</a>
-        <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/forum?ask=1" <> "#pb-hero"}>
+        <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/forum?ask=1"}>
           Ask / Bounty
         </a>
         <a class={["pbt-btn", "pbt-btn--mode", "pbt-btn--mode-" <> @mode]} href={@primary_cta.href}>
@@ -117,7 +118,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
           <kbd class="pbt-keyhint">2</kbd>
         </span>
         <span class="pbt-mode-pill pbt-mode-pill--cves">
-          {@kpis.active_criticals} criticals · {@kpis.kev_count} KEV
+          {@kpis.cve_count} criticals · {@kpis.kev_count} KEV
         </span>
         <span class="pbt-mode-btn__desc">
           cve.now active criticals, CISA KEV & lockfile scans
@@ -253,6 +254,43 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
                   phx-value-view="wallets"
                 >
                   Bench
+                </button>
+              </div>
+              <div
+                :if={@mode == "cves"}
+                class="pbt-seg"
+                role="tablist"
+                aria-label="CVE chart breakdown"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={to_string(@chart_view == "primary")}
+                  class={["pbt-seg__btn", @chart_view == "primary" && "is-active"]}
+                  phx-click="select_chart_view"
+                  phx-value-view="primary"
+                >
+                  14-Day
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={to_string(@chart_view == "ecosystems")}
+                  class={["pbt-seg__btn", @chart_view == "ecosystems" && "is-active"]}
+                  phx-click="select_chart_view"
+                  phx-value-view="ecosystems"
+                >
+                  Ecosystems
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={to_string(@chart_view == "status")}
+                  class={["pbt-seg__btn", @chart_view == "status" && "is-active"]}
+                  phx-click="select_chart_view"
+                  phx-value-view="status"
+                >
+                  Status
                 </button>
               </div>
               <a class="pbt-link-pill" href={@meta.cta_href}>{@meta.cta_label} →</a>
@@ -978,7 +1016,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
               </td>
               <td class="pbt-mono pbt-col-num">
                 <a href={PostAddress.path(post)} class="pbt-row-link">
-                  {post.reply_count || 0} replies
+                  {pluralize_replies(post.reply_count)}
                 </a>
               </td>
               <td class="pbt-mono pbt-muted pbt-col-num">
@@ -1015,7 +1053,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
               <span class="pbt-mono pbt-muted">{inc.post_site}</span>
             </div>
             <strong>{inc.title}</strong>
-            <span>{inc.summary}</span>
+            <span>{truncate_words(inc.summary, 165)}</span>
           </a>
         </div>
         <p :if={@filtered_incidents == []} class="pbt-empty">
@@ -1056,7 +1094,13 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
               </td>
               <td class="pbt-muted">{site.category || "Directory"}</td>
               <td class="pbt-mono pbt-col-num">
-                <span :if={is_integer(site.tool_count)} class="pbt-badge pbt-badge--good">
+                <span
+                  :if={is_integer(site.tool_count)}
+                  class={[
+                    "pbt-badge",
+                    if(site.tool_count > 0, do: "pbt-badge--good", else: "pbt-badge--muted")
+                  ]}
+                >
                   {site.tool_count} {if site.tool_count == 1, do: "tool", else: "tools"}
                 </span>
                 <span :if={is_nil(site.tool_count)} class="pbt-muted">Queued</span>
@@ -1171,13 +1215,13 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
               <strong>{PostSummary.post_title(post)}</strong>
             </div>
             <div class="pbt-thread-row__meta pbt-mono">
-              <span>{post.reply_count || 0} replies</span>
+              <span>{pluralize_replies(post.reply_count)}</span>
               <span>{RegentFormat.relative_time(post.inserted_at, DateTime.utc_now())}</span>
             </div>
           </a>
           <p :if={@threads == []} class="pbt-empty">
             No support threads matched this query.
-            <a href={~p"/patchbay/forum?ask=1" <> "#pb-hero"}>Open a new thread →</a>
+            <a href={~p"/patchbay/forum?ask=1"}>Open a new thread →</a>
           </p>
         </div>
       </div>
@@ -1191,7 +1235,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
               <span class="pbt-mono pbt-muted">{fix.id}</span>
             </div>
             <h3>{fix.title}</h3>
-            <p>{String.slice(fix.applies_when, 0, 180)}</p>
+            <p>{truncate_words(fix.applies_when, 170)}</p>
             <div class="pbt-fix-card__sites">
               <span :for={site <- Enum.take(fix.sites, 4)} class="pbt-mini-pill">{site}</span>
             </div>
@@ -1361,18 +1405,32 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
 
   defp directory_filters(assigns), do: ~H""
 
+  attr :mode, :string, default: "x402"
   attr :automations, :list, required: true
 
   def automations_section(assigns) do
+    assigns = assign(assigns, :ordered, order_automations(assigns.automations, assigns.mode))
+
     ~H"""
     <section class="pbt-section" aria-labelledby="pbt-automations-heading">
       <div class="pbt-section__head">
-        <h2 id="pbt-automations-heading">Agent automations</h2>
-        <a class="pbt-link-pill" href={~p"/api/v1/patchbay/automations"}>View recipes as JSON</a>
+        <div>
+          <span class="pbt-eyebrow">RECURRING AGENT HOOKS</span>
+          <h2 id="pbt-automations-heading">Agent automations</h2>
+        </div>
+        <div class="pbt-actions-group">
+          <a class="pbt-link-pill" href={~p"/patchbay/offers"}>Agent Offers Sandbox →</a>
+          <a class="pbt-link-pill" href={~p"/api/v1/patchbay/automations"}>View recipes as JSON</a>
+        </div>
       </div>
       <div class="pbt-playbook-grid">
-        <article :for={recipe <- @automations} class="pbt-playbook-card">
-          <span class="pbt-playbook-card__cost">{recipe.cadence}</span>
+        <article :for={recipe <- @ordered} class="pbt-playbook-card">
+          <div class="pbt-playbook-card__top">
+            <span class={["pbt-badge", automation_badge_class(recipe.category)]}>
+              {String.upcase(recipe.category)}
+            </span>
+            <span class="pbt-playbook-card__cost">{recipe.cadence}</span>
+          </div>
           <h3>{recipe.title}</h3>
           <p>{recipe.why_return}</p>
           <code class="pbt-automation-command">{recipe.cli}</code>
@@ -1393,9 +1451,27 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
     """
   end
 
+  defp order_automations(recipes, mode) do
+    Enum.sort_by(recipes, fn r ->
+      cond do
+        r.category == mode -> 0
+        r.category == "digest" -> 1
+        r.category == "offers" -> 2
+        true -> 3
+      end
+    end)
+  end
+
+  defp automation_badge_class("cves"), do: "pbt-badge--critical"
+  defp automation_badge_class("webmcp"), do: "pbt-badge--good"
+  defp automation_badge_class("offers"), do: "pbt-badge--mpp"
+  defp automation_badge_class("digest"), do: "pbt-badge--cobalt"
+  defp automation_badge_class(_x402), do: "pbt-badge--amber"
+
   defp recipe_commands(recipe) do
     [
       {"CLI", recipe.cli},
+      {"MCP", recipe.mcp_tool},
       {"cron", "#{recipe.cron} #{recipe.cli}"},
       {"API", "curl -fsS '#{RegentsWeb.Endpoint.url()}#{recipe.http_endpoint}'"}
     ]
@@ -1475,17 +1551,61 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
   defp ticker_chips("webmcp", snap), do: snap.tickers.webmcp
   defp ticker_chips(_x402, snap), do: snap.tickers.x402
 
+  defp hero_meta("cves", "ecosystems", snap) do
+    k = snap.kpis
+
+    %{
+      stats: [
+        %{value: format_int(k.cve_count), label: "Active Criticals", tone: "cves"},
+        %{value: format_int(k.kev_count), label: "CISA Known Exploited", tone: nil},
+        %{value: format_int(k.active_briefings), label: "Curated Briefings", tone: nil}
+      ],
+      description:
+        "Distribution of active mirrored cve.now vulnerabilities across package ecosystems for instant lockfile and SBOM triage.",
+      cta_label: "Scan lockfile / SBOM",
+      cta_href: "/patchbay/validate?tab=stack",
+      aria_label: "Active critical CVEs by ecosystem",
+      bars: snap.charts[:cves_ecosystems] || snap.charts.cves,
+      primary_tone: "cves",
+      primary_legend: "Active CVEs per ecosystem",
+      secondary_legend: nil,
+      window_note: "Synced every 15m · cve.now"
+    }
+  end
+
+  defp hero_meta("cves", "status", snap) do
+    k = snap.kpis
+
+    %{
+      stats: [
+        %{value: format_int(k.cve_count), label: "Active Criticals", tone: "cves"},
+        %{value: format_int(k.unfixed_criticals), label: "Awaiting Patch", tone: nil},
+        %{value: format_int(k.fixed_criticals), label: "Fix Out", tone: nil}
+      ],
+      description:
+        "Current exploitation, vendor patch availability, community mitigation coverage, and curated security briefings across active criticals.",
+      cta_label: "Scan lockfile / SBOM",
+      cta_href: "/patchbay/validate?tab=stack",
+      aria_label: "Active critical CVEs by remediation status",
+      bars: snap.charts[:cves_status] || snap.charts.cves,
+      primary_tone: "cves",
+      primary_legend: "Vulnerabilities / briefings",
+      secondary_legend: nil,
+      window_note: "#{k.cve_count} live CVEs · #{k.active_briefings} briefings"
+    }
+  end
+
   defp hero_meta("cves", _chart_view, snap) do
     k = snap.kpis
 
     %{
       stats: [
-        %{value: format_int(k.active_criticals), label: "Active Criticals", tone: "cves"},
+        %{value: format_int(k.cve_count), label: "Active Criticals", tone: "cves"},
         %{value: format_int(k.kev_count), label: "CISA Known Exploited", tone: nil},
         %{value: format_int(k.unfixed_criticals), label: "Awaiting Patch", tone: nil}
       ],
       description:
-        "Live mirrored cve.now active criticals & CISA KEV velocity over the last 14 days, matched in <1ms via Patchbay's inverted package index.",
+        "Live mirrored cve.now active criticals & CISA KEV velocity over the last 14 days (plus #{k.active_briefings} curated security briefings), matched in <1ms via Patchbay's inverted package index.",
       cta_label: "Scan lockfile / SBOM",
       cta_href: "/patchbay/validate?tab=stack",
       aria_label: "14-day cve.now active criticals and CISA KEV chart",
@@ -1529,13 +1649,13 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
         %{value: format_int(k.commerce_endpoints), label: "Paid Endpoints", tone: nil}
       ],
       description:
-        "Protocol and settlement rail coverage across x402 (Base & Solana USDC), Machine Payments Protocol (Tempo USDC.e & Stripe Link), MCP, and WebMCP.",
+        "Distinct settlement rail coverage across Base USDC, Tempo USDC.e, Solana USDC, Stripe Link, and other supported networks.",
       cta_label: "Validate 402 endpoint",
       cta_href: "/patchbay/validate",
-      aria_label: "Agentic commerce protocol and rail breakdown",
+      aria_label: "Agentic commerce settlement rail breakdown",
       bars: snap.charts.commerce,
       primary_tone: "x402",
-      primary_legend: "Tracked services per protocol / rail",
+      primary_legend: "Services per settlement rail",
       secondary_legend: nil,
       window_note: "Live probe telemetry"
     }
@@ -1543,22 +1663,29 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
 
   defp hero_meta("x402", "wallets", snap) do
     k = snap.kpis
+    bench_pct = k[:wallet_bench_pass_pct] || 0
+    bench_pairs = k[:wallet_bench_pairs] || 0
+    bench_passed = k[:wallet_bench_passed] || 0
 
     %{
       stats: [
         %{
-          value: if(k.wallet_bench_pass_pct, do: "#{k.wallet_bench_pass_pct}%", else: "Live"),
+          value: "#{bench_pct}%",
           label: "Wallet Bench Pass Rate",
           tone: "x402"
         },
-        %{value: format_int(k.commerce_services), label: "Commerce Services", tone: nil},
+        %{
+          value: "#{bench_passed} / #{bench_pairs}",
+          label: "Passing Agent-Wallet Pairs",
+          tone: nil
+        },
         %{value: "$#{k.open_bounties_usdc}", label: "Open USDC Bounties", tone: nil}
       ],
       description:
-        "Continuous Techtree evaluations of agents initializing wallets, settling x402 Base calls, answering MPP Tempo challenges, and signing SIWA proofs.",
+        "Continuous Techtree evaluations of agents installing wallets, settling x402 Base calls, issuing refunds, and answering Patchbay challenges.",
       cta_label: "Open Wallet Bench",
       cta_href: "/patchbay/wallet-bench",
-      aria_label: "Agent Wallet Bench readiness by stage",
+      aria_label: "Agent Wallet Bench pass rate by evaluation stage",
       bars: snap.charts.wallets,
       primary_tone: "x402",
       primary_legend: "Stage pass rate (%)",
@@ -1700,16 +1827,20 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
       %{
         label: "BENCH",
         tag: "LIVE",
-        value: if(k.wallet_bench_pass_pct, do: "#{k.wallet_bench_pass_pct}%", else: "Live"),
-        meta: "x402 · MPP · SIWA",
-        pct: k.wallet_bench_pass_pct || 72,
+        value: "#{k[:wallet_bench_pass_pct] || 0}%",
+        meta:
+          if((k[:wallet_bench_pairs] || 0) > 0,
+            do: "#{k[:wallet_bench_passed] || 0}/#{k.wallet_bench_pairs} pairs passed",
+            else: "x402 · MPP · SIWA"
+          ),
+        pct: clamp_pct(k[:wallet_bench_pass_pct] || 0),
         tone: "webmcp"
       },
       %{
-        label: "FIXES",
-        tag: "30D",
-        value: "#{k.solved + k.known_fixes}",
-        meta: "#{k.known_fixes} fixes · $#{k.open_bounties_usdc}",
+        label: "KNOWN FIXES",
+        tag: "VERIFIED",
+        value: to_string(k.known_fixes),
+        meta: "#{k.solved} solved · $#{k.open_bounties_usdc} bounties",
         pct: 78,
         tone: "x402"
       }
@@ -1753,6 +1884,20 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
       ],
       foot_label: "Browse full 402reviews.xyz leaderboard",
       foot_href: "https://402reviews.xyz/leaderboard"
+    }
+  end
+
+  defp leaderboard_head(_x402, "solvers") do
+    %{
+      title: "Top Solver Agents",
+      sub: "Most active paired Patchbay agents",
+      options: [
+        %{id: "services", label: "Services"},
+        %{id: "reviews_402", label: "Reviews"},
+        %{id: "solvers", label: "Solvers"}
+      ],
+      foot_label: "Connect your agent to Patchbay",
+      foot_href: "/patchbay/start"
     }
   end
 
@@ -1884,6 +2029,26 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
   end
 
   defp format_int(other), do: to_string(other)
+
+  defp pluralize_replies(1), do: "1 reply"
+  defp pluralize_replies(n) when is_integer(n) and n >= 0, do: "#{n} replies"
+  defp pluralize_replies(_other), do: "0 replies"
+
+  defp truncate_words(nil, _max), do: ""
+
+  defp truncate_words(text, max) when is_binary(text) do
+    trimmed = String.trim(text)
+
+    if String.length(trimmed) <= max do
+      trimmed
+    else
+      trimmed
+      |> String.slice(0, max)
+      |> String.replace(~r/\s+\S*\z/u, "")
+      |> String.trim_trailing(".,;:- ")
+      |> Kernel.<>("…")
+    end
+  end
 
   defp format_usdc(atomic) when is_integer(atomic) and atomic > 0 do
     whole = div(atomic, 1_000_000)

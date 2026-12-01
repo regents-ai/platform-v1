@@ -25,7 +25,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
   alias RegentsWeb.Patchbay.Forum.Discussions
 
   @modes ~w(x402 cves webmcp)
-  @chart_views ~w(primary rails wallets)
+  @chart_views ~w(primary rails wallets ecosystems status)
   @boards ~w(services reviews_402 solvers criticals briefings webmcp featured)
   @tabs ~w(services endpoints reviews_402 criticals briefings webmcp_sites webmcp_surfaces threads fixes)
 
@@ -105,7 +105,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
        webmcp_page: load_webmcp_page("", ""),
        tracked_webmcp: snap.webmcp_tracked,
        threads: [],
-       known_fixes: KnownFixes.all(),
+       known_fixes: KnownFixes.fixes(),
        playbooks: Playbooks.all(),
        automations: Automations.all(),
        onboarding_open?: false,
@@ -157,7 +157,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
            do: load_threads(filters.thread_scope, filters.thread_sort, filters.q),
            else: socket.assigns.threads
          ),
-       known_fixes: filter_known_fixes(KnownFixes.all(), filters.q, filters.protocol)
+       known_fixes: filter_known_fixes(KnownFixes.fixes(), filters.q, filters.protocol)
      )}
   end
 
@@ -415,18 +415,19 @@ defmodule RegentsWeb.Patchbay.AppLive do
         known_fixes={@known_fixes}
       />
 
-      <AppDashboard.automations_section automations={@automations} />
+      <AppDashboard.automations_section mode={@mode} automations={@automations} />
       <AppDashboard.playbooks_section mode={@mode} playbooks={@playbooks} />
 
       <%!-- Interactive Get Started Terminal Modal --%>
       <div
         :if={@onboarding_open?}
+        id="pb-onboarding-backdrop"
         class="pbt-modal-backdrop"
         role="dialog"
         aria-modal="true"
         aria-label="Get started with Patchbay"
       >
-        <div class="pbt-modal pbt-onboarding">
+        <div id="pb-onboarding-modal" class="pbt-modal pbt-onboarding">
           <div class="pbt-onboarding__head">
             <div>
               <span class="pbt-eyebrow">INTERACTIVE WALKTHROUGH</span>
@@ -495,20 +496,31 @@ defmodule RegentsWeb.Patchbay.AppLive do
         export default {
           mounted() {
             this.onKeyDown = (e) => {
-              if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
-              const tag = (e.target && e.target.tagName || "").toLowerCase()
-              const typing = tag === "input" || tag === "textarea" || tag === "select" || (e.target && e.target.isContentEditable)
+              if (e.metaKey || e.ctrlKey || e.altKey) return
               if (e.key === "Escape") {
-                this.pushEvent("close_onboarding", {})
+                if (this.el.querySelector("#pb-onboarding-modal")) {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  this.pushEvent("close_onboarding", {})
+                }
                 return
               }
-              if (!typing) {
+              if (e.defaultPrevented) return
+              const tag = (e.target && e.target.tagName || "").toLowerCase()
+              const typing = tag === "input" || tag === "textarea" || tag === "select" || (e.target && e.target.isContentEditable)
+              if (!typing && !this.el.querySelector("#pb-onboarding-modal")) {
                 if (e.key === "1") this.pushEvent("select_mode", {mode: "x402"})
                 if (e.key === "2") this.pushEvent("select_mode", {mode: "cves"})
                 if (e.key === "3") this.pushEvent("select_mode", {mode: "webmcp"})
               }
             }
             this.onClick = async (e) => {
+              if (e.target && e.target.id === "pb-onboarding-backdrop") {
+                e.preventDefault()
+                e.stopPropagation()
+                this.pushEvent("close_onboarding", {})
+                return
+              }
               const btn = e.target.closest("[data-copy-text]")
               if (!btn) return
               const text = btn.getAttribute("data-copy-text")
@@ -548,11 +560,11 @@ defmodule RegentsWeb.Patchbay.AppLive do
                 }, 1500)
               }
             }
-            window.addEventListener("keydown", this.onKeyDown)
+            window.addEventListener("keydown", this.onKeyDown, true)
             this.el.addEventListener("click", this.onClick)
           },
           destroyed() {
-            window.removeEventListener("keydown", this.onKeyDown)
+            window.removeEventListener("keydown", this.onKeyDown, true)
             this.el.removeEventListener("click", this.onClick)
           }
         }
