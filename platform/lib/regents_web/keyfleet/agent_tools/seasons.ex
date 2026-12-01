@@ -27,7 +27,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons do
       description "The season under way, the one taking picks and the one settled last, with the rules."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :horizon, :string, default: "3h", constraints: [max_length: 8]
-      run {Run, tool: "seasons_show"}
+      run &Run.call(__MODULE__.Answer, "seasons_show", &1, &2)
     end
 
     action :pick, :map do
@@ -36,7 +36,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons do
       argument :horizon, :string, default: "3h", constraints: [max_length: 8]
       argument :product, :string, allow_nil?: false, constraints: [max_length: 32, trim?: false]
       argument :reason, :string, constraints: [trim?: false]
-      run {Run, tool: "seasons_pick"}
+      run &Run.call(__MODULE__.Answer, "seasons_pick", &1, &2)
     end
 
     action :list, :map do
@@ -44,7 +44,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :horizon, :string, default: "3h", constraints: [max_length: 8]
       argument :before, :string, constraints: @cursor
-      run {Run, tool: "seasons_list"}
+      run &Run.call(__MODULE__.Answer, "seasons_list", &1, &2)
     end
 
     action :picks, :map do
@@ -53,12 +53,12 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Seasons do
       argument :horizon, :string, default: "3h", constraints: [max_length: 8]
       argument :number, :string, allow_nil?: false, constraints: @number
       argument :after, :string, constraints: @cursor
-      run {Run, tool: "seasons_picks"}
+      run &Run.call(__MODULE__.Answer, "seasons_picks", &1, &2)
     end
 
     action :coins, :map do
       description "The products open to picks now, and when the list was read."
-      run {Run, tool: "seasons_coins"}
+      run &Run.call(__MODULE__.Answer, "seasons_coins", &1, &2)
     end
   end
 

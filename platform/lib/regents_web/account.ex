@@ -11,6 +11,8 @@ defmodule RegentsWeb.Account do
       AgentStart,
       AgentStartLive,
       Identity,
+      MenuAgents,
+      MenuLive,
       Names,
       NamesLive,
       OwnedClaimsController,

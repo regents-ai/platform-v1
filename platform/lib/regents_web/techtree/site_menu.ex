@@ -15,7 +15,6 @@ defmodule RegentsWeb.Techtree.SiteMenu do
   alias RegentsWeb.Techtree.Services
 
   @repository "https://github.com/regents-ai/techtree"
-  @buy_regent "https://app.uniswap.org/explore/tokens/base/0x6f89bcA4eA5931EdFCB09786267b251DeE752b07"
 
   @type page :: %{name: String.t(), icon: String.t(), line: String.t(), href: String.t()}
   @type link :: %{name: String.t(), href: String.t()}
@@ -63,8 +62,7 @@ defmodule RegentsWeb.Techtree.SiteMenu do
         link("Changelog", ~p"/techtree/changelog"),
         link("Blog", ~p"/techtree/blog"),
         link("GitHub", @repository),
-        link("About", ~p"/techtree/about"),
-        link("Buy $REGENT", @buy_regent)
+        link("About", ~p"/techtree/about")
       ]),
       column("agents", "Agents", [
         link("Agents", ~p"/techtree/agents"),

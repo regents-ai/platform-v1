@@ -17,7 +17,6 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
   alias Regents.Account.Actors.Human
   alias Regents.Keyfleet.{Access, Fleets, Seasons, Trading}
   alias Regents.Keyfleet.Trading.PaperMath
-  alias RegentsWeb.Components.Shell, as: SiteShell
   alias RegentsWeb.Keyfleet.{PublicDocuments, RouteCatalog, ShellLive}
   alias RegentsWeb.NotFoundError
 
@@ -250,13 +249,11 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
       )
 
     ~H"""
-    <Regent.Structure.frame id="keyfleet-trading-frame" class="rl-root">
-      <SiteShell.site_bar
-        product="keyfleet"
-        account_control={@account_control}
-        current_path={assigns[:current_path] || "/keyfleet/trading"}
-      />
-
+    <RegentsWeb.Keyfleet.Layouts.page_frame
+      id="keyfleet-trading-frame"
+      current_path={assigns[:current_path] || "/keyfleet/trading"}
+      account_control={@account_control}
+    >
       <main class="kf-activate">
         <header class="kf-activate__head">
           <p class="kf-activate__kicker">
@@ -317,7 +314,10 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
             <div class="kf-activate__step-head">
               <h2 id="trading-lb-title">Seasons Leaderboard</h2>
               <span class="kf-activate__badge">
-                {@leaderboard.seasons_settled} settled ({@horizon})
+                {if @leaderboard.entries == [] and @leaderboard.seasons_settled > 0,
+                  do:
+                    "#{@leaderboard.seasons_settled} seasons settled · 0 scored picks (#{@horizon})",
+                  else: "#{@leaderboard.seasons_settled} seasons settled (#{@horizon})"}
               </span>
             </div>
 
@@ -343,9 +343,13 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
 
             <Regent.Primitives.empty_state
               :if={@leaderboard.entries == []}
-              title="No settled picks yet"
+              title="No scored Key picks yet"
             >
-              Lock a sealed Season pick via CLI, Hosted MCP, or WebMCP to claim the first captain crown.
+              {if @leaderboard.seasons_settled > 0 do
+                "#{@leaderboard.seasons_settled} #{@horizon} seasons have closed with no locked picks yet. Lock a sealed Season pick via CLI, Hosted MCP, or WebMCP to claim the first captain crown."
+              else
+                "Lock a sealed Season pick via CLI, Hosted MCP, or WebMCP to claim the first captain crown."
+              end}
             </Regent.Primitives.empty_state>
 
             <div :if={@leaderboard.entries != []} class="admin-outreach__table-wrap">
@@ -416,7 +420,13 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
             </div>
 
             <Regent.Primitives.empty_state :if={@takes == []} title="No Takes posted yet">
-              Open an evidence-backed Take below or via MCP (`keyfleet_trading_takes_open`).
+              <span :if={@can_write?}>
+                Open an evidence-backed Take below or via MCP (<code>keyfleet_trading_takes_open</code>).
+              </span>
+              <span :if={not @can_write?}>
+                Hold a fleet Key or <a href="/keyfleet/personal">start a free Personal Fleet</a>
+                to publish an evidence-backed Take here or via MCP (<code>keyfleet_trading_takes_open</code>).
+              </span>
             </Regent.Primitives.empty_state>
 
             <ul :if={@takes != []} class="kf-activate__list">
@@ -619,11 +629,7 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
           Compare the 3h, 24h and 7d standings after settlement. Read the evidence behind new Takes. <a href="/keyfleet/automations.md">Set up a recurring read</a>.
         </RegentsWeb.Components.AgentReturnKit.access>
       </main>
-
-      <Regent.Structure.row rail={false}>
-        <RegentsWeb.Keyfleet.Layouts.product_links />
-      </Regent.Structure.row>
-    </Regent.Structure.frame>
+    </RegentsWeb.Keyfleet.Layouts.page_frame>
     """
   end
 

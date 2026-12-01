@@ -11,6 +11,7 @@ defmodule RegentsWeb.Autolaunch do
       AgentFinishController,
       AgentLaunchController,
       AgentRobinhoodBidController,
+      AgentTools,
       AgentStakeController,
       AgentSwapController,
       AgentPaymentController,

@@ -276,7 +276,7 @@ defmodule RegentsWeb.Autolaunch.AgentTools.Account do
              :stake_prepare,
              :trade_prepare
            ]) do
-      authorize_unless Regents.Autolaunch.Prelaunch
+      authorize_if Regents.Autolaunch.LaunchesOpen
     end
 
     policy action([:my_after_hour_stocks, :after_hour_stocks_prepare]) do

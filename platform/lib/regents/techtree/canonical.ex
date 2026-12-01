@@ -112,8 +112,15 @@ defmodule Regents.Techtree.Canonical do
   defp write(_value), do: throw({__MODULE__, :unsupported_value})
 
   defp separated([first | rest], encode) do
-    [encode.(first) | Enum.map(rest, fn item -> [?, | encode.(item)] end)]
+    [encode.(first) | separated_tail(rest, encode)]
   end
+
+  defp separated_tail([], _encode), do: []
+
+  defp separated_tail([next | rest], encode),
+    do: [[?, | encode.(next)] | separated_tail(rest, encode)]
+
+  defp separated_tail(_improper, _encode), do: throw({__MODULE__, :unsupported_value})
 
   # Member names are ordered by their UTF-16 code units, big-endian, which is
   # not the order their UTF-8 bytes are in for anything outside the basic
@@ -129,7 +136,7 @@ defmodule Regents.Techtree.Canonical do
 
   # -- Strings --------------------------------------------------------------
 
-  defguardp unescaped(byte) when byte >= 0x20 and byte not in [?", ?\\]
+  defguardp unescaped(byte) when byte in 0x20..0x7F and byte not in [?", ?\\]
 
   # ASCII keys sort in byte order. A seven-byte word fits in a BEAM small integer.
   defp ascii?(<<word::56, rest::binary>>) when Bitwise.band(word, 0x80_80_80_80_80_80_80) == 0,
@@ -154,7 +161,13 @@ defmodule Regents.Techtree.Canonical do
     [binary_part(original, 0, length), escaped(byte) | escape(rest, rest, 0)]
   end
 
-  defp escape(<<_byte, rest::binary>>, original, length), do: escape(rest, original, length + 1)
+  defp escape(<<byte, rest::binary>>, original, length) when byte < 128,
+    do: escape(rest, original, length + 1)
+
+  defp escape(<<_codepoint::utf8, rest::binary>> = input, original, length),
+    do: escape(rest, original, length + byte_size(input) - byte_size(rest))
+
+  defp escape(_invalid, _original, _length), do: throw({__MODULE__, :unsupported_value})
 
   defp escaped(?"), do: ~S(\")
   defp escaped(?\\), do: ~S(\\)

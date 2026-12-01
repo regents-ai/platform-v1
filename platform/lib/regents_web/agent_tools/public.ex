@@ -18,12 +18,81 @@ defmodule RegentsWeb.AgentTools.Public do
 
   defmodule Refused do
     @moduledoc false
-    use Splode.Error, fields: [:body], class: :invalid
+    use Splode.Error, fields: [:status, :body], class: :invalid
+
+    def error(status, code, message, hint) do
+      {:error,
+       exception(status: status, body: %{error: %{code: code, message: message, hint: hint}})}
+    end
+
+    def unavailable,
+      do:
+        error(503, "unavailable", "The requested data is unavailable.", "Try again in a moment.")
+
+    @doc "Translates private domain failures into the public tool response."
+    def from_domain(%__MODULE__{} = refusal), do: {:error, refusal}
+    def from_domain(%{class: :forbidden}), do: pairing_required()
+
+    def from_domain(%Ash.Error.Invalid{errors: errors}) do
+      Enum.find_value(errors, &known_error/1) || unavailable()
+    end
+
+    def from_domain(_reason), do: unavailable()
+
+    defp known_error(%{message: "active pairing required"}), do: pairing_required()
+
+    defp known_error(%{field: field, message: "is already claimed"})
+         when field in [:label, :node],
+         do: error(409, "label_taken", "That label is already claimed.", "Choose another label.")
+
+    defp known_error(%{message: "no free claims are left"}),
+      do:
+        error(
+          422,
+          "no_free_claims",
+          "There are no free claims left.",
+          "Check your linked wallets and allowance."
+        )
+
+    defp known_error(%Ash.Error.Changes.InvalidArgument{field: :label, message: message}),
+      do: error(422, "invalid_label", "This label cannot be claimed.", message)
+
+    defp known_error(_error), do: nil
+
+    defp pairing_required,
+      do:
+        error(
+          403,
+          "agent_not_paired",
+          "A current pairing is required.",
+          "Pair this agent on the account's Agents page."
+        )
 
     def message(%{body: %{error: %{message: message}}}), do: message
   end
 
   actions do
+    action :stake_summary, :map do
+      description "Read the latest shared Base staking snapshot and emission APR."
+
+      run fn _input, _context ->
+        case Regents.Stake.overview() do
+          {:ok, snapshot} ->
+            value = Regents.Stake.Facts.locked_value(snapshot)
+
+            {:ok,
+             Map.put(
+               snapshot,
+               :total_value_locked_usd,
+               value && Decimal.to_string(Decimal.normalize(value), :normal)
+             )}
+
+          {:error, _} ->
+            Refused.unavailable()
+        end
+      end
+    end
+
     action :health, :map do
       description "Read regents.sh health, migration status, and folded product health."
 
@@ -340,8 +409,26 @@ defmodule RegentsWeb.AgentTools.Public do
   end
 
   policies do
-    policy always() do
-      forbid_if actor_attribute_equals(:role, :connected_app)
+    policy action([
+             :stake_summary,
+             :health,
+             :about,
+             :products,
+             :product,
+             :research_list,
+             :research_paper,
+             :articles_list,
+             :article,
+             :literature,
+             :public_profile,
+             :site_tools_regents,
+             :site_tools_patchbay,
+             :site_tools_autolaunch,
+             :site_tools_techtree,
+             :site_tools_keyfleet,
+             :site_tools_all,
+             :siwa_help
+           ]) do
       authorize_if always()
     end
   end

@@ -115,6 +115,10 @@ defmodule RegentsWeb.Keyfleet.Components.BuyKey do
     }
   end
 
+  def offer(%{failed?: true, sales: %{buy: nil}}) do
+    %{state: :soon, cost: "—", key: nil, price: nil, why: "Couldn’t read sales just now"}
+  end
+
   def offer(%{sales: %{buy: nil}}) do
     %{state: :soon, cost: "—", key: nil, price: nil, why: "Sales open soon"}
   end

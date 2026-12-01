@@ -31,9 +31,9 @@ defmodule RegentsWeb.Patchbay.Plugs.PairedAgent do
 
     pairing = %{id: agent.pairing_id, privy_user_id: agent.privy_user_id}
 
-    case attach_member(conn, agent.wallet_address, pairing, account) do
-      {:ok, conn} -> conn
-      {:error, failure} -> deny(conn, failure)
+    case author(agent.wallet_address, pairing, account) do
+      {:ok, actor} -> assign_actor(conn, actor)
+      {:error, reason} -> deny(conn, %{reason: reason, source: :paired_agent})
     end
   end
 
@@ -82,40 +82,63 @@ defmodule RegentsWeb.Patchbay.Plugs.PairedAgent do
     end
   end
 
-  @doc "Resolve delegation after the caller has already verified this exact SIWA wallet request."
-  def attach_verified_wallet(conn, address) do
-    with true <- Regex.match?(~r/\A0x[0-9a-f]{40}\z/, address),
-         {:ok, pairing, account} <- Agent.pairing_account(address),
-         {:ok, conn} <- attach_member(conn, address, pairing, account) do
+  @doc "Resolve a shared paired actor to its Patchbay author and beneficiary, preserving the pairing episode."
+  def forum_actor(
+        %Agent{
+          wallet_address: wallet,
+          pairing: %Regents.Account.Actors.Human{},
+          pairing_id: id,
+          privy_user_id: owner,
+          human_account_id: account_id
+        } = agent
+      ) do
+    with true <- Agent.authenticated?(agent),
+         {:ok, %{id: ^id, privy_user_id: ^owner} = pairing, %{id: ^account_id} = account} <-
+           Agent.pairing_account(wallet) do
+      author(wallet, pairing, account)
+    else
+      {:error, :person_not_here} -> {:error, :person_not_here}
+      {:error, :not_paired} -> {:error, :agent_not_paired}
+      {:error, _unavailable} -> {:error, :agent_unavailable}
+      _changed -> {:error, :agent_not_paired}
+    end
+  end
+
+  def forum_actor(_other), do: {:error, :agent_not_paired}
+
+  @doc "Resolve delegation for the separately admitted payment wallet."
+  def attach_verified_wallet(conn, wallet) do
+    with true <- Regex.match?(~r/\A0x[0-9a-f]{40}\z/, wallet),
+         {:ok, pairing, account} <- Agent.pairing_account(wallet),
+         {:ok, actor} <- author(wallet, pairing, account) do
       {:ok,
-       SharedPairing.recheck_before_response(conn, address, pairing.id, pairing.privy_user_id)}
+       conn
+       |> assign_actor(actor)
+       |> SharedPairing.recheck_before_response(wallet, pairing.id, pairing.privy_user_id)}
     else
       {:error, :not_paired} -> refused(:agent_not_paired)
       {:error, :person_not_here} -> refused(:person_not_here)
-      {:error, %{reason: _} = failure} -> {:error, failure}
       _ -> refused(:agent_unavailable)
     end
   end
 
-  defp attach_member(conn, address, pairing, account) do
+  defp author(wallet, pairing, account) do
     with %Member{} = beneficiary <- CurrentProfile.member_for_account(account),
          true <- Member.may_act?(beneficiary),
          {:ok, profile} <-
-           Members.upsert_from_wallet(%{wallet_address: address}, upsert_fields: []),
+           Members.upsert_from_wallet(%{wallet_address: wallet}, upsert_fields: []),
          true <- Member.may_act?(profile) do
-      actor = Actor.new(profile, beneficiary, account, pairing)
-
-      # A stable agent identity preserves request keys across MCP reconnects and CLI calls.
-      {:ok,
-       conn
-       |> assign(:agent_actor, actor)
-       |> assign(:current_profile, actor)
-       |> assign(:forum_session_id, pairing.id)}
+      {:ok, Actor.new(profile, beneficiary, account, pairing)}
     else
-      {:error, :not_paired} -> refused(:agent_not_paired)
-      {:error, :person_not_here} -> refused(:person_not_here)
-      _ -> refused(:agent_unavailable)
+      _unavailable -> {:error, :agent_unavailable}
     end
+  end
+
+  defp assign_actor(conn, actor) do
+    conn
+    |> assign(:agent_actor, actor)
+    |> assign(:current_profile, actor)
+    |> assign(:forum_session_id, actor.pairing_id)
   end
 
   @doc """

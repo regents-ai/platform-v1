@@ -1,8 +1,9 @@
 defmodule RegentsWeb.Techtree.SwarmVerifySpecs do
   @moduledoc """
   Offline inputs for the Swarm Verify playground. Files are unmodified snapshots
-  of formal/techtree (OrderLifecycle), techtree/swarm-verify (TaskLease), and
-  uplift-factory/formal (FactorySpendLease), including their recorded traces.
+  of formal/techtree (OrderLifecycle), techtree/swarm-verify (TaskLease),
+  uplift-factory/formal (FactorySpendLease), and cloak/formal
+  (SessionHistoryIsolation), including their recorded traces.
   """
 
   @directory Application.app_dir(:regents, "priv/techtree/swarm_verify")
@@ -22,6 +23,12 @@ defmodule RegentsWeb.Techtree.SwarmVerifySpecs do
        {"LockReserve", "Reserve GPU spend under a lock"},
        {"ReapOnFailure", "Shut down the VM after failure"},
        {"FencedDeliver", "Allow a single delivery"}
+     ]},
+    {"SessionHistoryIsolation", "SessionHistoryIsolation.cfg", "session-isolation-valid.jsonl",
+     "session-isolation-bypass-bug.jsonl",
+     [
+       {"RedactAtAdmission", "Redact secrets before Pi writes session JSONL"},
+       {"IsolateSessionStore", "Block Pi tools from reading ~/.pi session files"}
      ]}
   ]
 
@@ -40,6 +47,6 @@ defmodule RegentsWeb.Techtree.SwarmVerifySpecs do
             })
           end)
 
-  @doc "The three bounded models with their checked configurations and reference observations."
+  @doc "The four bounded models with their checked configurations and reference observations."
   def all, do: @specs
 end

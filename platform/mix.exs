@@ -243,7 +243,10 @@ defmodule Regents.MixProject do
         # links: Fleet -> FleetVisibility (+1), Trading -> Take/TakeVersion/TakeCritique/PaperOrder
         # (+4), those four resources -> Keyfleet.Access.Check (+4), and Keyfleet.AgentTools ->
         # AgentTools.Trading (+1), bringing compile-connected edges to 310.
-        "xref graph --label compile-connected --fail-above 310",
+        # Techtree PostMath adds one durable resource link (`PostMath -> ProofBundle`, +1) while
+        # lifting Keyfleet.AgentTools `Run`/`Workspace.Read` action captures (-15) and flattening
+        # Autolaunch `LaunchesOpen` (-9) cut 24 compile-connected edges, bringing the baseline to 280.
+        "xref graph --label compile-connected --fail-above 280",
         "ash.codegen --check",
         "usage_rules.sync --check",
         "regents.route_handoff --check",

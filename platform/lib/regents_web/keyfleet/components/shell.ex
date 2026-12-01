@@ -18,9 +18,8 @@ defmodule RegentsWeb.Keyfleet.Components.Shell do
 
   def shell(assigns) do
     ~H"""
-    <div
+    <Regent.Structure.frame
       id="app-shell"
-      class="rg-sheet"
       phx-hook="KeyfleetShell"
       data-app={@route_spec.app_id}
       data-variant={RegentsWeb.Motion.standard("tabs")}
@@ -44,7 +43,7 @@ defmodule RegentsWeb.Keyfleet.Components.Shell do
       </div>
 
       {render_slot(@buy_key)}
-    </div>
+    </Regent.Structure.frame>
     """
   end
 

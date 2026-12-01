@@ -20,8 +20,7 @@ defmodule RegentsWeb.ContentSecurityPolicy do
   Launch pictures are this site's own (`Regents.Autolaunch.StoredImage`).
 
   `showcase/0` is `sign_in/0` for the local showcase, which frames its own
-  preview page. `errors/1` is the baseline plus one request's nonce, for the
-  saved-errors page.
+  preview page. The saved-errors dashboard uses the reading policy.
 
   A page that loads anything else adds each origin to the one directive and the
   one profile that needs it.
@@ -122,16 +121,6 @@ defmodule RegentsWeb.ContentSecurityPolicy do
       _ ->
         []
     end
-  end
-
-  @doc """
-  The baseline plus the one style element and one script element the saved-errors
-  page writes inline, each admitted by this request's nonce
-  (`RegentsWeb.ErrorsAdmin`). It never starts sign-in.
-  """
-  def errors(nonce) do
-    nonce = "'nonce-#{nonce}'"
-    @baseline |> add(%{"script-src" => [nonce], "style-src" => [nonce]}) |> render()
   end
 
   @doc """

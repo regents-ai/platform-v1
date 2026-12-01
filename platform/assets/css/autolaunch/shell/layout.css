@@ -29,11 +29,10 @@
    them on every side but the bottom, where that room is the row's gap to the words
    below, so the buttons sit where they do there. The light itself shows only on a
    live page and comes with the first one. */
-.regent-footer__buttons {
+.regent-footer__social {
   grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-1);
   margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0; padding: var(--space-2);
 }
-.regent-footer__buttons .regent-social-links { gap: 0; }
 /* The developer guide opens the same list above its text. */
 .document-page > .agent-tools-button { justify-self: start; margin-bottom: var(--space-3); }
 .regent-footer p { margin: 0; }
@@ -54,11 +53,9 @@
 .regent-footer__guide-body p { margin: 0; color: var(--rg-p-muted); }
 .regent-footer__guide-body a { min-height: 2.75rem; }
 .regent-footer__guide-body:popover-open { display: grid; }
-.regent-social-links { display: flex; align-items: center; gap: var(--space-2); }
-.regent-social-links a { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; color: inherit; }
-@media (hover: hover) { .regent-footer__buttons .regent-social-links a:hover { background: color-mix(in oklch, var(--color-fg) 6%, transparent); } }
-.regent-social-links svg { width: 1.25rem; height: 1.25rem; }
-.regent-social-links a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.regent-footer__social > a { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; color: inherit; }
+@media (hover: hover) { .regent-footer__social > a:hover { background: color-mix(in oklch, var(--color-fg) 6%, transparent); } }
+.regent-footer__social > a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 /* Copy to Agent matches the regents.sh App button: a charcoal plate with corner marks
    that close into a full outline on hover. */
 .rg-button.copy-agent-guide { --rg-p-accent: var(--palette-charcoal); --rg-p-on-accent: var(--palette-platinum); }

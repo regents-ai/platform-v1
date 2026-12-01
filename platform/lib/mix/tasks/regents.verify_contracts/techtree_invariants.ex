@@ -18,7 +18,7 @@ defmodule Mix.Tasks.Regents.VerifyContracts.TechtreeInvariants do
   @doc "Runs all formal state-space proofs and shrinking property suites."
   @spec run() :: [String.t()]
   def run do
-    check_order_lifecycle_bundle() ++
+    check_everystate_bundles() ++
       check_wasm_worker_csp() ++
       check_state_machine_bfs() ++
       check_runbook_properties() ++
@@ -64,31 +64,58 @@ defmodule Mix.Tasks.Regents.VerifyContracts.TechtreeInvariants do
   defp maybe_add(errors, true, message), do: [message | errors]
   defp maybe_add(errors, false, _message), do: errors
 
-  defp check_order_lifecycle_bundle do
-    with {:ok, bytes} <-
-           File.read(
-             "priv/techtree/formal_proofs/regents-techtree-order-lifecycle-everystate-v1.proof.json"
-           ),
+  defp check_everystate_bundles do
+    swarm = "priv/techtree/swarm_verify"
+
+    [
+      {"OrderLifecycle", "order-lifecycle", "../formal/techtree/models", "OrderLifecycle.cfg",
+       "../formal/techtree/conformance"},
+      {"FactorySpendLease", "factory-spend-lease", swarm, "FactorySpendLease.cfg", swarm},
+      {"TaskLease", "task-lease", swarm, "TaskLeaseRun.cfg", swarm},
+      {"SessionHistoryIsolation", "session-history-isolation", swarm,
+       "SessionHistoryIsolation.cfg", swarm}
+    ]
+    |> Enum.flat_map(&check_everystate_bundle/1)
+  end
+
+  defp check_everystate_bundle({model, slug, model_dir, config, trace_dir}) do
+    bundle = "priv/techtree/formal_proofs/regents-techtree-#{slug}-everystate-v1.proof.json"
+
+    with {:ok, bytes} <- File.read(bundle),
          {:ok, document} <- Proof.decode_json(bytes),
          {:ok,
           %{
             report_kind: "StateMachineConformanceReport",
             signer_algorithm: "hybrid_ed25519_mldsa65",
             report_digest: digest,
-            summary: %{spec_module: "OrderLifecycle", verdict: "pass"}
-          }} <-
-           Proof.verify(document) do
+            summary: %{spec_module: ^model, verdict: "pass"}
+          }} <- Proof.verify(document) do
       report = Enum.find(document["objects"], &(&1["digest"] == digest))
 
-      for {field, path} <- [
-            {"spec_sha256", "../formal/techtree/models/OrderLifecycle.tla"},
-            {"config_sha256", "../formal/techtree/models/OrderLifecycle.cfg"}
-          ],
-          report["spec"][field] != Digest.hash_bytes(File.read!(path)),
-          do: "Signed OrderLifecycle proof does not match #{path} (#{field})."
+      spec_errors =
+        for {field, file} <- [{"spec_sha256", "#{model}.tla"}, {"config_sha256", config}],
+            path = Path.join(model_dir, file),
+            not matches_file?(report["spec"][field], path),
+            do: "Signed #{model} proof does not match #{path} (#{field})."
+
+      trace_errors =
+        for %{"trace" => trace_file, "trace_sha256" => trace_digest} <-
+              report["spec"]["trace_conformance"],
+            path = Path.join(trace_dir, trace_file),
+            not matches_file?(trace_digest, path),
+            do: "Signed #{model} proof trace does not match #{path} (#{trace_file})."
+
+      spec_errors ++ trace_errors
     else
-      {:error, reason} -> ["Signed OrderLifecycle proof failed verification: #{inspect(reason)}"]
-      {:ok, _} -> ["Expected a passing hybrid-signed OrderLifecycle state machine report."]
+      {:error, reason} -> ["Signed #{model} proof failed verification: #{inspect(reason)}"]
+      {:ok, _} -> ["Expected a passing hybrid-signed #{model} state machine report."]
+    end
+  end
+
+  defp matches_file?(digest, path) do
+    case File.read(path) do
+      {:ok, bytes} -> Digest.hash_bytes(bytes) == digest
+      {:error, _reason} -> false
     end
   end
 

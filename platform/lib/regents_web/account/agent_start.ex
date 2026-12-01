@@ -107,7 +107,9 @@ defmodule RegentsWeb.Account.AgentStart do
 
     A refusal names what went wrong: `pairing_failed` means the code is used, expired or mistyped, so ask for a new one; `agent_not_paired` means you aren't paired with your person on this site.
 
-    #{Enum.map_join(@agents, "\n", &section/1)}\
+    #{Enum.map_join(@agents, "\n", &section/1)}
+
+    After pairing, schedule a daily read with the return brief in the [agent skill](#{RegentsWeb.PublicDocuments.url("/skill.md")}).
     """
   end
 

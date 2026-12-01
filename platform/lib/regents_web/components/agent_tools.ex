@@ -1,33 +1,26 @@
 defmodule RegentsWeb.Components.AgentTools do
   @moduledoc """
-  The WebMCP tools every page offers an agent, read when this module compiles
-  from `priv/tool_manifest.json`, the file the pages register them from
-  (`assets/js/public_tools.ts`). The button says how many there are and opens a
-  dialog listing each tool with its description, which copies the list as
-  Markdown, or every Regent site's tools at once.
+  The active product's WebMCP inspector. Its count, tool list and Markdown
+  use the same manifest served by the product capabilities endpoint.
   """
-
   use Phoenix.Component
 
-  manifest = Application.app_dir(:regents, "priv/tool_manifest.json")
-  @external_resource manifest
+  alias Regents.SiteTools
 
-  @tools (for tool <- manifest |> File.read!() |> Jason.decode!() |> Map.fetch!("tools") do
-            %{name: tool["name"], title: tool["title"], description: tool["description"]}
-          end)
+  @doc "The Regent site's browser tools."
+  def tools, do: product_tools("regents")
 
-  @count "#{length(@tools)} WebMCP Tools"
-  @label "Agents see #{@count}"
+  defp product_tools(product) do
+    case SiteTools.tools(product) do
+      {:ok, tools} -> tools
+      {:error, _reason} -> []
+    end
+  end
 
-  @doc "The list of WebMCP tools from `priv/tool_manifest.json`."
-  def tools, do: @tools
+  defp known_product(product), do: if(product in SiteTools.sites(), do: product, else: "regents")
+  defp count(tools), do: "#{length(tools)} WebMCP Tools"
 
-  @markdown """
-  # Regents Labs: #{@label}
-
-  #{Enum.map_join(@tools, "\n\n", &"## #{&1.title}\n\n`#{&1.name}`\n\n#{&1.description}")}
-  """
-
+  attr :product, :string, default: "regents"
   attr :id, :string, required: true
   attr :dialog, :string, required: true, doc: "The id of the `dialog/1` it opens."
   attr :class, :string, default: nil, doc: "Classes for a button given its own words."
@@ -53,7 +46,8 @@ defmodule RegentsWeb.Components.AgentTools do
   end
 
   def button(assigns) do
-    assigns = assign(assigns, label: @label, count: @count)
+    count = assigns.product |> known_product() |> product_tools() |> count()
+    assigns = assign(assigns, label: "Agents see #{count}", count: count)
 
     ~H"""
     <button
@@ -70,6 +64,7 @@ defmodule RegentsWeb.Components.AgentTools do
     """
   end
 
+  attr :product, :string, default: "regents"
   attr :id, :string, required: true
 
   @doc """
@@ -82,7 +77,17 @@ defmodule RegentsWeb.Components.AgentTools do
   last through the page connecting and every later update.
   """
   def dialog(assigns) do
-    assigns = assign(assigns, label: @label, tools: @tools, markdown: @markdown)
+    product = known_product(assigns.product)
+    tools = product_tools(product)
+    label = "Agents see #{count(tools)}"
+
+    markdown = """
+    # #{SiteTools.name(product)}: #{label}
+
+    #{Enum.map_join(tools, "\n\n", &"## #{&1.title}\n\n`#{&1.name}`\n\n#{&1.description}")}
+    """
+
+    assigns = assign(assigns, label: label, tools: tools, markdown: markdown)
 
     ~H"""
     <Regent.Structure.dialog

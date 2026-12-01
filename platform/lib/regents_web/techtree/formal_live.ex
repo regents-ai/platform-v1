@@ -9,10 +9,14 @@ defmodule RegentsWeb.Techtree.FormalLive do
 
   use RegentsWeb, :live_view
 
+  alias Regents.Limits
   alias Regents.Techtree.PostMath.{Proof, Registry}
   alias RegentsWeb.Components.PostMath
   alias RegentsWeb.Techtree.Components.BookCall
   alias RegentsWeb.Techtree.Layouts
+
+  @allowed_provers ~w(lean4 rocq isabelle everystate)
+  @allowed_kinds ~w(FormalProofReport CryptoConformanceReport StateMachineConformanceReport)
 
   import RegentsWeb.Techtree.Components.Marketing, only: [field: 1, opening: 1]
 
@@ -98,17 +102,64 @@ defmodule RegentsWeb.Techtree.FormalLive do
 
   @impl true
   def mount(_params, _session, socket) do
+    all_proofs = Registry.list()
+
     {:ok,
      assign(socket,
        page_title: "Formal",
        frontier: @frontier,
        mailto: mailto(),
-       proofs: Registry.list(),
-       registry_summary: Registry.summary(),
+       filter_prover: nil,
+       filter_kind: nil,
+       filter_pq_only: false,
+       proofs: all_proofs,
+       registry_summary: Registry.summary(all_proofs),
+       submit_rate_key: peer_rate_key(socket),
        proof_input: "",
        submit_result: nil,
        submit_error: nil
      )}
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    prover = allowed_filter(params["prover"], @allowed_provers)
+    kind = allowed_filter(params["kind"], @allowed_kinds)
+    pq_only = params["post_quantum_only"] in ["true", "1"]
+    all_proofs = Registry.list()
+
+    {:noreply,
+     assign(socket,
+       filter_prover: prover,
+       filter_kind: kind,
+       filter_pq_only: pq_only,
+       registry_summary: Registry.summary(all_proofs),
+       proofs: Registry.filter(all_proofs, prover: prover, kind: kind, post_quantum_only: pq_only)
+     )}
+  end
+
+  defp allowed_filter(value, allowed) when is_binary(value) do
+    trimmed = String.trim(value)
+    if trimmed in allowed, do: trimmed, else: nil
+  end
+
+  defp allowed_filter(_value, _allowed), do: nil
+
+  defp peer_rate_key(socket) do
+    case get_connect_info(socket, :peer_data) do
+      %{address: address} -> {:live, :inet.ntoa(address) |> to_string()}
+      _ -> {:live, "anonymous"}
+    end
+  rescue
+    _ -> {:live, "anonymous"}
+  end
+
+  defp filtered_proofs(all_proofs, assigns) do
+    Registry.filter(all_proofs,
+      prover: assigns.filter_prover,
+      kind: assigns.filter_kind,
+      post_quantum_only: assigns.filter_pq_only
+    )
   end
 
   @doc "The email the page starts: to build@regents.sh, with its subject and the lines its body asks for."
@@ -145,17 +196,62 @@ defmodule RegentsWeb.Techtree.FormalLive do
   end
 
   def handle_event("submit_formal_proof", %{"document" => raw}, socket) when is_binary(raw) do
+    cond do
+      Regents.read_only?() ->
+        {:noreply,
+         assign(socket,
+           submit_result: nil,
+           submit_error:
+             "This preview site is read-only and does not accept formal proof submissions."
+         )}
+
+      byte_size(raw) > Proof.maximum_bytes() ->
+        {:noreply,
+         assign(socket,
+           submit_result: nil,
+           submit_error: "Proof is larger than #{Proof.maximum_bytes()} bytes."
+         )}
+
+      rate_limited?(socket) ->
+        {:noreply,
+         assign(socket,
+           submit_result: nil,
+           submit_error: "Formal proof submission rate limit reached. Try again in a minute."
+         )}
+
+      true ->
+        submit_proof_input(raw, socket)
+    end
+  end
+
+  def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp rate_limited?(socket) do
+    if Process.whereis(Regents.RateLimiter) do
+      Limits.spend(
+        :techtree_formal_proof_submits,
+        socket.assigns[:submit_rate_key] || {:live, "anonymous"}
+      ) ==
+        :limited
+    else
+      false
+    end
+  end
+
+  defp submit_proof_input(raw, socket) do
     trimmed = String.trim(raw)
 
     with true <-
            trimmed != "" || {:error, "Paste a techtree.post-math.proof.v1alpha1 JSON bundle."},
          {:ok, doc} <- Proof.decode_json(trimmed),
          {:ok, entry, status} <- Registry.submit(doc) do
+      all_proofs = Registry.list()
+
       {:noreply,
        assign(socket,
          proof_input: raw,
-         proofs: Registry.list(),
-         registry_summary: Registry.summary(),
+         proofs: filtered_proofs(all_proofs, socket.assigns),
+         registry_summary: Registry.summary(all_proofs),
          submit_result: %{entry: entry, status: status},
          submit_error: nil
        )}
@@ -173,8 +269,6 @@ defmodule RegentsWeb.Techtree.FormalLive do
     end
   end
 
-  def handle_event(_event, _params, socket), do: {:noreply, socket}
-
   defp short_digest("sha256:" <> rest), do: "sha256:" <> String.slice(rest, 0, 16) <> "…"
   defp short_digest(other), do: to_string(other)
 
@@ -183,8 +277,35 @@ defmodule RegentsWeb.Techtree.FormalLive do
   defp signer_label("ed25519"), do: "ED25519"
   defp signer_label(other), do: String.upcase(to_string(other))
 
+  defp filter_links(prover, kind, pq_only) do
+    [
+      {"All", "/techtree/formal", is_nil(prover) and is_nil(kind) and not pq_only},
+      {"Lean 4", filter_path("lean4", nil, pq_only), prover == "lean4" and is_nil(kind)},
+      {"Crypto conformance", filter_path(nil, "CryptoConformanceReport", pq_only),
+       kind == "CryptoConformanceReport" and is_nil(prover)},
+      {"Everystate", filter_path("everystate", nil, pq_only),
+       prover == "everystate" and is_nil(kind)}
+    ]
+  end
+
+  defp filter_path(nil, nil, false), do: "/techtree/formal"
+
+  defp filter_path(prover, kind, pq_only) do
+    params =
+      [prover: prover, kind: kind, post_quantum_only: pq_only]
+      |> Enum.filter(fn {_key, value} -> value end)
+
+    "/techtree/formal?" <> URI.encode_query(params)
+  end
+
   @impl true
   def render(assigns) do
+    assigns =
+      assigns
+      |> assign_new(:filter_prover, fn -> nil end)
+      |> assign_new(:filter_kind, fn -> nil end)
+      |> assign_new(:filter_pq_only, fn -> false end)
+
     ~H"""
     <Layouts.page wide flush>
       <.opening
@@ -216,8 +337,9 @@ defmodule RegentsWeb.Techtree.FormalLive do
           <p>
             Every bundle carries RFC 8785 digests and an Ed25519, ML-DSA-65, or hybrid signature.
             Lean reports include their axiom audit. Everystate reports record the model run,
-            planted bugs, and trace checks. Committed bundles ship in git. Live submissions
-            verify immediately and can be opened as a PR into <code>priv/techtree/formal_proofs/</code>.
+            planted bugs, and trace checks. Committed bundles ship in git. The registry saves
+            verified submissions to its database. During an outage, it keeps them temporarily
+            in memory. Submit again after recovery to save a copy.
           </p>
         </header>
 
@@ -242,6 +364,26 @@ defmodule RegentsWeb.Techtree.FormalLive do
           </div>
         </dl>
 
+        <nav class="mk-band__actions" aria-label="Filter verified proof bundles">
+          <.link
+            :for={
+              {label, path, active} <- filter_links(@filter_prover, @filter_kind, @filter_pq_only)
+            }
+            patch={path}
+            class={["rg-button rg-button--no-arrow", !active && "rg-button--secondary"]}
+            aria-current={active && "page"}
+          >{label}</.link>
+          <.link
+            patch={filter_path(@filter_prover, @filter_kind, !@filter_pq_only)}
+            class={["rg-button rg-button--no-arrow", !@filter_pq_only && "rg-button--secondary"]}
+            aria-label={
+              if @filter_pq_only,
+                do: "Post-quantum only, on. Remove filter.",
+                else: "Post-quantum only, off. Apply filter."
+            }
+          >Post-quantum only</.link>
+        </nav>
+        <p :if={@proofs == []} role="status">No verified bundles match these filters.</p>
         <ol class="formal-frontier__list">
           <li :for={proof <- @proofs}>
             <time datetime={proof.registered_at}>

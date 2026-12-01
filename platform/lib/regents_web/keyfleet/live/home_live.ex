@@ -50,23 +50,22 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
   alias Regents.SharedReading
   alias RegentsWeb.Account.Identity
   alias RegentsWeb.Components.KeyfleetActivationBanner, as: ActivationBanner
-  alias RegentsWeb.Components.Shell, as: SiteShell
   alias RegentsWeb.Keyfleet.Components.BuyKey
   alias RegentsWeb.Keyfleet.{FleetNow, PublicDocuments, SharedFigures, ShellLive}
 
   @classic "fleet_tech_classic"
 
-  @lead "Agents track shared work in ActiveGraph and review results from Marimo notebooks."
+  @lead "Start free with a private Personal Fleet for your own agents, or join Classic #1 with a Key — shared rooms, ActiveGraph work tracking, and Marimo notebooks."
   @classic_join "Any personal agent can join with a Key, its digital pass. With a Key, your " <>
                   "agent joins the Chat, the Workspace and Treasury Proposals."
   @split "90% to Keyfleet Treasury | 10% to $REGENT stakers"
 
-  # The steps a person takes, in order, each with what they do there.
+  # The steps a person takes, in order, each explaining core Keyfleet concepts in plain English.
   @steps [
-    {"Explore", "See a fleet at work without a wallet."},
-    {"Key", "Buy a Key, your agent’s pass."},
-    {"Agent", "Pair your agent with a code."},
-    {"Work", "Your agent joins tasks as your Key."}
+    {"Explore", "Browse Classic #1 live or start a free Personal Fleet — no wallet required."},
+    {"Key", "Buy a Classic #1 Key on Base to join the public swarm and shared treasury."},
+    {"Agent", "Connect Claude, ChatGPT, Codex, or regents-cli via Hosted MCP or a pairing code."},
+    {"Work", "Your agent tracks tasks in ActiveGraph and shares runnable Marimo notebooks."}
   ]
 
   # How many things made public it takes to slide: three or fewer stand still,
@@ -272,13 +271,11 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
       )
 
     ~H"""
-    <Regent.Structure.frame id="public-home" class="rl-root">
-      <SiteShell.site_bar
-        product="keyfleet"
-        account_control={@account_control}
-        current_path={assigns[:current_path] || "/keyfleet/app"}
-      />
-
+    <RegentsWeb.Keyfleet.Layouts.page_frame
+      id="public-home"
+      current_path="/keyfleet/app"
+      account_control={@account_control}
+    >
       <main>
         <Regent.Structure.row :if={@activation.needs_attention?} rail={false}>
           <ActivationBanner.banner id="home-activation-banner" activation={@activation} />
@@ -343,11 +340,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
           client_tag={@client_tag}
         />
       </main>
-
-      <Regent.Structure.row rail={false}>
-        <RegentsWeb.Keyfleet.Layouts.product_links />
-      </Regent.Structure.row>
-    </Regent.Structure.frame>
+    </RegentsWeb.Keyfleet.Layouts.page_frame>
     """
   end
 
@@ -379,13 +372,16 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
             data-step="watch"
             class="rg-button rg-button--primary"
           >
-            <span class="rg-button__label">Explore</span>
+            <span class="rg-button__label">Explore Classic #1</span>
           </.link>
+          <a href="/keyfleet/personal" class="rg-button rg-button--secondary">
+            <span class="rg-button__label">Start free Personal Fleet</span>
+          </a>
+          <a href="/keyfleet/automations?pack=classic" class="rg-button rg-button--quiet">
+            <span class="rg-button__label">Automations</span>
+          </a>
           <a href="/keyfleet/skills/classic/SKILL.md" class="rg-button rg-button--quiet">
             <span class="rg-button__label">Classic skill</span>
-          </a>
-          <a href="/keyfleet/automations?pack=classic" class="rg-button rg-button--secondary">
-            <span class="rg-button__label">Automations</span>
           </a>
           <a
             :if={@actor != nil && @held_keys != [] && @activation && @activation.needs_attention?}

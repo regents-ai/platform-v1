@@ -27,7 +27,6 @@ defmodule RegentsWeb.ShellLive do
   alias RegentsWeb.Account.PairLive
   alias RegentsWeb.Account.PointsLive
   alias RegentsWeb.Account.RegentProfileLive
-  alias RegentsWeb.Cloak.CloakLive
   alias RegentsWeb.DocsLive
   alias RegentsWeb.EventInput
   alias RegentsWeb.PaperProDailyLive
@@ -180,24 +179,10 @@ defmodule RegentsWeb.ShellLive do
     <.shell
       route_spec={@route_spec}
       account_control={@account_control}
+      account={current_account(@access_context)}
+      lease={@session_lease}
       shell_instance={@shell_instance}
     >
-      <:agents :if={current_account(@access_context)}>
-        <.live_component
-          module={RegentsWeb.Account.MenuAgents}
-          id="shell-agents"
-          lease={@session_lease}
-          account={current_account(@access_context)}
-        />
-      </:agents>
-      <:pairing_panel :if={current_account(@access_context)}>
-        <.live_component
-          module={RegentsWeb.Account.PairingBox}
-          id="shell-pairing-box"
-          lease={@session_lease}
-          account={current_account(@access_context)}
-        />
-      </:pairing_panel>
       <:content>
         <.link
           :if={@route_spec.route_id == :blog && Regents.Blog.admin?(current_account(@access_context))}
@@ -254,6 +239,7 @@ defmodule RegentsWeb.ShellLive do
 
         <PairLive.page
           :if={@route_spec.route_id == :pair}
+          signed_out_reason={@signed_out_reason}
           lease={@session_lease}
           account={current_account(@access_context)}
           start={@pair_start}
@@ -353,9 +339,7 @@ defmodule RegentsWeb.ShellLive do
           agent={@route_params["agent"]}
         />
 
-        <CloakLive.page :if={@route_spec.route_id == :cloak} />
         <SiwaLive.page :if={@route_spec.route_id == :siwa} />
-        <CloakLive.install :if={@route_spec.route_id == :cloak_install} />
 
         <.live_component
           :if={

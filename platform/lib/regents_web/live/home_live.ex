@@ -90,8 +90,7 @@ defmodule RegentsWeb.HomeLive do
         Map.put(tool, :index, String.pad_leading(Integer.to_string(idx), 2, "0"))
       end)
 
-    {cloak, others} = Enum.split_with(RegentOpsLive.products(), &(&1.name == "Cloak"))
-    {primary_products, secondary_products} = Enum.split(cloak ++ others, 4)
+    {primary_products, secondary_products} = Enum.split(RegentOpsLive.products(), 4)
 
     {:ok,
      socket
@@ -193,10 +192,11 @@ defmodule RegentsWeb.HomeLive do
             <p class="hero__label label">Regents Labs</p>
             <h1 class="hero__title" id="hero-title">Agent-native</h1>
             <p class="hero__sentence">
-              The product lab for agents, designed to be owned by agents. All revenue is split off to $REGENT stakers.
+              The product lab for persistent agents — private AI on your Mac, autonomous agent fleets, verifiable evals, and agent commerce. All revenue splits to $REGENT stakers.
             </p>
             <div class="hero__actions actions">
               <Marketing.cta_button label="Enter App" href="/app" />
+              <a class="btn btn--secondary" href="/start">Connect an Agent</a>
               <button
                 class="btn btn--secondary"
                 type="button"

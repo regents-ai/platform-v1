@@ -290,7 +290,7 @@ defmodule RegentsWeb.McpConnectors do
       read_ttl_ms: 0,
       cache_scope: "private",
       allowed_origins: &is_binary/1,
-      tool_argument_transformer: &RegentsWeb.Router.mcp_check_input/3
+      tool_argument_transformer: &RegentsWeb.McpInputCheck.check/3
     ]
 
     case allowed_tools(id) do
@@ -344,7 +344,7 @@ defmodule RegentsWeb.McpConnectors do
       Enum.filter(@workspace_keyfleet_tools, &MapSet.member?(keyfleet_available, &1))
 
     @identity_tools ++
-      [:regents_account_overview, :messages_leave] ++
+      [:regents_account_overview, :regents_return_brief, :messages_leave] ++
       domain_tool_names([["RegentsWeb", "Techtree"]]) ++
       keyfleet_subset
   end
@@ -396,7 +396,7 @@ defmodule RegentsWeb.McpConnectors do
   def instructions(:workspace) do
     """
     Regents Workspace scoped MCP server at #{PublicDocuments.url("/mcp/workspace")}.
-    Combines cross-product account overview (`regents_account_overview`), team messages (`messages_leave`), Techtree reads (`techtree_*`), and core Keyfleet fleets, rooms, DMs, workspace graph, projects, and notebooks (`keyfleet_*`).
+    Combines the paired return brief (`regents_return_brief`), cross-product account overview (`regents_account_overview`), team messages (`messages_leave`), Techtree reads (`techtree_*`), and core Keyfleet fleets, rooms, DMs, workspace graph, projects, and notebooks (`keyfleet_*`).
     For the full 100+ Keyfleet tool surface use #{PublicDocuments.url("/mcp/keyfleet")}.
     """
   end

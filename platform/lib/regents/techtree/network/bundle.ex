@@ -163,7 +163,6 @@ defmodule Regents.Techtree.Network.Bundle do
   @skill_path "skill.json"
   @skill_folder "skill/"
   @skill_entry "SKILL.md"
-  @envelope_keys ~w(payload payload_digest signature)
 
   @maximum_files 256
 
@@ -208,8 +207,6 @@ defmodule Regents.Techtree.Network.Bundle do
     ".yml" => "application/yaml",
     ".py" => "text/x-python"
   }
-  @skill_artifact_keys ~w(files name parent_skill_digest root_digest schema_version source_kind)
-  @skill_file_keys ~w(digest media_type path size)
 
   # What a private key or an API key looks like, the CLI's list exactly. A
   # transaction hash looks exactly like a private key, so a Skill may hold
@@ -694,13 +691,17 @@ defmodule Regents.Techtree.Network.Bundle do
 
   defp signed_envelope(bytes) do
     with {:ok, decoded} <- Jason.decode(bytes),
-         true <- is_map(decoded),
-         true <- Enum.sort(Map.keys(decoded)) == Enum.sort(@envelope_keys) do
+         true <- envelope?(decoded) do
       {:ok, decoded}
     else
       _other -> :plain
     end
   end
+
+  defp envelope?(%{"payload" => _, "payload_digest" => _, "signature" => _} = document),
+    do: map_size(document) == 3
+
+  defp envelope?(_document), do: false
 
   # -- 9 and 10. The key and what it signed ----------------------------------
 
@@ -1011,8 +1012,8 @@ defmodule Regents.Techtree.Network.Bundle do
            "parent_skill_digest" => parent
          } = artifact
        )
-       when is_binary(name) and name != "" do
-    Enum.sort(Map.keys(artifact)) == @skill_artifact_keys and Digest.valid?(root) and
+       when map_size(artifact) == 6 and is_binary(name) and name != "" do
+    Digest.valid?(root) and
       (is_nil(parent) or Digest.valid?(parent)) and Enum.all?(entries, &skill_file?/1)
   end
 
@@ -1022,17 +1023,19 @@ defmodule Regents.Techtree.Network.Bundle do
          %{"path" => path, "media_type" => media_type, "size" => size, "digest" => digest} =
            entry
        )
-       when is_binary(path) and path != "" and is_binary(media_type) and media_type != "" and
-              is_integer(size) and size >= 0 do
-    Enum.sort(Map.keys(entry)) == @skill_file_keys and Digest.valid?(digest)
+       when map_size(entry) == 4 and is_binary(path) and path != "" and is_binary(media_type) and
+              media_type != "" and is_integer(size) and size >= 0 do
+    Digest.valid?(digest)
   end
 
   defp skill_file?(_entry), do: false
 
   defp skill_paths(listed, sent) do
-    with :ok <- reduce_while_ok(listed ++ Enum.sort(Map.keys(sent)), &skill_path/1),
+    paths = Enum.sort(Map.keys(sent))
+
+    with :ok <- reduce_while_ok(listed ++ paths, &skill_path/1),
          :ok <- skill_entry(listed) do
-      if Enum.sort(Map.keys(sent)) == listed do
+      if paths == listed do
         :ok
       else
         {:error,
@@ -1040,8 +1043,8 @@ defmodule Regents.Techtree.Network.Bundle do
            :skill_fingerprint_mismatch,
            "the Skill's files are not exactly the ones its fingerprint lists, in order",
            %{
-             "unlisted" => Enum.sort(Map.keys(sent) -- listed),
-             "missing" => Enum.sort(listed -- Map.keys(sent))
+             "unlisted" => paths -- listed,
+             "missing" => Enum.sort(listed -- paths)
            }
          )}
       end
@@ -1088,11 +1091,11 @@ defmodule Regents.Techtree.Network.Bundle do
 
   defp skill_sizes(listed, sent) do
     oversized =
-      Enum.find(Enum.sort(sent), fn {_path, bytes} ->
-        byte_size(bytes) > @skill_maximum_file_bytes
+      Enum.find(listed, fn path ->
+        byte_size(Map.fetch!(sent, path)) > @skill_maximum_file_bytes
       end)
 
-    total = sent |> Map.values() |> Enum.map(&byte_size/1) |> Enum.sum()
+    total = Enum.sum_by(sent, fn {_path, bytes} -> byte_size(bytes) end)
 
     cond do
       length(listed) > @skill_maximum_files ->
@@ -1103,7 +1106,7 @@ defmodule Regents.Techtree.Network.Bundle do
 
       oversized ->
         skill_too_large(%{
-          "path" => elem(oversized, 0),
+          "path" => oversized,
           "maximum_file_bytes" => @skill_maximum_file_bytes
         })
 
@@ -1303,7 +1306,7 @@ defmodule Regents.Techtree.Network.Bundle do
   # `/var/` by chance, so the signature itself is not read as text here;
   # everything else in the document is.
   defp unsigned(%{"signature" => %{"signature" => _signature}} = document) do
-    if Enum.sort(Map.keys(document)) == Enum.sort(@envelope_keys),
+    if envelope?(document),
       do: Map.update!(document, "signature", &Map.delete(&1, "signature")),
       else: document
   end

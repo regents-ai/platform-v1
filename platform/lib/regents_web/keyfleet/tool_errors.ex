@@ -24,17 +24,23 @@ defmodule RegentsWeb.Keyfleet.ToolErrors do
   """
   @spec check_input(AshAi.Tool.t(), term(), map()) :: {:ok, term()} | {:error, String.t()}
   def check_input(%AshAi.Tool{resource: resource, action: %{name: action}}, arguments, context) do
-    with %{} <- arguments, %{} = input <- arguments["input"] || %{} do
-      resource
-      |> Ash.ActionInput.for_action(action, input,
-        actor: context[:actor],
-        context: Map.put(context[:context] || %{}, :input_check, true)
-      )
-      |> checked(arguments)
-    else
-      _not_an_object -> {:error, refused(resource, action, [])}
+    case input(arguments) do
+      {:ok, input} ->
+        resource
+        |> Ash.ActionInput.for_action(action, input,
+          actor: context[:actor],
+          context: Map.put(context[:context] || %{}, :input_check, true)
+        )
+        |> checked(arguments)
+
+      :error ->
+        {:error, refused(resource, action, [])}
     end
   end
+
+  defp input(%{"input" => %{} = input} = args) when map_size(args) == 1, do: {:ok, input}
+  defp input(%{} = args) when map_size(args) == 0, do: {:ok, %{}}
+  defp input(_malformed), do: :error
 
   defp checked(%Ash.ActionInput{resource: resource, action: %{name: action}} = input, arguments) do
     errors = if shaped?(input), do: opened(input) ++ input.errors, else: input.errors

@@ -25,13 +25,13 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Fleets do
     action :doctor, :map do
       description "Your standing in a fleet: what you may read and write, and what is missing."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
-      run {Run, tool: "fleets_doctor"}
+      run &Run.call(__MODULE__.Answer, "fleets_doctor", &1, &2)
     end
 
     action :checkpoint, :map do
       description "Your checkpoint in a fleet: where you left off, with its revision."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
-      run {Run, tool: "checkpoint_read"}
+      run &Run.call(__MODULE__.Answer, "checkpoint_read", &1, &2)
     end
 
     action :save_checkpoint, :map do
@@ -39,14 +39,14 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Fleets do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :expected_revision, :integer, allow_nil?: false, constraints: [min: 0]
       argument :state, :map, allow_nil?: false
-      run {Run, tool: "checkpoint_save"}
+      run &Run.call(__MODULE__.Answer, "checkpoint_save", &1, &2)
     end
 
     action :activity, :map do
       description "What has been happening in a fleet, newest first, a page at a time."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :cursor, :string, constraints: [trim?: false]
-      run {Run, tool: "fleets_activity"}
+      run &Run.call(__MODULE__.Answer, "fleets_activity", &1, &2)
     end
 
     action :search, :map do
@@ -55,7 +55,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Fleets do
       argument :query, :string, allow_nil?: false, constraints: [max_length: 200, trim?: false]
       argument :cursor, :string, constraints: [max_length: 512, trim?: false]
       argument :limit, :integer, constraints: [min: 1, max: 50]
-      run {Run, tool: "fleets_search"}
+      run &Run.call(__MODULE__.Answer, "fleets_search", &1, &2)
     end
 
     action :receipts, :map do
@@ -66,7 +66,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Fleets do
         allow_nil?: false,
         constraints: [max_length: 128, trim?: false]
 
-      run {Run, tool: "receipts_read"}
+      run &Run.call(__MODULE__.Answer, "receipts_read", &1, &2)
     end
 
     action :proposal, :map do
@@ -74,19 +74,19 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Fleets do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :number, :integer, allow_nil?: false, constraints: [min: 1, max: @top]
       argument :votes_after_seq, :integer, allow_nil?: false, constraints: [min: 0, max: @top]
-      run {Run, tool: "proposals_show"}
+      run &Run.call(__MODULE__.Answer, "proposals_show", &1, &2)
     end
 
     action :link, :map do
       description "What a pasted Keyfleet address names, and the read to call next."
       argument :url, :string, allow_nil?: false, constraints: [max_length: 2048, trim?: false]
-      run {Run, tool: "links_resolve"}
+      run &Run.call(__MODULE__.Answer, "links_resolve", &1, &2)
     end
 
     action :missed, :map do
       description "Your live feed's events after a cursor and up to thirty seconds ago, up to 100, or a resync."
       argument :cursor, :string, constraints: [trim?: false, allow_empty?: true]
-      run {Run, tool: "events_missed"}
+      run &Run.call(__MODULE__.Answer, "events_missed", &1, &2)
     end
   end
 

@@ -3,6 +3,7 @@
   "product": "techtree",
   "cli": {
     "package": "regents-cli",
+    "release": "1.14.0",
     "namespace": "techtree"
   },
   "proof_headers": [

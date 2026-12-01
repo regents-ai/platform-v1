@@ -209,7 +209,6 @@ export const LabBlocks = {
           .add(nodes, {opacity: [0, 1], scale: [0.82, 1], duration: 560, delay: stagger(60)}, 140)
           .set(beams, {opacity: 1, strokeDasharray: (beam: unknown) => `${length(beam)} ${length(beam)}`, strokeDashoffset: length}, 0)
           .add(beams, {strokeDashoffset: 0, duration: 520, delay: stagger(28)}, 420)
-          .add(root.querySelectorAll(".lab-blocks__name"), {opacity: [0, 1], duration: 300, delay: stagger(40)}, 640)
       })
 
       const events = new AbortController()

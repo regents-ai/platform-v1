@@ -139,6 +139,7 @@ defmodule Regents.Account.Accounts.LinkedIdentity do
     end
 
     policy action(:read_mine) do
+      authorize_if {RegentAgents.Checks.Paired, repo: Regents.Repo}
       authorize_if actor_attribute_equals(:__struct__, Regents.Account.Actors.Human)
     end
   end

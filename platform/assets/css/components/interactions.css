@@ -59,7 +59,6 @@ a.rg-discussion__author {
 #shell-sidebar li > button,
 #shell-sidebar [data-tree] > a,
 #shell-sidebar [data-tree] > span a,
-.mobile-menu-button,
 .shell-menu-close,
 .shell-dialog-close,
 .agent-tools-button,
@@ -78,7 +77,7 @@ a.rg-discussion__author {
 }
 
 /* Align shell dialog close corner geometry with the sharp chamfered system. */
-:where(.regents-frame) .shell-dialog-close {
+.shell-dialog-close {
   border-radius: 0;
 }
 
@@ -335,7 +334,6 @@ a.wallet-bench__score {
   }
 
   #shell-sidebar [data-tree] > span a:hover,
-  .mobile-menu-button:hover,
   .shell-menu-close:hover,
   .shell-dialog-close:hover,
   .agent-tools__close:hover,
@@ -506,7 +504,6 @@ a.wallet-bench__score {
   .rg-bar__product:active,
   .rg-bar__crown:active,
   .rg-tip-button:active,
-  .mobile-menu-button:active,
   .shell-menu-close:active,
   .shell-dialog-close:active,
   .agent-tools-button:active,

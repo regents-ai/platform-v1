@@ -44,10 +44,11 @@ defmodule Regents.Products.AccountOverview.Summary do
         patchbay = read_patchbay(account)
         techtree = read_techtree(actor, human_actor, account)
         paired_agents = read_paired_agents(account)
-        points = read_points(actor)
+        {balance, points} = read_points(actor)
 
         overview = %{
-          account: account_summary(account, actor, paired_agents, points),
+          account: account_summary(account, actor, paired_agents, balance),
+          points: points,
           keyfleet: keyfleet,
           autolaunch: autolaunch,
           patchbay: patchbay,
@@ -119,7 +120,7 @@ defmodule Regents.Products.AccountOverview.Summary do
     with {:ok, count} <- Ash.count(query),
          {:ok, agents} <-
            query
-           |> Ash.Query.select([:id, :name, :harness, :wallet])
+           |> Ash.Query.select([:id, :name, :harness, :wallet, :last_contact_at])
            |> Ash.Query.limit(@preview_limit)
            |> Ash.read() do
       items =
@@ -128,7 +129,8 @@ defmodule Regents.Products.AccountOverview.Summary do
             id: agent.id,
             name: agent.name,
             harness: to_string(agent.harness),
-            wallet: agent.wallet
+            wallet: agent.wallet,
+            last_contact_at: agent.last_contact_at
           }
         end)
 
@@ -145,17 +147,15 @@ defmodule Regents.Products.AccountOverview.Summary do
 
   defp read_points(actor) do
     case RegentPoints.summary(actor: actor) do
-      {:ok, %{balance_micro: micro}} when is_integer(micro) ->
-        format_micro_points(micro)
-
-      {:ok, %{balance: balance}} when is_binary(balance) ->
-        balance
+      {:ok, %{balance_micro: micro} = summary} when is_integer(micro) ->
+        {format_micro_points(micro), Regents.Products.AccountOverview.Points.overview(summary)}
 
       _ ->
-        nil
+        {nil, %{status: "unavailable"}}
     end
   rescue
-    _ -> nil
+    _error in [Ash.Error.Unknown, DBConnection.ConnectionError, Postgrex.Error] ->
+      {nil, %{status: "unavailable"}}
   end
 
   defp format_micro_points(micro) do
@@ -215,13 +215,23 @@ defmodule Regents.Products.AccountOverview.Summary do
       paused_agents_count: activation.paused_agents_count,
       unscheduled_agents_count: activation.unscheduled_agents_count,
       activation_state: Atom.to_string(activation.state),
+      check_ins: fleet_check_ins(activation.fleets),
       needs_attention: activation.needs_attention?,
       activate_path: activation.activate_path,
+      primary_fleet_id: activation.primary_fleet_id,
       primary_fleet_name: activation.primary_fleet_name,
       primary_fleet_path: activation.primary_fleet_path,
       keys: key_items,
       primary_action: keyfleet_primary_action(has_keys, key_items, activation)
     }
+  end
+
+  defp fleet_check_ins(fleets) do
+    for fleet <- fleets, agent <- fleet.agents do
+      agent
+      |> Map.take([:name, :status, :schedule_status, :schedule_minutes, :last_check_in_at])
+      |> Map.put(:fleet_id, fleet.fleet_id)
+    end
   end
 
   defp keyfleet_item(key, catalog_by_id, agents_by_key) do
@@ -267,6 +277,8 @@ defmodule Regents.Products.AccountOverview.Summary do
       paused_agents_count: 0,
       unscheduled_agents_count: 0,
       activation_state: "unavailable",
+      primary_fleet_id: nil,
+      check_ins: [],
       needs_attention: false,
       activate_path: "/keyfleet/activate",
       primary_fleet_name: nil,

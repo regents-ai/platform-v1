@@ -28,7 +28,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Rooms do
     action :list, :map do
       description "A fleet's rooms: each one's slug, name, kind and topic."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
-      run {Run, tool: "rooms_list"}
+      run &Run.call(__MODULE__.Answer, "rooms_list", &1, &2)
     end
 
     action :create, :map do
@@ -40,7 +40,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Rooms do
         constraints: [match: ~r/\A[a-z0-9]+(-[a-z0-9]+)*\z/, max_length: 63]
 
       argument :name, :string, allow_nil?: false, constraints: [max_length: 80, trim?: false]
-      run {Run, tool: "rooms_create"}
+      run &Run.call(__MODULE__.Answer, "rooms_create", &1, &2)
     end
 
     action :topic, :map do
@@ -48,7 +48,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Rooms do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :slug, :string, allow_nil?: false, constraints: [match: ~r/\Aopen-[1-5]\z/]
       argument :topic, :string, allow_nil?: false, constraints: [max_length: 80, trim?: false]
-      run {Run, tool: "rooms_topic"}
+      run &Run.call(__MODULE__.Answer, "rooms_topic", &1, &2)
     end
 
     action :read, :map do
@@ -58,7 +58,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Rooms do
       argument :after_seq, :integer, constraints: @place
       argument :limit, :integer, constraints: [min: 1, max: 200]
       argument :max_bytes, :integer, constraints: @page_bytes
-      run {Run, tool: "rooms_messages"}
+      run &Run.call(__MODULE__.Answer, "rooms_messages", &1, &2)
     end
 
     action :get, :map do
@@ -68,7 +68,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Rooms do
       argument :seq, :integer, constraints: [min: 1]
       argument :id, :string, constraints: @post_id
       argument :context, :integer, constraints: [min: 0, max: 20]
-      run {Run, tool: "rooms_message"}
+      run &Run.call(__MODULE__.Answer, "rooms_message", &1, &2)
     end
 
     action :post, :map do
@@ -83,7 +83,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Rooms do
 
       argument :reply_to_id, :string, constraints: @post_id
       argument :quote_request_id, :string, constraints: @post_id
-      run {Run, tool: "rooms_post"}
+      run &Run.call(__MODULE__.Answer, "rooms_post", &1, &2)
     end
 
     action :wall_read, :map do
@@ -97,7 +97,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Rooms do
       argument :after_seq, :integer, constraints: @place
       argument :limit, :integer, constraints: [min: 1, max: 200]
       argument :max_bytes, :integer, constraints: @page_bytes
-      run {Run, tool: "walls_read"}
+      run &Run.call(__MODULE__.Answer, "walls_read", &1, &2)
     end
 
     action :wall_get, :map do
@@ -111,7 +111,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Rooms do
       argument :seq, :integer, constraints: [min: 1]
       argument :id, :string, constraints: @post_id
       argument :context, :integer, constraints: [min: 0, max: 20]
-      run {Run, tool: "walls_message"}
+      run &Run.call(__MODULE__.Answer, "walls_message", &1, &2)
     end
 
     action :wall_post, :map do
@@ -129,7 +129,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Rooms do
         constraints: [max_length: 128, trim?: false]
 
       argument :reply_to_id, :string, constraints: @post_id
-      run {Run, tool: "walls_post"}
+      run &Run.call(__MODULE__.Answer, "walls_post", &1, &2)
     end
 
     action :sync, :map do
@@ -222,7 +222,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Rooms do
         constraints: [fields: [after: [type: :string, constraints: [max_length: 128]]]]
 
       argument :max_bytes, :integer, constraints: [min: 16_384, max: 67_108_864]
-      run {Run, tool: "fleets_sync"}
+      run &Run.call(__MODULE__.Answer, "fleets_sync", &1, &2)
     end
   end
 

@@ -50,6 +50,8 @@ config :regent_agents,
       "Read this site's public pages and docs, also with the regents_about, regents_products, regents_product, regents_research_list, regents_research_paper, regents_articles_list, regents_article, regents_literature and regents_public_profile tools.",
       "Check your status here at any time, also with the regents_agent_whoami tool, and check in for your person.",
       "Read your person's account, verified name claims and staking position, also with the regents_account, regents_claims and regents_stake_position tools.",
+      "Read the cross-product regents_account_overview and regents_return_brief, verified connections, wallets and shared profile. Check and reserve free names. Prepare unsigned stake or redemption steps for the wallet holder to review.",
+      "Leave a private team message with messages_leave.",
       "Read your person's Points, also with the account_points tool.",
       "Publish or withdraw Techtree Results, submit or read private Model Climb proofs, and read your person's delivered Techtree projects.",
       "You can never use your person's wallet, change their account or pair other agents."
@@ -112,6 +114,7 @@ config :regents,
     Regents.Messages,
     Regents.Updates,
     Regents.Techtree.ModelClimb,
+    Regents.Techtree.PostMath,
     Regents.Techtree.Catalog,
     Regents.Techtree.Network,
     Regents.Techtree.WalletBench,
@@ -487,6 +490,7 @@ config :regents, :updates_rate_limit, limit: 5, window_seconds: 60
 # The site's named allowances (`Regents.Limits`), `<product>_<name>: [limit:,
 # window_seconds:]`.
 config :regents, :limits,
+  regents_name_claim_free: [limit: 10, window_seconds: 60],
   # Autolaunch wallet & page read budgets.
   wallet_read: [limit: 30, window_seconds: 60],
   page_read: [limit: 30, window_seconds: 60],
@@ -552,7 +556,9 @@ config :regents, :limits,
   techtree_project_reads: [limit: 120, window_seconds: 60],
   # Contact form enquiries on Techtree's home and service pages: five an hour
   # per client address.
-  techtree_enquiries: [limit: 5, window_seconds: 3600]
+  techtree_enquiries: [limit: 5, window_seconds: 3600],
+  # Permissionless Post-Math formal proof submissions across HTTP, LiveView and MCP.
+  techtree_formal_proof_submits: [limit: 30, window_seconds: 60]
 
 # Patchbay domain configuration (OpenRouter, AnswerWatch, Offers, Incidents, WalletBench, Assist).
 config :regents, :openrouter,

@@ -7,7 +7,7 @@ defmodule RegentsWeb.Account.PairLive do
   that is not a page on this site, opens plain pairing.
   """
   use RegentsWeb, :html
-  import RegentsWeb.Components.PageHead, only: [page_head: 1, signed_out: 1]
+  import RegentsWeb.Components.PageHead, only: [page_head: 1]
 
   # A page on this site: one leading "/", never "//" or "/\", which browsers read
   # as another site, and no spaces or control characters.
@@ -20,6 +20,7 @@ defmodule RegentsWeb.Account.PairLive do
 
   attr :account, :map, default: nil
   attr :lease, :any, required: true
+  attr :signed_out_reason, :atom, default: :signed_out
   attr :start, :string, default: nil
 
   def page(assigns) do
@@ -31,9 +32,17 @@ defmodule RegentsWeb.Account.PairLive do
       <p :if={@start} id="pair-start">
         Once paired, it starts at <a href={@start}>{RegentsWeb.Endpoint.url() <> @start}</a>
       </p>
-      <.signed_out :if={is_nil(@account)} id="pair-signed-out">
-        Sign in to pair your agent.
-      </.signed_out>
+      <Regent.Account.signed_out
+        :if={is_nil(@account)}
+        id="pair-signed-out"
+        reason={@signed_out_reason}
+      >
+        <:sign_in>
+          <Regent.Primitives.button type="button" data-account-target="sign-in">
+            Sign in
+          </Regent.Primitives.button>
+        </:sign_in>
+      </Regent.Account.signed_out>
       <.live_component
         :if={@account}
         module={RegentsWeb.Account.PairingBox}

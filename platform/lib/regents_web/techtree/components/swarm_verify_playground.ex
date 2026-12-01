@@ -125,11 +125,32 @@ defmodule RegentsWeb.Techtree.Components.SwarmVerifyPlayground do
               <button type="button" class="rg-button rg-button--secondary" id="sv-download">Download .json</button>
               <span id="sv-export-status" role="status"></span>
             </div>
+            <section class="sv-cli" aria-labelledby="sv-cli-title">
+              <div class="sv-actions">
+                <h5 id="sv-cli-title">Sign &amp; submit with CLI</h5>
+                <button type="button" class="rg-button rg-button--secondary" id="sv-copy-cli">Copy CLI</button>
+                <span id="sv-cli-status" role="status"></span>
+              </div>
+              <p>Download the draft, then run this command in its directory.</p>
+              <code
+                :for={{spec, index} <- Enum.with_index(@specs)}
+                data-cli-for={spec.root}
+                hidden={index != 0}
+              >{cli_command(spec.root)}</code>
+            </section>
             <a href="/techtree/formal">Browse signed post-quantum proofs in Techtree Formal →</a>
           </section>
         </div>
       </Regent.Structure.panel>
     </section>
     """
+  end
+
+  defp cli_command(spec) when is_binary(spec) do
+    unless Regex.match?(~r/\A[A-Za-z0-9_-]+\z/, spec),
+      do: raise(ArgumentError, "invalid Swarm Verify spec identifier: #{inspect(spec)}")
+
+    "regents techtree formal sign #{spec}-everystate-draft.json --out #{spec}.proof.json && " <>
+      "regents techtree formal submit --file #{spec}.proof.json"
   end
 end

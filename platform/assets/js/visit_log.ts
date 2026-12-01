@@ -9,7 +9,7 @@ export type VisitLine =
   | {name: "page.error"; where: string; outcome: "error" | "unhandledrejection"}
   | {name: "tool.unsent"; where: string; outcome: "unreachable" | "outcome_unknown"}
   | {name: "press.unsent"; where: string; outcome: "lost"}
-  | {name: "step"; where: "sign_in_opened"}
+  | {name: "step"; where: "sign_in_opened" | "skill_copied"}
 
 const most = 20
 const waiting: VisitLine[] = []

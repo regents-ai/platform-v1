@@ -4787,5 +4787,10 @@
     "x-agent-wallet-address",
     "x-agent-chain-id",
     "content-digest"
-  ]
+  ],
+  "cli": {
+    "package": "regents-cli",
+    "release": "1.14.0",
+    "namespace": "patchbay"
+  }
 }

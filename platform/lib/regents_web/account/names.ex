@@ -137,6 +137,8 @@ defmodule RegentsWeb.Account.Names do
   defp claim_name(socket, name) do
     with %Human{} = actor <- Identity.human_actor(socket),
          {:ok, claim} <- Names.claim_free_name(name, actor: actor) do
+      RegentsWeb.VisitLog.step("name_claimed")
+
       socket
       |> load_names()
       |> load_claims()

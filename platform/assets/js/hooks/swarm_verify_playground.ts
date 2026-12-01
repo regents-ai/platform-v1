@@ -95,6 +95,7 @@ function mount(root: HTMLElement) {
   const reset = find<HTMLButtonElement>("#sv-reset")
   const proof = find("#sv-proof")
   const exportStatus = find("#sv-export-status")
+  const cliStatus = find("#sv-cli-status")
   const jsonl = find<HTMLTextAreaElement>("#sv-jsonl")
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
   const runButtons = root.querySelectorAll<HTMLButtonElement>("[data-run]")
@@ -138,6 +139,7 @@ function mount(root: HTMLElement) {
     exported = undefined
     proof.hidden = true
     exportStatus.textContent = ""
+    cliStatus.textContent = ""
     metrics.replaceChildren()
     details.replaceChildren()
     if (ready) say("Ready to run")
@@ -172,6 +174,9 @@ function mount(root: HTMLElement) {
   }
 
   function showSpec() {
+    for (const command of root.querySelectorAll<HTMLElement>("[data-cli-for]")) {
+      command.hidden = command.dataset.cliFor !== spec.root
+    }
     for (const group of root.querySelectorAll<HTMLElement>("[data-guards]")) {
       group.hidden = group.dataset.guards !== spec.root
     }
@@ -335,6 +340,18 @@ function mount(root: HTMLElement) {
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 0)
     exportStatus.textContent = "Download started."
+  }, options)
+
+  find("#sv-copy-cli").addEventListener("click", async () => {
+    const version = inputsVersion
+    const command = root.querySelector<HTMLElement>("[data-cli-for]:not([hidden])")?.textContent?.trim()
+    if (!command) return
+    try {
+      await navigator.clipboard.writeText(command)
+      if (version === inputsVersion) cliStatus.textContent = "Command copied."
+    } catch {
+      if (version === inputsVersion) cliStatus.textContent = "Clipboard unavailable. Select the command to copy it."
+    }
   }, options)
 
   function startWorker() {

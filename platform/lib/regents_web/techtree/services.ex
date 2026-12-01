@@ -156,6 +156,38 @@ defmodule RegentsWeb.Techtree.Services do
     status: :tested,
     line: "Reviews a Skill as it is written."
   }
+  @autofa %{
+    maker: "NVIDIA",
+    name: "AutoFA",
+    href: "https://github.com/NVIDIA/AutoFA",
+    status: :tested,
+    line:
+      "Screens Harbor and Verifiers rollouts for grader tampering, git-history lookup, and reward hacks."
+  }
+  @nemo_relay %{
+    maker: "NVIDIA",
+    name: "NeMo-Relay",
+    href: "https://github.com/NVIDIA/NeMo-Relay",
+    status: :tested,
+    line:
+      "Imports ATOF/ATIF coding-agent trajectories into evals and hosts Cloak-Shield pre-call guardrails."
+  }
+  @sol_pi %{
+    maker: "NVIDIA",
+    name: "SoL-Pi",
+    href: "https://github.com/NVlabs/SoL-Pi",
+    status: :tested,
+    line:
+      "Local-only Pi 1.3.0 Action Fusion and ObservationPack harness extension with zero extra model calls."
+  }
+  @openshell_prover %{
+    maker: "OpenShell",
+    name: "Policy Prover",
+    href: "https://github.com/ai-openshell/openshell",
+    status: :tested,
+    line:
+      "Proves Z3 SMT filesystem, process, and network containment boundaries for sandboxed agent policies."
+  }
   @nemotron %{
     maker: "NVIDIA",
     name: "Nemotron",
@@ -223,9 +255,13 @@ defmodule RegentsWeb.Techtree.Services do
     @prime_rl,
     @model_factory,
     @skill_evaluator,
+    @autofa,
+    @nemo_relay,
+    @sol_pi,
     @nemotron,
     @skill2env,
     @nemoclaw,
+    @openshell_prover,
     @repo2rlenv,
     @harbor,
     @skill_opt,
@@ -293,6 +329,7 @@ defmodule RegentsWeb.Techtree.Services do
         ],
         receive: [
           "The original Skill and the revised one.",
+          "A portable agentskills.io bundle (skill-card.md, evals.json, BENCHMARK.md) with fail-closed Hybrid Post-Quantum detached manifest signatures (ED25519 + NIST FIPS 205 SLH-DSA-SHA2-128f).",
           "A report covering cost, new errors, and uncertainty in the results.",
           "The exact setup it ran on.",
           "One command that reruns it."
@@ -389,6 +426,14 @@ defmodule RegentsWeb.Techtree.Services do
         },
         tools: [
           tool(@verifiers, "Packages the cases, runs them and scores them."),
+          tool(
+            @autofa,
+            "Screens rollouts for grader tampering, git-history lookup, and reward hacks."
+          ),
+          tool(
+            @nemo_relay,
+            "Imports ATOF/ATIF traces from Claude Code, Codex, Hermes, and Pi into scrubbed eval cases."
+          ),
           tool(@prime_rl, "Runs the whole evaluation at scale.")
         ],
         notes: [
@@ -471,6 +516,18 @@ defmodule RegentsWeb.Techtree.Services do
             "Generates tasks from a repository, its past fixes and recorded agent sessions."
           ),
           tool(@harbor, "Checks each task in a sealed setup with no network."),
+          tool(
+            @autofa,
+            "Screens non-oracle Harbor rollouts for reward-file tampering and test-skip injection."
+          ),
+          tool(
+            @sol_pi,
+            "Local-only Pi 1.3.0 Action Fusion and ObservationPack efficiency extension."
+          ),
+          tool(
+            @openshell_prover,
+            "Proves Z3 SMT filesystem, process, and network containment for sandbox policies."
+          ),
           tool(@verifiers, "Runs the tasks and scores them.")
         ],
         notes: [
@@ -785,7 +842,7 @@ defmodule RegentsWeb.Techtree.Services do
           named(@everystate),
           " and cross-checked with ",
           {"TLC", "https://github.com/tlaplus/tlaplus"},
-          ", a seeded run of 128 simulated workers checked against them, and Techtree’s own production order lifecycle (`OrderLifecycle.tla`: 4 planted concurrency/lane/expiry counterexamples caught plus live Postgres chaos-drill traces verified step by step with `everystate conform`)."
+          ", a seeded run of 128 simulated workers checked against them, Techtree’s own production order lifecycle (`OrderLifecycle.tla`: 4 planted concurrency/lane/expiry counterexamples caught plus live Postgres chaos-drill traces verified step by step with `everystate conform`), and Cloak’s Pi session-history isolation model (`SessionHistoryIsolation.tla`: reproducing and closing the `pi-admission` encoded exfiltration class alongside OpenShell Z3 containment checks)."
         ],
         link:
           {"GitHub",
@@ -809,6 +866,10 @@ defmodule RegentsWeb.Techtree.Services do
         tool(
           @everystate,
           "Explores every state the model can reach, and compares recorded runs with it. A TLA+ model checker written in Rust, under the MIT license."
+        ),
+        tool(
+          @openshell_prover,
+          "Proves Z3 SMT containment boundaries over sandbox filesystem, process, and network policy YAML."
         )
       ]
     }

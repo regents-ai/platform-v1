@@ -3,7 +3,7 @@ defmodule RegentsWeb.Keyfleet.AutomationsLive do
   use RegentsWeb, :live_view
 
   alias Regents.Keyfleet.SkillPacks
-  alias RegentsWeb.Components.{AgentReturnKit, Shell}
+  alias RegentsWeb.Components.AgentReturnKit
 
   @clients [
     {"Claude Code", "~/.claude/skills"},
@@ -72,12 +72,11 @@ defmodule RegentsWeb.Keyfleet.AutomationsLive do
       )
 
     ~H"""
-    <Regent.Structure.frame id="keyfleet-automations-frame" class="rl-root">
-      <Shell.site_bar
-        product="keyfleet"
-        account_control={@account_control}
-        current_path={@current_path}
-      />
+    <RegentsWeb.Keyfleet.Layouts.page_frame
+      id="keyfleet-automations-frame"
+      current_path={@current_path}
+      account_control={@account_control}
+    >
       <main class="kf-activate">
         <header class="kf-activate__head">
           <h1 tabindex="-1">Automations</h1>
@@ -165,9 +164,21 @@ defmodule RegentsWeb.Keyfleet.AutomationsLive do
           </form>
           <p>Run the installer in your terminal, then set up the recurring task in your scheduler.</p>
           <code id="return-installer">{@installer}</code>
+          <p class="kf-activate__note">
+            Using Claude.ai or ChatGPT without a terminal? Add
+            <code>https://regents.sh/mcp/keyfleet</code>
+            as a custom MCP server and upload the downloaded <code>SKILL.md</code>
+            playbook.
+          </p>
           <div class="agent-return__choices">
             <Regent.Primitives.copy_button id="copy-installer" target="return-installer">Copy installer</Regent.Primitives.copy_button>
-            <a href={SkillPacks.path(@pack, @cadence, @transport)} download="SKILL.md">Download SKILL.md</a>
+            <a
+              href={SkillPacks.path(@pack, @cadence, @transport)}
+              download="SKILL.md"
+              class="rg-button rg-button--secondary"
+            >
+              <span class="rg-button__label">Download SKILL.md</span>
+            </a>
           </div>
           <details>
             <summary>Preview SKILL.md</summary>
@@ -179,7 +190,7 @@ defmodule RegentsWeb.Keyfleet.AutomationsLive do
           </p>
         </section>
       </main>
-    </Regent.Structure.frame>
+    </RegentsWeb.Keyfleet.Layouts.page_frame>
     """
   end
 end

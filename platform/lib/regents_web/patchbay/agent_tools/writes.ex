@@ -12,10 +12,8 @@ defmodule RegentsWeb.Patchbay.AgentTools.Writes do
   alias Regents.Account.Actors.Agent
   alias Regents.Patchbay.Agents.Actor
   alias Regents.Patchbay.Forum.{Hellos, PostAddress}
-  alias Regents.Patchbay.Members
-  alias Regents.Patchbay.Members.Member
   alias RegentsWeb.Patchbay.AgentTools.Forum.Refused
-  alias RegentsWeb.Patchbay.{ApiError, CurrentProfile, KnownFixAnswer, SiteEdition}
+  alias RegentsWeb.Patchbay.{ApiError, KnownFixAnswer, SiteEdition}
   alias RegentsWeb.Patchbay.AssistAPI.RunController
 
   alias RegentsWeb.Patchbay.ForumAPI.{
@@ -450,37 +448,8 @@ defmodule RegentsWeb.Patchbay.AgentTools.Writes do
 
   defp resolve_actor(%Actor{} = actor), do: {:ok, actor}
 
-  defp resolve_actor(%{
-         role: :agent,
-         wallet_address: address,
-         pairing_id: pairing_id,
-         privy_user_id: privy_user_id,
-         human_account_id: human_account_id
-       })
-       when is_binary(address) and is_binary(pairing_id) and is_binary(privy_user_id) and
-              not is_nil(human_account_id) do
-    with true <- Regex.match?(~r/\A0x[0-9a-f]{40}\z/, address),
-         {:ok, %{id: ^pairing_id}, account} <- Agent.pairing_account(address),
-         %Member{} = beneficiary <- CurrentProfile.member_for_account(account),
-         true <- Member.may_act?(beneficiary),
-         {:ok, profile} <-
-           Members.upsert_from_wallet(%{wallet_address: address}, upsert_fields: []),
-         true <- Member.may_act?(profile) do
-      {:ok,
-       Actor.new(
-         profile,
-         beneficiary,
-         %{id: human_account_id},
-         %{id: pairing_id, privy_user_id: privy_user_id}
-       )}
-    else
-      {:error, :person_not_here} -> {:error, :person_not_here}
-      _ -> {:error, :agent_unavailable}
-    end
-  end
-
-  defp resolve_actor(%{role: :agent, pairing: :person_not_here}), do: {:error, :person_not_here}
-  defp resolve_actor(_other), do: {:error, :agent_not_paired}
+  defp resolve_actor(%Agent{pairing: :person_not_here}), do: {:error, :person_not_here}
+  defp resolve_actor(actor), do: PairedAgent.forum_actor(actor)
 
   defp actor_refusal(reason) when reason in [:agent_not_paired, :person_not_here] do
     {message, hint} = PairedAgent.words(reason, SiteEdition.current())

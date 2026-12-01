@@ -10,21 +10,24 @@ defmodule RegentsWeb.Account.PairedAgent do
 
   def init(opts), do: opts
 
-  def call(conn, _opts) do
+  def call(conn, opts) do
     conn = put_resp_header(conn, "cache-control", "no-store")
 
-    proof = Map.get(conn.private, :paired_agent_proof, hooks: RegentAgents.HTTP.Hooks)
-    opts = Keyword.merge(proof, client: Broker, audience: Broker.audience())
+    options =
+      Keyword.merge(
+        [client: Broker, hooks: RegentAgents.HTTP.Hooks, audience: Broker.audience()],
+        conn.private[:paired_agent_proof] || []
+      )
 
-    conn |> Siwa.AgentAuthPlug.call(opts) |> admit()
+    conn |> Siwa.AgentAuthPlug.call(options) |> resolve_verified(opts)
   end
 
-  defp admit(%{halted: true} = conn), do: conn
+  defp resolve_verified(%{halted: true} = conn, _mode), do: conn
 
-  defp admit(conn) do
+  defp resolve_verified(conn, mode) do
     with %{regent_agent: %RegentAgents.Agent{} = verified} <- conn.assigns,
          {:ok, credential_ref} <- credential_ref(conn) do
-      resolve(conn, verified, credential_ref)
+      resolve(conn, verified, credential_ref, mode)
     else
       %{regent_agent_refusal: refusal} ->
         refuse_proof(conn, refusal)
@@ -40,12 +43,18 @@ defmodule RegentsWeb.Account.PairedAgent do
     end
   end
 
-  defp resolve(conn, verified, credential_ref) do
+  # The unified MCP router requests an identity without a pairing only for its
+  # bootstrap handshake and signed identity tools. Every private action keeps
+  # the ordinary pairing pipeline and its final response recheck.
+  defp resolve(conn, verified, credential_ref, mode) do
     case verified |> agent(credential_ref) |> Agent.with_pairing() do
       {:ok, %Agent{pairing: %Human{}} = actor} ->
         conn
         |> assign(:actor, actor)
         |> recheck_before_response(actor)
+
+      {:ok, %Agent{} = actor} when mode == :identity ->
+        assign(conn, :actor, actor)
 
       {:ok, %Agent{pairing: :none}} ->
         refuse_pairing(conn, :agent_not_paired)

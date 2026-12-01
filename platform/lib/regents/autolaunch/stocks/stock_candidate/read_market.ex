@@ -58,9 +58,6 @@ defmodule Regents.Autolaunch.Stocks.StockCandidate.ReadMarket do
   # 0xb200... prefix alone cannot distinguish official Coinbase stocks from
   # arbitrary B20 tokens.
   @coinbase_stock_admin "38467be00970af18076fd08f6b4cf38ba91572b1"
-  @coinbase_admin_call LabAbi.selector("hasRole(bytes32,address)") <>
-                         String.duplicate("0", 64) <>
-                         String.duplicate("0", 24) <> @coinbase_stock_admin
 
   # Where a beacon proxy keeps its beacon (EIP-1967), and the beacon every
   # Robinhood stock token runs behind.
@@ -251,11 +248,17 @@ defmodule Regents.Autolaunch.Stocks.StockCandidate.ReadMarket do
   end
 
   defp coinbase_stock_admin?(token, head, opts) do
-    case Multicall.read([{token, @coinbase_admin_call}], head, opts) do
+    case Multicall.read([{token, coinbase_admin_call()}], head, opts) do
       {:ok, [<<1::256>>]} -> {:ok, true}
       {:ok, [_other]} -> {:ok, false}
       {:error, reason} -> {:error, reason}
     end
+  end
+
+  defp coinbase_admin_call do
+    LabAbi.selector("hasRole(bytes32,address)") <>
+      String.duplicate("0", 64) <>
+      String.duplicate("0", 24) <> @coinbase_stock_admin
   end
 
   defp behind_robinhood_beacon?(token, head, opts) do

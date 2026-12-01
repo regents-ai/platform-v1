@@ -15,6 +15,18 @@ defmodule RegentsWeb.Capabilities do
     "regents_stake_position" => "Read your staking position",
     "regents_claims" => "Read your name claims",
     "regents_agent_whoami" => nil,
+    "regents_agent_pair" => nil,
+    "regents_return_brief" => "Read current Points, staking rewards and Keyfleet schedules",
+    "regents_profile" => "Read your shared Regent profile",
+    "regents_account_wallets" => "Read the wallets verified for your account",
+    "regents_account_connections" => "Read your verified social connections",
+    "regents_name_check" => "Check whether a .regent.eth name is available",
+    "regents_name_allowance" => "Read how many free names your wallets can claim",
+    "regents_name_claim_free" => "Reserve a name using one of your free claims",
+    "regents_stake_prepare_steps" => "Prepare unsigned staking instructions for your wallet",
+    "regents_redeem_summary" => "Read your Animata redemption position",
+    "regents_redeem_prepare_steps" =>
+      "Prepare unsigned Animata redemption instructions for your wallet",
     "regents_agent_status" => nil,
     "regents_account" => "Read your display name and ENS name",
     "regents_account_overview" =>

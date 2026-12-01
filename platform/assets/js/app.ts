@@ -23,11 +23,6 @@ import {
   signInOpensLater,
   type PinnedSocket,
 } from "./auth_lazy"
-import {
-  reconcileShellState,
-  shellDestinationChanged,
-  type ShellState,
-} from "./shell_state"
 import {installAppSidebar} from "./app_sidebar"
 import {InfiniteScroll} from "./hooks/infinite_scroll"
 import {CopyCommand} from "./hooks/copy_command"
@@ -96,11 +91,8 @@ installPublicHeader()
 type ShellHook = Hook & {
   el: HTMLElement
   cleanup?: () => void
-  shellState?: ShellState
-  restoreState?: () => void
+  destination?: string
 }
-
-let cachedShellState: ShellState | undefined
 
 // Live navigation keeps the document, so each page restates its theme
 // (theme.ts); every theme switch follows what it shows.
@@ -117,106 +109,10 @@ const hashTarget = () => {
 const shellBehavior: Hook = {
   mounted(this: ShellHook) {
     const shell = this.el
-    const root = document.documentElement
-
-    const initialState: ShellState = {
-      routeId: shell.dataset.routeId ?? "",
-      destination: shell.dataset.destination ?? "",
-      menuOpen: shell.dataset.menuOpen === "true",
-    }
-    this.shellState = cachedShellState
-      ? reconcileShellState(cachedShellState, initialState)
-      : initialState
-
-    const menuButton = () =>
-      shell.querySelector<HTMLButtonElement>("#mobile-menu-button")
-    const sidebar = () => shell.querySelector<HTMLElement>("#shell-sidebar")
     const scroller = () => shell.querySelector<HTMLElement>("#app-shell-scroller")
-    const menuScrim = () =>
-      shell.querySelector<HTMLButtonElement>("[data-shell-menu-scrim]")
-    const menuFocusables = () =>
-      Array.from(
-        sidebar()?.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ) ?? [],
-      ).filter(element => !element.hidden && !element.inert)
-
-    const syncMenuAccessibility = (focusMenu = false, restoreFocus = false) => {
-      const menuOpen = this.shellState?.menuOpen === true
-      const currentScroller = scroller()
-      const currentScrim = menuScrim()
-      if (currentScroller) currentScroller.inert = menuOpen
-      if (currentScrim) currentScrim.hidden = !menuOpen
-
-      if (focusMenu && menuOpen) {
-        const [first] = menuFocusables()
-        ;(first ?? sidebar())?.focus()
-      }
-
-      if (restoreFocus && !menuOpen) menuButton()?.focus()
-    }
-
-    const closeMenu = (restoreFocus = true) => {
-      if (this.shellState) this.shellState.menuOpen = false
-      this.restoreState?.()
-      syncMenuAccessibility(false, restoreFocus)
-    }
-
-    this.restoreState = () => {
-      const state = this.shellState
-      if (!state) return
-
-      shell.dataset.menuOpen = String(state.menuOpen)
-      cachedShellState = state
-      menuButton()?.setAttribute("aria-expanded", String(state.menuOpen))
-      syncMenuAccessibility()
-    }
-
-    const onClick = (event: Event) => {
-      const target = event.target instanceof Element ? event.target : null
-
-      if (target?.closest("#mobile-menu-button")) {
-        if (this.shellState) this.shellState.menuOpen = !this.shellState.menuOpen
-        this.restoreState?.()
-        syncMenuAccessibility(this.shellState?.menuOpen === true, true)
-      }
-
-      if (target?.closest("[data-shell-menu-scrim], [data-shell-menu-close]")) {
-        closeMenu()
-      }
-
-      if (target?.closest("#shell-sidebar a")) closeMenu()
-    }
+    this.destination = shell.dataset.destination
 
     const onKeydown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && shell.dataset.menuOpen === "true") {
-        event.preventDefault()
-        closeMenu()
-        return
-      }
-
-      if (event.key === "Tab" && shell.dataset.menuOpen === "true") {
-        const focusables = menuFocusables()
-        const first = focusables.at(0)
-        const last = focusables.at(-1)
-        const currentSidebar = sidebar()
-
-        if (!first || !last) {
-          event.preventDefault()
-          currentSidebar?.focus()
-        } else if (!currentSidebar?.contains(document.activeElement)) {
-          event.preventDefault()
-          ;(event.shiftKey ? last : first).focus()
-        } else if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault()
-          last.focus()
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault()
-          first.focus()
-        }
-        return
-      }
-
       // An open account or apps menu takes Escape itself, before any section behind it.
       // Otherwise Escape closes the last open section a person can see, inside the open
       // window when one is open; a window with none open inside closes itself.
@@ -247,11 +143,9 @@ const shellBehavior: Hook = {
       if (named) arriveAt(named)
     }
 
-    shell.addEventListener("click", onClick)
     shell.addEventListener("keydown", onKeydown)
     window.addEventListener("popstate", onHistoryNavigation)
     window.addEventListener("phx:navigate", onNavigate)
-    this.restoreState()
     // A page opened at a #fragment starts at what it names, otherwise at its top.
     const opened = hashTarget()
     if (opened) arriveAt(opened)
@@ -259,8 +153,6 @@ const shellBehavior: Hook = {
     shell.dataset.behaviorReady = "true"
 
     this.cleanup = () => {
-      closeMenu(false)
-      shell.removeEventListener("click", onClick)
       shell.removeEventListener("keydown", onKeydown)
       window.removeEventListener("popstate", onHistoryNavigation)
       window.removeEventListener("phx:navigate", onNavigate)
@@ -273,25 +165,13 @@ const shellBehavior: Hook = {
   // shell as the server has just drawn it.
   beforeUpdate(this: ShellHook, next: unknown) {
     const destination = (next as HTMLElement).dataset.destination ?? ""
-    if (this.shellState && shellDestinationChanged(this.shellState, {destination})) {
+    if (this.destination !== destination) {
       this.el.querySelector<HTMLElement>("#app-shell-scroller")?.scrollTo({top: 0})
     }
   },
 
   updated(this: ShellHook) {
-    const incoming = {
-      routeId: this.el.dataset.routeId ?? "",
-      destination: this.el.dataset.destination ?? "",
-    }
-
-    const menuWasOpen = this.shellState?.menuOpen === true
-    if (this.shellState) {
-      this.shellState = reconcileShellState(this.shellState, incoming)
-    }
-    this.restoreState?.()
-    if (menuWasOpen && this.shellState?.menuOpen === false) {
-      this.el.querySelector<HTMLButtonElement>("#mobile-menu-button")?.focus()
-    }
+    this.destination = this.el.dataset.destination
     this.el.dataset.behaviorReady = "true"
   },
 
@@ -305,7 +185,17 @@ const showcaseHooks = window.location.pathname.startsWith("/showcase")
   ? (await import("./showcase")).hooks : {}
 const labHooks = window.location.pathname === "/animations"
   ? (await import("./motion_lab")).hooks : {}
+// ErrorTracker supplies encoded JSON in a text node on its occurrence page.
+function formatErrorContext(this: {el: HTMLElement}) {
+  try {
+    this.el.textContent = JSON.stringify(JSON.parse(this.el.textContent ?? ""), null, 2)
+  } catch {
+    // Leave the original occurrence visible if its context cannot be parsed.
+  }
+}
+
 const hooks = {
+  JsonPrettyPrint: {mounted: formatErrorContext, updated: formatErrorContext},
   ...showcaseHooks,
   ...labHooks,
   ...colocatedHooks,

@@ -1,0 +1,5 @@
+{"state":{"stage":"ingress","hasSensitive":true,"sessionHasRawSecret":false,"toolReadSession":false,"encodedExfil":false}}
+{"action":"AdmitAndPersist","state":{"stage":"persisted","hasSensitive":true,"sessionHasRawSecret":false,"toolReadSession":false,"encodedExfil":false}}
+{"action":"SendViaCloakDoor","state":{"stage":"network_sent","hasSensitive":true,"sessionHasRawSecret":false,"toolReadSession":false,"encodedExfil":false}}
+{"action":"AdversarialSessionProbe","state":{"stage":"tool_probed","hasSensitive":true,"sessionHasRawSecret":false,"toolReadSession":false,"encodedExfil":false}}
+{"action":"FinishTurn","state":{"stage":"done","hasSensitive":true,"sessionHasRawSecret":false,"toolReadSession":false,"encodedExfil":false}}

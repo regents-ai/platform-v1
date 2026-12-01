@@ -661,15 +661,18 @@
     inline-size: 1.5rem;
     block-size: 1.5rem;
   }
+  .sheet__top,
   .sheet__foot {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-1);
-    align-self: end;
-    padding-block-start: var(--space-2);
+    padding-block-end: var(--space-2);
+    border-bottom: 1px solid var(--rule);
   }
+  .sheet__top .btn,
   .sheet__foot .btn {
     --press: 2.75rem;
+    justify-content: center;
   }
 
   @media (max-width: 64rem) {

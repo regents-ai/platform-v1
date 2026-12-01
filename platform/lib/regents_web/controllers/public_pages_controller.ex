@@ -36,6 +36,10 @@ defmodule RegentsWeb.PublicPagesController do
     "docs-claims" => "/docs/claims",
     "docs-staking" => "/docs/staking",
     "docs-contracts" => "/docs/contracts",
+    "docs-keyfleet" => "/docs/keyfleet",
+    "docs-patchbay" => "/docs/patchbay",
+    "docs-techtree" => "/docs/techtree",
+    "docs-autolaunch" => "/docs/autolaunch",
     "docs-cutover" => "/docs/cutover",
     "docs-changes" => "/docs/changes",
     "start" => "/start",
@@ -133,6 +137,15 @@ defmodule RegentsWeb.PublicPagesController do
       nil -> raise RegentsWeb.NotFoundError
       skill -> send_cached(conn, "text/markdown", skill)
     end
+  end
+
+  @doc "The packaged ErrorTracker stylesheet, scoped to the dashboard inside the workspace."
+  def error_dashboard_css(conn, _params) do
+    send_cached(conn, "text/css", [
+      "@scope (#error-dashboard) {",
+      ErrorTracker.Web.Layouts.get_content(:css),
+      "}"
+    ])
   end
 
   def robots(conn, _params) do
@@ -245,7 +258,7 @@ defmodule RegentsWeb.PublicPagesController do
     end
   end
 
-  # XML from fixed page paths; PublicDocuments.sitemap/0 escapes every location.
+  # XML from public page paths and published reading records; PublicDocuments.sitemap/0 escapes every location.
   # sobelow_skip ["XSS.SendResp"]
   def sitemap(conn, _params),
     do:

@@ -132,7 +132,7 @@ defmodule RegentsWeb.Techtree.Plugs.PageMarkdown do
 
   defp markdown(:results, conn) do
     case Query.read_page_options(conn.query_params) do
-      {:ok, options} -> results(Query.page(options), options)
+      {:ok, options} -> results(Outage.read(fn -> Query.page(options) end), options)
       {:error, reason} -> raise Plug.BadRequestError, message: reason
     end
   end
@@ -251,7 +251,10 @@ defmodule RegentsWeb.Techtree.Plugs.PageMarkdown do
     """
   end
 
-  defp results(%{entries: entries, next_before_sequence: next}, options) do
+  defp results(:database_down, _options),
+    do: results_markdown("Published Results are temporarily unavailable.", "")
+
+  defp results({:ok, %{entries: entries, next_before_sequence: next}}, options) do
     rows =
       case entries do
         [] -> "No Results are published here yet."
@@ -263,6 +266,10 @@ defmodule RegentsWeb.Techtree.Plugs.PageMarkdown do
         do: "\n\n[Older Results](#{results_url(options, next)})",
         else: ""
 
+    results_markdown(rows, more)
+  end
+
+  defp results_markdown(rows, more) do
     comparisons = Enum.map_join(Comparisons.list(), "\n", &comparison_row/1)
     experiments = Enum.map_join(Experiments.list(), "\n", &experiment_row/1)
 

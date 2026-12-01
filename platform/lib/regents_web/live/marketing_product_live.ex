@@ -236,6 +236,8 @@ defmodule RegentsWeb.MarketingProductLive do
                       <dt>Tested</dt>
                       <dd>
                         <span class="tools__tool">Prime Intellect’s Verifiers</span>
+                        <span class="tools__tool">NVIDIA’s AutoFA</span>
+                        <span class="tools__tool">NVIDIA’s NeMo-Relay</span>
                         <span class="tools__tool">Prime Intellect’s prime-rl</span>
                       </dd>
                     </dl>
@@ -261,6 +263,9 @@ defmodule RegentsWeb.MarketingProductLive do
                       <dt>Tested</dt>
                       <dd>
                         <span class="tools__tool">Terminal-Bench’s Harbor</span>
+                        <span class="tools__tool">NVIDIA’s AutoFA</span>
+                        <span class="tools__tool">NVIDIA’s SoL-Pi</span>
+                        <span class="tools__tool">OpenShell’s Policy Prover</span>
                         <span class="tools__tool">Prime Intellect’s Verifiers</span>
                       </dd>
                       <dt>Planned</dt>
@@ -878,6 +883,13 @@ defmodule RegentsWeb.MarketingProductLive do
               </p>
               <div class="actions">
                 <Marketing.cta_button label="Explore Classic #1" href="/keyfleet/classic/1" brand />
+                <a class="btn btn--secondary" href="/keyfleet/personal">
+                  Start free Personal Fleet
+                  <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">
+                    <path class="btn__shaft" d="M3 8h10" />
+                    <path class="btn__head" d="m7 4 4 4-4 4" />
+                  </svg>
+                </a>
                 <a class="btn btn--secondary" href="/keyfleet/app">
                   All fleets
                   <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">

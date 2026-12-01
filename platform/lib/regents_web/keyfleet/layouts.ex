@@ -75,45 +75,36 @@ defmodule RegentsWeb.Keyfleet.Layouts do
     """
   end
 
-  # REGENT on Base, the token every Regent site names in its footer.
-  @buy_regent "https://app.uniswap.org/explore/tokens/base/0x6f89bcA4eA5931EdFCB09786267b251DeE752b07"
+  attr :id, :string, required: true
+  attr :current_path, :string, required: true
+  attr :account_control, Regents.Account.AccessContext.AccountControl, default: nil
+  slot :inner_block, required: true
 
-  @doc """
-  The footer at the end of every Keyfleet page, inside its scrolling page
-  (`RegentsWeb.Keyfleet.Components.Shell`): the social links, Buy $REGENT and
-  Keyfleet's documents.
-  """
-  def product_links(assigns) do
-    assigns = assign(assigns, :buy_regent, @buy_regent)
-
+  @doc "The frame, account bar and footer for Keyfleet pages that scroll with the document."
+  def page_frame(assigns) do
     ~H"""
-    <footer class="regent-footer">
-      <div class="regent-footer__social">
-        <RegentsWeb.Components.RegentLinks.social_links />
-      </div>
-      <nav class="regent-footer__links" aria-label="About Keyfleet">
-        <a href={@buy_regent} target="_blank" rel="noopener noreferrer">Buy $REGENT</a>
-        <a href={~p"/keyfleet/activate"}>Activate Keys</a>
-        <a href={~p"/keyfleet/personal"}>Personal Fleets</a>
-        <a href={~p"/keyfleet/trading"}>Trading Fleets</a>
-        <a href={~p"/keyfleet/about"}>About</a>
-        <a href={~p"/keyfleet/docs"}>Developer docs</a>
-        <a href={~p"/keyfleet/changelog"}>Changelog</a>
-        <button type="button" class="regent-footer__guide" popovertarget="footer-agent-guide">
-          Agent guide
-        </button>
-        <div id="footer-agent-guide" class="rg-tip-body regent-footer__guide-body" popover>
-          <p>Give your agent one of these.</p>
-          <a href={~p"/keyfleet/agents.md"}>Agent access</a>
-          <a href={~p"/keyfleet/llms.txt"}>The whole site in brief</a>
-        </div>
-        <span class="regent-footer__legal">
-          <a href={~p"/keyfleet/privacy"}>Privacy policy</a>
-          <a href={~p"/keyfleet/terms"}>Terms of use</a>
-        </span>
-      </nav>
-      <p>© 2026 Regents Labs</p>
-    </footer>
+    <Regent.Structure.frame id={@id} class="rl-root">
+      <RegentsWeb.Components.Shell.site_bar
+        product="keyfleet"
+        account_control={@account_control}
+        current_path={@current_path}
+      />
+      {render_slot(@inner_block)}
+      <Regent.Structure.row rail={false}><.product_links /></Regent.Structure.row>
+    </Regent.Structure.frame>
+    """
+  end
+
+  @doc "The site footer and this product's destinations."
+  def product_links(assigns) do
+    ~H"""
+    <RegentsWeb.Components.SiteFooter.footer product="keyfleet">
+      <a href={~p"/keyfleet/personal"}>Personal Fleets</a>
+      <a href={~p"/keyfleet/trading"}>Trading #1</a>
+      <a href={~p"/keyfleet/automations"}>Automations</a>
+      <a href={~p"/keyfleet/activate"}>Activate Keys</a>
+      <a href={~p"/keyfleet/changelog"}>Changelog</a>
+    </RegentsWeb.Components.SiteFooter.footer>
     """
   end
 end

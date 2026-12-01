@@ -16,10 +16,160 @@ defmodule RegentsWeb.AgentTools do
 
   resources do
     resource RegentsWeb.AgentTools.Public
-    resource RegentsWeb.AgentTools.Account
+
+    resource RegentsWeb.AgentTools.Account do
+      define :stake_position, action: :stake_position
+    end
   end
 
   tools do
+    tool :regents_agent_pair, RegentsWeb.AgentTools.Account, :pair do
+      title("Pair a signed agent")
+
+      description "Pair a SIWA-signed agent with the single-use code its person created on the Agents page."
+
+      annotations(
+        read_only_hint: false,
+        idempotent_hint: false,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :regents_return_brief, RegentsWeb.AgentTools.Account, :return_brief do
+      title("Read the paired account return brief")
+      description "Read the paired account return brief."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :regents_profile, RegentsWeb.AgentTools.Account, :profile do
+      title("Read the paired account shared profile")
+      description "Read the paired account shared profile."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :regents_account_wallets, RegentsWeb.AgentTools.Account, :account_wallets do
+      title("List the paired account verified wallets")
+      description "List the paired account verified wallets."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :regents_account_connections, RegentsWeb.AgentTools.Account, :account_connections do
+      title("List verified social connections of the paired account")
+      description "List verified social connections of the paired account."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :regents_name_allowance, RegentsWeb.AgentTools.Account, :name_allowance do
+      title("Read the remaining free name allowance")
+      description "Read the remaining free name allowance."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :regents_name_check, RegentsWeb.AgentTools.Account, :name_check do
+      title("Check whether a .regent.eth label is available")
+      description "Check whether a .regent.eth label is available."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :regents_name_claim_free, RegentsWeb.AgentTools.Account, :name_claim_free do
+      title("Reserve one free .regent.eth name using the paired account allowance")
+      description "Reserve one free .regent.eth name using the paired account allowance."
+
+      annotations(
+        read_only_hint: false,
+        idempotent_hint: false,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :regents_stake_summary, RegentsWeb.AgentTools.Public, :stake_summary do
+      title("Read the latest shared Base staking snapshot and emission APR")
+      description "Read the latest shared Base staking snapshot and emission APR."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :regents_stake_prepare_steps, RegentsWeb.AgentTools.Account, :stake_prepare_steps do
+      title("Prepare unsigned staking steps for the paired primary wallet")
+
+      description "Prepare unsigned steps for the paired primary wallet. Staking requests unlimited REGENT ERC-20 approval for the staking contract."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :regents_redeem_summary, RegentsWeb.AgentTools.Account, :redeem_summary do
+      title("Read Base redemption totals and the paired wallet position")
+      description "Read Base redemption totals and the paired wallet position."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :regents_redeem_prepare_steps, RegentsWeb.AgentTools.Account, :redeem_prepare_steps do
+      title("Prepare unsigned Animata redemption steps including exact 80 USDC approval")
+
+      description "Prepare unsigned Animata redemption steps, including collection-wide setApprovalForAll for the redeemer and approval for exactly 80 USDC."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
     tool :regents_health, RegentsWeb.AgentTools.Public, :health do
       title("Read Regents service health")
 

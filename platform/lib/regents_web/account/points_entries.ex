@@ -32,16 +32,7 @@ defmodule RegentsWeb.Account.PointsEntries do
   Before the first season an action carries no points and nothing is done or
   left; after the last nothing earns, so none is listed.
   """
-  def todo(_summary, :ended), do: []
-  def todo(summary, phase), do: groups(summary, phase == :running)
-
-  defp groups(summary, open?) do
-    room = daily_room(summary)
-
-    for %{site: site, rules: rules} <- Rules.groups() do
-      %{title: site, items: Enum.map(rules, &item(&1, summary, room, open?))}
-    end
-  end
+  defdelegate todo(summary, phase), to: Regents.Products.AccountOverview.Points
 
   @doc """
   The one limit every daily action shares, whoever acted and on whichever site:
@@ -176,42 +167,6 @@ defmodule RegentsWeb.Account.PointsEntries do
   end
 
   defp limit_name("activity:account"), do: "Daily actions, you and your agents"
-
-  @repeats %{"milestone" => "once", "activity" => "daily"}
-
-  # Before the first season an action carries no points and nothing is done or left.
-  defp item(%{"id" => id, "category" => category} = rule, summary, room, open?) do
-    item = %{
-      id: id,
-      label: Rules.label(id),
-      repeats: Map.fetch!(@repeats, category),
-      points: false,
-      done: false,
-      left: false
-    }
-
-    if open?, do: Map.merge(item, earning(rule, Map.fetch!(summary.done, id), room)), else: item
-  end
-
-  defp earning(%{"category" => "milestone", "points" => points}, %{times: times}, _room),
-    do: %{points: to_string(points), done: times >= 1, left: times == 0}
-
-  # A daily action stays to do until today's count is used, unless the daily limit
-  # this site reads is spent.
-  defp earning(
-         %{"category" => "activity", "points" => points, "count" => of},
-         %{times: times},
-         room
-       )
-       when is_integer(of) do
-    %{
-      points: to_string(points),
-      note: "#{times} of #{of} today",
-      done: times >= of,
-      left: times < of and not match?(%{remaining: 0}, room)
-    }
-    |> then(&if of > 1, do: Map.put(&1, :count, %{done: times, of: of}), else: &1)
-  end
 
   defp whole(micro), do: div(micro, Rules.unit())
 end

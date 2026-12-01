@@ -408,6 +408,10 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
 
   attr :coming, :any, required: true, doc: "the auctions, or `:unknown` when the read failed"
 
+  attr :tokens_path, :string,
+    required: true,
+    doc: "the URL switching the explore list to live tokens"
+
   # What a visitor can join next: the auctions taking bids or opening soon.
   # While there are none, one quiet line says so; the list below keeps the
   # past ones. When the read did not answer, the row is left out.
@@ -428,7 +432,17 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
       </ol>
       <div :if={@coming == []} class="home-next__empty">
         <Regent.Icons.icon name="clock" class="home-next__mark" />
-        <p><strong>No auction is taking bids</strong></p>
+        <div class="home-next__copy">
+          <p><strong>No auction is taking bids right now</strong></p>
+          <p class="home-next__sub">
+            Browse graduated tokens above, explore onchain stocks, or launch a new fair-price auction.
+          </p>
+          <div class="home-next__links">
+            <.link patch={@tokens_path}>Browse live tokens</.link>
+            <a href="/autolaunch/stocks">Explore stocks</a>
+            <.link :if={!Regents.read_only?()} navigate="/autolaunch/create">Launch yours</.link>
+          </div>
+        </div>
       </div>
     </section>
     """
@@ -461,7 +475,20 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
   def render(assigns) do
     ~H"""
     <div class="home-page home-explore-page" id="home-explore">
-      <h1 class="visually-hidden">Autolaunch</h1>
+      <header class="home-intro" aria-labelledby="autolaunch-explore-title">
+        <div class="home-intro__copy">
+          <p class="home-intro__kicker">Autolaunch · Base &amp; Robinhood Chain</p>
+          <h1 id="autolaunch-explore-title">Fair-price token auctions and onchain stocks</h1>
+          <p class="home-intro__lede">
+            Bid in continuous clearing auctions, swap graduated Memestock and Revstake tokens, or trade tokenized stock pairs — your wallet signs every transaction.
+          </p>
+        </div>
+        <div class="home-intro__actions">
+          <.launch_button />
+          <a href="/autolaunch/stocks" class="rg-button rg-button--quiet">Stocks</a>
+          <a href="/autolaunch/how-it-works" class="rg-button rg-button--quiet">How it works</a>
+        </div>
+      </header>
 
       <RegentsWeb.Autolaunch.Components.HomeProducts.market_links />
       <div class="home-toolbar">
@@ -767,7 +794,7 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
         </p>
       </section>
 
-      <.coming_next coming={@coming} />
+      <.coming_next coming={@coming} tokens_path={list_path(@market_options, :tokens)} />
 
       <.bid_volume backed={@backed} />
 

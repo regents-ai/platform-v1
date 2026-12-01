@@ -69,7 +69,23 @@ defmodule RegentsWeb.VisitLog do
   @where ~r/\A[A-Za-z0-9_.:\/@* -]{1,120}\z/
   @outcome ~r/\A[a-z0-9_]{1,48}\z/
   @names ~w(request tool.call page press action job outgoing page.error tool.unsent press.unsent arrival step)
-  @steps ~w(sign_in_opened signed_in pairing_code_shown agent_paired activation_viewed activation_wrong_wallet automation_prompt_copied activation_refreshed keys_marked_present)
+  @steps [
+    "sign_in_opened",
+    "signed_in",
+    "pairing_code_shown",
+    "agent_paired",
+    "activation_viewed",
+    "activation_wrong_wallet",
+    "automation_prompt_copied",
+    "activation_refreshed",
+    "keys_marked_present",
+    "stake_viewed",
+    "redeem_viewed",
+    "name_claimed",
+    "connection_linked",
+    "skill_copied",
+    "mcp_tool_called"
+  ]
   # Where a visit came from, by the referring site's address or `utm_source`.
   @sources %{
     "chatgpt.com" => "chatgpt",
@@ -396,6 +412,7 @@ defmodule RegentsWeb.VisitLog do
       route = route(socket.router, "GET", path, host)
       if arrival = socket.assigns.arrival, do: record("arrival", route, arrival)
       record("page", route)
+      __MODULE__.Events.page_step(route)
       {:cont, Phoenix.Component.assign(socket, :arrival, nil)}
     else
       {:cont, socket}

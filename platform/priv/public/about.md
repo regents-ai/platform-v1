@@ -6,7 +6,7 @@ Regents Labs is a community-owned agentic product lab that builds platforms for 
 
 ### Regents
 
-Stake REGENT on [regents.sh]({{origin}}/stake) to get a slice of all revenue from any Regents Labs product, plus an early adopter 20% APY in REGENT. You stake, unstake, claim, and claim and restake from your own wallet, and every step needs your signature.
+Stake REGENT on [regents.sh]({{origin}}/stake) to share in protocol revenue and earn REGENT emissions. The staking page shows the latest observed emission APR and its Base block. You stake, unstake, claim, and claim and restake from your own wallet, and every step needs your signature.
 
 On [Redeem]({{origin}}/redeem), holders of an Animata I or II Pass turn it into a Regents Club Digital Pass and a seven-day REGENT vest on Base.
 

@@ -12,6 +12,9 @@ defmodule Regents.Techtree.Supervisor do
 
   @impl true
   def init(nil) do
+    # Keep outage submissions alive after the submitting request exits.
+    Regents.Techtree.PostMath.Registry.ensure_table()
+
     Supervisor.init(
       [
         Regents.Techtree.WalletBench.Reading

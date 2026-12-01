@@ -9,11 +9,12 @@
  * Interactive behavior:
  * - Cursor movement steers smoothly across the infinite Datascape canvas (with
  *   lenient, faster acceleration near the viewport edges).
- * - Before the first click (in default `open`/`canvas` mode), the center hero
- *   area starts hidden so visitors can explore the Datascape freely; the first
- *   click anywhere on the hero canvas reveals the center hero area.
- * - Subsequent clicks animate the clicked shape out and animate a fresh random
- *   shape in (never opening a product picker menu).
+ * - In default `open` mode, the center hero area is visible on first paint so
+ *   new visitors immediately see the headline, value proposition, and actions
+ *   while the Datascape stays interactive behind it (`?hero=canvas` keeps the
+ *   click-to-reveal blank canvas mode).
+ * - Clicking any shape animates the clicked shape out and animates a fresh
+ *   random shape in (never opening a product picker menu).
  * - `?hero=crown` preserves the crown-gathering choreography, with clicks
  *   morphing crown squares or field shapes in place.
  */
@@ -118,8 +119,10 @@ export const DatascapeHero: Hook = {
     const explicitHero = new URLSearchParams(window.location.search).has("hero")
     const mode = docRoot.dataset.heroMode ?? "open"
 
-    // Start with the center hero area hidden until the first click (except
-    // reduced-motion users or `?hero=crown`).
+    // Show the center hero immediately in default `open` mode so first-time
+    // visitors always see the headline and actions above the fold. Keep
+    // `?hero=canvas` as the opt-in blank-canvas reveal and `?hero=crown` for
+    // crown choreography.
     if (!reduced.matches) {
       if (mode === "crown") {
         if (explicitHero || readSession("regents:hero:crowned") !== "yes") {
@@ -127,8 +130,10 @@ export const DatascapeHero: Hook = {
         } else {
           delete docRoot.dataset.hero
         }
-      } else {
+      } else if (mode === "canvas") {
         docRoot.dataset.hero = "closed"
+      } else {
+        delete docRoot.dataset.hero
       }
     } else {
       delete docRoot.dataset.hero

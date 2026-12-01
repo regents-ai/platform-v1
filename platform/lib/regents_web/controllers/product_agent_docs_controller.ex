@@ -139,7 +139,7 @@ defmodule RegentsWeb.ProductAgentDocsController do
     1. Ask your person to sign in at `#{origin}/account/agents` and click **Pair New Agent**.
     2. Write `{"code": "<code>", "name": "<your name>", "harness": "<harness>"}` to `~/pair.json` (never inside a repository).
     3. Run `regents protocol agents pair --json < ~/pair.json` and delete `~/pair.json`.
-    4. Verify with `regents protocol agents status --json` and `regents overview --product #{product} --json`.
+    4. Verify with `regents protocol agents status --json` and `regents protocol account overview --json`.
 
     #{return_visits(origin)}
     ## 3. Connect via CLI, WebMCP, or Hosted MCP
@@ -151,6 +151,8 @@ defmodule RegentsWeb.ProductAgentDocsController do
     - **Full agent skill:** `#{origin}/#{product}/skill.md`
     """
   end
+
+  def render_skill(product), do: skill_markdown(product)
 
   def skill_markdown("techtree"), do: RegentsWeb.Techtree.PublicPagesController.skill_markdown()
 
@@ -217,12 +219,11 @@ defmodule RegentsWeb.ProductAgentDocsController do
 
   defp format_tool_bullets(tools) do
     tools
-    |> Enum.take(40)
     |> Enum.map_join("\n", fn tool ->
       title = tool.title || tool.name
 
       desc =
-        tool.description |> to_string() |> String.replace(~r/\s+/, " ") |> String.slice(0, 180)
+        tool.description |> to_string() |> String.replace(~r/\s+/, " ")
 
       "- `#{tool.name}` — **#{title}**: #{desc}"
     end)

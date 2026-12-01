@@ -42,7 +42,7 @@
     {
       "name": "regents_about",
       "title": "Read a Regents page",
-      "description": "Read a regents.sh page as Markdown, exactly as the site serves it. page chooses which one: about says what Regents Labs does and how it differs, who uses it, the team, key facts and common questions, and how to reach us for help, privacy, legal and security questions; docs is the docs overview and its list of pages, and each of these is one docs page: docs-limits (request limits), docs-errors (refusal shape and codes), docs-products, docs-siwa, docs-mcp, docs-cli, docs-reading (papers, Articles, books), docs-profiles, docs-pairing (pairing an agent and checking in), docs-agent-reads (a paired agent reading its person's account), docs-webmcp (these browser tools), docs-claims, docs-staking, docs-contracts (OpenAPI) and docs-changes; docs-cloak, docs-cloak-reference, docs-cloak-install and docs-cloak-wallets cover Cloak; start is how a person pairs their agent; privacy and terms are the Privacy Policy and Terms of Use.",
+      "description": "Read a regents.sh page as Markdown, exactly as the site serves it. page chooses which one: about says what Regents Labs does and how it differs, who uses it, the team, key facts and common questions, and how to reach us for help, privacy, legal and security questions; docs is the docs overview and its list of pages, and each of these is one docs page: docs-limits (request limits), docs-errors (refusal shape and codes), docs-products, docs-siwa, docs-mcp, docs-cli, docs-reading (papers, Articles, books), docs-profiles, docs-pairing (pairing an agent and checking in), docs-agent-reads (a paired agent reading its person's account), docs-webmcp (these browser tools), docs-claims, docs-staking, docs-contracts (OpenAPI) and docs-changes; docs-cloak, docs-cloak-reference, docs-cloak-install and docs-cloak-wallets cover Cloak; start is how a person pairs their agent; privacy and terms are the Privacy Policy and Terms of Use. Product guides and the cutover guide are included.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -73,9 +73,14 @@
               "docs-changes",
               "start",
               "privacy",
-              "terms"
+              "terms",
+              "docs-cutover",
+              "docs-keyfleet",
+              "docs-patchbay",
+              "docs-techtree",
+              "docs-autolaunch"
             ],
-            "description": "about for /about, contact for /contact, docs for /docs, docs-limits for /docs/limits and the same for each docs page (docs-errors, docs-products, docs-siwa, docs-mcp, docs-cli, docs-reading, docs-profiles, docs-pairing, docs-agent-reads, docs-webmcp, docs-claims, docs-staking, docs-contracts, docs-changes, docs-cloak, docs-cloak-reference, docs-cloak-install, docs-cloak-wallets), start for /start, privacy for /privacy, terms for /terms."
+            "description": "about for /about, contact for /contact, docs for /docs, docs-limits for /docs/limits and the same for each docs page (docs-errors, docs-products, docs-siwa, docs-mcp, docs-cli, docs-reading, docs-profiles, docs-pairing, docs-agent-reads, docs-webmcp, docs-claims, docs-staking, docs-contracts, docs-changes, docs-cloak, docs-cloak-reference, docs-cloak-install, docs-cloak-wallets, docs-cutover, docs-keyfleet, docs-patchbay, docs-techtree, docs-autolaunch), start for /start, privacy for /privacy, terms for /terms."
           }
         },
         "required": [
@@ -91,7 +96,7 @@
       "requires": "none",
       "state_changing": false,
       "payment": "none",
-      "route": "GET /about, GET /contact, GET /docs, GET /docs/cloak, GET /docs/cloak/reference, GET /docs/cloak/install, GET /docs/cloak/wallets, GET /docs/siwa, GET /docs/mcp, GET /docs/cli, GET /docs/limits, GET /docs/errors, GET /docs/products, GET /docs/reading, GET /docs/profiles, GET /docs/pairing, GET /docs/agent-reads, GET /docs/webmcp, GET /docs/claims, GET /docs/staking, GET /docs/contracts, GET /docs/changes, GET /start, GET /privacy, GET /terms",
+      "route": "GET /about, GET /contact, GET /docs, GET /docs/cloak, GET /docs/cloak/reference, GET /docs/cloak/install, GET /docs/cloak/wallets, GET /docs/siwa, GET /docs/mcp, GET /docs/cli, GET /docs/limits, GET /docs/errors, GET /docs/products, GET /docs/reading, GET /docs/profiles, GET /docs/pairing, GET /docs/agent-reads, GET /docs/webmcp, GET /docs/claims, GET /docs/staking, GET /docs/contracts, GET /docs/changes, GET /start, GET /privacy, GET /terms, GET /docs/cutover, GET /docs/keyfleet, GET /docs/patchbay, GET /docs/techtree, GET /docs/autolaunch",
       "scope": "site",
       "authentication": "public",
       "availability": "available",
@@ -99,7 +104,7 @@
       "effect": "read",
       "interfaces": {
         "webmcp": "regents_about",
-        "http": "GET /about, GET /contact, GET /docs, GET /docs/cloak, GET /docs/cloak/reference, GET /docs/cloak/install, GET /docs/cloak/wallets, GET /docs/siwa, GET /docs/mcp, GET /docs/cli, GET /docs/limits, GET /docs/errors, GET /docs/products, GET /docs/reading, GET /docs/profiles, GET /docs/pairing, GET /docs/agent-reads, GET /docs/webmcp, GET /docs/claims, GET /docs/staking, GET /docs/contracts, GET /docs/changes, GET /start, GET /privacy, GET /terms",
+        "http": "GET /about, GET /contact, GET /docs, GET /docs/cloak, GET /docs/cloak/reference, GET /docs/cloak/install, GET /docs/cloak/wallets, GET /docs/siwa, GET /docs/mcp, GET /docs/cli, GET /docs/limits, GET /docs/errors, GET /docs/products, GET /docs/reading, GET /docs/profiles, GET /docs/pairing, GET /docs/agent-reads, GET /docs/webmcp, GET /docs/claims, GET /docs/staking, GET /docs/contracts, GET /docs/changes, GET /start, GET /privacy, GET /terms, GET /docs/cutover, GET /docs/keyfleet, GET /docs/patchbay, GET /docs/techtree, GET /docs/autolaunch",
         "mcp": "regents_about",
         "cli": {
           "command": "pages show <page>"
@@ -482,6 +487,7 @@
     },
     {
       "name": "list_regents_webmcp_tools",
+      "cli": "site-tools show <site>",
       "title": "Read Regents tool catalog",
       "description": "Read the names, titles and descriptions in the Regents tool manifest bundled with regents.sh. Public read.",
       "input_schema": {
@@ -515,6 +521,7 @@
     },
     {
       "name": "list_patchbay_webmcp_tools",
+      "cli": "site-tools show <site>",
       "title": "Read Patchbay tool catalog",
       "description": "Read the names, titles and descriptions in the Patchbay tool manifest bundled with regents.sh. Public read.",
       "input_schema": {
@@ -548,6 +555,7 @@
     },
     {
       "name": "list_autolaunch_webmcp_tools",
+      "cli": "site-tools show <site>",
       "title": "Read Autolaunch tool catalog",
       "description": "Read the names, titles and descriptions in the Autolaunch tool manifest bundled with regents.sh. Public read.",
       "input_schema": {
@@ -581,6 +589,7 @@
     },
     {
       "name": "list_techtree_webmcp_tools",
+      "cli": "site-tools show <site>",
       "title": "Read Techtree tool catalog",
       "description": "Read the names, titles and descriptions in the Techtree tool manifest bundled with regents.sh. Public read.",
       "input_schema": {
@@ -614,6 +623,7 @@
     },
     {
       "name": "list_keyfleet_webmcp_tools",
+      "cli": "site-tools show <site>",
       "title": "Read Keyfleet tool catalog",
       "description": "Read the names, titles and descriptions in the Keyfleet tool manifest bundled with regents.sh. Public read.",
       "input_schema": {
@@ -680,6 +690,7 @@
     },
     {
       "name": "get_siwa_connection_help",
+      "cli": "site-tools show <site>",
       "title": "How to connect an agent to siwa-server",
       "description": "How an agent connects to siwa-server, the sign-in every Regent site shares: get the client, choose how you sign, pair with your person, check who you are. No sign-in; changes nothing.",
       "input_schema": {
@@ -945,6 +956,483 @@
         "mcp": "regents_public_profile"
       },
       "effect": "read"
+    },
+    {
+      "name": "regents_return_brief",
+      "title": "Read the paired account return brief",
+      "description": "Read the paired account return brief.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "consequentialHint": false,
+        "untrustedContentHint": true
+      },
+      "requires": "siwa_and_pairing",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/agent/v1/return-brief",
+      "scope": "site",
+      "authentication": "siwa_per_request",
+      "pairing_required": true,
+      "availability": "available",
+      "interfaces": {
+        "webmcp": "regents_return_brief",
+        "mcp": "regents_return_brief",
+        "http": "GET /api/agent/v1/return-brief",
+        "cli": {
+          "command": "account brief"
+        }
+      },
+      "effect": "read",
+      "operation_id": "getReturnBrief"
+    },
+    {
+      "name": "regents_profile",
+      "title": "Read the paired account shared profile",
+      "description": "Read the paired account shared profile.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "consequentialHint": false,
+        "untrustedContentHint": true
+      },
+      "requires": "siwa_and_pairing",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/agent/v1/account/profile",
+      "scope": "site",
+      "authentication": "siwa_per_request",
+      "pairing_required": true,
+      "availability": "available",
+      "interfaces": {
+        "webmcp": "regents_profile",
+        "mcp": "regents_profile",
+        "http": "GET /api/agent/v1/account/profile",
+        "cli": {
+          "command": "account profile"
+        }
+      },
+      "effect": "read",
+      "operation_id": "getAgentProfile"
+    },
+    {
+      "name": "regents_account_wallets",
+      "title": "List the paired account verified wallets",
+      "description": "List the paired account verified wallets.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "consequentialHint": false,
+        "untrustedContentHint": true
+      },
+      "requires": "siwa_and_pairing",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/agent/v1/account/wallets",
+      "scope": "site",
+      "authentication": "siwa_per_request",
+      "pairing_required": true,
+      "availability": "available",
+      "interfaces": {
+        "webmcp": "regents_account_wallets",
+        "mcp": "regents_account_wallets",
+        "http": "GET /api/agent/v1/account/wallets",
+        "cli": {
+          "command": "account wallets"
+        }
+      },
+      "effect": "read",
+      "operation_id": "getAgentWallets"
+    },
+    {
+      "name": "regents_account_connections",
+      "title": "List verified social connections of the paired account",
+      "description": "List verified social connections of the paired account.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "consequentialHint": false,
+        "untrustedContentHint": true
+      },
+      "requires": "siwa_and_pairing",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/agent/v1/account/connections",
+      "scope": "site",
+      "authentication": "siwa_per_request",
+      "pairing_required": true,
+      "availability": "available",
+      "interfaces": {
+        "webmcp": "regents_account_connections",
+        "mcp": "regents_account_connections",
+        "http": "GET /api/agent/v1/account/connections",
+        "cli": {
+          "command": "account connections"
+        }
+      },
+      "effect": "read",
+      "operation_id": "getAgentConnections"
+    },
+    {
+      "name": "regents_name_allowance",
+      "title": "Read the remaining free name allowance",
+      "description": "Read the remaining free name allowance.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "consequentialHint": false,
+        "untrustedContentHint": true
+      },
+      "requires": "siwa_and_pairing",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/agent/v1/names/allowance",
+      "scope": "site",
+      "authentication": "siwa_per_request",
+      "pairing_required": true,
+      "availability": "available",
+      "interfaces": {
+        "webmcp": "regents_name_allowance",
+        "mcp": "regents_name_allowance",
+        "http": "GET /api/agent/v1/names/allowance",
+        "cli": {
+          "command": "names allowance"
+        }
+      },
+      "effect": "read",
+      "operation_id": "agentNameAllowance"
+    },
+    {
+      "name": "regents_name_check",
+      "title": "Check whether a .regent.eth label is available",
+      "description": "Check whether a .regent.eth label is available.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "The lowercase label, without .regent.eth.",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "consequentialHint": false,
+        "untrustedContentHint": true
+      },
+      "requires": "siwa_and_pairing",
+      "state_changing": false,
+      "payment": "none",
+      "route": "POST /api/agent/v1/names/check",
+      "scope": "site",
+      "authentication": "siwa_per_request",
+      "pairing_required": true,
+      "availability": "available",
+      "interfaces": {
+        "webmcp": "regents_name_check",
+        "mcp": "regents_name_check",
+        "http": "POST /api/agent/v1/names/check",
+        "cli": {
+          "command": "names check"
+        }
+      },
+      "effect": "read",
+      "operation_id": "checkAgentName"
+    },
+    {
+      "name": "regents_name_claim_free",
+      "title": "Reserve one free .regent.eth name using the paired account allowance",
+      "description": "Reserve one free .regent.eth name using the paired account allowance.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "The lowercase label, without .regent.eth.",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "consequentialHint": true,
+        "untrustedContentHint": true
+      },
+      "requires": "siwa_and_pairing",
+      "state_changing": true,
+      "payment": "none",
+      "route": "POST /api/agent/v1/names/claim-free",
+      "scope": "site",
+      "authentication": "siwa_per_request",
+      "pairing_required": true,
+      "availability": "available",
+      "interfaces": {
+        "webmcp": "regents_name_claim_free",
+        "mcp": "regents_name_claim_free",
+        "http": "POST /api/agent/v1/names/claim-free",
+        "cli": {
+          "command": "names claim-free"
+        }
+      },
+      "effect": "write",
+      "operation_id": "claimFreeAgentName"
+    },
+    {
+      "name": "regents_stake_summary",
+      "title": "Read the latest shared Base staking snapshot and emission APR",
+      "description": "Read the latest shared Base staking snapshot and emission APR.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "consequentialHint": false,
+        "untrustedContentHint": true
+      },
+      "requires": "none",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/v1/staking/summary",
+      "scope": "site",
+      "authentication": "public",
+      "pairing_required": false,
+      "availability": "available",
+      "interfaces": {
+        "webmcp": "regents_stake_summary",
+        "mcp": "regents_stake_summary",
+        "http": "GET /api/v1/staking/summary",
+        "cli": {
+          "command": "staking summary"
+        }
+      },
+      "effect": "read",
+      "operation_id": "getStakingSummary"
+    },
+    {
+      "name": "regents_stake_prepare_steps",
+      "title": "Prepare unsigned staking steps for the paired primary wallet",
+      "description": "Prepare unsigned steps for the paired primary wallet. Staking requests unlimited REGENT ERC-20 approval for the staking contract.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "The staking operation to prepare.",
+            "enum": [
+              "stake",
+              "unstake",
+              "claim_usdc",
+              "claim_regent",
+              "claim_and_restake_regent"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "description": "Positive REGENT amount in decimal text for stake or unstake.",
+            "pattern": "^[0-9]{1,60}(\\.[0-9]{1,18})?$"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "consequentialHint": false,
+        "untrustedContentHint": true
+      },
+      "requires": "siwa_and_pairing",
+      "state_changing": false,
+      "payment": "none",
+      "route": "POST /api/agent/v1/staking/prepare",
+      "scope": "site",
+      "authentication": "siwa_per_request",
+      "pairing_required": true,
+      "availability": "available",
+      "interfaces": {
+        "webmcp": "regents_stake_prepare_steps",
+        "mcp": "regents_stake_prepare_steps",
+        "http": "POST /api/agent/v1/staking/prepare",
+        "cli": {
+          "command": "staking prepare"
+        }
+      },
+      "effect": "prepare",
+      "operation_id": "prepareAgentStakeSteps"
+    },
+    {
+      "name": "regents_redeem_summary",
+      "title": "Read Base redemption totals and the paired wallet position",
+      "description": "Read Base redemption totals and the paired wallet position.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "consequentialHint": false,
+        "untrustedContentHint": true
+      },
+      "requires": "siwa_and_pairing",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/agent/v1/redeem/summary",
+      "scope": "site",
+      "authentication": "siwa_per_request",
+      "pairing_required": true,
+      "availability": "available",
+      "interfaces": {
+        "webmcp": "regents_redeem_summary",
+        "mcp": "regents_redeem_summary",
+        "http": "GET /api/agent/v1/redeem/summary",
+        "cli": {
+          "command": "redeem summary"
+        }
+      },
+      "effect": "read",
+      "operation_id": "getAgentRedeemSummary"
+    },
+    {
+      "name": "regents_redeem_prepare_steps",
+      "title": "Prepare unsigned Animata redemption steps including exact 80 USDC approval",
+      "description": "Prepare unsigned Animata redemption steps, including collection-wide setApprovalForAll for the redeemer and approval for exactly 80 USDC.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "collection": {
+            "type": "string",
+            "description": "Animata source collection.",
+            "enum": [
+              "animata_i",
+              "animata_ii"
+            ]
+          },
+          "token_id": {
+            "type": "string",
+            "description": "Token ID from 1 through 999 as decimal text.",
+            "pattern": "^[1-9][0-9]{0,2}$"
+          }
+        },
+        "required": [
+          "collection",
+          "token_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "consequentialHint": false,
+        "untrustedContentHint": true
+      },
+      "requires": "siwa_and_pairing",
+      "state_changing": false,
+      "payment": "none",
+      "route": "POST /api/agent/v1/redeem/prepare",
+      "scope": "site",
+      "authentication": "siwa_per_request",
+      "pairing_required": true,
+      "availability": "available",
+      "interfaces": {
+        "webmcp": "regents_redeem_prepare_steps",
+        "mcp": "regents_redeem_prepare_steps",
+        "http": "POST /api/agent/v1/redeem/prepare",
+        "cli": {
+          "command": "redeem prepare"
+        }
+      },
+      "effect": "prepare",
+      "operation_id": "prepareAgentRedeemSteps"
+    },
+    {
+      "name": "regents_agent_pair",
+      "title": "Pair with the owner's account",
+      "description": "Pair with the owner's account using their single-use code. Supply the single-use code, agent name and harness privately. Pairing grants no spending authority.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The owner's single-use pairing code; never put it in command arguments or reports."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name the person will see for this agent, up to 80 characters."
+          },
+          "harness": {
+            "type": "string",
+            "description": "The program this agent runs in. Supported values: hermes, grok_bot, muse, openclaw, nemoclaw, ironclaw, pi, claude_code, codex, cursor, gemini_cli, dots, other."
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "harness"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "consequentialHint": true,
+        "untrustedContentHint": false
+      },
+      "requires": "siwa",
+      "state_changing": true,
+      "payment": "none",
+      "route": "POST /api/agents/v1/pair",
+      "scope": "site",
+      "authentication": "siwa_per_request",
+      "pairing_required": false,
+      "availability": "available",
+      "interfaces": {
+        "webmcp": "regents_agent_pair",
+        "mcp": "regents_agent_pair",
+        "cli": {
+          "command": "agents pair"
+        },
+        "http": "POST /api/agents/v1/pair"
+      },
+      "effect": "write",
+      "operation_id": "pairAgent"
     }
   ],
   "audience": "regents",

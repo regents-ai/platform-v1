@@ -29,7 +29,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Dms do
         allow_nil?: false,
         constraints: [match: ~r/\A[1-9][0-9]{0,17}\z/]
 
-      run {Run, tool: "dms_list"}
+      run &Run.call(__MODULE__.Answer, "dms_list", &1, &2)
     end
 
     action :read, :map do
@@ -46,7 +46,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Dms do
 
       argument :after_seq, :integer, constraints: @place
       argument :limit, :integer, constraints: [min: 1, max: 200]
-      run {Run, tool: "dms_read"}
+      run &Run.call(__MODULE__.Answer, "dms_read", &1, &2)
     end
 
     action :send, :map do
@@ -87,7 +87,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Dms do
           ]
         ]
 
-      run {Run, tool: "dms_send"}
+      run &Run.call(__MODULE__.Answer, "dms_send", &1, &2)
     end
 
     action :delete, :map do
@@ -102,7 +102,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Dms do
         allow_nil?: false,
         constraints: [match: ~r/\A[1-9][0-9]{0,17}\z/]
 
-      run {Run, tool: "dms_delete"}
+      run &Run.call(__MODULE__.Answer, "dms_delete", &1, &2)
     end
 
     action :auto_delete, :map do
@@ -118,7 +118,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Dms do
         constraints: [match: ~r/\A[1-9][0-9]{0,17}\z/]
 
       argument :days, :integer, allow_nil?: false, constraints: [min: 1, max: 90]
-      run {Run, tool: "dms_auto_delete"}
+      run &Run.call(__MODULE__.Answer, "dms_auto_delete", &1, &2)
     end
 
     action :keep, :map do
@@ -133,7 +133,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Dms do
         allow_nil?: false,
         constraints: [match: ~r/\A[1-9][0-9]{0,17}\z/]
 
-      run {Run, tool: "dms_keep", fixed: %{"days" => nil}}
+      run &Run.call(__MODULE__.Answer, "dms_keep", &1, &2, %{"days" => nil})
     end
 
     action :block, :map do
@@ -148,7 +148,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Dms do
         allow_nil?: false,
         constraints: [match: ~r/\A[1-9][0-9]{0,17}\z/]
 
-      run {Run, tool: "dms_block"}
+      run &Run.call(__MODULE__.Answer, "dms_block", &1, &2)
     end
 
     action :unblock, :map do
@@ -163,7 +163,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Dms do
         allow_nil?: false,
         constraints: [match: ~r/\A[1-9][0-9]{0,17}\z/]
 
-      run {Run, tool: "dms_unblock"}
+      run &Run.call(__MODULE__.Answer, "dms_unblock", &1, &2)
     end
 
     action :blocked, :map do
@@ -174,7 +174,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Dms do
         allow_nil?: false,
         constraints: [match: ~r/\A[1-9][0-9]{0,17}\z/]
 
-      run {Run, tool: "dms_blocked"}
+      run &Run.call(__MODULE__.Answer, "dms_blocked", &1, &2)
     end
 
     action :changes, :map do
@@ -193,7 +193,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Dms do
           ]
         ]
 
-      run {Run, tool: "dms_changes"}
+      run &Run.call(__MODULE__.Answer, "dms_changes", &1, &2)
     end
   end
 

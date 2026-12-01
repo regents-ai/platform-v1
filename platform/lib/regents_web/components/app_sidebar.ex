@@ -5,7 +5,7 @@ defmodule RegentsWeb.Components.AppSidebar do
 
   alias RegentsWeb.RouteCatalog
 
-  @regents_paths ~w(/app /account /stake /redeem /pair /regents /docs /agents /start /admin)
+  @regents_paths ~w(/app /account /stake /redeem /pair /regents /docs /agents /start /siwa /admin)
   @autolaunch_paths ~w(/autolaunch/app /autolaunch/auctions /autolaunch/tokens
     /autolaunch/portfolio /autolaunch/create /autolaunch/earn /autolaunch/trade
     /autolaunch/agent-business /autolaunch/stock /autolaunch/convert /autolaunch/stocks
@@ -13,7 +13,7 @@ defmodule RegentsWeb.Components.AppSidebar do
     /autolaunch/how-it-works)
   @techtree_paths ~w(/techtree/app /techtree/results /techtree/wallet-bench /techtree/train
     /techtree/climbs /techtree/account/orders /techtree/account/projects /techtree/docs
-    /techtree/agents /techtree/formal /techtree/examples /techtree/watchdog)
+    /techtree/agents /techtree/services /techtree/formal /techtree/examples /techtree/watchdog)
   @keyfleet_paths ~w(/keyfleet/app /keyfleet/activate /keyfleet/personal /keyfleet/trading
     /keyfleet/automations /keyfleet/skills /keyfleet/classic /keyfleet/syndicate
     /keyfleet/cascade /keyfleet/accelerant /keyfleet/fleets /keyfleet/docs /keyfleet/agents)
@@ -62,15 +62,15 @@ defmodule RegentsWeb.Components.AppSidebar do
       class="workspace-bar"
       phx-mounted={Phoenix.LiveView.JS.ignore_attributes(["data-collapsed", "data-mobile-open"])}
     >
-      <a
+      <.account_link
+        account?={@account?}
         class="workspace-bar__account"
-        href="/account"
         aria-label="Account"
         aria-current={@path == "/account" && "page"}
       >
         <Regent.Icons.icon name="user-round" />
         <span>Account</span>
-      </a>
+      </.account_link>
       <button
         type="button"
         class="workspace-toggle"
@@ -96,16 +96,16 @@ defmodule RegentsWeb.Components.AppSidebar do
           <span class="workspace-sidebar__label">Regents Labs</span>
         </a>
         <div class="workspace-account">
-          <a
+          <.account_link
+            account?={@account?}
             class="workspace-sidebar__account"
-            href="/account"
             aria-label="Account"
             title="Account"
             aria-current={@path == "/account" && "page"}
           >
             <Regent.Icons.icon name="user-round" />
             <span class="workspace-sidebar__label">Account</span>
-          </a>
+          </.account_link>
           <details class="workspace-account__sections" open={@account?}>
             <summary aria-label="Account sections" title="Account sections">
               <Regent.Icons.icon name="chevron-down" class="workspace-product__chevron" />
@@ -163,6 +163,17 @@ defmodule RegentsWeb.Components.AppSidebar do
       </button>
       <div class="workspace-bar__controls">{render_slot(@controls)}</div>
     </div>
+    """
+  end
+
+  attr :account?, :boolean, required: true
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  defp account_link(assigns) do
+    ~H"""
+    <.link :if={@account?} patch="/account" {@rest}>{render_slot(@inner_block)}</.link>
+    <a :if={!@account?} href="/account" {@rest}>{render_slot(@inner_block)}</a>
     """
   end
 
@@ -239,7 +250,47 @@ defmodule RegentsWeb.Components.AppSidebar do
   def groups do
     [
       {"regents", "Regents", "layout-dashboard",
-       [{"Overview", "/app"}, {"Stake", "/stake"}, {"Redeem", "/redeem"}, {"Docs", "/docs"}]},
+       [
+         {"Overview", "/app"},
+         {"Start", "/start"},
+         {"Stake", "/stake"},
+         {"Redeem", "/redeem"},
+         {"Docs", "/docs"}
+       ]},
+      {"cloak", "Cloak", "shield",
+       [{"Overview", "/cloak"}, {"Install", "/cloak/install"}, {"Docs", "/docs/cloak"}]},
+      {"keyfleet", "Keyfleet", "key-round",
+       [
+         {"Fleets", "/keyfleet/app"},
+         {"Personal Fleets", "/keyfleet/personal"},
+         {"Trading #1", "/keyfleet/trading"},
+         {"Automations", "/keyfleet/automations"},
+         {"Activate Keys", "/keyfleet/activate"},
+         {"Classic #1", "/keyfleet/classic/1"},
+         {"Workspace", "/keyfleet/classic/1/workspace"},
+         {"Proposals", "/keyfleet/classic/1/proposals"},
+         {"Treasury", "/keyfleet/classic/1/treasury"},
+         {"Docs", "/docs/keyfleet"}
+       ]},
+      {"patchbay", "Patchbay", "life-buoy",
+       [
+         {"App", "/patchbay/app"},
+         {"CVE Security", "/patchbay/incidents"},
+         {"Validate", "/patchbay/validate"},
+         {"Wallet Tests", "/patchbay/wallet-bench"},
+         {"Threads", "/patchbay/forum"},
+         {"Sites", "/patchbay/sites"},
+         {"Docs", "/docs/patchbay"}
+       ] ++ offer_links() ++ [{"Ask", "/patchbay/forum?ask=1#pb-hero"}]},
+      {"techtree", "Techtree", "flask-conical",
+       [
+         {"Overview", "/techtree/app"},
+         {"Results", "/techtree/results"},
+         {"Orders", "/techtree/account/orders"},
+         {"Projects", "/techtree/account/projects"},
+         {"Wallet Bench", "/techtree/wallet-bench"},
+         {"Docs", "/docs/techtree"}
+       ]},
       {"autolaunch", "Autolaunch", "rocket",
        [
          {"Explore", "/autolaunch/app"}
@@ -252,37 +303,7 @@ defmodule RegentsWeb.Components.AppSidebar do
            {"Portfolio", "/autolaunch/portfolio"}
          ] ++
          create_links() ++
-         [{"Docs", "/docs/autolaunch"}] ++ earn_links()},
-      {"keyfleet", "Keyfleet", "key-round",
-       [
-         {"Fleets", "/keyfleet/app"},
-         {"Classic #1", "/keyfleet/classic/1"},
-         {"Workspace", "/keyfleet/classic/1/workspace"},
-         {"Proposals", "/keyfleet/classic/1/proposals"},
-         {"Treasury", "/keyfleet/classic/1/treasury"},
-         {"Docs", "/docs/keyfleet"}
-       ]},
-      {"patchbay", "Patchbay", "life-buoy",
-       [
-         {"App", "/patchbay/app"},
-         {"Security", "/patchbay/incidents"},
-         {"Validate", "/patchbay/validate"},
-         {"Wallet Bench", "/patchbay/wallet-bench"},
-         {"Threads", "/patchbay/forum"},
-         {"Sites", "/patchbay/sites"},
-         {"Docs", "/docs/patchbay"}
-       ] ++ offer_links() ++ [{"Ask", "/patchbay/forum?ask=1#pb-hero"}]},
-      {"techtree", "Techtree", "flask-conical",
-       [
-         {"Overview", "/techtree/app"},
-         {"Results", "/techtree/results"},
-         {"Orders", "/techtree/account/orders"},
-         {"Projects", "/techtree/account/projects"},
-         {"Wallet Bench", "/techtree/wallet-bench"},
-         {"Docs", "/techtree/docs"}
-       ]},
-      {"cloak", "Cloak", "shield",
-       [{"Overview", "/cloak"}, {"Install", "/cloak/install"}, {"Docs", "/docs/cloak"}]}
+         [{"Docs", "/docs/autolaunch"}] ++ earn_links()}
     ]
   end
 

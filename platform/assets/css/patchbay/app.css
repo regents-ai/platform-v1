@@ -814,11 +814,6 @@ a.patchbay-board-facts {
   align-items: center;
   gap: var(--space-2);
 }
-.regent-footer__social > a, .regent-footer__social > a svg {
-  display: inline-flex;
-  width: 1.5rem;
-  height: 1.5rem;
-}
 @media (pointer: coarse), (hover: none) {
   .regent-footer__social {
     gap: 0;

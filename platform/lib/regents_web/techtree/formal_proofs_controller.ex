@@ -11,8 +11,10 @@ defmodule RegentsWeb.Techtree.FormalProofsController do
   alias RegentsWeb.ClientAddress
 
   def index(conn, params) do
+    all_proofs = Registry.list()
+
     proofs =
-      Registry.list(
+      Registry.filter(all_proofs,
         prover: params["prover"],
         kind: params["kind"],
         post_quantum_only: params["post_quantum_only"]
@@ -22,7 +24,7 @@ defmodule RegentsWeb.Techtree.FormalProofsController do
     |> put_resp_header("access-control-allow-origin", "*")
     |> json(%{
       schema_version: "techtree.post-math.registry.v1alpha1",
-      summary: Registry.summary(),
+      summary: Registry.summary(all_proofs),
       proofs: proofs
     })
   end
@@ -52,7 +54,7 @@ defmodule RegentsWeb.Techtree.FormalProofsController do
   end
 
   def create(conn, params) do
-    case Limits.spend(:patchbay_stack_checks, ClientAddress.tag(conn)) do
+    case Limits.spend(:techtree_formal_proof_submits, ClientAddress.tag(conn)) do
       :ok ->
         submit_proof(conn, params)
 
@@ -63,7 +65,7 @@ defmodule RegentsWeb.Techtree.FormalProofsController do
         |> json(%{
           error: %{
             code: "rate_limited",
-            message: "Formal proof submission rate limit reached (60/minute)."
+            message: "Formal proof submission rate limit reached (30/minute)."
           }
         })
     end
@@ -86,8 +88,15 @@ defmodule RegentsWeb.Techtree.FormalProofsController do
   end
 
   defp refusal(conn, check, message) do
+    status =
+      case check do
+        "read_only" -> :forbidden
+        "capacity" -> :service_unavailable
+        _ -> :unprocessable_entity
+      end
+
     conn
-    |> put_status(:unprocessable_entity)
+    |> put_status(status)
     |> json(%{
       verified: false,
       error: %{

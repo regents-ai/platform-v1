@@ -7,7 +7,7 @@
     "Sign in once with regents auth login --site regents; every agents request is then signed with your agent key.",
     "Your person makes a pairing code with Pair New Agent on their Agents page at https://regents.sh/account/agents.",
     "Private reads require current pairing; browser sessions never grant agent authority. World ID and ERC-8004 registration are optional.",
-    "No private nonfinancial write is available; wallet actions remain user-signed."
+    "A paired agent can reserve a free name and leave a team message. Wallet actions require the wallet holder to sign."
   ],
   "commands": [
     {
@@ -37,7 +37,8 @@
           "required": true,
           "description": "The program this agent runs in. Supported values: hermes, grok_bot, muse, openclaw, nemoclaw, ironclaw, pi, claude_code, codex, cursor, gemini_cli, dots, other."
         }
-      ]
+      ],
+      "webmcp": "regents_agent_pair"
     },
     {
       "command": "agents status",
@@ -339,7 +340,7 @@
           "type": "string",
           "in": "path",
           "field": "page",
-          "description": "Page slug: about, contact, docs, docs-cloak, docs-cloak-reference, docs-cloak-install, docs-cloak-wallets, docs-siwa, docs-mcp, docs-cli, docs-limits, docs-errors, docs-products, docs-reading, docs-profiles, docs-pairing, docs-agent-reads, docs-webmcp, docs-claims, docs-staking, docs-contracts, docs-changes, start, privacy, or terms."
+          "description": "Page slug: about, contact, docs, docs-cloak, docs-cloak-reference, docs-cloak-install, docs-cloak-wallets, docs-siwa, docs-mcp, docs-cli, docs-limits, docs-errors, docs-products, docs-reading, docs-profiles, docs-pairing, docs-agent-reads, docs-webmcp, docs-claims, docs-staking, docs-contracts, docs-changes, start, privacy, or terms. Includes docs-cutover, docs-keyfleet, docs-patchbay, docs-techtree, docs-autolaunch."
         }
       ]
     },
@@ -368,6 +369,172 @@
           "in": "path",
           "field": "site",
           "description": "Site key: regents, patchbay, autolaunch, techtree, keyfleet, or siwa."
+        }
+      ]
+    },
+    {
+      "command": "account brief",
+      "description": "Read the paired account return brief.",
+      "operation_id": "getReturnBrief",
+      "webmcp": "regents_return_brief",
+      "method": "GET",
+      "path": "/api/agent/v1/return-brief",
+      "authority": "paired_agent",
+      "effect": "read"
+    },
+    {
+      "command": "account profile",
+      "description": "Read the paired account shared profile.",
+      "operation_id": "getAgentProfile",
+      "webmcp": "regents_profile",
+      "method": "GET",
+      "path": "/api/agent/v1/account/profile",
+      "authority": "paired_agent",
+      "effect": "read"
+    },
+    {
+      "command": "account wallets",
+      "description": "List the paired account verified wallets.",
+      "operation_id": "getAgentWallets",
+      "webmcp": "regents_account_wallets",
+      "method": "GET",
+      "path": "/api/agent/v1/account/wallets",
+      "authority": "paired_agent",
+      "effect": "read"
+    },
+    {
+      "command": "account connections",
+      "description": "List verified social connections of the paired account.",
+      "operation_id": "getAgentConnections",
+      "webmcp": "regents_account_connections",
+      "method": "GET",
+      "path": "/api/agent/v1/account/connections",
+      "authority": "paired_agent",
+      "effect": "read"
+    },
+    {
+      "command": "names allowance",
+      "description": "Read the remaining free name allowance.",
+      "operation_id": "agentNameAllowance",
+      "webmcp": "regents_name_allowance",
+      "method": "GET",
+      "path": "/api/agent/v1/names/allowance",
+      "authority": "paired_agent",
+      "effect": "read"
+    },
+    {
+      "command": "names check",
+      "description": "Check whether a .regent.eth label is available.",
+      "operation_id": "checkAgentName",
+      "webmcp": "regents_name_check",
+      "method": "POST",
+      "path": "/api/agent/v1/names/check",
+      "authority": "paired_agent",
+      "effect": "read",
+      "flags": [
+        {
+          "name": "label",
+          "field": "label",
+          "type": "string",
+          "required": true,
+          "description": "The lowercase label, without .regent.eth.",
+          "in": "body"
+        }
+      ]
+    },
+    {
+      "command": "names claim-free",
+      "description": "Reserve one free .regent.eth name using the paired account allowance.",
+      "operation_id": "claimFreeAgentName",
+      "webmcp": "regents_name_claim_free",
+      "method": "POST",
+      "path": "/api/agent/v1/names/claim-free",
+      "authority": "paired_agent",
+      "effect": "write",
+      "flags": [
+        {
+          "name": "label",
+          "field": "label",
+          "type": "string",
+          "required": true,
+          "description": "The lowercase label, without .regent.eth.",
+          "in": "body"
+        }
+      ]
+    },
+    {
+      "command": "staking summary",
+      "description": "Read the latest shared Base staking snapshot and emission APR.",
+      "operation_id": "getStakingSummary",
+      "webmcp": "regents_stake_summary",
+      "method": "GET",
+      "path": "/api/v1/staking/summary",
+      "authority": "public",
+      "effect": "read"
+    },
+    {
+      "command": "staking prepare",
+      "description": "Prepare unsigned steps for the paired primary wallet. Staking requests unlimited REGENT ERC-20 approval for the staking contract.",
+      "operation_id": "prepareAgentStakeSteps",
+      "webmcp": "regents_stake_prepare_steps",
+      "method": "POST",
+      "path": "/api/agent/v1/staking/prepare",
+      "authority": "paired_agent",
+      "effect": "prepare",
+      "flags": [
+        {
+          "name": "action",
+          "field": "action",
+          "type": "string",
+          "required": true,
+          "description": "The staking operation to prepare.",
+          "in": "body"
+        },
+        {
+          "name": "amount",
+          "field": "amount",
+          "type": "string",
+          "required": false,
+          "description": "Positive REGENT amount in decimal text for stake or unstake.",
+          "in": "body"
+        }
+      ]
+    },
+    {
+      "command": "redeem summary",
+      "description": "Read Base redemption totals and the paired wallet position.",
+      "operation_id": "getAgentRedeemSummary",
+      "webmcp": "regents_redeem_summary",
+      "method": "GET",
+      "path": "/api/agent/v1/redeem/summary",
+      "authority": "paired_agent",
+      "effect": "read"
+    },
+    {
+      "command": "redeem prepare",
+      "description": "Prepare unsigned Animata redemption steps, including collection-wide setApprovalForAll for the redeemer and approval for exactly 80 USDC.",
+      "operation_id": "prepareAgentRedeemSteps",
+      "webmcp": "regents_redeem_prepare_steps",
+      "method": "POST",
+      "path": "/api/agent/v1/redeem/prepare",
+      "authority": "paired_agent",
+      "effect": "prepare",
+      "flags": [
+        {
+          "name": "collection",
+          "field": "collection",
+          "type": "string",
+          "required": true,
+          "description": "Animata source collection.",
+          "in": "body"
+        },
+        {
+          "name": "token-id",
+          "field": "token_id",
+          "type": "string",
+          "required": true,
+          "description": "Token ID from 1 through 999 as decimal text.",
+          "in": "body"
         }
       ]
     }

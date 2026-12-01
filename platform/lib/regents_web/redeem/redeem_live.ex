@@ -760,6 +760,7 @@ defmodule RegentsWeb.Redeem.RedeemLive do
           %{label: "Vesting total", key: :vest_pool, unit: "REGENT"}
         ]}
       />
+      <RegentsWeb.Components.AgentReturnLoop.return_loop routine={:redeem} />
     </section>
     """
   end

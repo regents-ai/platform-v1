@@ -43,6 +43,7 @@ defmodule RegentsWeb.Techtree do
       PublicationKeyController,
       PublicationRate,
       PublicDocuments,
+      AgentGuides,
       PublicPagesController,
       PublishedSkillController,
       RedirectController,
@@ -72,7 +73,8 @@ defmodule RegentsWeb.Techtree do
         on_mount: [
           RegentsWeb.Live.LaunchGateHook,
           {RegentsWeb.Live.Session, :load_human},
-          {RegentsWeb.Techtree.Layouts, :page}
+          {RegentsWeb.Layouts, :page},
+          {RegentsWeb.Techtree.Layouts, :description}
         ] do
         unquote(routes)
       end

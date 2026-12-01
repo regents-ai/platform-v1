@@ -153,11 +153,19 @@
   }
 
   .hero__words {
+    position: relative;
     display: grid;
     justify-items: center;
     gap: var(--space-3);
     max-inline-size: 46rem;
+    padding: var(--space-4) var(--space-3);
     text-align: center;
+    background: radial-gradient(
+      ellipse 70% 65% at 50% 50%,
+      rgb(2 3 7 / 0.78) 0%,
+      rgb(2 3 7 / 0.42) 60%,
+      transparent 100%
+    );
   }
   .hero__label {
     color: var(--color-fg-muted);

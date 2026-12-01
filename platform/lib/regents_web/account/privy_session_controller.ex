@@ -299,7 +299,7 @@ defmodule RegentsWeb.Account.PrivySessionController do
       authenticated: false,
       account_control: %{
         kind: :sign_in,
-        label: "Sign In",
+        label: "Sign in",
         profile_path: nil,
         avatar_src: nil
       }

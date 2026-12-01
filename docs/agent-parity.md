@@ -24,6 +24,21 @@ The four folded products share the Regents SIWA audience, account and hosted `/m
 | Autolaunch markets and launch drafts | Public market reads. Drafts and positions require a signed-in person or paired agent | `autolaunch_auctions`, `autolaunch_auction`, `autolaunch_tokens`, `autolaunch_token`, `autolaunch_treasury`, `autolaunch_bid_quote`, `autolaunch_my_positions` and Revstake and Memestock draft tools | Draft saves follow prelaunch admission. Verify with a deployed paired agent after release |
 | Autolaunch Base swap and revenue-payment preparation | Signed HTTP for paired agents when the deployment enables each feature | `prepare_swap` and `prepare_payment` return unsigned wallet steps | Both flags default off. The person signs with their own linked wallet. |
 
+## Account brief and recurring reads
+
+The site contract exposes `regents protocol account brief` at `GET /api/agent/v1/return-brief`. The hosted and browser tool is `regents_return_brief`. Each suggested follow-up identifies the command or tool and its arguments. A current pairing is required. The person can copy a recurring prompt on Account, Points, Stake, Redeem, or Start. The CLI package is released from the separate regents-cli repository.
+
+| Action | CLI after `regents protocol` | Hosted MCP and WebMCP |
+| --- | --- | --- |
+| Shared profile, verified wallets, verified connections | `account profile`, `account wallets`, `account connections` | `regents_profile`, `regents_account_wallets`, `regents_account_connections` |
+| Check a name and remaining free claims | `names check`, `names allowance` | `regents_name_check`, `regents_name_allowance` |
+| Reserve a free name | `names claim-free` | `regents_name_claim_free` |
+| Read the public staking snapshot | `staking summary` | `regents_stake_summary` |
+| Prepare unsigned Base wallet steps | `staking prepare`, `redeem prepare` | `regents_stake_prepare_steps`, `regents_redeem_prepare_steps` |
+| Read the paired wallet’s redemption status | `redeem summary` | `regents_redeem_summary` |
+
+Preparing wallet steps returns calldata for review. The owner signs in their own wallet. Reserving a free name writes to the owner’s account and consumes one allowance.
+
 ## Historical inventory
 
 Audited on regents main `4948e2d1` (29 Oct 2026), read from the committed tree only.
@@ -170,11 +185,11 @@ reads it yet. A page that comes to show one says only "paired with a person on
   pairing"). Plan: the Privy account whose login wallet is the agent's SIWA wallet is
   the agent's own account, and a request signed by that wallet acts as its owner, as in
   ash-template's G1. Protected (sign-in): waits for Sean's go. Owner: agent-access lane.
-- **R2. No hosted MCP.** regents.sh has no `/mcp` route or plug, and none of the shared
+- **R2. Hosted MCP was missing in October.** regents.sh has no `/mcp` route or plug, and none of the shared
   MCP libraries is in `platform/mix.exs`. Plan: mount the shared `/mcp` that ash-template
   and Keyfleet use and serve the manifest's 22 tools through it. Not protected for the
   reads; any signed tool keeps its own rule. Owner: agent-access lane.
-- **R3. No Claude connector.** There are no OAuth routes and no connector tools. Plan:
+- **R3. Claude connector was missing in October.** There are no OAuth routes and no connector tools. Plan:
   the shared connector with OAuth sign-in from ash-template, serving the same tools as
   R2. Protected (sign-in: OAuth approval). Owner: agent-access lane.
 - **R4. Pairing and check-in have no WebMCP tool.** `agents pair` and `agents status`

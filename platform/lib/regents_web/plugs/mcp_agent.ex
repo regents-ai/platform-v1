@@ -108,8 +108,36 @@ defmodule RegentsWeb.Plugs.McpAgent do
         refuse(conn, spec, :none, "batch_not_supported")
 
       true ->
-        caller(conn, spec)
+        admit_call(conn, spec)
     end
+  end
+
+  defp admit_call(
+         %{
+           body_params: %{"method" => "tools/call", "params" => %{"name" => "regents_agent_pair"}}
+         } = conn,
+         %{id: :unified} = spec
+       ) do
+    case limit_pair(conn) do
+      %{halted: true} = limited -> counted(limited, spec.id, :none)
+      admitted -> caller(admitted, spec)
+    end
+  end
+
+  defp admit_call(conn, spec), do: caller(conn, spec)
+
+  @doc "Shares the pairing code budget between HTTP and hosted MCP."
+  def limit_pair(conn) do
+    opts =
+      RateLimit.init(
+        policy: "pair",
+        limit: 10,
+        window: 60,
+        admit: &RateLimiter.admit/3,
+        key: &ClientAddress.key/1
+      )
+
+    RateLimit.call(conn, opts)
   end
 
   @doc false
@@ -122,6 +150,7 @@ defmodule RegentsWeb.Plugs.McpAgent do
   def account(conn), do: conn |> Ash.PlugHelpers.get_actor() |> person()
 
   defp person(%ConnectedApp{principal: %{subject: subject}}), do: subject
+  defp person(%Agent{privy_user_id: nil, wallet_address: wallet}), do: wallet
   defp person(%Agent{privy_user_id: privy_user_id}), do: privy_user_id
 
   defp caller(conn, spec) do
@@ -148,8 +177,16 @@ defmodule RegentsWeb.Plugs.McpAgent do
     end
   end
 
+  defp proof_mode(:unified, %{"method" => method})
+       when method in ["initialize", "notifications/initialized", "tools/list"], do: :identity
+
+  defp proof_mode(:unified, %{"method" => "tools/call", "params" => %{"name" => tool}})
+       when tool in ["regents_agent_pair", "regents_agent_whoami"], do: :identity
+
+  defp proof_mode(_connector, _params), do: []
+
   defp agent(conn, spec) do
-    conn = PairedAgent.call(conn, [])
+    conn = PairedAgent.call(conn, proof_mode(spec.id, conn.body_params))
 
     if conn.halted do
       counted(conn, spec.id, :siwa_request)

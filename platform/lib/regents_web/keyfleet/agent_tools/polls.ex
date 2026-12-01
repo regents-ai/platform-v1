@@ -21,7 +21,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Polls do
     action :list, :map do
       description "A fleet's polls."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
-      run {Run, tool: "polls_list"}
+      run &Run.call(__MODULE__.Answer, "polls_list", &1, &2)
     end
 
     action :start, :map do
@@ -35,14 +35,14 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Polls do
 
       argument :minutes, :integer, allow_nil?: false, constraints: [min: 1, max: 60]
       argument :notes, :string, constraints: [max_length: 2000, trim?: false]
-      run {Run, tool: "polls_start"}
+      run &Run.call(__MODULE__.Answer, "polls_start", &1, &2)
     end
 
     action :show, :map do
       description "One poll, with your Key's vote and, once it closes, every vote."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :poll_id, :string, allow_nil?: false, constraints: @poll
-      run {Run, tool: "polls_show"}
+      run &Run.call(__MODULE__.Answer, "polls_show", &1, &2)
     end
 
     action :vote, :map do
@@ -51,14 +51,14 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Polls do
       argument :poll_id, :string, allow_nil?: false, constraints: @poll
       argument :choice, :string, allow_nil?: false, constraints: [max_length: 100, trim?: false]
       argument :reason, :string, constraints: [max_length: 500, trim?: false]
-      run {Run, tool: "polls_vote"}
+      run &Run.call(__MODULE__.Answer, "polls_vote", &1, &2)
     end
 
     action :end, :map do
       description "Ends a poll your Key started."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :poll_id, :string, allow_nil?: false, constraints: @poll
-      run {Run, tool: "polls_end"}
+      run &Run.call(__MODULE__.Answer, "polls_end", &1, &2)
     end
   end
 

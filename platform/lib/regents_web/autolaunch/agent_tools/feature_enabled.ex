@@ -13,13 +13,27 @@ defmodule RegentsWeb.Autolaunch.AgentTools.FeatureEnabled do
   @impl true
   def match?(_actor, _context, opts) do
     case Keyword.fetch!(opts, :feature) do
-      :trade -> Regents.Autolaunch.Trade.Catalog.enabled?()
-      :exposure -> Regents.Autolaunch.Exposure.Deployment.enabled?()
-      :agent_bids -> Regents.Autolaunch.AgentBid.enabled?()
-      :agent_robinhood_bids -> Regents.Autolaunch.AgentRobinhoodBid.enabled?()
-      :agent_launches -> Regents.Autolaunch.AgentLaunch.enabled?()
-      :agent_finish -> Regents.Autolaunch.AgentFinish.enabled?()
-      :agent_staking -> Regents.Autolaunch.AgentStake.enabled?()
+      :trade ->
+        match?({:ok, _}, Application.fetch_env(:regents, :autolaunch_base_deployment)) or
+          match?({:ok, _}, Application.fetch_env(:regents, :autolaunch_robinhood_deployment))
+
+      :exposure ->
+        Application.get_env(:regents, :exposure, :off) == :on
+
+      :agent_bids ->
+        Application.get_env(:regents, :agent_bids, :off) == :on
+
+      :agent_robinhood_bids ->
+        Application.get_env(:regents, :agent_robinhood_bids, :off) == :on
+
+      :agent_launches ->
+        Application.get_env(:regents, :agent_launches, :off) == :on
+
+      :agent_finish ->
+        Application.get_env(:regents, :agent_finish, :off) == :on
+
+      :agent_staking ->
+        Application.get_env(:regents, :agent_staking, :off) == :on
     end
   end
 end

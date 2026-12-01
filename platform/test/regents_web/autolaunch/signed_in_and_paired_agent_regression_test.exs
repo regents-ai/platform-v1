@@ -6,8 +6,9 @@ defmodule RegentsWeb.Autolaunch.SignedInAndPairedAgentRegressionTest do
   alias Regents.Account.Actors.Agent
   alias Regents.Autolaunch.{CoveredCalls, Earn}
   alias RegentsWeb.Autolaunch.AgentTools.{Account, Market}
-  alias RegentsWeb.Autolaunch.{EarnAnswer, EarnComponent, ToolErrors, TradeLive}
+  alias RegentsWeb.Autolaunch.{EarnAnswer, EarnComponent, TradeLive}
   alias RegentsWeb.Components.AppSidebar
+  alias RegentsWeb.McpInputCheck
   alias RegentsWeb.Patchbay.OffersLive.{Buy, Claim}
   alias RegentsWeb.ProductCapabilitiesController
 
@@ -182,15 +183,15 @@ defmodule RegentsWeb.Autolaunch.SignedInAndPairedAgentRegressionTest do
     assert updated_buy.assigns.press_note == ["Choose a campaign, then press again."]
   end
 
-  test "ToolErrors returns invalid_request (never identity_request_refused) for Trade MCP tools" do
+  test "McpInputCheck returns invalid_request (never identity_request_refused) for Trade MCP tools" do
     for {resource, action_name, bad_input} <- [
           {Market, :trade_assets, %{"chain" => "polygon"}},
           {Market, :trade_quote, %{"chain" => "base", "sell" => "USDC", "buy" => "WETH", "amount" => 100}},
           {Account, :trade_prepare, %{"chain" => "base", "sell" => "USDC", "buy" => "WETH", "amount" => 100}}
         ] do
       action = Ash.Resource.Info.action(resource, action_name)
-      tool = %AshAi.Tool{resource: resource, action: action}
-      assert {:error, json_text} = ToolErrors.check_input(tool, %{"input" => bad_input}, %{})
+      tool = %AshAi.Tool{domain: RegentsWeb.Autolaunch.AgentTools, resource: resource, action: action}
+      assert {:error, json_text} = McpInputCheck.check(tool, %{"input" => bad_input}, %{})
       decoded = Jason.decode!(json_text)
       assert decoded["error"]["code"] == "invalid_request"
       refute decoded["error"]["code"] == "identity_request_refused"
@@ -217,17 +218,17 @@ defmodule RegentsWeb.Autolaunch.SignedInAndPairedAgentRegressionTest do
     assert {:ok, %{amount: 1_000_000}} = Earn.Product.normalize_amount(%{amount: 1_000_000})
 
     quote_action = Ash.Resource.Info.action(Earn.Product, :quote_answer)
-    tool = %AshAi.Tool{resource: Earn.Product, action: quote_action}
+    tool = %AshAi.Tool{domain: Regents.Autolaunch.Earn, resource: Earn.Product, action: quote_action}
 
     assert {:ok, _} =
-             ToolErrors.check_input(
+             McpInputCheck.check(
                tool,
                %{"input" => %{"product" => "aave-weth", "kind" => "deposit", "amount" => weth_wei}},
                %{}
              )
 
     assert {:ok, _} =
-             ToolErrors.check_input(
+             McpInputCheck.check(
                tool,
                %{"input" => %{"product" => "aave-usdc", "kind" => "deposit", "amount" => 1_000_000}},
                %{}

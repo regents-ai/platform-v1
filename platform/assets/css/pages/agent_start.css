@@ -1,6 +1,62 @@
 /* Connect your agent: a row of agents, the steps to hand over, and what
    happens next. It stands on the Account page's panels. */
 
+.agent-start__fork-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+
+.agent-start__fork-card {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.agent-start__fork-kicker {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-family: var(--font-family-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.agent-start__fork-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.agent-start__fork-card > p:not(.agent-start__fork-kicker) {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.agent-start__fork-links {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.35rem 0 0;
+  padding: 0 0 0 1.1rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.agent-start__fork-links a {
+  color: var(--color-fg);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.agent-start__fork-links code {
+  font-family: var(--font-family-mono);
+  font-size: 0.8em;
+}
+
 .agent-start__tabs {
   display: flex;
   flex-wrap: wrap;
@@ -87,4 +143,52 @@
 .agent-start__steps p {
   color: var(--color-fg-muted);
   line-height: 1.45;
+}
+
+.agent-routine__choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.agent-routine__choices legend {
+  margin-block-end: var(--space-2);
+  color: var(--color-fg-muted);
+}
+
+.agent-routine__switcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-inline-size: 65ch;
+  gap: var(--space-2);
+}
+
+.agent-routine__option {
+  display: contents;
+}
+
+.agent-routine__option label {
+  grid-row: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: 2.75rem;
+}
+
+.agent-routine__option input {
+  accent-color: var(--color-fg);
+}
+
+.agent-routine__prompt {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: none;
+}
+
+.agent-routine__option:has(:checked) .agent-routine__prompt {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
 }

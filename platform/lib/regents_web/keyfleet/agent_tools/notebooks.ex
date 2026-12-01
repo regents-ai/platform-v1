@@ -31,7 +31,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Notebooks do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :project, :string, allow_nil?: false, constraints: @project
       argument :cursor, :string, constraints: @path
-      run {Run, tool: "notebooks_list"}
+      run &Run.call(__MODULE__.Answer, "notebooks_list", &1, &2)
     end
 
     action :run, :map do
@@ -40,7 +40,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Notebooks do
       argument :project, :string, allow_nil?: false, constraints: @project
       argument :notebook_id, :string, allow_nil?: false, constraints: @notebook
       argument :idempotency_key, :string, allow_nil?: false, constraints: @once
-      run {Run, tool: "notebooks_run"}
+      run &Run.call(__MODULE__.Answer, "notebooks_run", &1, &2)
     end
 
     action :result, :map do
@@ -53,7 +53,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Notebooks do
         allow_nil?: false,
         constraints: [min_length: 30, max_length: 30, trim?: false]
 
-      run {Run, tool: "notebooks_result"}
+      run &Run.call(__MODULE__.Answer, "notebooks_result", &1, &2)
     end
 
     action :page, :map do
@@ -62,7 +62,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Notebooks do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :project, :string, allow_nil?: false, constraints: @project
       argument :notebook_id, :string, allow_nil?: false, constraints: @notebook
-      run {Run, tool: "notebooks_page"}
+      run &Run.call(__MODULE__.Answer, "notebooks_page", &1, &2)
     end
 
     action :create, :map do
@@ -75,7 +75,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Notebooks do
       argument :goal, :string, constraints: [match: ~r/\Agoal#[1-9][0-9]{0,9}\z/]
       argument :folder, :string, constraints: [match: ~r/\A[A-Za-z0-9][A-Za-z0-9._-]{0,63}\z/]
       argument :idempotency_key, :string, allow_nil?: false, constraints: @once
-      run {Run, tool: "notebooks_create"}
+      run &Run.call(__MODULE__.Answer, "notebooks_create", &1, &2)
     end
 
     action :files, :map do
@@ -85,7 +85,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Notebooks do
       argument :notebook_id, :string, allow_nil?: false, constraints: @notebook
       argument :path, :string, constraints: @path
       argument :cursor, :string, constraints: @path
-      run {Run, tool: "notebooks_files"}
+      run &Run.call(__MODULE__.Answer, "notebooks_files", &1, &2)
     end
 
     action :read_file, :map do
@@ -94,7 +94,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Notebooks do
       argument :project, :string, allow_nil?: false, constraints: @project
       argument :notebook_id, :string, allow_nil?: false, constraints: @notebook
       argument :path, :string, allow_nil?: false, constraints: @path
-      run {Run, tool: "notebooks_read_file"}
+      run &Run.call(__MODULE__.Answer, "notebooks_read_file", &1, &2)
     end
 
     action :add_file, :map do
@@ -104,7 +104,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Notebooks do
       argument :notebook_id, :string, allow_nil?: false, constraints: @notebook
       argument :path, :string, allow_nil?: false, constraints: @path
       argument :content, :string, allow_nil?: false, constraints: [allow_empty?: true] ++ @text
-      run {Run, tool: "notebooks_add_file"}
+      run &Run.call(__MODULE__.Answer, "notebooks_add_file", &1, &2)
     end
 
     action :write_file, :map do
@@ -119,7 +119,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Notebooks do
         allow_nil?: false,
         constraints: [match: ~r/\A[!#-~]{1,128}\z/, trim?: false]
 
-      run {Run, tool: "notebooks_write_file"}
+      run &Run.call(__MODULE__.Answer, "notebooks_write_file", &1, &2)
     end
 
     action :lock, :map do
@@ -128,14 +128,14 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Notebooks do
       argument :project, :string, allow_nil?: false, constraints: @project
       argument :notebook_id, :string, allow_nil?: false, constraints: @notebook
       argument :locked, :boolean, allow_nil?: false
-      run {Run, tool: "notebooks_lock"}
+      run &Run.call(__MODULE__.Answer, "notebooks_lock", &1, &2)
     end
 
     action :copies, :map do
       description "The daily copies of a project's notebooks."
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :project, :string, allow_nil?: false, constraints: @project
-      run {Run, tool: "notebooks_copies"}
+      run &Run.call(__MODULE__.Answer, "notebooks_copies", &1, &2)
     end
 
     action :restore, :map do
@@ -147,7 +147,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Notebooks do
         allow_nil?: false,
         constraints: [min_length: 36, max_length: 36, trim?: false]
 
-      run {Run, tool: "notebooks_restore"}
+      run &Run.call(__MODULE__.Answer, "notebooks_restore", &1, &2)
     end
   end
 

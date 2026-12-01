@@ -26,7 +26,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Publications do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :project, :string, allow_nil?: false, constraints: @project
       argument :after, :string, constraints: [trim?: false]
-      run {Run, tool: "publications_list"}
+      run &Run.call(__MODULE__.Answer, "publications_list", &1, &2)
     end
 
     action :posts, :map do
@@ -37,7 +37,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Publications do
       argument :room, :string, allow_nil?: false, constraints: [max_length: 63, trim?: false]
       argument :from_seq, :integer, allow_nil?: false, constraints: [min: 1]
       argument :to_seq, :integer, allow_nil?: false, constraints: [min: 1]
-      run {Run, tool: "publications_posts"}
+      run &Run.call(__MODULE__.Answer, "publications_posts", &1, &2)
     end
 
     action :item, :map do
@@ -45,7 +45,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Publications do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :as_key, :integer, allow_nil?: false, constraints: [min: 1]
       argument :item, :string, allow_nil?: false, constraints: [max_length: 128, trim?: false]
-      run {Run, tool: "publications_item"}
+      run &Run.call(__MODULE__.Answer, "publications_item", &1, &2)
     end
 
     action :page, :map do
@@ -53,7 +53,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Publications do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :as_key, :integer, allow_nil?: false, constraints: [min: 1]
       argument :page, :string, allow_nil?: false, constraints: [max_length: 512, trim?: false]
-      run {Run, tool: "publications_page"}
+      run &Run.call(__MODULE__.Answer, "publications_page", &1, &2)
     end
 
     action :commit, :map do
@@ -62,7 +62,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Publications do
       argument :project, :string, allow_nil?: false, constraints: @project
       argument :as_key, :integer, allow_nil?: false, constraints: [min: 1]
       argument :commit, :string, allow_nil?: false, constraints: @commit
-      run {Run, tool: "publications_commit"}
+      run &Run.call(__MODULE__.Answer, "publications_commit", &1, &2)
     end
 
     action :withdraw, :map do
@@ -70,7 +70,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools.Publications do
       argument :fleet_id, :string, allow_nil?: false, constraints: @fleet
       argument :publication_id, :uuid, allow_nil?: false
       argument :as_key, :integer, allow_nil?: false, constraints: [min: 1]
-      run {Run, tool: "publications_withdraw"}
+      run &Run.call(__MODULE__.Answer, "publications_withdraw", &1, &2)
     end
   end
 

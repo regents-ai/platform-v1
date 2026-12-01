@@ -14,6 +14,8 @@ defmodule RegentsWeb.Techtree.RunsLiveExperimentsTest do
       ids = Enum.map(experiments, & &1.id)
       assert length(ids) == length(Enum.uniq(ids))
 
+      assert Enum.any?(experiments, &(&1.id == "c7-cloak-pi-admission-solpi-z3"))
+      assert Enum.any?(experiments, &(&1.id == "c7-autofa-pq-agentskills-relay"))
       assert Enum.any?(experiments, &(&1.id == "c6-exp6b-forecasting-real"))
       assert Enum.any?(experiments, &(&1.id == "c6-exp6c-proper-scoring-calibration"))
       assert Enum.any?(experiments, &(&1.id == "c6-exp6d-oss-transfer-mlx-scaling"))
@@ -72,6 +74,8 @@ defmodule RegentsWeb.Techtree.RunsLiveExperimentsTest do
       assert Floki.find(doc, "#published-results") != []
       assert Floki.find(doc, "#more") != []
       assert Floki.find(doc, "#exp-kpi-count") != []
+      assert Floki.find(doc, "#experiment-c7-cloak-pi-admission-solpi-z3") != []
+      assert Floki.find(doc, "#experiment-c7-autofa-pq-agentskills-relay") != []
       assert Floki.find(doc, "#experiment-c5-exp1-crypto-patch-ops") != []
       assert Floki.find(doc, "#experiment-c5-exp2-cloak-shield-4b") != []
       assert Floki.find(doc, "#experiment-c5-exp3-incident-to-skill") != []
@@ -85,7 +89,9 @@ defmodule RegentsWeb.Techtree.RunsLiveExperimentsTest do
 
     test "filters by track and lane, toggles individual and all drawers, and ignores unknown IDs" do
       {:ok, socket} = RunsLive.Index.mount(%{}, %{}, %Phoenix.LiveView.Socket{})
-      {:noreply, socket} = RunsLive.Index.handle_params(%{}, "http://localhost/techtree/results", socket)
+
+      {:noreply, socket} =
+        RunsLive.Index.handle_params(%{}, "http://localhost/techtree/results", socket)
 
       total = length(socket.assigns.experiments)
       assert length(socket.assigns.visible_experiments) == total
@@ -106,7 +112,12 @@ defmodule RegentsWeb.Techtree.RunsLiveExperimentsTest do
         RunsLive.Index.handle_event("filter_experiments", %{"lane" => "environments"}, socket)
 
       assert socket.assigns.exp_lane == "environments"
-      assert Enum.any?(socket.assigns.visible_experiments, &(&1.id == "c5-exp5-crypto-agility-rl"))
+
+      assert Enum.any?(
+               socket.assigns.visible_experiments,
+               &(&1.id == "c5-exp5-crypto-agility-rl")
+             )
+
       refute Enum.any?(socket.assigns.visible_experiments, &(&1.id == "c5-exp4-cbom-auditor-14b"))
 
       # Reset filters

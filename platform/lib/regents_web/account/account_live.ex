@@ -31,6 +31,7 @@ defmodule RegentsWeb.Account.AccountLive do
       signed_out_reason={@signed_out_reason}
     >
       <:tip>Your profile and status across Regents.</:tip>
+      <:footer><RegentsWeb.Components.AgentReturnLoop.return_loop routine={:overview} /></:footer>
       <:signed_out_extra>
         <.signed_out_preview />
       </:signed_out_extra>
@@ -180,6 +181,7 @@ defmodule RegentsWeb.Account.AccountLive do
   attr :account, :map, default: nil
   attr :signed_out_reason, :atom, default: :signed_out
   slot :tip, required: true
+  slot :footer
   slot :signed_out_extra
   slot :inner_block, required: true
 
@@ -205,6 +207,7 @@ defmodule RegentsWeb.Account.AccountLive do
       {if is_nil(@account) and @signed_out_extra != [], do: render_slot(@signed_out_extra)}
 
       {if @account, do: render_slot(@inner_block)}
+      {render_slot(@footer)}
     </article>
     """
   end
@@ -221,7 +224,7 @@ defmodule RegentsWeb.Account.AccountLive do
           <h2 id="account-signed-out-overview-title">One account across Regents</h2>
           <p class="account-kicker">
             Sign in to view your status across every product, or inspect the same overview from an
-            agent with <code>regents overview</code>, MCP <code>regents_account_overview</code>, or
+            agent with <code>regents protocol account overview</code>, MCP <code>regents_account_overview</code>, or
             WebMCP.
           </p>
         </div>
@@ -296,7 +299,7 @@ defmodule RegentsWeb.Account.AccountLive do
           <h2 id="account-overview-title">Overview across Regents</h2>
           <p class="account-kicker">
             Live state across Keyfleet, Autolaunch, Patchbay, and Techtree. Agents can read this
-            exact overview via <code>regents overview</code>, MCP <code>regents_account_overview</code>, or WebMCP.
+            exact overview via <code>regents protocol account overview</code>, MCP <code>regents_account_overview</code>, or WebMCP.
           </p>
         </div>
       </div>

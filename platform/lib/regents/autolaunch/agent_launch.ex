@@ -290,7 +290,7 @@ defmodule Regents.Autolaunch.AgentLaunch do
     # The launch step waits for the site to leave prelaunch read-only mode, as
     # the HTTP route does (`RegentsWeb.Autolaunch.Prelaunch`).
     policy always() do
-      authorize_unless Regents.Autolaunch.Prelaunch
+      authorize_if Regents.Autolaunch.LaunchesOpen
     end
   end
 end

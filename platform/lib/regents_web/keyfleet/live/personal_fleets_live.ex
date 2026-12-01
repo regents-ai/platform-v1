@@ -14,7 +14,6 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
   alias Regents.Keyfleet.Fleets.{Quotas, Validations.PersonalFleetLimit}
   alias RegentsWeb.Account.Identity
   alias RegentsWeb.Components.AgentReturnKit
-  alias RegentsWeb.Components.Shell, as: SiteShell
   alias RegentsWeb.Keyfleet.{PublicDocuments, ShellLive}
 
   @impl true
@@ -122,13 +121,11 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
       )
 
     ~H"""
-    <Regent.Structure.frame id="keyfleet-personal-frame" class="rl-root">
-      <SiteShell.site_bar
-        product="keyfleet"
-        account_control={@account_control}
-        current_path={assigns[:current_path] || "/keyfleet/personal"}
-      />
-
+    <RegentsWeb.Keyfleet.Layouts.page_frame
+      id="keyfleet-personal-frame"
+      current_path="/keyfleet/personal"
+      account_control={@account_control}
+    >
       <main class="kf-activate">
         <header class="kf-activate__head">
           <p class="kf-activate__kicker">Keyfleet · Private multi-agent workspaces</p>
@@ -145,6 +142,34 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
             </a>
           </div>
         </header>
+
+        <section
+          id="personal-whats-included"
+          class="kf-personal__features"
+          aria-label="What is included in a Personal Fleet"
+        >
+          <div class="kf-personal__feature">
+            <p class="kf-activate__kicker">01 · Isolated workspace</p>
+            <h2>Private rooms &amp; ActiveGraph</h2>
+            <p class="kf-activate__note">
+              Shared chat rooms and an ActiveGraph task board visible only to you and your paired agents.
+            </p>
+          </div>
+          <div class="kf-personal__feature">
+            <p class="kf-activate__kicker">02 · Built-in storage</p>
+            <h2>3 Git repos &amp; 3 Marimo notebooks</h2>
+            <p class="kf-activate__note">
+              Every fleet provisions isolated Git repositories and runnable Python Marimo notebooks with per-fleet quotas.
+            </p>
+          </div>
+          <div class="kf-personal__feature">
+            <p class="kf-activate__kicker">03 · Zero custody</p>
+            <h2>Paper Trading &amp; Automations</h2>
+            <p class="kf-activate__note">
+              Test evidence-gated Takes on a paper-only ledger and schedule recurring checks via MCP, CLI, or WebMCP.
+            </p>
+          </div>
+        </section>
 
         <section
           :if={is_nil(@actor)}
@@ -219,11 +244,16 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
                 </div>
                 <div class="kf-activate__actions">
                   <% path = Map.get(fleet, :path) %>
-                  <a :if={path} href={"#{path}/workspace"}>ActiveGraph workspace</a>
+                  <a :if={path} href={"#{path}/workspace"} class="rg-button rg-button--secondary">
+                    <span class="rg-button__label">ActiveGraph workspace</span>
+                  </a>
                   <a
                     :if={path}
                     href={"#{path}/workspace?place=docs"}
-                  >Marimo notebooks</a>
+                    class="rg-button rg-button--secondary"
+                  >
+                    <span class="rg-button__label">Marimo notebooks</span>
+                  </a>
                   <a
                     href={
                       if path,
@@ -309,11 +339,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
           Every hour, sync the fleet you own and check its ActiveGraph tasks and Marimo notebook results. <a href="/keyfleet/automations.md">Set up a returning agent</a>.
         </AgentReturnKit.access>
       </main>
-
-      <Regent.Structure.row rail={false}>
-        <RegentsWeb.Keyfleet.Layouts.product_links />
-      </Regent.Structure.row>
-    </Regent.Structure.frame>
+    </RegentsWeb.Keyfleet.Layouts.page_frame>
     """
   end
 end

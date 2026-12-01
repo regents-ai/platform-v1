@@ -1,14 +1,8 @@
 defmodule RegentsWeb.Components.Shell do
   @moduledoc """
-  Semantic presentation seam for Ash-owned shell behavior.
-
-  Signed in, the account's picture and name at the top right open the account menu
-  (`Regent.Account.menu`), the same on every page: the person's picture, name and
-  wallet, the agents paired with the account (the `agents` slot), Pair New Agent,
-  the theme switch, Manage Account and Sign out. Pair New Agent opens the pairing
-  window (the `pairing_panel` slot) over the page; the agents are on the Agents
-  page, and everything else about the account is on the Account page. Signed
-  out, with no account menu, the bar has the theme switch and Sign in.
+  The signed-in account menu shows the person's identity, recent agents and
+  product shortcuts. It opens the pairing dialog from the current page and
+  provides theme, account and sign-out controls.
 
   `site_bar/1` chooses the workspace sidebar for apps and guides, and the
   marketing header for public pages. The footer opens the list of agent tools.
@@ -17,7 +11,7 @@ defmodule RegentsWeb.Components.Shell do
   use Phoenix.Component
 
   alias Regents.Account.AccessContext.AccountControl
-  alias RegentsWeb.Components.{AgentTools, AppSidebar, Marketing, ThemeSwitch}
+  alias RegentsWeb.Components.{AppSidebar, Marketing, ThemeSwitch}
 
   attr(:route_spec, :map, required: true)
   attr(:account_control, AccountControl, required: true)
@@ -25,15 +19,8 @@ defmodule RegentsWeb.Components.Shell do
 
   slot(:content, required: true)
 
-  # Required, so a page that draws the shell without one of these does not compile:
-  # signed in, it would show a menu without agents or a Pair New Agent that opens
-  # nothing. A caller leaves one out for someone signed out with `:if`.
-  slot(:agents, required: true, doc: "The agents paired with the account, in the account menu.")
-
-  slot(:pairing_panel,
-    required: true,
-    doc: "The pairing window's box, opened by every Pair New Agent."
-  )
+  attr(:account, :map, default: nil)
+  attr(:lease, :any, default: nil)
 
   def shell(assigns) do
     ~H"""
@@ -44,7 +31,6 @@ defmodule RegentsWeb.Components.Shell do
       data-app={@route_spec.app_id}
       data-variant={RegentsWeb.Motion.standard("tabs")}
       data-background={@route_spec.background_slot}
-      data-menu-open="false"
       data-route-id={@route_spec.route_id}
       data-destination={@route_spec.destination}
       data-shell-instance={@shell_instance}
@@ -55,63 +41,21 @@ defmodule RegentsWeb.Components.Shell do
         account_control={@account_control}
         current_path={@route_spec.destination}
         sidebar_guides={docs_navigation(@route_spec.destination)}
-        menu
-      >
-        <:account_menu :if={@account_control.kind == :signed_in}>
-          <Regent.Account.menu
-            id="account-menu"
-            name={@account_control.label}
-            wallet={@account_control.wallet}
-            ens_name={@account_control.ens_name}
-            manage_href="/account"
-            pair_window="shell-pairing"
-          >
-            <:picture>
-              <img
-                :if={@account_control.avatar_src}
-                src={@account_control.avatar_src}
-                referrerpolicy="no-referrer"
-                width="40"
-                height="40"
-                alt=""
-              />
-            </:picture>
-            <:agents>{render_slot(@agents)}</:agents>
-            <:theme>
-              <.theme_toggle id="account-menu-theme" />
-            </:theme>
-          </Regent.Account.menu>
-        </:account_menu>
-      </.site_bar>
-
-      <Regent.Structure.dialog
-        :if={@pairing_panel != []}
-        id="shell-pairing"
-        class="shell-pairing-dialog"
-        aria-labelledby="shell-pairing-title"
-        phx-mounted={Phoenix.LiveView.JS.ignore_attributes(["open", "data-settled"])}
-      >
-        <Regent.Primitives.button
-          variant="quiet"
-          type="button"
-          class="shell-dialog-close"
-          aria-label="Close"
-          data-pair-close
-        >
-          <Regent.Icons.icon name="x" />
-        </Regent.Primitives.button>
-        <h2 id="shell-pairing-title">Pair New Agent</h2>
-        {render_slot(@pairing_panel)}
-      </Regent.Structure.dialog>
+      />
+      <.account_menu
+        :if={@account}
+        account_control={@account_control}
+        account={@account}
+        lease={@lease}
+        patch_account?={true}
+      />
 
       <div id="app-shell-scroller" tabindex="-1">
         <main id="route-content">
           {render_slot(@content)}
         </main>
-        <RegentsWeb.Layouts.product_links agent_tools />
+        <RegentsWeb.Layouts.product_links />
       </div>
-
-      <AgentTools.dialog id="shell-agent-tools" />
     </div>
     """
   end
@@ -126,14 +70,11 @@ defmodule RegentsWeb.Components.Shell do
   attr :menu, :boolean,
     default: true,
     doc: """
-    Signed in, the name opens the account menu (supplied in `account_menu`, or a
-    built-in universal popover linking to `/account`, pairing, theme switch, and
-    Sign out). When explicitly false, the bar shows the theme switch, name, and
+    Signed in, the name opens the shared live account menu. When explicitly false, the bar shows the theme switch, name, and
     Sign out inline.
     """
 
   slot :workspace_actions, doc: "actions kept beside the account controls"
-  slot :account_menu, doc: "`Regent.Account.menu`, when `menu` is on and someone is signed in"
 
   @doc """
   The workspace sidebar for apps and guides, or the marketing header for public reading.
@@ -189,27 +130,33 @@ defmodule RegentsWeb.Components.Shell do
     ~H"""
     <.theme_toggle :if={!@menu or @account_control.kind != :signed_in} id="theme-control" />
     <.account_control account_control={@account_control} menu={@menu} />
-    {render_slot(@account_menu)}
-    <.universal_account_menu
-      :if={@menu and @account_control.kind == :signed_in and @account_menu == []}
-      account_control={@account_control}
-    />
     """
   end
 
-  defp universal_account_menu(assigns) do
-    assigns = assign(assigns, :name_is_wallet, name_is_wallet?(assigns.account_control))
+  attr :account, :map, required: true
+  attr :lease, :any, required: true
+  attr :account_control, AccountControl, required: true
+
+  attr :patch_account?, :boolean, default: false
+
+  @doc "The signed-in menu, with live agent activity and pairing on every workspace."
+  def account_menu(assigns) do
+    control = assigns.account_control
+
+    wallet_label? =
+      is_binary(control.wallet) and
+        (control.label == control.ens_name or
+           String.downcase(control.label) ==
+             String.downcase(Regent.Primitives.short_address(control.wallet)))
+
+    assigns = assign(assigns, :wallet_label?, wallet_label?)
 
     ~H"""
-    <section
-      id="account-menu"
-      class="rg-account-menu"
-      popover
-      aria-label={@account_control.label}
-    >
+    <section id="account-menu" class="rg-account-menu" popover aria-label={@account_control.label}>
       <div class="rg-account-menu__who">
-        <div :if={@account_control.avatar_src} class="rg-account-menu__picture">
+        <div class="rg-account-menu__picture">
           <img
+            :if={@account_control.avatar_src}
             src={@account_control.avatar_src}
             referrerpolicy="no-referrer"
             width="40"
@@ -218,15 +165,15 @@ defmodule RegentsWeb.Components.Shell do
           />
         </div>
         <p class="rg-account-menu__name">
-          <strong :if={!@name_is_wallet}>{@account_control.label}</strong>
+          <strong :if={!@wallet_label?}>{@account_control.label}</strong>
           <Regent.Primitives.address
-            :if={@name_is_wallet}
+            :if={@wallet_label?}
             id="account-menu-wallet"
             address={@account_control.wallet}
             label={@account_control.label}
           />
         </p>
-        <p :if={@account_control.wallet && !@name_is_wallet} class="rg-account-menu__wallet">
+        <p :if={@account_control.wallet && !@wallet_label?} class="rg-account-menu__wallet">
           <Regent.Primitives.address
             id="account-menu-wallet"
             address={@account_control.wallet}
@@ -234,51 +181,75 @@ defmodule RegentsWeb.Components.Shell do
           />
         </p>
       </div>
-      <div class="rg-account-menu__links">
-        <a class="rg-account-menu__pair" href="/account/agents">
-          <Regent.Icons.icon name="plus" /> Pair New Agent
-        </a>
-        <a class="rg-account-menu__pair" href="/account#account-keyfleet">
-          Keyfleet Keys
-        </a>
-        <a class="rg-account-menu__pair" href="/techtree/account/orders">
-          Techtree Orders
-        </a>
-        <a class="rg-account-menu__pair" href="/techtree/account/projects">
-          Techtree Projects
-        </a>
-        <a class="rg-account-menu__pair" href="/autolaunch/portfolio">
-          Autolaunch Portfolio
-        </a>
-        <a class="rg-account-menu__pair" href="/patchbay/forum">
-          Patchbay Forum
-        </a>
+      <div class="rg-account-menu__agents">
+        <.live_component
+          module={RegentsWeb.Account.MenuAgents}
+          id="shell-agents"
+          account={@account}
+          lease={@lease}
+        />
+        <.cross_product_links />
       </div>
-      <div class="rg-account-menu__theme">
-        <.theme_toggle id="account-menu-theme" />
-      </div>
+      <button
+        type="button"
+        class="rg-account-menu__pair"
+        aria-haspopup="dialog"
+        aria-controls="shell-pairing"
+        data-pair-open
+      >
+        <Regent.Icons.icon name="plus" /> Pair New Agent
+      </button>
+      <div class="rg-account-menu__theme"><.theme_toggle id="account-menu-theme" /></div>
       <div class="rg-account-menu__foot">
-        <a href="/account" class="rg-button rg-button--secondary rg-button--no-arrow">
-          <span class="rg-button__label">Manage Account</span>
-        </a>
-        <Regent.Primitives.button
-          variant="secondary"
-          type="button"
-          arrow={false}
-          data-account-target="sign-out"
+        <.link
+          href="/account"
+          patch={if @patch_account?, do: "/account"}
+          class="rg-button rg-button--secondary rg-button--no-arrow"
         >
+          <span class="rg-button__label">Manage Account</span>
+        </.link>
+        <Regent.Primitives.button variant="secondary" arrow={false} data-account-target="sign-out">
           Sign out
         </Regent.Primitives.button>
       </div>
     </section>
+    <Regent.Structure.dialog
+      id="shell-pairing"
+      class="shell-pairing-dialog"
+      aria-labelledby="shell-pairing-title"
+      phx-mounted={Phoenix.LiveView.JS.ignore_attributes(["open", "data-settled"])}
+    >
+      <Regent.Primitives.button
+        variant="quiet"
+        type="button"
+        class="shell-dialog-close"
+        aria-label="Close"
+        data-pair-close
+      >
+        <Regent.Icons.icon name="x" />
+      </Regent.Primitives.button>
+      <h2 id="shell-pairing-title">Pair New Agent</h2>
+      <.live_component
+        module={RegentsWeb.Account.PairingBox}
+        id="shell-pairing-box"
+        account={@account}
+        lease={@lease}
+      />
+    </Regent.Structure.dialog>
     """
   end
 
-  defp name_is_wallet?(%{wallet: nil}), do: false
-
-  defp name_is_wallet?(%{label: label, wallet: wallet, ens_name: ens_name}) do
-    label == ens_name or
-      String.downcase(label) == String.downcase(Regent.Primitives.short_address(wallet))
+  defp cross_product_links(assigns) do
+    ~H"""
+    <nav class="rg-account-menu__links" aria-label="Product shortcuts">
+      <a class="rg-account-menu__pair" href="/account#account-keyfleet">Keyfleet keys</a>
+      <a class="rg-account-menu__pair" href="/keyfleet/personal">Keyfleet fleets</a>
+      <a class="rg-account-menu__pair" href="/techtree/account/orders">Techtree orders</a>
+      <a class="rg-account-menu__pair" href="/techtree/account/projects">Techtree projects</a>
+      <a class="rg-account-menu__pair" href="/autolaunch/portfolio">Autolaunch portfolio</a>
+      <a class="rg-account-menu__pair" href="/patchbay/forum">Patchbay forum</a>
+    </nav>
+    """
   end
 
   attr :account_control, AccountControl, required: true
