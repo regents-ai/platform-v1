@@ -200,7 +200,7 @@ defmodule RegentsWeb.AeoUmbrellaFixesTest do
       about_assigns = PublicDocuments.page("/about")
       faq = Enum.find(about_assigns[:structured_data]["@graph"], &(&1["@type"] == "FAQPage"))
       assert is_map(faq)
-      assert length(faq["mainEntity"]) >= 8
+      assert Enum.count_until(faq["mainEntity"], 8) == 8
 
       blog_assigns =
         PublicDocuments.page(
@@ -419,6 +419,27 @@ defmodule RegentsWeb.AeoUmbrellaFixesTest do
                assert_error_sent(404, fn ->
                  call_get("/blog/INVALID_SLUG!")
                end)
+    end
+
+    test "news.<host>/* redirects permanently (301) to canonical /articles" do
+      host = Endpoint.host()
+
+      for path <- ["/", "/techtree-regens-autolaunch", "/techtree-survey?ref=old"] do
+        conn =
+          conn(:get, path)
+          |> Map.put(:host, "news." <> host)
+          |> Endpoint.call(Endpoint.init([]))
+
+        assert conn.status == 301
+        assert get_resp_header(conn, "location") == [Endpoint.url() <> "/articles"]
+      end
+
+      unrelated =
+        conn(:get, "/techtree-regens-autolaunch")
+        |> Map.put(:host, "news.unrelated.example")
+        |> RegentsWeb.Plugs.CanonicalHost.call(RegentsWeb.Plugs.CanonicalHost.init([]))
+
+      refute unrelated.halted
     end
   end
 end

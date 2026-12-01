@@ -1,8 +1,11 @@
 defmodule RegentsWeb.Plugs.CanonicalHost do
   @moduledoc """
-  The site lives at one address. A visit to its www. name is sent to the same
-  page there, because a page opened on www. could never connect back to the
+  The site lives at one address. A visit to its `www.` name is sent to the same
+  page there, because a page opened on `www.` could never connect back to the
   server: every reading, wallet and account on it would stay unloaded.
+
+  Visits to the retired `news.` publication host are permanently redirected to
+  `/articles` so legacy blog links land cleanly on the canonical archive.
   """
 
   @behaviour Plug
@@ -19,6 +22,17 @@ defmodule RegentsWeb.Plugs.CanonicalHost do
     if host == Endpoint.host() do
       conn
       |> put_resp_header("location", Endpoint.url() <> conn.request_path <> query_suffix(conn))
+      |> send_resp(:moved_permanently, "")
+      |> halt()
+    else
+      conn
+    end
+  end
+
+  def call(%Plug.Conn{host: "news." <> host} = conn, _opts) do
+    if host == Endpoint.host() do
+      conn
+      |> put_resp_header("location", Endpoint.url() <> "/articles")
       |> send_resp(:moved_permanently, "")
       |> halt()
     else
