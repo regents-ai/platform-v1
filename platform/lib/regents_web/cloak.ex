@@ -197,7 +197,7 @@ defmodule RegentsWeb.Cloak do
       ram: "macOS 27+ · Apple silicon",
       name: "Darkbloom Earn",
       body:
-        "Serve inference from your machine and earn. Pick which models to host and set separate compute and RAM limits for when you're using your Mac versus when it's idle, backed by battery, thermal, and Quiet Hours guardrails.",
+        "Serve inference from your machine and earn. Pick which models to host and set separate compute and RAM limits for when you're using your Mac versus when it's idle, backed by event-driven OS battery, Low Power Mode, thermal, and Quiet Hours guardrails.",
       credit: [
         {:text, "Powered by "},
         {:link, "EigenLayer", "https://eigenlayer.xyz"},
@@ -478,22 +478,22 @@ defmodule RegentsWeb.Cloak do
   # Releases and pinned atomically to one immutable release tag so the DMG URL,
   # SHA256SUMS.txt URL, release page URL, and displayed SHA-256 can never drift.
   @release_checksums %{
-    release: "0.6.1",
-    tag: "0.6.1-346",
-    dmg_filename: "Regents-Cloak-0.6.1-346.dmg",
+    release: "0.6.2",
+    tag: "0.6.2-351",
+    dmg_filename: "Regents-Cloak-0.6.2-351.dmg",
     dmg_url:
-      "https://github.com/regents-ai/cloak/releases/download/0.6.1-346/Regents-Cloak-0.6.1-346.dmg",
-    dmg_sha256: "0cbeac9b28f0d9255108bceaab0b4eb75f1cb2d27d1abb61562babe3079605ed",
+      "https://github.com/regents-ai/cloak/releases/download/0.6.2-351/Regents-Cloak-0.6.2-351.dmg",
+    dmg_sha256: "4b007fc63f4b1d9468d52d2645d122be5f60ac03e15757df3763558f61278a64",
     extra_hashes: [
       {"Installed app binary SHA-256 (Cloak.app/Contents/MacOS/RegentsCloak)",
-       "adcf07fe1f532c0009e3744607789d98ad63a551b9451488918dc5e5cfe2f8f6"},
-      {"Apple Code Signature CDHash", "23a924d8385630b74304b7efa5797f45f7479410"}
+       "cf0ddefd9ed69fdcbad71a481dcaaf438c504e1a05529c49a82f16fd03cf86a1"},
+      {"Apple Code Signature CDHash", "3c5917346cbd3eee11eaed1bbcd8e8e26f51c1fc"}
     ],
     team_id: "367G3Z7G3J",
-    release_url: "https://github.com/regents-ai/cloak/releases/tag/0.6.1-346",
-    sums_url: "https://github.com/regents-ai/cloak/releases/download/0.6.1-346/SHA256SUMS.txt",
+    release_url: "https://github.com/regents-ai/cloak/releases/tag/0.6.2-351",
+    sums_url: "https://github.com/regents-ai/cloak/releases/download/0.6.2-351/SHA256SUMS.txt",
     commands: [
-      {"Verify DMG SHA-256", "shasum -a 256 ~/Downloads/Regents-Cloak-0.6.1-346.dmg"},
+      {"Verify DMG SHA-256", "shasum -a 256 ~/Downloads/Regents-Cloak-0.6.2-351.dmg"},
       {"Verify app binary SHA-256",
        "shasum -a 256 \"/Applications/Cloak.app/Contents/MacOS/RegentsCloak\""},
       {"Verify Apple signature (Team 367G3Z7G3J)",
