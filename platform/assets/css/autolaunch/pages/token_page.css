@@ -248,6 +248,7 @@
    narrow card), and the copy for an agent at its foot. */
 .token-claim {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   min-width: 0;
   padding: 1.25rem;
@@ -270,9 +271,11 @@
 .token-claim__more > .rg-button { width: 100%; }
 .token-claim__settle { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .token-claim__settle > .rg-button { flex: 1 1 auto; }
-.token-claim > .token-claim__copy { width: 100%; justify-content: center; color: var(--color-fg-muted); }
-.token-claim__copy .rg-copy__idle { display: inline-flex; align-items: center; gap: var(--space-1); }
-.token-claim__copy-icon { display: inline-flex; }
+/* The copy's label is long: on a narrow card it takes two even lines, its icon in the first. */
+.token-claim > .token-claim__copy { width: 100%; justify-content: center; color: var(--color-fg-muted); white-space: normal; }
+.token-claim__copy .rg-copy__words { align-items: center; }
+.token-claim__copy .rg-copy__idle { text-wrap: balance; }
+.token-claim__copy-icon { margin-inline-end: var(--space-1); }
 .token-claim__copy-icon svg { width: 1rem; height: 1rem; }
 /* Claim Rewards' place while the pool is first read, the card's own size. */
 .token-claim--reading { gap: var(--space-2); }

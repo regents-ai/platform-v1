@@ -8851,3 +8851,4 @@ seasons), on the shared Points library regents.sh was already on.
 - Releasing the site cleans up after itself: the practice database and the practice image are removed when the release ends.
 - On the Create pages a long opening price stays inside its summary card, and on a phone the token image prompt fits its box.
 - On a phone, Techtree's results stack each arm's name, bar and score, so a long name no longer runs into its score.
+- On a phone, the token page's Claim Rewards card keeps its rows and buttons inside the card, and its copy button's label takes two lines.
