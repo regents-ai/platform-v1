@@ -33,11 +33,17 @@ defmodule RegentsWeb.MarketingProductLive do
         cloak_release_tag: cloak_checksums && cloak_checksums.tag
       )
       |> assign(PublicDocuments.page(product_path(product)))
+      |> maybe_assign_cloak_structured_data(cloak_checksums)
       |> maybe_refresh_cloak_stars(cloak_route?)
       |> maybe_refresh_cloak_release(product)
 
     {:ok, socket}
   end
+
+  defp maybe_assign_cloak_structured_data(socket, nil), do: socket
+
+  defp maybe_assign_cloak_structured_data(socket, checksums),
+    do: assign(socket, :structured_data, Cloak.structured_data(checksums))
 
   defp product_path(:cloak_download), do: "/cloak/download/mac"
   defp product_path(:cloak_install), do: "/cloak/install"
@@ -88,7 +94,13 @@ defmodule RegentsWeb.MarketingProductLive do
 
   def handle_async(:cloak_latest_release, {:ok, {:ok, release}}, socket) do
     checksums = Cloak.release_checksums()
-    {:noreply, assign(socket, cloak_checksums: checksums, cloak_release_tag: release.tag)}
+
+    {:noreply,
+     assign(socket,
+       cloak_checksums: checksums,
+       cloak_release_tag: release.tag,
+       structured_data: Cloak.structured_data(checksums)
+     )}
   end
 
   def handle_async(_name, _result, socket) do

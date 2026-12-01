@@ -24,4 +24,14 @@ defmodule RegentsWeb.AboutLive do
     </div>
     """
   end
+
+  def pricing_page(assigns) do
+    ~H"""
+    <div id="pricing-page" class="rl-root public-document">
+      <article class="legal-page">
+        {PublicDocuments.html(PublicDocuments.document("/pricing").markdown)}
+      </article>
+    </div>
+    """
+  end
 end

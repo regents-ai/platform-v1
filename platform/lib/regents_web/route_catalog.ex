@@ -87,6 +87,13 @@ defmodule RegentsWeb.RouteCatalog do
       route_spec_id: :contact
     },
     %Entry{
+      path_pattern: "/pricing",
+      live_action: :pricing,
+      parameter_schema: %{},
+      reserved_values: %{},
+      route_spec_id: :pricing
+    },
+    %Entry{
       path_pattern: "/docs",
       live_action: :docs,
       parameter_schema: %{},
@@ -223,6 +230,8 @@ defmodule RegentsWeb.RouteCatalog do
     about: {:about, :regent_ops, "Regents Labs", "About", "/about", [], :regents_labs, %{}},
     contact:
       {:contact, :regent_ops, "Regents Labs", "Contact", "/contact", [], :regents_labs, %{}},
+    pricing:
+      {:pricing, :regent_ops, "Regents Labs", "Pricing", "/pricing", [], :regents_labs, %{}},
     docs: {:docs, :regent_ops, "Regents Labs", "Docs", "/docs", [], :regents_labs, %{}},
     app:
       {:app, :regent_ops, "Regents Labs", "Overview", "/app",

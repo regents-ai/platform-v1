@@ -1884,6 +1884,54 @@
   color: var(--cloak-highlight);
 }
 
+/* ---- Cost & payment methods card on /cloak ---- */
+
+.cloak-pricing-card {
+  display: grid;
+  gap: 18px;
+  padding: 28px 32px;
+}
+
+.cloak-cost-table-wrap {
+  overflow-x: auto;
+}
+
+.cloak-cost-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.cloak-cost-table th,
+.cloak-cost-table td {
+  padding: 12px 14px;
+  border-top: 1px solid var(--cloak-border);
+  vertical-align: top;
+}
+
+.cloak-cost-table thead th {
+  border-top: none;
+  padding-top: 0;
+  font-family: var(--cloak-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-fg-muted);
+}
+
+.cloak-cost-table tbody th {
+  font-weight: 600;
+  color: var(--color-fg);
+  white-space: nowrap;
+}
+
+.cloak-cost-table tbody td {
+  color: var(--color-fg-muted);
+}
+
 /* ---- Verify card on /cloak ---- */
 
 .cloak-verify-card {

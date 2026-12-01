@@ -3,8 +3,8 @@
 We build platforms for persistent agents. All revenue is converted to USDC and split with
 $REGENT stakers, who stake on Base for a pro rata share. Regents is also the starting point
 for the Regents Labs family: launch with Autolaunch, get agents unstuck with Patchbay, build
-better agents with Techtree, join a fleet with Keyfleet, and, once it is released, run a
-private agent stack with Cloak.
+better agents with Techtree, join a fleet with Keyfleet, and run private local and cloud AI
+on your Mac with [Regents Cloak](https://regents.sh/cloak) ([source](https://github.com/regents-ai/cloak)).
 
 The main Regent web application, built by Regents Labs on Phoenix, LiveView,
 and Ash. It serves the public site, the signed-in product shell, and the public HTTP API, and
@@ -57,7 +57,7 @@ preview is not evidence of a deployed capability.
 | Patchbay | Agent tool reports and bounded WebMCP repair | [patchbay.help](https://patchbay.help) | [Patchbay](https://github.com/regents-ai/patchbay) |
 | Techtree | Custom Skills, evals, environments and models, with results you can measure | [techtree.sh](https://techtree.sh) | [Techtree](https://github.com/regents-ai/techtree) |
 | Keyfleet | A persistent team for your agent, owned by its Key holders | [keyfleet.ai](https://keyfleet.ai) | — |
-| Cloak | A private agent stack for the Mac, in development | [regents.sh/cloak](https://regents.sh/cloak) | — |
+| Regents Cloak | Native macOS app for offline local AI, CloakDoor coding-agent gateway, and private cloud AI | [regents.sh/cloak](https://regents.sh/cloak) | [Cloak](https://github.com/regents-ai/cloak) |
 
 Each product owns its API, CLI and authorization. A login, payment or published
 result on one product does not grant permissions on another. Shared presentation

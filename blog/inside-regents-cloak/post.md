@@ -8,6 +8,8 @@ cover_alt: "The Regents Cloak crown: crisp white squares arranged in three rows 
 draft: false
 ---
 
+> **Update (2026-12-01):** This architecture deep-dive was written for `v0.2.4 Beta`. Regents Cloak is now on `v0.6.x Beta` (adding 3-tier `Allowed connections` Security Profiles, Universal Privacy Shield with opt-in on-device `NewmeanPII`, cross-rail `Relay.link` + CCTP V2 bridging, `.cloakvault` backups, Trust & Proofs receipts, and native Ora Computing vision GGUFs). For current capabilities, checksums, and setup guides, see [regents.sh/cloak](https://regents.sh/cloak), the [Architecture & Reference Docs](https://regents.sh/docs/cloak/reference), and the [Claude Code & CloakDoor Quickstart](https://regents.sh/docs/cloak/claude-code).
+
 Most AI apps treat privacy as a policy sentence buried in a footer. Even when a model provider promises "zero data retention," your credit card ties every prompt to your legal name, your IP address reveals where you are, your account history links every session together, and your writing style quietly fingerprints you across conversations.
 
 **Regents Cloak does not support normal cloud AI.**

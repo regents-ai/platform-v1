@@ -332,6 +332,7 @@ defmodule RegentsWeb.ShellLive do
         />
         <AboutLive.page :if={@route_spec.route_id == :about} />
         <AboutLive.contact_page :if={@route_spec.route_id == :contact} />
+        <AboutLive.pricing_page :if={@route_spec.route_id == :pricing} />
         <DocsLive.page :if={@route_spec.route_id == :docs} docs={@docs} />
 
         <AgentStartLive.page

@@ -355,6 +355,90 @@ defmodule RegentsWeb.CloakHardeningTest do
                Keyword.fetch!(meta, :page_description),
                "offline models on Apple silicon"
              )
+
+      assert Keyword.fetch!(meta, :page_title) ==
+               "Regents Cloak — Private Local & Cloud AI App for Mac"
+
+      # Canonical Security Profiles only; zero legacy profile drift
+      for text <- [page_html, Cloak.markdown(), ref_md, about_md, llms_md] do
+        refute String.contains?(text, "Local Only + Downloads")
+        refute String.contains?(text, "Anon Private Cloud")
+      end
+
+      assert String.contains?(page_html, "Cost &amp; payment methods")
+      assert String.contains?(Cloak.markdown(), "## Cost & payment methods")
+    end
+
+    test "Cloak emits SoftwareApplication JSON-LD, serves /pricing HTML & Markdown, serves /docs/cloak/claude-code, and keeps sitemap clean" do
+      rel = Cloak.release_checksums()
+      sd = Cloak.structured_data(rel)
+      software = Enum.find(sd["@graph"], &(&1["@type"] == "SoftwareApplication"))
+      assert software != nil
+      assert software["name"] == "Regents Cloak"
+      assert software["alternateName"] == ["Cloak", "CloakDoor"]
+      assert software["softwareVersion"] == "#{rel.release} Beta"
+      assert software["license"] == "https://opensource.org/licenses/MIT"
+      assert software["downloadUrl"] == Cloak.download_url(rel)
+      assert software["offers"]["price"] == "0"
+      assert "https://github.com/regents-ai/cloak" in software["sameAs"]
+
+      for path <- ["/cloak", "/cloak/install", "/cloak/download/mac"] do
+        resp =
+          conn(:get, path)
+          |> put_req_header("accept", "text/html")
+          |> Endpoint.call(Endpoint.init([]))
+
+        assert resp.status == 200
+        assert resp.resp_body =~ ~s("@type":"SoftwareApplication")
+        assert resp.resp_body =~ "Regents Cloak"
+      end
+
+      pricing_html =
+        conn(:get, "/pricing")
+        |> put_req_header("accept", "text/html")
+        |> Endpoint.call(Endpoint.init([]))
+
+      assert pricing_html.status == 200
+      assert pricing_html.resp_body =~ "Regents Cloak cost"
+
+      pricing_md =
+        conn(:get, "/pricing")
+        |> put_req_header("accept", "text/markdown")
+        |> Endpoint.call(Endpoint.init([]))
+
+      assert pricing_md.status == 200
+      assert pricing_md.resp_body =~ "Regents Cloak cost & payment methods"
+
+      claude_doc = Docs.markdown(Docs.Pages.page("/docs/cloak/claude-code"))
+
+      for required <- [
+            "127.0.0.1:8742",
+            "ANTHROPIC_AUTH_TOKEN",
+            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1",
+            "8 MiB",
+            "4,096",
+            "Local Mac only",
+            "/Applications/Cloak.app/Contents/MacOS/cloak",
+            "secret_blocked",
+            "X-Cloak-Privacy-Mode: degraded-regex-only"
+          ] do
+        assert String.contains?(claude_doc, required),
+               "missing #{inspect(required)} in /docs/cloak/claude-code"
+      end
+
+      sitemap = PublicDocuments.sitemap()
+      assert sitemap =~ "/pricing</loc>"
+      assert sitemap =~ "/docs/cloak/claude-code</loc>"
+      refute sitemap =~ "/autolaunch/docs</loc>"
+      assert sitemap =~ "/docs/autolaunch</loc>"
+
+      # Every URL in sitemap carries a real <lastmod> date
+      urls = Regex.scan(~r/<url>.*?<\/url>/, sitemap) |> List.flatten()
+      assert length(urls) > 20
+      assert Enum.all?(urls, &String.contains?(&1, "<lastmod>"))
+
+      assert PublicDocuments.metadata("/autolaunch/docs", "Docs", "Desc").canonical =~
+               "/docs/autolaunch"
     end
   end
 

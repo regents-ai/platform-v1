@@ -1016,6 +1016,7 @@ defmodule RegentsWeb.Router do
       live "/literature", ShellLive, :literature
       live "/about", ShellLive, :about
       live "/contact", ShellLive, :contact
+      live "/pricing", ShellLive, :pricing
       live "/docs", ShellLive, :docs
       live "/docs/:page", ShellLive, :docs_page
       live "/docs/:product/:page", ShellLive, :docs_subpage

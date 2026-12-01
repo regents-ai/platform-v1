@@ -49,7 +49,7 @@ defmodule RegentsWeb.PublicDocuments do
   | --- | --- | --- |
   #{Enum.map_join(@tools, "\n", &"| `#{&1["name"]}` | #{Map.fetch!(@needs, &1["requires"])} | #{&1["description"]} |")}\
   """
-  @documents ~w(/ /app /about /contact /changelog /privacy /terms /start /cloak /cloak/install /siwa) ++
+  @documents ~w(/ /app /about /contact /pricing /changelog /privacy /terms /start /cloak /cloak/install /siwa) ++
                RegentsWeb.Docs.Pages.paths()
   alias RegentsWeb.AgentGuides
   alias RegentsWeb.Autolaunch.PublicDocuments, as: AutolaunchDocuments
@@ -103,14 +103,14 @@ defmodule RegentsWeb.PublicDocuments do
       {"Patchbay",
        "Live support, HTTP 402 diagnostics (x402 & MPP / Tempo), and active critical CVE security terminal for AI agents in agentic commerce."},
     "/cloak" =>
-      {"Cloak",
-       "Chat with offline models on Apple silicon or switch to private cloud AI per thread."},
+      {"Regents Cloak — Private Local & Cloud AI App for Mac",
+       "Regents Cloak is a free, open-source (MIT) macOS menu bar app to chat with offline models on Apple silicon (MLX, llama.cpp), redact secrets with zero telemetry via CloakDoor (127.0.0.1:8742) for Claude Code and Cursor, and use optional TEE, Tor, and zkAPI private cloud rails."},
     "/cloak/download/mac" =>
-      {"Download Cloak for Mac",
+      {"Download Regents Cloak for Mac",
        "Your download of Regents Cloak for Apple silicon Mac is starting. Drag Cloak to Applications and find it in the menu bar."},
     "/cloak/install" =>
-      {"Install Cloak",
-       "Download the latest signed Regents-Cloak DMG, drag Cloak into Applications, pick a mode, and verify the SHA-256 checksum."},
+      {"Install Regents Cloak",
+       "Download the latest signed Regents-Cloak DMG, drag Regents Cloak into Applications, pick an Allowed connections Security Profile, and verify the SHA-256 checksum."},
     "/siwa" =>
       {"SIWA",
        "Pair an agent with a person's account using a one-time code and its own SIWA key."},
@@ -121,6 +121,9 @@ defmodule RegentsWeb.PublicDocuments do
     "/contact" =>
       {"Contact",
        "How to reach Regents Labs for developer support, security reports, privacy requests, legal notices, and public community channels."},
+    "/pricing" =>
+      {"Pricing",
+       "Pricing and payment methods across Regents Labs products, including Regents Cloak ($0 MIT local Mac app and optional pay-as-you-go Private Cloud rails), Autolaunch, Keyfleet, Patchbay, Techtree, and REGENT staking."},
     "/changelog" => {"Changelog", "Changes to Regents Labs, newest first."},
     "/start" =>
       {"Connect your agent",
@@ -177,6 +180,7 @@ defmodule RegentsWeb.PublicDocuments do
 
   def document("/about"), do: %{markdown: source("about")}
   def document("/contact"), do: %{markdown: source("contact")}
+  def document("/pricing"), do: %{markdown: source("pricing")}
   def document("/changelog"), do: docs_document(RegentsWeb.Docs.Pages.page("/docs/changes"))
   def document("/agents" = path), do: AgentGuides.document(path)
   def document("/agents/" <> _slug = path), do: AgentGuides.document(path)
@@ -330,7 +334,7 @@ defmodule RegentsWeb.PublicDocuments do
 
   def site_type(_), do: "business"
 
-  @content_exact ~w(/docs /about /contact /changelog /privacy /terms /articles /paper-pro-daily /literature /agents /autolaunch/agents /patchbay/incidents)
+  @content_exact ~w(/docs /about /contact /pricing /changelog /privacy /terms /articles /paper-pro-daily /literature /agents /autolaunch/agents /patchbay/incidents)
   @content_prefixes ~w(/docs/ /articles/ /paper-pro-daily/ /agents/ /patchbay/incidents/)
   @content_suffixes ~w(/docs /about)
   @content_segments ~w(/docs/ /blog)
@@ -398,7 +402,7 @@ defmodule RegentsWeb.PublicDocuments do
       title: title <> suffix,
       suffix: suffix,
       description: description,
-      canonical: url(path),
+      canonical: url(canonical_path(path)),
       share_image: %{
         url: share_image(path),
         size: share_image_size(path),
@@ -407,6 +411,11 @@ defmodule RegentsWeb.PublicDocuments do
       markdown?: path in documents()
     }
   end
+
+  # `/autolaunch/docs` mirrors `/docs/autolaunch`; declare one canonical URL so
+  # search crawlers do not index duplicate self-canonical copies.
+  defp canonical_path("/autolaunch/docs"), do: "/docs/autolaunch"
+  defp canonical_path(path), do: path
 
   # A Techtree page's title ends in Techtree's name, as on techtree.sh, a
   # Keyfleet page's in Keyfleet's, as on keyfleet.ai, an Autolaunch page's in
@@ -848,11 +857,11 @@ defmodule RegentsWeb.PublicDocuments do
   def sitemap do
     paths =
       ~w(
-          / /about /contact /changelog /pricing.md /privacy /terms /start /articles /paper-pro-daily /literature
+          / /about /contact /pricing /changelog /privacy /terms /start /articles /paper-pro-daily /literature
           /stake /redeem /redeem/gallery /cloak /cloak/download/mac /cloak/install /siwa
           /techtree /techtree/app /techtree/results /techtree/wallet-bench /docs/techtree /techtree/about /techtree/services/swarm-verify /techtree/formal
           /keyfleet /keyfleet/app /keyfleet/about /docs/keyfleet /keyfleet/opportunities /keyfleet/classic/1 /keyfleet/trading
-          /autolaunch /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks /autolaunch/agents /autolaunch/about /autolaunch/docs /docs/autolaunch /autolaunch/app /autolaunch/earn
+          /autolaunch /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks /autolaunch/agents /autolaunch/about /docs/autolaunch /autolaunch/app /autolaunch/earn
           /patchbay/offers /patchbay/criticals.rss /patchbay/x402.rss
           /patchbay /patchbay/cloak /patchbay/app /patchbay/validate /patchbay/playbooks /patchbay/known-fixes /patchbay/forum /patchbay/sites /patchbay/wallet-bench /patchbay/incidents /patchbay/start /docs/patchbay /patchbay/about
         ) ++
@@ -875,10 +884,71 @@ defmodule RegentsWeb.PublicDocuments do
     """
   end
 
+  # Real per-page last-modified dates from git history so every sitemap URL
+  # carries an honest `<lastmod>` without synthesizing a fake build-day date.
+  @static_lastmod %{
+    "/" => ~D[2026-12-01],
+    "/about" => ~D[2026-12-01],
+    "/contact" => ~D[2026-11-28],
+    "/pricing" => ~D[2026-12-01],
+    "/privacy" => ~D[2026-11-03],
+    "/terms" => ~D[2026-11-03],
+    "/start" => ~D[2026-12-01],
+    "/articles" => ~D[2026-12-01],
+    "/paper-pro-daily" => ~D[2026-12-01],
+    "/literature" => ~D[2026-11-24],
+    "/stake" => ~D[2026-11-14],
+    "/redeem" => ~D[2026-11-14],
+    "/redeem/gallery" => ~D[2026-11-14],
+    "/siwa" => ~D[2026-11-24],
+    "/cloak" => ~D[2026-12-01],
+    "/cloak/download/mac" => ~D[2026-12-01],
+    "/cloak/install" => ~D[2026-12-01],
+    "/docs" => ~D[2026-11-30],
+    "/docs/agent-reads" => ~D[2026-11-25],
+    "/docs/claims" => ~D[2026-10-29],
+    "/docs/cli" => ~D[2026-11-30],
+    "/docs/cloak" => ~D[2026-12-01],
+    "/docs/cloak/reference" => ~D[2026-12-01],
+    "/docs/cloak/claude-code" => ~D[2026-12-01],
+    "/docs/cloak/install" => ~D[2026-12-01],
+    "/docs/cloak/wallets" => ~D[2026-12-01],
+    "/docs/contracts" => ~D[2026-11-23],
+    "/docs/cutover" => ~D[2026-11-24],
+    "/docs/errors" => ~D[2026-11-20],
+    "/docs/limits" => ~D[2026-11-25],
+    "/docs/mcp" => ~D[2026-11-25],
+    "/docs/pairing" => ~D[2026-11-24],
+    "/docs/products" => ~D[2026-11-27],
+    "/docs/profiles" => ~D[2026-10-29],
+    "/docs/reading" => ~D[2026-10-29],
+    "/docs/siwa" => ~D[2026-11-24],
+    "/docs/staking" => ~D[2026-11-14],
+    "/docs/webmcp" => ~D[2026-11-12]
+  }
+
   defp static_entry(path) when path in ["/docs/changes", "/changelog"],
     do: {path, @changelog_date}
 
-  defp static_entry(path), do: {path, nil}
+  defp static_entry(path) do
+    date =
+      Map.get(@static_lastmod, path) ||
+        cond do
+          String.starts_with?(path, "/patchbay/known-fixes/") -> ~D[2026-11-22]
+          String.starts_with?(path, "/patchbay/playbooks/") -> ~D[2026-11-30]
+          String.starts_with?(path, "/patchbay") or String.starts_with?(path, "/docs/patchbay") -> ~D[2026-11-30]
+          String.starts_with?(path, "/techtree") or String.starts_with?(path, "/docs/techtree") -> ~D[2026-11-30]
+          String.starts_with?(path, "/keyfleet") or String.starts_with?(path, "/docs/keyfleet") -> ~D[2026-11-30]
+          String.starts_with?(path, "/autolaunch/about") -> ~D[2026-11-28]
+          String.starts_with?(path, "/autolaunch/tokens/") or String.starts_with?(path, "/autolaunch/auctions/") -> ~D[2026-12-01]
+          String.starts_with?(path, "/autolaunch") or String.starts_with?(path, "/docs/autolaunch") -> ~D[2026-11-30]
+          String.starts_with?(path, "/agents") -> ~D[2026-11-30]
+          String.starts_with?(path, "/docs/cloak") -> ~D[2026-12-01]
+          true -> @changelog_date
+        end
+
+    {path, date}
+  end
 
   defp sitemap_entry({path, modified}) do
     location = url(path) |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()

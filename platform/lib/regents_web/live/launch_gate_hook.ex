@@ -25,6 +25,7 @@ defmodule RegentsWeb.Live.LaunchGateHook do
     :literature,
     :about,
     :contact,
+    :pricing,
     :docs,
     :docs_page,
     :docs_subpage,

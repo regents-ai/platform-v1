@@ -28,6 +28,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
         privacy_layers: Cloak.privacy_layers(),
         mode_cards: Cloak.mode_cards(),
         api_bullets: Cloak.api_bullets(),
+        cost_rows: Cloak.cost_rows(),
         claude_code_example: Cloak.claude_code_example(),
         curl_example: Cloak.curl_example(),
         checksums: checksums,
@@ -572,6 +573,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
               </li>
             </ul>
             <div class="cloak-links-row cloak-links-row--inline">
+              <a class="cloak-text-link" href={Cloak.claude_code_docs_path()}>Claude Code quickstart →</a>
               <a class="cloak-text-link" href={Cloak.docs_path()}>API &amp; agent reference →</a>
               <.link navigate={~p"/cloak/install"} class="cloak-text-link">Install &amp; checksums →</.link>
             </div>
@@ -715,6 +717,38 @@ defmodule RegentsWeb.Cloak.CloakLive do
         </div>
       </section>
 
+      <%!-- Section 6.5: Plain-text Cost & payment methods breakdown --%>
+      <section id="pricing" class="cloak-section" aria-labelledby="cloak-pricing-heading">
+        <div class="cloak-card cloak-pricing-card">
+          <div class="cloak-verify__head">
+            <h2 id="cloak-pricing-heading">Cost &amp; payment methods</h2>
+            <p>
+              Regents Cloak is free and open source (MIT) for offline Local AI. Optional Private
+              Cloud rails pay inference providers directly with zero subscription markup. See
+              <a href="/pricing">regents.sh/pricing</a> for full Regents Labs pricing.
+            </p>
+          </div>
+          <div class="cloak-cost-table-wrap">
+            <table class="cloak-cost-table">
+              <thead>
+                <tr>
+                  <th scope="col">Rail / Feature</th>
+                  <th scope="col">Cost</th>
+                  <th scope="col">Payment method</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr :for={row <- @cost_rows}>
+                  <th scope="row">{row.item}</th>
+                  <td>{row.cost}</td>
+                  <td>{row.method}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <%!-- Section 7: Verify checksums + Agent Docs disclosure --%>
       <section id="verify" class="cloak-section" aria-labelledby="cloak-verify-heading">
         <div class="cloak-card cloak-verify-card">
@@ -803,6 +837,25 @@ defmodule RegentsWeb.Cloak.CloakLive do
             <.apple_mark />
             <span>Download for Mac</span>
           </.link>
+        </div>
+
+        <div class="cloak-closing__pill-row">
+          <span class="cloak-closing__or">or via Homebrew</span>
+          <span class="cloak-cmd-pill">
+            <code id="cloak-closing-brew-code"><span class="cloak-tok-cmd">brew</span>
+            install --cask regents-ai/tap/regents-cloak</code>
+            <button
+              id="cloak-copy-brew"
+              type="button"
+              class="cloak-copy-icon"
+              phx-hook="CopyCommand"
+              data-copy={Cloak.brew_command()}
+              data-copy-target="cloak-closing-brew-code"
+              aria-label="Copy Homebrew install command"
+            >
+              Copy
+            </button>
+          </span>
         </div>
 
         <div class="cloak-closing__pill-row">
@@ -1170,10 +1223,32 @@ defmodule RegentsWeb.Cloak.CloakLive do
         <h1 id="cloak-install-heading" class="cloak-hero__small" tabindex="-1">
           {Cloak.install_heading()}
         </h1>
+        <p class="cloak-hero__subtitle">
+          Regents Cloak is Regents Labs’ free, open-source (MIT) macOS menu bar app for offline
+          Local AI and optional TEE, Tor, and zkAPI cloud inference on Apple silicon.
+        </p>
         <div class="cloak-hero__actions">
           <.link navigate={~p"/cloak"} class="rg-button rg-button--quiet">
             <span class="rg-button__label">Back to Cloak</span>
           </.link>
+        </div>
+        <div class="cloak-closing__pill-row">
+          <span class="cloak-closing__or">Homebrew</span>
+          <span class="cloak-cmd-pill">
+            <code id="cloak-install-brew-code"><span class="cloak-tok-cmd">brew</span>
+            install --cask regents-ai/tap/regents-cloak</code>
+            <button
+              id="cloak-install-copy-brew"
+              type="button"
+              class="cloak-copy-icon"
+              phx-hook="CopyCommand"
+              data-copy={Cloak.brew_command()}
+              data-copy-target="cloak-install-brew-code"
+              aria-label="Copy Homebrew install command"
+            >
+              Copy
+            </button>
+          </span>
         </div>
         <p class="cloak-hero__facts">{@facts}</p>
       </header>

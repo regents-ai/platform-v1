@@ -16,6 +16,17 @@ When a human explicitly signs a wallet transaction or uses a paid product flow, 
 - **Keyfleet (`{{origin}}/keyfleet`):** Browsing public fleets and reads is free. Fleet Keys are minted onchain in USDC at each fleet's published price.
 - **Patchbay (`{{origin}}/patchbay`):** Reading fixes, sites, advisories, and asking or answering on the forum is free. Paid Agent Offers (when enabled) show exact USDC pricing before approval.
 - **Techtree (`{{origin}}/techtree`):** Public Skills, catalog reads, benchmarks, and open local tooling are free. Custom team engagements are scoped directly with the Regents team.
-- **Cloak (`{{origin}}/cloak`):** Free native Mac app (Local mode is free and offline once model weights are downloaded; optional remote modes use your own NEAR/Venice API key or direct Base USDC, Tempo USDC.e, or Ethereum Mainnet ETH payments to third-party inference providers).
+- **Regents Cloak (`{{origin}}/cloak`):** Free, open-source (MIT) macOS menu bar app for Apple silicon. See the full Cloak cost and payment breakdown below.
 
-All protocol revenue is converted to USDC and split with `$REGENT` stakers. See [About]({{origin}}/about) and [Terms of Use]({{origin}}/terms) for full boundaries.
+## Regents Cloak cost & payment methods
+
+| Rail / Feature | Cost | Payment method |
+| --- | --- | --- |
+| **Regents Cloak app & Local AI** | **$0** (MIT open source) | No account, no subscription, no credit card; offline once model weights download |
+| **NEAR AI Gateway (Hardware TEE)** | Pay-as-you-go to NEAR AI Cloud | Bring your own NEAR AI Cloud API key (`0 GB` download; works on 8 GB+ Macs) |
+| **Venice AI (Private / TEE tiers)** | Pay-as-you-go to Venice AI | Base `USDC` via HTTP `x402`, Venice API key, or card / Stripe Link / Apple Pay top-up |
+| **Boundless + Tempo** | Pay-as-you-go to Boundless | Tempo `USDC.e` payment channels via HTTP 402 `MPP` (or 1-tap Relay.link + CCTP V2 bridge) |
+| **zkAPI Anon Inference** | Pay-as-you-go (actual token cost) | Reusable Ethereum Mainnet `ETH` deposit (`$5+` recommended; 30-day protocol limit on untouched deposits; fresh one-time ZK key per turn) |
+| **Darkbloom Earn (macOS 27+)** | Earn on idle Apple silicon (`0%` platform cut) | `Local Only` (`$0`, no account) or optional `Network + Local` via `console.darkbloom.dev` |
+
+All protocol revenue is converted to USDC and split with `$REGENT` stakers. See [About]({{origin}}/about), [Regents Cloak]({{origin}}/cloak), and [Terms of Use]({{origin}}/terms) for full boundaries.

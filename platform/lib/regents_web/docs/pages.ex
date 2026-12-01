@@ -183,10 +183,18 @@ defmodule RegentsWeb.Docs.Pages do
            %{
              key: "cloak/reference",
              name: "Architecture & reference",
-             title: "Cloak Architecture · Docs",
+             title: "Regents Cloak Architecture & Reference · Docs",
              description:
-               "Architecture, Local AI, Private Cloud Inference, Darkbloom Serving, Local Agent Box (Pi), Connected Apps (CloakDoor), Tor & live cover traffic, hardware requirements, and privacy limits.",
+               "Regents Cloak architecture, Security Profiles (Local Mac only, zkAPI only, Cloud allowed), Local AI, Private Cloud Inference, Darkbloom Earn, Local Agent Box (Pi), Connected Apps (CloakDoor), Tor & live cover traffic, pricing, and privacy limits.",
              source: {:regents_file, "cloak"}
+           },
+           %{
+             key: "cloak/claude-code",
+             name: "Claude Code & CloakDoor quickstart",
+             title: "Claude Code & CloakDoor Quickstart · Regents Cloak · Docs",
+             description:
+               "Step-by-step quickstart to connect Claude Code, OpenCode, Goose, Cursor, and Cline to Regents Cloak's localhost gateway (127.0.0.1:8742) with Secret Tripwire, reversible PII masking, per-app rail selection, Claude model alias mapping, limits, curl verification, and cloak CLI.",
+             source: {:regents_file, "cloak-claude-code"}
            },
            %{
              key: "cloak/install",
