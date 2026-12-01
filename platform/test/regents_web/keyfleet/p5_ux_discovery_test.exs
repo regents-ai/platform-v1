@@ -348,7 +348,8 @@ defmodule RegentsWeb.Keyfleet.P5UxDiscoveryTest do
       assert text(index_doc, "#influencer-agent-access-title") == "Agent & CLI Access"
       index_access = text(index_doc, "#influencer-agent-access")
       assert index_access =~ "/api/v1/keyfleet/influencer"
-      assert index_access =~ "keyfleet_influencer_list"
+      assert index_access =~ "/api/v1/keyfleet/influencer/prepare-tx"
+      assert index_access =~ "keyfleet_influencer_fleets_list"
       assert index_access =~ "keyfleet_influencer_quote"
       assert index_access =~ "keyfleet_influencer_prepare_tx"
 

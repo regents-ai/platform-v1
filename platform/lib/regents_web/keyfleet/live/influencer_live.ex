@@ -1057,8 +1057,8 @@ defmodule RegentsWeb.Keyfleet.InfluencerLive do
         <div>
           <dt>Prepare unsigned Base tx (deploy / buy / sell / claim / flush)</dt>
           <dd>
-            <code>POST /api/v1/keyfleet/influencer/prepare_tx</code>
-            · Hosted MCP: <code>keyfleet_influencer_list</code>, <code>keyfleet_influencer_quote</code>,
+            <code>POST /api/v1/keyfleet/influencer/prepare-tx</code>
+            · Hosted MCP: <code>keyfleet_influencer_fleets_list</code>, <code>keyfleet_influencer_quote</code>,
             <code>keyfleet_influencer_prepare_tx</code>
           </dd>
         </div>
