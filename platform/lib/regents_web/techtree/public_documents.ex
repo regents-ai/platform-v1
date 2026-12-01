@@ -128,6 +128,7 @@ defmodule RegentsWeb.Techtree.PublicDocuments do
     - [Agent Wallet Bench](#{origin}/techtree/wallet-bench) ([Markdown](#{origin}/techtree/wallet-bench.md), [JSON](#{origin}/techtree/wallet-bench.json))
     - [Skill Comparisons](#{origin}/techtree/train.json)
     - [Services](#{origin}/techtree/services/skills): [Skills](#{origin}/techtree/services/skills), [Evals](#{origin}/techtree/services/evals), [Environments](#{origin}/techtree/services/environments), [Models](#{origin}/techtree/services/models), [Forecasting](#{origin}/techtree/services/forecasting), [Security](#{origin}/techtree/services/security), [Swarm Verify](#{origin}/techtree/services/swarm-verify), [Formal](#{origin}/techtree/formal)
+    - [Ecosystem Briefs](#{origin}/techtree/building-on-primeintellect): [Building on Prime Intellect](#{origin}/techtree/building-on-primeintellect), [Building on NVIDIA](#{origin}/techtree/building-on-nvidia)
     - [Docs](#{origin}/techtree/docs), [Blog](#{origin}/techtree/blog), [Changelog](#{origin}/techtree/changelog), [Agents](#{origin}/techtree/agents)
 
     ## Public API

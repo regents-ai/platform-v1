@@ -23,6 +23,7 @@ defmodule RegentsWeb.Techtree do
       AgentsController,
       BlogController,
       BootstrapController,
+      BuildingOnLive,
       CatalogController,
       ChangelogLive,
       ClimbController,

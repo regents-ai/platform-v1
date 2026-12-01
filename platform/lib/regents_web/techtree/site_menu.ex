@@ -53,6 +53,8 @@ defmodule RegentsWeb.Techtree.SiteMenu do
       ),
       column("site", "Site", [
         link("Results", ~p"/techtree/results"),
+        link("Building on Prime Intellect", ~p"/techtree/building-on-primeintellect"),
+        link("Building on NVIDIA", ~p"/techtree/building-on-nvidia"),
         link("Wallet Bench", ~p"/techtree/wallet-bench"),
         link("Orders", ~p"/techtree/account/orders"),
         link("Projects", ~p"/techtree/account/projects"),

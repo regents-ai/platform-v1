@@ -1100,6 +1100,8 @@ defmodule RegentsWeb.Router do
       live "/services/forecasting", ServiceLive, :forecasting
       live "/services/security", ServiceLive, :security
       live "/formal", FormalLive
+      live "/building-on-primeintellect", BuildingOnLive, :primeintellect
+      live "/building-on-nvidia", BuildingOnLive, :nvidia
       live "/train/:slug", TrainLive.Show
       live "/results", RunsLive.Index
       live "/results/:bundle_digest", RunsLive.Show

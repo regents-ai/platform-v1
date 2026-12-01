@@ -859,7 +859,7 @@ defmodule RegentsWeb.PublicDocuments do
       ~w(
           / /about /contact /pricing /changelog /privacy /terms /start /articles /paper-pro-daily /literature
           /stake /redeem /redeem/gallery /cloak /cloak/download/mac /cloak/install /siwa
-          /techtree /techtree/app /techtree/results /techtree/wallet-bench /docs/techtree /techtree/about /techtree/services/swarm-verify /techtree/formal
+          /techtree /techtree/app /techtree/results /techtree/wallet-bench /docs/techtree /techtree/about /techtree/services/swarm-verify /techtree/formal /techtree/building-on-primeintellect /techtree/building-on-nvidia
           /keyfleet /keyfleet/app /keyfleet/about /docs/keyfleet /keyfleet/opportunities /keyfleet/classic/1 /keyfleet/trading
           /autolaunch /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks /autolaunch/agents /autolaunch/about /docs/autolaunch /autolaunch/app /autolaunch/earn
           /patchbay/offers /patchbay/criticals.rss /patchbay/x402.rss
