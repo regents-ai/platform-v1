@@ -186,6 +186,8 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
         "opening" => Integer.to_string(openings)
       })
 
+    send(self(), {:trade_review, true})
+
     socket
     |> assign(reviewed: prepared, landed: MapSet.new(), openings: openings)
     |> assign(notice: nil, press_note: nil)
@@ -250,6 +252,10 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
   end
 
   defp closed(socket, landed \\ MapSet.new()) do
+    if socket.assigns[:review] != nil or socket.assigns[:reviewed] != nil do
+      send(self(), {:trade_review, false})
+    end
+
     socket
     |> assign(reviewed: nil, landed: landed, press_note: nil)
     |> OnchainSteps.put_review(nil)

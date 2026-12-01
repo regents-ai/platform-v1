@@ -21,6 +21,7 @@ defmodule RegentsWeb.Autolaunch.Components.HomeProducts do
   use Phoenix.Component
 
   alias Regents.Autolaunch.Earn.{Answer, Catalog, SharedTerms}
+  alias Regents.Autolaunch.MarketIntelligence
 
   @doc """
   The highest cached annual rate accepting deposits. Earn reports annualized rates
@@ -28,9 +29,15 @@ defmodule RegentsWeb.Autolaunch.Components.HomeProducts do
   A cold cache never triggers a chain read.
   """
   def cached_earn_leader do
+    if Catalog.enabled?() do
+      cached_shared_earn_leader() || cached_intelligence_earn_leader()
+    end
+  end
+
+  defp cached_shared_earn_leader do
     cache = SharedTerms.cache()
 
-    if Catalog.enabled?() and Process.whereis(cache) != nil do
+    if Process.whereis(cache) != nil do
       rates =
         for product <- Catalog.available_products(),
             {:ok, generation} <- [Cachex.get(cache, {:landed, product.id})],
@@ -48,6 +55,21 @@ defmodule RegentsWeb.Autolaunch.Components.HomeProducts do
     end
   end
 
+  defp cached_intelligence_earn_leader do
+    allowed = MapSet.new(Catalog.available_products(), & &1.id)
+    leaders = MarketIntelligence.snapshot(live?: false).earn_leaders || []
+
+    rates =
+      for %{id: id, protocol: protocol, rate_now: %{ray: ray}} <- leaders,
+          MapSet.member?(allowed, id),
+          {rate, ""} <- [Integer.parse(to_string(ray))],
+          rate >= 0 do
+        %{protocol: protocol, rate: rate, block: nil, expires_at: nil}
+      end
+
+    Enum.max_by(rates, & &1.rate, fn -> nil end)
+  end
+
   attr :earn_leader, :map, default: nil
 
   @doc "Direct entry points for a visitor comparing markets before choosing a position."
@@ -61,7 +83,11 @@ defmodule RegentsWeb.Autolaunch.Components.HomeProducts do
           <span
             :if={@earn_leader}
             class="home-earn-rate"
-            title={"Highest cached rate accepting deposits · Block #{@earn_leader.block}"}
+            title={
+              if @earn_leader.block,
+                do: "Highest cached rate accepting deposits · Block #{@earn_leader.block}",
+                else: "Highest cached rate accepting deposits"
+            }
           >Best Earn rate {Answer.yearly_percent(@earn_leader.rate)}%/yr · {@earn_leader.protocol}</span>
           <span :if={!@earn_leader}>Compare Earn rates</span>
         </.link>
