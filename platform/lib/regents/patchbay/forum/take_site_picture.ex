@@ -33,6 +33,7 @@ defmodule Regents.Patchbay.Forum.TakeSitePicture do
     case shoot(site.screenshot_source_url) do
       {:ok, image} -> keep(site, image)
       {:error, {:page_status, 429} = reason} -> slowed(site, reason)
+      {:error, :page_failed = reason} -> slowed(site, reason)
       {:error, {:page_status, _status} = reason} -> refused(site, reason)
       {:error, reason} -> not_taken(site, reason)
     end
@@ -41,7 +42,8 @@ defmodule Regents.Patchbay.Forum.TakeSitePicture do
 
   @doc """
   A WebP picture of the page at `page_url`, or why none came back: the error
-  status the page itself answered with (`{:page_status, 403}`), the machine's
+  status the page itself answered with (`{:page_status, 403}`), `:page_failed`
+  when the live screenshot machine could not load the page, the machine's
   status, `:not_a_picture`, why the call ended (`:timeout`), or the exception
   Req raised. A listed site's picture is taken with it too
   (`Regents.Patchbay.Forum.Changes.TakeListedSitePicture`).
@@ -52,7 +54,10 @@ defmodule Regents.Patchbay.Forum.TakeSitePicture do
       [
         url: Application.fetch_env!(:regents, :shots_url) <> "/shot",
         json: %{url: page_url},
-        receive_timeout: 60_000,
+        # Longer than cold Chromium start (~28-33 s) plus the 40 s per-picture
+        # watchdog on patchbay-shots so Oban never sends the next site behind a
+        # stuck page before the machine finishes or restarts.
+        receive_timeout: 90_000,
         retry: false,
         decode_body: false,
         # The machine's private address on Fly is IPv6 only.
@@ -75,6 +80,13 @@ defmodule Regents.Patchbay.Forum.TakeSitePicture do
       {:ok, %Req.Response{status: 422, body: body}} ->
         %{"page_status" => status} = Jason.decode!(body)
         {:error, {:page_status, status}}
+
+      # A live screenshot machine reporting that the target page could not be
+      # loaded (distinct from a Fly proxy 502 when the machine itself crashed).
+      {:ok, %Req.Response{status: 502} = response} ->
+        if Req.Response.get_header(response, "x-shots-result") == ["page-failed"],
+          do: {:error, :page_failed},
+          else: {:error, {:status, 502}}
 
       {:ok, %Req.Response{status: status}} ->
         {:error, {:status, status}}

@@ -12,6 +12,9 @@ defmodule Regents.Patchbay.Forum.PictureNotTaken do
   def message(%{reason: {:page_status, status}}),
     do: "No picture came back: the page answered #{status}"
 
+  def message(%{reason: :page_failed}),
+    do: "No picture came back: the page could not be loaded"
+
   def message(%{reason: {:status, status}}),
     do: "No picture came back: the screenshot machine answered #{status}"
 

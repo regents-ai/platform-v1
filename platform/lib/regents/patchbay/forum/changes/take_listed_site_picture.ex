@@ -31,6 +31,9 @@ defmodule Regents.Patchbay.Forum.Changes.TakeListedSitePicture do
       {:error, {:page_status, _status} = reason} ->
         not_taken(changeset, domain, reason)
 
+      {:error, :page_failed = reason} ->
+        not_taken(changeset, domain, reason)
+
       {:error, reason} ->
         if Ash.Changeset.get_argument(changeset, :last_try?),
           do: not_taken(changeset, domain, reason),
