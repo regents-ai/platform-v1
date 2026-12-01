@@ -64,28 +64,30 @@ defmodule Regents.Keyfleet.Trading.PaperMath do
   """
   @spec portfolio_summary([map()], %{optional(String.t()) => Decimal.t()}) :: map()
   def portfolio_summary(orders, mark_prices \\ %{}) do
-    ordered = Enum.sort_by(orders, &{&1.inserted_at, &1.id})
+    ordered =
+      Enum.sort_by(orders, fn order ->
+        ts =
+          case order.inserted_at do
+            %DateTime{} = dt -> DateTime.to_unix(dt, :microsecond)
+            other -> other
+          end
+
+        {ts, order.id}
+      end)
 
     {positions, realized_pnl, closed_trades, winning_trades} =
       Enum.reduce(ordered, {%{}, @zero, 0, 0}, &apply_order/2)
 
-    unrealized_pnl =
-      Enum.reduce(positions, @zero, fn {symbol, pos}, acc ->
-        case Map.get(mark_prices, symbol) do
-          %Decimal{} = mark ->
-            Decimal.add(acc, position_unrealized(pos, mark))
-
-          _ ->
-            acc
-        end
-      end)
+    {open_positions_count, marked_positions_count, unmarked_positions_count, unrealized_pnl} =
+      Enum.reduce(positions, {0, 0, 0, @zero}, &accumulate_position_mark(&1, &2, mark_prices))
 
     total_pnl = Decimal.add(realized_pnl, unrealized_pnl)
 
     %{
       orders_count: length(ordered),
-      open_positions_count:
-        Enum.count(positions, fn {_s, p} -> not Decimal.eq?(p.qty, @zero) end),
+      open_positions_count: open_positions_count,
+      marked_positions_count: marked_positions_count,
+      unmarked_positions_count: unmarked_positions_count,
       positions: format_positions(positions, mark_prices),
       realized_pnl_usd: Decimal.round(realized_pnl, 4),
       unrealized_pnl_usd: Decimal.round(unrealized_pnl, 4),
@@ -187,6 +189,24 @@ defmodule Regents.Keyfleet.Trading.PaperMath do
      wins + win_inc}
   end
 
+  defp accumulate_position_mark({symbol, pos}, {open, marked, unmarked, acc}, mark_prices) do
+    if Decimal.eq?(pos.qty, @zero) do
+      {open, marked, unmarked, acc}
+    else
+      mark_open_position(symbol, pos, {open, marked, unmarked, acc}, mark_prices)
+    end
+  end
+
+  defp mark_open_position(symbol, pos, {open, marked, unmarked, acc}, mark_prices) do
+    case Map.get(mark_prices, symbol) do
+      %Decimal{} = mark ->
+        {open + 1, marked + 1, unmarked, Decimal.add(acc, position_unrealized(pos, mark))}
+
+      _ ->
+        {open + 1, marked, unmarked + 1, acc}
+    end
+  end
+
   defp position_unrealized(%{qty: qty, avg_entry: avg}, mark) do
     cond do
       Decimal.compare(qty, @zero) == :gt ->
@@ -204,7 +224,12 @@ defmodule Regents.Keyfleet.Trading.PaperMath do
     for {sym, %{qty: qty, avg_entry: avg}} <- positions,
         not Decimal.eq?(qty, @zero),
         into: %{} do
-      mark = Map.get(mark_prices, sym)
+      mark =
+        case Map.get(mark_prices, sym) do
+          %Decimal{} = decimal_mark -> decimal_mark
+          _ -> nil
+        end
+
       side = if Decimal.compare(qty, @zero) == :gt, do: :long, else: :short
 
       {sym,

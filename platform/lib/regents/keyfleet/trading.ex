@@ -11,7 +11,10 @@ defmodule Regents.Keyfleet.Trading do
   """
   use Ash.Domain
 
+  alias Regents.Keyfleet.Seasons.Coinbase
   alias Regents.Keyfleet.Trading.{PaperMath, PaperOrder, Take, TakeCritique, TakeVersion}
+
+  @compile_env Mix.env()
 
   resources do
     resource Take do
@@ -37,6 +40,7 @@ defmodule Regents.Keyfleet.Trading do
 
     resource PaperOrder do
       define :list_paper_orders, action: :in_fleet, args: [:fleet_id]
+      define :list_all_paper_orders, action: :all_in_fleet, args: [:fleet_id]
       define :place_paper_order, action: :place
     end
   end
@@ -97,9 +101,124 @@ defmodule Regents.Keyfleet.Trading do
 
   @doc "Computes the simulated paper portfolio leaderboard per Key for `fleet_id`."
   def paper_leaderboard(fleet_id, mark_prices \\ %{}, opts \\ []) do
-    case list_paper_orders(fleet_id, opts) do
+    case list_all_paper_orders(fleet_id, opts) do
       {:ok, orders} -> {:ok, PaperMath.rank_by_key(orders, mark_prices)}
       {:error, error} -> {:error, error}
     end
+  end
+
+  @doc """
+  Fetches live Coinbase spot marks (`%{symbol => %Decimal{}}`) for `symbols`.
+
+  Safely returns `%{}` when offline, on error, or in `:test` unless a custom
+  `:price_fn` option is provided.
+  """
+  @spec spot_marks_for_symbols([String.t()], keyword()) :: %{optional(String.t()) => Decimal.t()}
+  def spot_marks_for_symbols(symbols, opts \\ [])
+
+  def spot_marks_for_symbols([], _opts), do: %{}
+
+  def spot_marks_for_symbols(symbols, opts) when is_list(symbols) do
+    price_fn = Keyword.get(opts, :price_fn)
+
+    if @compile_env == :test and is_nil(price_fn) do
+      %{}
+    else
+      fetch_fn = price_fn || (&Coinbase.price/2)
+      boundary = current_minute_boundary()
+
+      symbols
+      |> Enum.uniq()
+      |> Enum.filter(&is_binary/1)
+      |> fetch_marks_concurrently(boundary, fetch_fn)
+    end
+  end
+
+  def spot_marks_for_symbols(_other, _opts), do: %{}
+
+  @doc """
+  Computes the full-history simulated paper portfolio leaderboard per Key for
+  `fleet_id`, marking open positions with live Coinbase spot quotes (or
+  caller-supplied `:mark_prices`).
+  """
+  def paper_leaderboard_live(fleet_id, opts \\ []) do
+    {explicit_marks, opts} = Keyword.pop(opts, :mark_prices)
+    {price_fn, opts} = Keyword.pop(opts, :price_fn)
+    {filters, ash_opts} = Keyword.pop(opts, :filters, %{})
+
+    read_result =
+      if map_size(filters) == 0 do
+        list_all_paper_orders(fleet_id, ash_opts)
+      else
+        list_all_paper_orders(fleet_id, filters, ash_opts)
+      end
+
+    case read_result do
+      {:ok, orders} ->
+        marks = resolve_marks(orders, explicit_marks, price_fn)
+        {:ok, PaperMath.rank_by_key(orders, marks)}
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  defp resolve_marks(_orders, %{} = provided, _price_fn), do: provided
+
+  defp resolve_marks(orders, _nil, price_fn) do
+    mark_opts = if price_fn, do: [price_fn: price_fn], else: []
+
+    orders
+    |> open_symbols_for_orders()
+    |> spot_marks_for_symbols(mark_opts)
+  end
+
+  defp open_symbols_for_orders(orders) do
+    orders
+    |> PaperMath.rank_by_key(%{})
+    |> Enum.flat_map(fn entry -> Map.keys(entry.positions) end)
+    |> Enum.uniq()
+  end
+
+  defp current_minute_boundary do
+    now = DateTime.utc_now()
+    %{now | second: 0, microsecond: {0, 0}}
+  end
+
+  defp fetch_marks_concurrently([], _boundary, _fetch_fn), do: %{}
+
+  defp fetch_marks_concurrently(symbols, boundary, fetch_fn) do
+    stream =
+      Task.async_stream(
+        symbols,
+        fn symbol -> safe_fetch_price(symbol, boundary, fetch_fn) end,
+        max_concurrency: 5,
+        timeout: 4_000,
+        on_timeout: :kill_task,
+        ordered: false
+      )
+
+    for {:ok, {:ok, {symbol, price}}} <- stream, into: %{}, do: {symbol, price}
+  end
+
+  defp safe_fetch_price(symbol, boundary, fetch_fn) do
+    case fetch_fn.(symbol, boundary) do
+      {:ok, %Decimal{} = price} -> {:ok, {symbol, price}}
+      _ -> :skip
+    end
+  rescue
+    _error in [
+      ArgumentError,
+      FunctionClauseError,
+      KeyError,
+      MatchError,
+      Mint.TransportError,
+      Req.TransportError,
+      RuntimeError
+    ] ->
+      :skip
+  catch
+    :exit, _reason -> :skip
+    :throw, _value -> :skip
   end
 end
