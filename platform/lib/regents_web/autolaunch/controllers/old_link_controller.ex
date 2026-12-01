@@ -19,6 +19,12 @@ defmodule RegentsWeb.Autolaunch.OldLinkController do
   def base_auction(conn, %{"auction_id" => id}),
     do: move(conn, Paths.auction(base_auction!(id)) |> with_query(conn.query_string))
 
+  def upcoming(conn, _params),
+    do: move_local(conn, "/autolaunch/stocks" |> with_query(conn.query_string))
+
+  def docs(conn, _params),
+    do: move_local(conn, "/docs/autolaunch" |> with_query(conn.query_string))
+
   def robinhood_auction(conn, %{"auction" => address}),
     do: move(conn, Paths.auction(robinhood_auction!(address)) |> with_query(conn.query_string))
 
@@ -75,6 +81,12 @@ defmodule RegentsWeb.Autolaunch.OldLinkController do
     conn
     |> put_status(:moved_permanently)
     |> redirect(external: address)
+  end
+
+  defp move_local(conn, path) do
+    conn
+    |> put_status(:moved_permanently)
+    |> redirect(to: path)
   end
 
   defp with_query(path, ""), do: path

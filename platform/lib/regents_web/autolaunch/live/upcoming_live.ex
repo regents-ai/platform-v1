@@ -30,7 +30,7 @@ defmodule RegentsWeb.Autolaunch.UpcomingLive do
   def handle_params(params, _uri, socket) do
     query = UpcomingCatalog.filters(params)
     filters = Map.merge(%{q: "", chain: "", availability: ""}, query)
-    {:ok, %{stocks: stocks, count: count}} = Directory.list(query)
+    {:ok, %{stocks: stocks, count: count}} = Directory.list_all(query)
 
     {:noreply,
      assign(socket,

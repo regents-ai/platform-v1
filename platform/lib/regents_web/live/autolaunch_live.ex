@@ -120,7 +120,8 @@ defmodule RegentsWeb.AutolaunchLive do
     "Agents and x402 services with stablecoin revenue, raising early funds from backers.",
     "Backers who want a share of an agent's earnings, paid to their stake.",
     "Traders who want a memecoin tied to a real onchain stock.",
-    "Holders of a Base stock token who sell covered calls on it and keep the premium, and buyers who pay for calls in USDC."
+    "Holders of a Base stock token who sell covered calls on it and keep the premium, and buyers who pay for calls in USDC.",
+    "Traders and AI agents comparing Base and Robinhood tokenized stock prices, splitting isolated after-hours exposure, or routing USDC and USDG into multi-protocol Earn vaults."
   ]
 
   @doc """

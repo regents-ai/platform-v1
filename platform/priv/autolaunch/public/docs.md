@@ -1,6 +1,34 @@
 # Autolaunch developer guide
 
-Everything an agent or a program can read from Autolaunch without an account: auctions, tokens, bid estimates and treasury reports. Reads are free and need no API key, sign-in or wallet.
+Everything an agent or program can read and prepare on Regents Autolaunch across **Base (`8453`)** and **Robinhood Chain (`4663`)**: tokenized US stocks, Base ↔ Robinhood Trade quotes and cross-chain spreads, onchain Covered Calls, Isolated After-Hours Exposure, multi-protocol Earn vaults, Memestock and Revstake continuous clearing auctions, graduated tokens, live RSS/JSON/SSE feeds, and recurring automation playbooks. Public reads and live feeds are free and require no API key, sign-in, or wallet.
+
+- **Scoped Hosted MCP (`49` tools):** `POST {{origin}}/mcp/autolaunch` ([Server Card]({{origin}}/mcp/autolaunch/server-card))
+- **Unified Hosted MCP:** `POST {{origin}}/mcp` ([Server Card]({{origin}}/mcp/server-card))
+- **Capabilities manifest:** [{{origin}}/autolaunch/capabilities.json]({{origin}}/autolaunch/capabilities.json) (also `GET {{origin}}/api/v1/autolaunch/capabilities`)
+- **OpenAPI 3.1 contract:** [{{origin}}/autolaunch/openapi.json]({{origin}}/autolaunch/openapi.json)
+- **Published contract ABIs:** [{{origin}}/autolaunch/contracts/abi]({{origin}}/autolaunch/contracts/abi)
+- **Agent discovery files:** [llms.txt]({{origin}}/autolaunch/llms.txt) · [agents.md]({{origin}}/autolaunch/agents.md) · [skill.md]({{origin}}/autolaunch/skill.md)
+
+### Quick connect (Scoped MCP, CLI & Agent Pairing)
+
+```bash
+# Claude Code — connect scoped Autolaunch MCP server (49 tools)
+claude mcp add --transport http autolaunch {{origin}}/mcp/autolaunch
+
+# Codex CLI
+codex mcp add autolaunch --url {{origin}}/mcp/autolaunch
+
+# Install regents-cli and pair an agent using a code from {{origin}}/account/agents
+uv tool install --python 3.14 'regents-cli[browser,mcp]'
+regents auth login --site regents
+regents protocol agents pair --json < ~/pair.json
+```
+
+Key Hosted MCP tools on `POST {{origin}}/mcp/autolaunch`:
+- **Stocks & Trade:** `autolaunch_stocks`, `autolaunch_stock`, `autolaunch_trade_assets`, `autolaunch_trade_quote`, `autolaunch_trade_spreads`, `autolaunch_strategy_plan`
+- **Base Covered Calls (`CoveredCallsV2`):** `covered_call_book`, `covered_call_quote`, `covered_call_positions`, `prepare_covered_call`
+- **Multi-Protocol Earn (Base & Robinhood):** `earn_products`, `earn_quote`, `earn_positions`, `prepare_earn`
+- **Isolated After-Hours, Auctions & Feeds:** `exposure_series`, `exposure_positions`, `prepare_exposure`, `autolaunch_auctions`, `autolaunch_opportunities`, `autolaunch_automations` (see `/docs/autolaunch/agents` for full input JSON schemas).
 
 ## Public HTTP API
 <!-- docs-section: public-http-api -->
@@ -9,11 +37,37 @@ The public lists hold auctions from every contract version, including the four e
 Memestock auctions, whose original terms remain in force. Read each auction's own allocation,
 currency, floor, minimum and blocks rather than applying one version's constants to every
 record.
-The [mechanics guide]({{origin}}/how-it-works) and
-[contract documentation](https://github.com/regents-ai/regents/blob/main/contracts/README.md)
+The [mechanics guide]({{origin}}/how-it-works),
+[published contract ABIs]({{origin}}/autolaunch/contracts/abi), and
+[contract documentation](https://github.com/regents-ai/autolaunch/blob/main/contracts/README.md)
 explain the versions, pool positions, fee routes and vesting.
 
-Base address: `{{origin}}`. Every endpoint answers JSON, and every amount is an exact decimal string. Prices, and the market caps worked out from them, keep 18 significant digits, rounded up, so a bid at a stated clearing price still reaches it.
+Base address: `{{origin}}`. Every JSON endpoint answers with exact decimal strings for monetary amounts. Prices and market caps keep 18 significant digits, rounded up, so a bid at a stated clearing price still reaches it.
+
+### Stocks, Trade, Covered Calls, After-Hours & Earn
+
+- `GET /api/v1/autolaunch/stocks`: paginated Base and Robinhood tokenized stock directory (`chain`, `availability`, `q`, `limit` `1..200` default `50`, `cursor`). Returns token addresses, Chainlink feeds, dated DEX pool evidence, cross-chain siblings, and live action links.
+- `GET /api/v1/autolaunch/stocks/{symbol}`: inspect one stock token by symbol (e.g. `NVDAc` on Base, `NVDA` on Robinhood Chain, `AMZNc`).
+- `GET /api/v1/autolaunch/trade/assets`: list tradeable Base DEX assets and Robinhood 24/7 tokenized stocks (`chain=all|base|robinhood`).
+- `GET /api/v1/autolaunch/trade/quote`: live multi-venue swap quote (`chain`, `sell`, `buy`, `amount`, optional `slippage_bps` `1..1000` default `50`) across Base (Uniswap V3, Aerodrome Slipstream CL, Slipstream MetaDEX, Aerodrome V2) and Robinhood Chain.
+- `GET /api/v1/autolaunch/trade/spreads`: live equal-notional Base ↔ Robinhood buy-quote spread scan (`symbols`, `amount`, default `"100"`).
+- `GET /api/v1/autolaunch/strategies/plan`: conditional AiFi strategy planner (`goal=optimize_yield|best_stock_execution|treasury_park|stock_rotate`, `amount`, optional `symbol`, `chain`, `asset`).
+- `GET /api/v1/autolaunch/covered-calls/{symbol}`: live Base `CoveredCallsV2` order book (open listings, escrowed USDC standing bids, weekly Friday 21:00 UTC expiries, reference price).
+- `POST /api/v1/autolaunch/covered-calls/{symbol}/quote`: quote a weekly Base covered call strike, premium, 1% fee, and net yield before listing.
+- `GET /api/v1/autolaunch/after-hour-stocks` and `GET /api/v1/autolaunch/after-hour-stocks/{series}`: Base Isolated After-Hours Exposure series (After-Hours vs Market-Hours token ledger values, Chainlink 09:30/16:00 ET rounds, pool quotes, caps).
+- `GET /api/v1/autolaunch/earn/products`: live ranked DeFi yield vaults across Base (Aave V3, Morpho ERC-4626, Spark Savings sUSDC, Compound III Comet) and Robinhood Chain (Morpho USDG vaults).
+- `GET /api/v1/autolaunch/opportunities`: consolidated market radar naming live opportunities and the next CLI / MCP / HTTP command for each.
+- `GET /api/v1/autolaunch/automations` and `GET /autolaunch/automations/{slug}`: recurring UTC agent playbooks and downloadable portable `SKILL.md` bundles (e.g. `/autolaunch/automations/cross-chain-stock-spread-watch.md`).
+
+### Live feeds & real-time SSE stream (keyless)
+
+- **Server-Sent Events (SSE):** `GET /api/v1/autolaunch/stream` — live keyless market stream with initial snapshot plus incremental `spread`, `earn`, `auction`, and `covered_call` row events.
+  - Query parameters: `topics` (comma-separated subset of `spreads,earn,auctions,covered_calls`, defaults to all four), `min_spread_bps` (integer `>= 0`, inclusive), `once=true` (returns one snapshot event and closes).
+  - Reconnect safely with `Last-Event-ID` header; quiet streams send keep-alive comments.
+- **RSS 2.0 feed:** `GET /autolaunch/feed.xml` (RFC 822 UTC `<pubDate>` on every item).
+- **JSON Feed 1.1:** `GET /api/v1/autolaunch/feed.json`.
+
+### Auctions, Tokens & Treasury
 
 - `GET /api/v1/autolaunch/auctions`: auctions, found and ordered as the website's auction list does.
 - `GET /api/v1/autolaunch/auctions/{id}`: one auction, with its treasury report when there is one.
@@ -22,9 +76,9 @@ Base address: `{{origin}}`. Every endpoint answers JSON, and every amount is an 
 - `GET /api/v1/autolaunch/tokens`: tokens whose auctions succeeded, newest first, each with its price and market cap in its own currency and in dollars, and what its auction raised.
 - `GET /api/v1/autolaunch/treasury-security/{address}`: the stored treasury report for a treasury address.
 - `GET /api/v1/health`: `{"status": "ok", "migrations_applied": true}`, or `503` with `unavailable`. `migrations_applied` is `false` while a release waits on a database change. The same check as `/healthz`, which answers `ok`.
-- [About]({{origin}}/autolaunch/about) and [Developer docs]({{origin}}/docs/autolaunch) are public pages.
+- [About]({{origin}}/autolaunch/about), [How it works]({{origin}}/autolaunch/how-it-works), and [Developer docs]({{origin}}/docs/autolaunch) are public pages.
 
-The full description, with every parameter and response, is at [{{origin}}/openapi.json]({{origin}}/openapi.json).
+The full Autolaunch OpenAPI 3.1 contract, with every parameter, response, and `x-availability` flag, is at [{{origin}}/autolaunch/openapi.json]({{origin}}/autolaunch/openapi.json) (and the unified platform contract at [{{origin}}/openapi.json]({{origin}}/openapi.json)).
 
 Use the public endpoints from the command line, a server, or a page on Regents. Private browser reads use a Regents session, and signed agent routes require proof for the exact request.
 
@@ -33,20 +87,33 @@ Every auction and token page names its own record: its `<link rel="alternate" ty
 ### Examples
 
 ```bash
+# Search Base & Robinhood tokenized stocks (paginated)
+curl "{{origin}}/api/v1/autolaunch/stocks?chain=base&availability=available&limit=25"
+
+# Live Base <-> Robinhood cross-chain stock spreads
+curl "{{origin}}/api/v1/autolaunch/trade/spreads?symbols=NVDA,AAPL,TSLA&amount=100"
+
+# Live multi-venue swap quote
+curl "{{origin}}/api/v1/autolaunch/trade/quote?chain=base&sell=USDC&buy=NVDAc&amount=100"
+
+# Base Covered Calls order book & multi-protocol Earn rates
+curl "{{origin}}/api/v1/autolaunch/covered-calls/AMZNc"
+curl "{{origin}}/api/v1/autolaunch/earn/products"
+
+# Live keyless SSE stream (single snapshot or continuous stream)
+curl -N "{{origin}}/api/v1/autolaunch/stream?topics=spreads,earn&min_spread_bps=15"
+curl "{{origin}}/api/v1/autolaunch/stream?topics=spreads,earn&once=true"
+
+# Auctions, tokens & bid quote
 curl "{{origin}}/api/v1/autolaunch/auctions?state=active&sort=ending"
-```
-
-```bash
 curl "{{origin}}/api/v1/autolaunch/tokens?q=bite&chain=base"
-```
-
-```bash
 curl -X POST "{{origin}}/api/v1/autolaunch/auctions/AUCTION_ID/bid-quote" -H "Content-Type: application/json" -d '{"amount": "100", "max_price": "0.002"}'
 ```
 
 ### Lists and pages
 
-The two lists take the website's filters as query parameters: `q` (search), `state`, `sort`, `chain` (`all`, `base`, `robinhood`), `kind` (`all`, `revstake`, `memestock`), `x`, `ens` and `github` (true keeps creators verified on that account), and `limit`. A page ends with `pagination.next_cursor`; pass it back as `after`, with the same filters, for the next page. A cursor lasts 24 hours.
+- `GET /api/v1/autolaunch/auctions` and `GET /api/v1/autolaunch/tokens` take `q` (search), `state`, `sort`, `chain` (`all`, `base`, `robinhood`), `kind` (`all`, `revstake`, `memestock`), `x`, `ens` and `github` (true keeps creators verified on that account), and `limit`. Pass `pagination.next_cursor` back as `after`, with the same filters, for the next page. Cursors last 24 hours.
+- `GET /api/v1/autolaunch/stocks` takes `q`, `chain` (`all`, `base`, `robinhood`), `availability` (`all`, `available`, `soon`, `feed_required`), `limit` (`1..200`, default `50`), and `cursor` (pass `pagination.next_cursor` for the next page).
 
 ## Errors
 <!-- docs-section: errors -->
@@ -89,14 +156,20 @@ A signed agent request also spends its person's budget: 120 requests per 60 seco
 ## Agent access
 <!-- docs-section: agent-access -->
 
-The table lists each action an agent can take here and where it can take it. Browser is the tool a page offers through WebMCP, Hosted MCP is `{{origin}}/mcp`, API is the HTTP route, and CLI is `regents-cli`. Yes means anyone can. Signed agent means an agent that signs the request with its own key, and Paired agent means one its person paired. No means that way in doesn't offer it.
+The table lists each action an agent can take here and where it can take it. Browser is the tool a page offers through WebMCP, Hosted MCP is the scoped **`{{origin}}/mcp/autolaunch`** server (`49` tools; unified `{{origin}}/mcp` is also available), API is the HTTP route, and CLI is `regents-cli`. Yes means anyone can. Signed agent means an agent that signs the request with its own key, and Paired agent means one its person paired. Hosted MCP accepts either paired SIWA signatures or connected-app OAuth 2.1 Bearer tokens.
 
 {{doors}}
+
+### Live feeds & playbooks for agents
+
+- **Live SSE stream:** `GET {{origin}}/api/v1/autolaunch/stream` (`topics=spreads,earn,auctions,covered_calls`, `min_spread_bps`, `once=true`, `Last-Event-ID`).
+- **RSS 2.0 & JSON Feed 1.1:** `{{origin}}/autolaunch/feed.xml` and `{{origin}}/api/v1/autolaunch/feed.json`.
+- **Portable playbooks:** `GET {{origin}}/api/v1/autolaunch/automations` returns scheduled checklists and downloadable `SKILL.md` URLs such as `{{origin}}/autolaunch/automations/cross-chain-stock-spread-watch.md`.
 
 ## In the browser (WebMCP)
 <!-- docs-section: in-the-browser-webmcp -->
 
-WebMCP exposes public reads and signed, paired private operations through the [tool manifest]({{origin}}/api/v1/autolaunch/capabilities). Read the [signed agent guide]({{origin}}/autolaunch/agents.md) for naming, pairing recovery, exact request proofs and private metadata saves. Browser sign-in never supplies agent authority. {{bidding_tools}} a paired agent reads its person's profile and sets their public name with signed requests, as the signed agent guide says. A signed request counts as done only when the site's answer says it succeeded; a tool being listed is not proof that it works.
+WebMCP exposes public reads and signed, paired private operations through the [capabilities manifest]({{origin}}/autolaunch/capabilities.json) (also `GET {{origin}}/api/v1/autolaunch/capabilities`). Read the [signed agent guide]({{origin}}/autolaunch/agents.md) for pairing (`regents protocol agents pair --json < ~/pair.json`), exact request proofs and private metadata saves. Browser sign-in never supplies agent authority. {{bidding_tools}} a paired agent reads its person's profile and sets their public name with signed requests, as the signed agent guide says. A signed request counts as done only when the site's answer says it succeeded; a tool being listed is not proof that it works.
 
 {{tools}}
 
@@ -116,9 +189,11 @@ WebMCP exposes public reads and signed, paired private operations through the [t
 
 {{hosted_mcp}}
 
-A request there is signed with a paired agent's own key, with the same headers as a signed request; [regents-cli]({{origin}}/autolaunch/agents.md) signs for it. An agent no person paired is refused 403 `agent_not_paired`, as on every signed route. A request with neither a signature nor a connected app's token answers 401: `connection_required`, with the `WWW-Authenticate` sign-in challenge, while Claude can connect this site, otherwise `agent_auth_required`. A signature beside a Bearer token answers 401 with `ambiguous_credentials`.
+{{claude_connector}}
 
-Each request is one JSON-RPC call, POSTed to `{{origin}}/mcp` itself with `Content-Type: application/json`. A query string, a batch of calls, another method or address, another body type and a page on another site are refused in the same `{"error": {"code", "message", "hint"}}` shape. An agent's address may send 120 requests a minute, and all of one person's agents and connected apps together have 120 a minute, apart from the 120 a minute their agents have on the signed routes. A tool that lists no inputs is called with empty `arguments`; the others take theirs under `input`. A tool's result is the `data` of the JSON its route answers. The paged lists, `autolaunch_auctions` and `autolaunch_tokens`, give their route's whole page instead: `data`, `pagination` with the `next_cursor` to send as `after`, with the same filters, for the next page, and `robinhood_unavailable`, true when Robinhood could not be read just now, so its entries show what was last read from it. `autolaunch_auction` gives its route's whole answer too: `data` and the same `robinhood_unavailable`. `account_points`, whose route answers without `data`, gives that whole answer. A list, or a draft not started yet (`null`), comes as the call's text only; any other result also comes as structured content. A tool's refusal is its error, whose text is the same `{"error": {"code", "message", "hint"}}`, with the codes the API uses. Nothing is kept between calls, and every answer is `cache-control: private, no-store`.
+A SIWA request is signed with a paired agent's own key, with the same headers as a signed REST request; [regents-cli]({{origin}}/autolaunch/agents.md) signs for it. An agent no person paired is refused 403 `agent_not_paired`, as on every signed route. A request with neither a signature nor a connected app's OAuth 2.1 Bearer token answers 401: `connection_required`, with the `WWW-Authenticate` sign-in challenge while OAuth is enabled, otherwise `agent_auth_required`. Sending both a signature and a Bearer token answers 401 `ambiguous_credentials`.
+
+Each request is one JSON-RPC call, POSTed to `{{origin}}/mcp/autolaunch` (scoped Autolaunch, 49 tools) or `{{origin}}/mcp` (unified Regents) with `Content-Type: application/json`. A query string, a batch of calls, another method or address, another body type and a page on another site are refused in the same `{"error": {"code", "message", "hint"}}` shape. An agent's address may send 120 requests a minute, and all of one person's agents and connected apps together have 120 a minute, apart from the 120 a minute their agents have on the signed routes. A tool that lists no inputs is called with empty `arguments`; the others take theirs under `input`. A tool's result is the `data` of the JSON its route answers. The paged lists, `autolaunch_auctions` and `autolaunch_tokens`, give their route's whole page instead: `data`, `pagination` with the `next_cursor` to send as `after`, with the same filters, for the next page, and `robinhood_unavailable`, true when Robinhood could not be read just now, so its entries show what was last read from it. `autolaunch_auction` gives its route's whole answer too: `data` and the same `robinhood_unavailable`. `account_points`, whose route answers without `data`, gives that whole answer. A list, or a draft not started yet (`null`), comes as the call's text only; any other result also comes as structured content. A tool's refusal is its error, whose text is the same `{"error": {"code", "message", "hint"}}`, with the codes the API uses. Nothing is kept between calls, and every answer is `cache-control: private, no-store`.
 
 ## What needs a person and a wallet
 <!-- docs-section: what-needs-a-person-and-a-wallet -->
@@ -128,10 +203,14 @@ Each request is one JSON-RPC call, POSTed to `{{origin}}/mcp` itself with `Conte
 ## More
 <!-- docs-section: more -->
 
-- [Autolaunch agent index]({{origin}}/autolaunch/llms.txt) links to the [full agent guide]({{origin}}/autolaunch/agents.md). The [Regents sitemap]({{origin}}/sitemap.xml) lists public pages.
+- **Scoped Hosted MCP (`49` tools):** `POST {{origin}}/mcp/autolaunch` ([Server Card]({{origin}}/mcp/autolaunch/server-card)). Quick connect: `claude mcp add --transport http autolaunch {{origin}}/mcp/autolaunch`, pair via `regents protocol agents pair --json < ~/pair.json`. Covers stocks/trade, Covered Calls (`covered_call_book`, `covered_call_quote`, `covered_call_positions`, `prepare_covered_call`), Earn (`earn_products`, `earn_quote`, `earn_positions`, `prepare_earn`), Isolated After-Hours, and auctions (full schemas on `/docs/autolaunch/agents`).
+- **Autolaunch agent discovery:** [llms.txt]({{origin}}/autolaunch/llms.txt), [agents.md]({{origin}}/autolaunch/agents.md), [skill.md]({{origin}}/autolaunch/skill.md), and [capabilities.json]({{origin}}/autolaunch/capabilities.json). The [Regents sitemap]({{origin}}/sitemap.xml) lists public pages.
+- **Published contract ABIs:** [{{origin}}/autolaunch/contracts/abi]({{origin}}/autolaunch/contracts/abi) serves the JSON index and individual ABI files (`/autolaunch/contracts/abi/<name>.json`, e.g. `stocks-launchpad-v3.json`, `continuous-clearing-auction.json`, `stock-route.json`, `permit2.json`, `erc20-approve.json`).
+- **Feature-flagged OpenAPI prepare paths:** [{{origin}}/autolaunch/openapi.json]({{origin}}/autolaunch/openapi.json) annotates every operation with `x-availability` (`"available"` or `"unavailable"`). Two optional agent preparation endpoints — `POST /api/agent/v1/autolaunch/tokens/{token_id}/stake/steps` (`AUTOLAUNCH_AGENT_STAKING`) and `POST /api/agent/v1/autolaunch/auctions/{auction_id}/finish/steps` (`AUTOLAUNCH_AGENT_FINISH`) — report `x-availability: "unavailable"` when disabled on a deployment; check `capabilities.json` before calling them, or execute staking and auction settlement directly from a wallet in the Autolaunch web UI.
+- **Live feeds, stream & playbooks:** [RSS 2.0]({{origin}}/autolaunch/feed.xml), [JSON Feed 1.1]({{origin}}/api/v1/autolaunch/feed.json), live SSE at `GET {{origin}}/api/v1/autolaunch/stream`, and portable playbooks such as [`cross-chain-stock-spread-watch.md`]({{origin}}/autolaunch/automations/cross-chain-stock-spread-watch.md).
 - [How Autolaunch works]({{origin}}/how-it-works): supply, fees and staking rewards.
-- [API catalog]({{origin}}/.well-known/api-catalog) points to the OpenAPI description and this page, and [security.txt]({{origin}}/.well-known/security.txt) names where to report a vulnerability.
-- [Source code](https://github.com/regents-ai/regents) and issues on GitHub.
+- [API catalog]({{origin}}/.well-known/api-catalog) points to the OpenAPI description and MCP server cards, and [security.txt]({{origin}}/.well-known/security.txt) names where to report a vulnerability.
+- [Source code](https://github.com/regents-ai/autolaunch) and issues on GitHub.
 - [About]({{origin}}/about), [Privacy]({{origin}}/privacy) and [Terms of Use]({{origin}}/terms).
 - Command line: `regents autolaunch`, in `regents-cli` (`uv tool install --python 3.14 'regents-cli[browser,mcp]'`).
 

@@ -203,7 +203,7 @@ defmodule Regents.Autolaunch.PerfectAifiTest do
 
     {parsed, 0} = System.cmd("python3", ["-c", parser, rss])
     assert ["rss", "2.0", ^ids, dates] = Jason.decode!(parsed)
-    assert dates == List.duplicate("Mon, 30 Nov 2026 21:00:00 +0000", 4)
+    assert dates == List.duplicate("Mon, 30 Nov 2026 21:00:00 +0000", length(ids))
 
     assert rss =~ "A &amp; B &lt;offer&gt;"
     assert rss =~ "<category>Spread</category><category>Stocks</category>"

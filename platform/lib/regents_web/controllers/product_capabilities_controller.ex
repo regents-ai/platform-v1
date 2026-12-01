@@ -57,6 +57,10 @@ defmodule RegentsWeb.ProductCapabilitiesController do
   defp add_product_contract(manifest, "autolaunch", origin) do
     manifest
     |> put_in(["docs", "openapi"], "#{origin}/autolaunch/openapi.json")
+    |> put_in(["docs", "abi_index"], "#{origin}/autolaunch/contracts/abi")
+    |> put_in(["docs", "stream"], "#{origin}/api/v1/autolaunch/stream")
+    |> put_in(["docs", "feed_rss"], "#{origin}/autolaunch/feed.xml")
+    |> put_in(["docs", "feed_json"], "#{origin}/api/v1/autolaunch/feed.json")
     |> Map.put("prelaunch_read_only", Regents.Autolaunch.Prelaunch.read_only?())
   end
 

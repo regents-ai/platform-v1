@@ -23,6 +23,8 @@ defmodule RegentsWeb.Autolaunch.AgentTools.Market do
         constraints: [one_of: [:all, :available, :soon, :feed_required]]
 
       argument :q, :string, constraints: [allow_empty?: true, trim?: false]
+      argument :limit, :integer
+      argument :cursor, :string, constraints: [allow_empty?: true, trim?: false]
 
       run fn %{arguments: args}, _context ->
         MarketAnswer.stocks(args)

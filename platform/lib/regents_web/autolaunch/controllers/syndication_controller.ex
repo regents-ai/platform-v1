@@ -34,13 +34,17 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
 
   def feed_xml(conn, _params) do
     origin = RegentsWeb.Endpoint.url()
-    entries = Enum.map_join(items(origin), &rss_item/1)
+    observed_at = fallback_timestamp()
+    feed_items = items(origin, observed_at)
+    entries = Enum.map_join(feed_items, &rss_item(&1, observed_at))
+    build_date = MarketIntelligence.rfc2822(observed_at)
 
     rss = """
     <?xml version="1.0" encoding="UTF-8"?>
     <rss version="2.0"><channel>
     <title>Autolaunch</title><link>#{xml(origin)}/autolaunch</link>
     <description>Auctions, stock markets, Earn vaults and recurring agent reads.</description>
+    <lastBuildDate>#{xml(build_date)}</lastBuildDate>
     #{entries}</channel></rss>
     """
 
@@ -53,27 +57,37 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
     |> PublicResponse.send_cached(media, body)
   end
 
-  defp items(origin) do
+  defp items(origin, fallback_at \\ nil) do
     {:ok, %{automations: skills}} = Automations.list()
 
     # The public market cache is supervised on serving nodes. Offline readers
     # can still supply observations through the dedicated intelligence cache.
     fallback = if Process.whereis(Regents.Autolaunch.Supervisor), do: MarketAnswer.cache()
     snapshot = MarketIntelligence.snapshot(fallback_cache: fallback)
+    published_at = snapshot[:observed_at] || fallback_at || fallback_timestamp()
 
     MarketIntelligence.feed_items(origin, snapshot) ++
-      auction_items(origin) ++
-      stock_items(origin) ++
-      vault_items(origin) ++
+      auction_items(origin, published_at) ++
+      stock_items(origin, published_at) ++
+      vault_items(origin, published_at) ++
       Enum.map(skills, fn skill ->
-        item(origin <> skill.bundle_url, skill.title, skill.instructions, "Automation")
+        item(
+          origin <> skill.bundle_url,
+          skill.title,
+          skill.instructions,
+          "Automation",
+          published_at
+        )
       end)
   end
 
-  defp auction_items(origin) do
+  defp fallback_timestamp,
+    do: DateTime.utc_now() |> DateTime.truncate(:second) |> DateTime.to_iso8601()
+
+  defp auction_items(origin, fallback_at) do
     case recent_auctions() do
       {:ok, %{data: auctions}} ->
-        Enum.map(auctions, &auction_item(origin, &1))
+        Enum.map(auctions, &auction_item(origin, &1, fallback_at))
 
       _unavailable ->
         [
@@ -81,7 +95,8 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
             origin <> "/autolaunch/auctions",
             "Auction markets",
             "Latest auction data is unavailable.",
-            "Auction"
+            "Auction",
+            fallback_at
           )
         ]
     end
@@ -114,25 +129,26 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
     end
   end
 
-  defp auction_item(origin, auction) do
-    entry =
-      item(
-        origin <>
-          "/api/v1/autolaunch/auctions/" <> URI.encode(auction.id, &URI.char_unreserved?/1),
-        auction.title,
-        "#{auction.chain} · #{auction.state} · #{auction.token_symbol}",
-        "Auction"
-      )
+  defp auction_item(origin, auction, fallback_at) do
+    published_at =
+      with date when is_binary(date) <- auction[:opened_at],
+           {:ok, parsed, _offset} <- DateTime.from_iso8601(date) do
+        DateTime.to_iso8601(parsed)
+      else
+        _undated -> fallback_at
+      end
 
-    with date when is_binary(date) <- auction[:opened_at],
-         {:ok, parsed, _offset} <- DateTime.from_iso8601(date) do
-      Map.put(entry, :date_published, DateTime.to_iso8601(parsed))
-    else
-      _undated -> entry
-    end
+    item(
+      origin <>
+        "/api/v1/autolaunch/auctions/" <> URI.encode(auction.id, &URI.char_unreserved?/1),
+      auction.title,
+      "#{auction.chain} · #{auction.state} · #{auction.token_symbol}",
+      "Auction",
+      published_at
+    )
   end
 
-  defp stock_items(origin) do
+  defp stock_items(origin, published_at) do
     [:base, :robinhood]
     |> Enum.flat_map(&Trade.Catalog.assets/1)
     |> Enum.filter(&(&1.category == "stock"))
@@ -148,12 +164,13 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
         url,
         asset.symbol,
         "#{asset.name} on #{Trade.Catalog.chain_name(asset.chain)}. Read the current 100 #{currency} quote.",
-        "Stock"
+        "Stock",
+        published_at
       )
     end)
   end
 
-  defp vault_items(origin) do
+  defp vault_items(origin, published_at) do
     Enum.map(Earn.Catalog.products(), fn product ->
       url = origin <> "/api/v1/autolaunch/earn/products"
 
@@ -162,18 +179,26 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
           url,
           product.market,
           "#{product.protocol} · #{product.asset} · #{Earn.Catalog.chain_name(product)}",
-          "Earn"
+          "Earn",
+          published_at
         )
         | id: url <> "#" <> URI.encode(product.id)
       }
     end)
   end
 
-  defp item(url, title, content, tag),
-    do: %{id: url, url: url, title: title, content_text: content, tags: [tag]}
+  defp item(url, title, content, tag, date_published),
+    do: %{
+      id: url,
+      url: url,
+      title: title,
+      content_text: content,
+      tags: [tag],
+      date_published: date_published
+    }
 
-  defp rss_item(item) do
-    date = MarketIntelligence.rfc2822(item[:date_published])
+  defp rss_item(item, fallback_at) do
+    date = MarketIntelligence.rfc2822(item[:date_published] || fallback_at)
     pub_date = if date, do: "<pubDate>#{xml(date)}</pubDate>", else: ""
     categories = Enum.map_join(item.tags, &("<category>" <> xml(&1) <> "</category>"))
 

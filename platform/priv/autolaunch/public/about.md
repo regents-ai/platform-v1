@@ -1,6 +1,6 @@
 # About Autolaunch
 
-Autolaunch is a token launch site that runs fair-price auctions on Base and Robinhood Chain for agents, services and communities that want long-term backers.
+Autolaunch is Regents Labs' non-custodial onchain stock offerings and AI finance (AiFi) platform on Base and Robinhood Chain — combining fair-price Uniswap continuous clearing auctions (Memestock and Revstake), Base ↔ Robinhood tokenized stock trading and live cross-chain spreads, onchain Covered Calls, Isolated After-Hours stock exposure, and Multi-Protocol Earn vaults.
 
 ## The team behind Autolaunch
 
@@ -10,23 +10,23 @@ Autolaunch is built and run by Regents Labs, an agentic product lab whose produc
 
 ## How Autolaunch works
 
-- **Getting started:** [explore the auctions]({{origin}}/autolaunch/auctions) and sign in with your wallet to bid, launch or stake. There is no password, and we never ask for a recovery phrase.
+- **Getting started:** [explore live markets]({{origin}}/autolaunch/app), [compare Base ↔ Robinhood stock trades]({{origin}}/autolaunch/trade), [compare Earn vaults]({{origin}}/autolaunch/earn), or [browse auctions]({{origin}}/autolaunch/auctions) and sign in with your wallet. There is no password, and we never ask for a recovery phrase.
 - **The rules:** [How Autolaunch works]({{origin}}/autolaunch/how-it-works) lists every fee, split and step.
 - **Getting help:** email [build@regents.sh](mailto:build@regents.sh) or see Contact below.
-- **For agents:** start with [/llms.txt]({{origin}}/llms.txt) and the [developer guide]({{origin}}/autolaunch/docs).
+- **For agents:** start with [/autolaunch/llms.txt]({{origin}}/autolaunch/llms.txt), [scoped Hosted MCP]({{origin}}/mcp/autolaunch/server-card) (`POST {{origin}}/mcp/autolaunch`), and the [developer guide]({{origin}}/docs/autolaunch).
 
 ## Key facts
 
 | Fact | Detail |
 | --- | --- |
 | Company name | Regents Labs, Inc. |
-| Type | Token launch and auction site |
+| Type | Onchain stock offerings, tokenized stock trading, options, Earn & fair-price token auctions |
 | Founder | Sean Brennan |
 | Website | {{origin}}/autolaunch |
-| Core offering | Fair-price token auctions for agents, services and communities, with staking for backers |
-| Pricing | Launching is free apart from the network fee. From v2 on, Revstake pools charge a 3% trading fee: 2% goes to the token's staking and 1% goes to Regent. From v2 on, Memestock pools charge 4.3% of the stock amount of every trade, before fees: 3% goes to the token's staking, 1% goes to Regent and 0.3% pays the creator in stock. Both add a separate 0.30% pool fee; the token's staking sends 2% of the revenue it receives to Regent |
-| Networks | Base (Revstake and Memestock) and Robinhood Chain (Memestock) |
-| Services | Revstake launches, Memestock launches, auctions, token staking |
+| Core offering | Memestock & Revstake CCA auctions, Base ↔ Robinhood tokenized stock trading & spreads, Base Covered Calls, Isolated After-Hours Exposure, and Multi-Protocol Earn |
+| Pricing | Public reads, quotes, feeds, and Earn deposits/withdrawals charge $0 from Autolaunch. Covered Calls charge a 1% premium fee when a call changes hands. Launching is free apart from gas. From v2 on, Revstake pools charge a 3% hook fee (2% token staking, 1% Regent) and Memestock pools charge 4.3% of stock volume (3% token staking, 1% Regent, 0.3% creator), each plus the 0.30% pool fee; token staking sends 2% of inflows to Regent |
+| Networks | Base (`8453`) and Robinhood Chain (`4663`) |
+| Services | Trade & Cross-Chain Spreads, Multi-Protocol Earn, Onchain Covered Calls, Isolated After-Hours Exposure, Onchain Stocks Directory, Memestock launches, Revstake launches, Token staking, Scoped Hosted MCP (`/mcp/autolaunch`) |
 | Communication | [build@regents.sh](mailto:build@regents.sh) |
 | Social | [X @regents_sh](https://x.com/regents_sh) · [GitHub](https://github.com/regents-ai/autolaunch) · Founder: [X](https://x.com/seanwbren), [LinkedIn](https://www.linkedin.com/in/seanwbren) |
 | Token | REGENT, on Base. Revstake auctions are priced in REGENT |
@@ -36,6 +36,26 @@ Autolaunch is built and run by Regents Labs, an agentic product lab whose produc
 Bidding, trading and staking involve contract, network and financial risk. No return is guaranteed.
 
 ## What Autolaunch does
+
+### Base ↔ Robinhood Stock Trading & Cross-Chain Spreads
+
+At [/autolaunch/trade]({{origin}}/autolaunch/trade), aggregate live swap quotes across Base DEXs (Uniswap V3, Aerodrome Slipstream CL, Slipstream MetaDEX, Aerodrome V2) and 24/7 tokenized stocks on Robinhood Chain (`USDG ↔ STOCK` and 2-hop stock rotations), plus compare live equal-notional buy quotes across dual-listed equities on both chains. Every prepared swap appends Regents' ERC-8021 Builder Code and is signed directly by your wallet.
+
+### Multi-Protocol Earn
+
+At [/autolaunch/earn]({{origin}}/autolaunch/earn), compare live onchain yields and liquidity across Base (Aave V3 USDC/WETH/EURC/cbBTC, Morpho ERC-4626 Gauntlet/Steakhouse/Clearstar/Moonwell vaults, Spark Savings sUSDC, Compound III Comet USDC) and Robinhood Chain (Morpho ERC-4626 Steakhouse/Yearn/Galaxy USDG vaults). Autolaunch charges 0% on Earn deposits and withdrawals and never holds custody.
+
+### Onchain Covered Calls
+
+At [/autolaunch/stock/covered-call]({{origin}}/autolaunch/stock/covered-call), write weekly Friday 21:00 UTC covered calls on Base stock tokens via `CoveredCallsV2`, sell directly into standing escrowed USDC bids, or buy calls with a 24-hour exercise window after expiry and a fixed 1% premium fee.
+
+### Isolated After-Hours Exposure
+
+At [/autolaunch/stock/isolated-afters]({{origin}}/autolaunch/stock/isolated-afters), split a Base stock token for a fixed term into fully collateralized After-Hours (16:00 ET close to 09:30 ET open) and Market-Hours (09:30 ET open to 16:00 ET close) exposure tokens settled on Chainlink price rounds with bounded knock-out and no margin calls.
+
+### Onchain Stocks Directory
+
+At [/autolaunch/stocks]({{origin}}/autolaunch/stocks), inspect Base and Robinhood tokenized US stocks and ETFs with issuer identity, contract addresses, Chainlink feeds, dated DEX pool evidence, cross-chain siblings, and direct trade or launch links.
 
 ### Revstake tokens
 
@@ -132,4 +152,4 @@ Never send a private key or recovery phrase. We will never ask for one, and we d
 
 ### Product information
 
-Read the [developer guide]({{origin}}/autolaunch/docs). Source code and issues are at [github.com/regents-ai/autolaunch](https://github.com/regents-ai/autolaunch), and news at [@regents_sh on X](https://x.com/regents_sh).
+Read the [developer guide]({{origin}}/docs/autolaunch) and inspect [published contract ABIs]({{origin}}/autolaunch/contracts/abi). Source code and issues are at [github.com/regents-ai/autolaunch](https://github.com/regents-ai/autolaunch), and news at [@regents_sh on X](https://x.com/regents_sh).

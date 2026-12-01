@@ -85,9 +85,10 @@ defmodule RegentsWeb.ProductAgentDocsController do
 
     - Product home: #{origin}/#{product}
     - Product docs: #{origin}/docs/#{product}
-    - Capabilities manifest: #{origin}/api/v1/#{product}/capabilities
+    - Capabilities manifest: #{origin}/#{product}/capabilities.json (also #{origin}/api/v1/#{product}/capabilities)
     - Agent setup guide: #{origin}/#{product}/agents.md
     - Agent skill: #{origin}/#{product}/skill.md
+    - Scoped Hosted MCP: POST #{origin}/mcp/#{product} (Server Card: #{origin}/mcp/#{product}/server-card)
     - Unified Hosted MCP: POST #{origin}/mcp
     - Unified CLI docs: #{origin}/docs/cli
     - Site-wide summary: #{origin}/llms.txt
@@ -174,8 +175,9 @@ defmodule RegentsWeb.ProductAgentDocsController do
     ## Canonical endpoints
 
     - Origin: `#{origin}` (SIWA audience: `regents`)
-    - Capabilities manifest: `GET #{origin}/api/v1/#{product}/capabilities`
-    - Hosted MCP: `POST #{origin}/mcp`
+    - Capabilities manifest: `GET #{origin}/#{product}/capabilities.json` (also `GET #{origin}/api/v1/#{product}/capabilities`)
+    - Scoped Hosted MCP: `POST #{origin}/mcp/#{product}` (Server Card: `#{origin}/mcp/#{product}/server-card`)
+    - Unified Hosted MCP: `POST #{origin}/mcp`
     - Product docs: `#{origin}/docs/#{product}`
     - Setup & pairing: `#{origin}/#{product}/agents.md`
 

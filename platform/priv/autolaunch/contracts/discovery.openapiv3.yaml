@@ -39,6 +39,20 @@ paths:
           description: Search by stock symbol or name.
           schema:
             type: string
+        - name: limit
+          in: query
+          required: false
+          description: Maximum stock records to return per page (1..200, default 50).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque offset cursor from pagination.next_cursor for the next page.
+          schema:
+            type: string
       responses:
         '200':
           description: Search onchain stocks
@@ -365,14 +379,39 @@ components:
             - string
             - 'null'
           format: uri-reference
+    StockDirectoryPagination:
+      type: object
+      required:
+        - limit
+        - cursor
+        - next_cursor
+        - has_more
+      properties:
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+        cursor:
+          type: string
+        next_cursor:
+          type:
+            - string
+            - 'null'
+        has_more:
+          type: boolean
     StockDirectory:
       type: object
       required:
         - count
+        - total_count
         - snapshot_date
         - stocks
+        - pagination
       properties:
         count:
+          type: integer
+          minimum: 0
+        total_count:
           type: integer
           minimum: 0
         snapshot_date:
@@ -382,6 +421,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OnchainStock'
+        pagination:
+          $ref: '#/components/schemas/StockDirectoryPagination'
     AgentToolCall:
       type: object
       required:

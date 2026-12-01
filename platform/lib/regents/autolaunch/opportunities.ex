@@ -14,7 +14,7 @@ defmodule Regents.Autolaunch.Opportunities do
 
   @doc "Summarize this site's configured markets and the next public read for each."
   def list do
-    {:ok, %{stocks: stocks, snapshot_date: date}} = Directory.list()
+    {:ok, %{stocks: stocks, snapshot_date: date}} = Directory.list_all()
 
     items = [
       earn(),

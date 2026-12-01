@@ -1640,6 +1640,20 @@
           "description": "Search by stock symbol or name.",
           "in": "query",
           "field": "q"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "description": "Maximum stock records to return per page (1..200, default 50).",
+          "in": "query",
+          "field": "limit"
+        },
+        {
+          "name": "cursor",
+          "type": "string",
+          "description": "Opaque offset cursor from pagination.next_cursor for the next page.",
+          "in": "query",
+          "field": "cursor"
         }
       ]
     },

@@ -33,16 +33,19 @@ defmodule RegentsWeb.MarketingProductLive do
         cloak_release_tag: cloak_checksums && cloak_checksums.tag
       )
       |> assign(PublicDocuments.page(product_path(product)))
-      |> maybe_assign_cloak_structured_data(cloak_checksums)
+      |> maybe_assign_product_structured_data(product, cloak_checksums)
       |> maybe_refresh_cloak_stars(cloak_route?)
       |> maybe_refresh_cloak_release(product)
 
     {:ok, socket}
   end
 
-  defp maybe_assign_cloak_structured_data(socket, nil), do: socket
+  defp maybe_assign_product_structured_data(socket, :autolaunch, _checksums),
+    do: assign(socket, :structured_data, RegentsWeb.Autolaunch.PublicDocuments.structured_data())
 
-  defp maybe_assign_cloak_structured_data(socket, checksums),
+  defp maybe_assign_product_structured_data(socket, _product, nil), do: socket
+
+  defp maybe_assign_product_structured_data(socket, _product, checksums),
     do: assign(socket, :structured_data, Cloak.structured_data(checksums))
 
   defp product_path(:cloak_download), do: "/cloak/download/mac"
@@ -1391,10 +1394,14 @@ defmodule RegentsWeb.MarketingProductLive do
               Autolaunch
             </a>
             <ul class="subbar__links">
+              <li><a href="/autolaunch/trade">Trade</a></li>
+              <li><a href="/autolaunch/earn">Earn</a></li>
+              <li><a href="/autolaunch/stock/covered-call">Covered Calls</a></li>
+              <li><a href="/autolaunch/stock/isolated-afters">After-Hours</a></li>
+              <li><a href="/autolaunch/stocks">Stocks</a></li>
               <li><a href="/autolaunch/auctions">Auctions</a></li>
               <li><a href="/autolaunch/tokens">Tokens</a></li>
-              <li><a href="/autolaunch/stocks">Stocks</a></li>
-              <li><a href="/autolaunch/docs">Docs</a></li>
+              <li><a href="/docs/autolaunch">Docs</a></li>
             </ul>
           </div>
         </nav>
@@ -1407,9 +1414,9 @@ defmodule RegentsWeb.MarketingProductLive do
                 regents.sh/autolaunch · Auctions opened 24 September 2026
               </p>
               <h1 class="phero__title" id="autolaunch-title">Autolaunch</h1>
-              <p class="phero__lead">Onchain stock offerings.</p>
+              <p class="phero__lead">Onchain stock offerings &amp; AI finance.</p>
               <p class="phero__more">
-                Launch a memecoin paired with a tokenized stock on Base or Robinhood Chain, sell calls on your stock, or raise early backing for an agent that earns.
+                Trade tokenized US stocks across Base and Robinhood Chain with live cross-chain spreads, compare multi-protocol Earn vaults, write Base Covered Calls, split Isolated After-Hours stock exposure, or launch Memestock and Revstake continuous clearing auctions.
               </p>
               <div class="actions">
                 <Marketing.cta_button label="Open Autolaunch" href="/autolaunch/app" brand />
@@ -1634,6 +1641,59 @@ defmodule RegentsWeb.MarketingProductLive do
             </ul>
           </section>
 
+          <section class="section" id="markets" aria-labelledby="markets-title">
+            <div class="shead">
+              <h2 class="shead__title" id="markets-title">Markets &amp; AiFi products</h2>
+              <p class="shead__lede">
+                Beyond CCA launches, Autolaunch brings Base and Robinhood tokenized US stocks, options, after-hours exposure, and multi-protocol DeFi yield into one non-custodial terminal and hosted MCP server.
+              </p>
+            </div>
+            <ul class="launches">
+              <li class="launch">
+                <p class="eyebrow">Trade &amp; Spreads · Base &amp; Robinhood Chain</p>
+                <h3 class="launch__title">Aggregate DEX routes and live stock spreads.</h3>
+                <p>
+                  Compare live quotes in a single block across Base DEXs (Uniswap V3, Aerodrome Slipstream CL, Slipstream MetaDEX, Aerodrome V2) and 24/7 tokenized stocks on Robinhood Chain, with equal-notional Base ↔ Robinhood spread rankings and ERC-8021 unsigned swap preparation.
+                </p>
+                <a class="go" href="/autolaunch/trade">
+                  Open Trade <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                </a>
+              </li>
+              <li class="launch">
+                <p class="eyebrow">Multi-Protocol Earn · Base &amp; Robinhood Chain</p>
+                <h3 class="launch__title">Compare live lending &amp; ERC-4626 vaults.</h3>
+                <p>
+                  Rank live yields side by side across Aave V3 (USDC, WETH, EURC, cbBTC), Morpho curated vaults (Gauntlet, Steakhouse, Clearstar, Moonwell), Spark Savings sUSDC, and Compound III Comet on Base plus Morpho USDG vaults (Steakhouse, Yearn, Galaxy) on Robinhood Chain — 0% Autolaunch fee.
+                </p>
+                <a class="go" href="/autolaunch/earn">
+                  Open Earn <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                </a>
+              </li>
+              <li class="launch">
+                <p class="eyebrow">Covered Calls · On Base</p>
+                <h3 class="launch__title">Sell or buy weekly calls on tokenized stocks.</h3>
+                <p>
+                  Lock Base stock tokens in CoveredCallsV2 to write weekly Friday 21:00 UTC covered calls, sell immediately into escrowed USDC standing bids, or buy calls with a 24-hour post-expiry exercise window and a fixed 1% premium fee.
+                </p>
+                <a class="go" href="/autolaunch/stock/covered-call">
+                  Open Covered Calls
+                  <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                </a>
+              </li>
+              <li class="launch">
+                <p class="eyebrow">Isolated After-Hours Exposure · On Base</p>
+                <h3 class="launch__title">Separate overnight moves from market hours.</h3>
+                <p>
+                  Split a Base stock token into fully collateralized After-Hours (16:00 ET close to 09:30 ET open) and Market-Hours (09:30 ET open to 16:00 ET close) exposure tokens settled on Chainlink rounds with bounded knock-out and zero margin calls.
+                </p>
+                <a class="go" href="/autolaunch/stock/isolated-afters">
+                  Open Isolated After-Hours
+                  <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                </a>
+              </li>
+            </ul>
+          </section>
+
           <section class="section" id="fair-auction" aria-labelledby="fair-auction-title">
             <div class="shead">
               <h2 class="shead__title" id="fair-auction-title">Fair auction</h2>
@@ -1685,6 +1745,12 @@ defmodule RegentsWeb.MarketingProductLive do
                   <span class="lines__index">04</span>
                   <p>
                     Holders of a Base stock token who sell covered calls on it and keep the premium, and buyers who pay for calls in USDC.
+                  </p>
+                </li>
+                <li>
+                  <span class="lines__index">05</span>
+                  <p>
+                    Traders and AI agents comparing Base and Robinhood tokenized stock prices, splitting after-hours equity exposure, or allocating idle USDC and USDG across live Earn vaults.
                   </p>
                 </li>
               </ol>

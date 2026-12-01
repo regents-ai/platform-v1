@@ -469,7 +469,7 @@ defmodule RegentsWeb.Docs.Pages do
              name: "Overview & Public API",
              title: "Autolaunch · Docs",
              description:
-               "Read auctions, graduated tokens, bid quotes, and treasury security reports on Base and Robinhood Chain.",
+               "Read Base & Robinhood tokenized stocks, live Trade quotes and cross-chain spreads, Covered Calls, Isolated After-Hours Exposure, multi-protocol Earn vaults, live RSS/JSON/SSE feeds, auctions, and graduated tokens.",
              source:
                {:doc_sections, "/autolaunch/docs", ["public-http-api", "stored-token-details"],
                 include_intro: true}
@@ -478,7 +478,7 @@ defmodule RegentsWeb.Docs.Pages do
              key: "autolaunch/agents",
              name: "Agents, WebMCP & MCP",
              description:
-               "Signed agent capabilities, browser WebMCP tools, covered calls, Earn, and hosted MCP access.",
+               "Connect to scoped POST /mcp/autolaunch (49 tools), WebMCP, SIWA & OAuth 2.1, Trade, Covered Calls, Isolated After-Hours, Earn, live SSE/RSS/JSON feeds, and recurring playbooks.",
              source:
                {:doc_sections, "/autolaunch/docs",
                 ["agent-access", "in-the-browser-webmcp", "hosted-mcp"], include_intro: false}
@@ -490,7 +490,7 @@ defmodule RegentsWeb.Docs.Pages do
              key: "autolaunch/reference",
              name: "Errors, Limits & Wallet",
              description:
-               "Error codes, per-route rate limits, versioning, human wallet boundaries, and CLI commands.",
+               "Error codes, per-route rate limits, versioning, published contract ABIs, OpenAPI x-availability flags, human wallet boundaries, and CLI commands.",
              source:
                {:doc_sections, "/autolaunch/docs",
                 [

@@ -64,6 +64,23 @@ defmodule RegentsWeb.Plugs.CanonicalHost do
     end
   end
 
+  def call(%Plug.Conn{host: host} = conn, _opts)
+      when host in ["autolaunch.sh", "www.autolaunch.sh"] do
+    target =
+      case conn.request_path do
+        "/" -> "/autolaunch"
+        "/docs" -> "/docs/autolaunch"
+        "/upcoming" -> "/autolaunch/stocks"
+        "/autolaunch" <> _rest = prefixed -> prefixed
+        other -> "/autolaunch" <> other
+      end
+
+    conn
+    |> put_resp_header("location", Endpoint.url() <> target <> query_suffix(conn))
+    |> send_resp(:moved_permanently, "")
+    |> halt()
+  end
+
   def call(conn, _opts), do: conn
 
   defp query_suffix(%Plug.Conn{query_string: ""}), do: ""

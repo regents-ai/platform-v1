@@ -63,7 +63,7 @@ defmodule Regents.Autolaunch.Stocks.DirectoryTest do
   end
 
   test "published stock pool addresses verify against the correct factory and spacing" do
-    {:ok, %{stocks: rows}} = Directory.list(%{chain: "base"})
+    {:ok, %{stocks: rows}} = Directory.list_all(%{chain: "base"})
 
     meta_factory = "0x9cb220581b91b0c83223012fe69688b92ad07a76"
     v3_factory = "0xf8f2eb4940cfe7d13603dddd87f123820fc061ef"
@@ -128,12 +128,37 @@ defmodule Regents.Autolaunch.Stocks.DirectoryTest do
 
   test "all includes the complete snapshot, one record per chain and ticker" do
     assert {:ok, %{stocks: rows, count: count, snapshot_date: date}} =
-             Directory.list(%{"chain" => "all", "availability" => "all"})
+             Directory.list_all(%{"chain" => "all", "availability" => "all"})
 
     assert {:ok, _} = Date.from_iso8601(date)
     assert count == length(UpcomingCatalog.stocks())
     assert count == length(rows)
     assert Enum.uniq_by(rows, &{&1.chain, &1.symbol}) == rows
+  end
+
+  test "list paginates with default limit 50 and cursor traversal recovers every record once" do
+    {:ok, first_page} = Directory.list(%{"chain" => "all", "availability" => "all"})
+    expected_total = length(UpcomingCatalog.stocks())
+
+    assert first_page.count == 50
+    assert first_page.total_count == expected_total
+    assert first_page.pagination.limit == 50
+    assert first_page.pagination.has_more == true
+    assert first_page.pagination.next_cursor == "50"
+
+    all_pages =
+      Stream.unfold("0", fn
+        nil ->
+          nil
+
+        cursor ->
+          {:ok, page} = Directory.list(%{"limit" => "40", "cursor" => cursor})
+          {page.stocks, page.pagination.next_cursor}
+      end)
+      |> Enum.concat()
+
+    assert length(all_pages) == expected_total
+    assert Enum.uniq_by(all_pages, &{&1.chain, &1.symbol}) == all_pages
   end
 
   test "list filters intersect chain, search words and launch status" do
@@ -169,9 +194,14 @@ defmodule Regents.Autolaunch.Stocks.DirectoryTest do
     assert {:error, :invalid_availability} = Directory.list(%{availability: "admitted"})
   end
 
-  test "unexpected fields and structured query values are refused" do
+  test "unexpected fields, invalid pagination, and structured query values are refused" do
     assert {:error, :invalid_query} = Directory.list(%{"q" => %{"like" => "AAPL"}})
-    assert {:error, :invalid_query} = Directory.list(%{"cursor" => "1"})
+    assert {:error, :invalid_query} = Directory.list(%{"bogus" => "1"})
+    assert {:error, :invalid_query} = Directory.list(%{"limit" => "0"})
+    assert {:error, :invalid_query} = Directory.list(%{"limit" => "201"})
+    assert {:error, :invalid_query} = Directory.list(%{"limit" => "abc"})
+    assert {:error, :invalid_query} = Directory.list(%{"cursor" => "-1"})
+    assert {:error, :invalid_query} = Directory.list(%{"cursor" => "not-a-cursor"})
     assert {:error, :invalid_query} = Directory.list([])
   end
 

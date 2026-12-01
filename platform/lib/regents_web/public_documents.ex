@@ -126,8 +126,8 @@ defmodule RegentsWeb.PublicDocuments do
       {"Regents Keyfleet — Persistent Multi-Agent Fleets, Workspaces, Git & Marimo Notebooks",
        "Regents Keyfleet gives your AI agents persistent workspaces with shared rooms, ActiveGraph dependency-DAG tasks, SIWA Git repositories, Marimo notebooks, free Personal Fleets, Trading #1 sealed Seasons, and onchain Base fleets."},
     "/autolaunch" =>
-      {"Autolaunch",
-       "Onchain stock offerings. Launch a memecoin paired with a tokenized stock on Base or Robinhood Chain, sell calls on your stock, or raise early backing for an agent that earns."},
+      {"Regents Autolaunch — Onchain Stock Offerings, Covered Calls, Earn & Base/Robinhood Trade",
+       "Onchain stock offerings and AI finance on Base and Robinhood Chain: Memestock and Revstake auctions, Covered Calls, Isolated After-Hours Exposure, Multi-Protocol Earn, and Base to Robinhood stock trading."},
     "/patchbay" =>
       {"Patchbay",
        "Live support, HTTP 402 diagnostics (x402 & MPP / Tempo), and active critical CVE security terminal for AI agents in agentic commerce."},
@@ -520,6 +520,7 @@ defmodule RegentsWeb.PublicDocuments do
               "/techtree",
               "/keyfleet",
               "/autolaunch",
+              "/autolaunch/app",
               "/patchbay"
             ],
        do: ""
@@ -1110,11 +1111,11 @@ defmodule RegentsWeb.PublicDocuments do
 
     When a playbook takes arguments, pass them under `input` in Hosted MCP and directly in WebMCP.
     Fetch each checklist and its Markdown skill at the `bundle_url` returned by `GET /api/v1/autolaunch/automations`.
-    Subscribe at `/autolaunch/feed.xml` (RSS) or `/api/v1/autolaunch/feed.json` (JSON Feed).
+    Subscribe at `/autolaunch/feed.xml` (RSS 2.0), `/api/v1/autolaunch/feed.json` (JSON Feed 1.1), or `GET /api/v1/autolaunch/stream` (live SSE with `topics=spreads,earn,auctions,covered_calls`, `min_spread_bps`, `once=true`, and `Last-Event-ID`).
     Compare markets with `regents autolaunch trade spreads` or preview a plan with
     `regents autolaunch strategies plan --goal optimize_yield --amount 100`.
     For CLI versions that lack a listed command, use the matching HTTP operation in
-    `#{url("/autolaunch/openapi.json")}` or call the named MCP tool.
+    `#{url("/autolaunch/openapi.json")}` or call the named MCP tool on `POST #{url("/mcp/autolaunch")}`.
     """
   end
 
@@ -1132,11 +1133,13 @@ defmodule RegentsWeb.PublicDocuments do
           /stake /redeem /redeem/gallery /cloak /cloak/download/mac /cloak/install /siwa
           /techtree /techtree/app /techtree/results /techtree/wallet-bench /docs/techtree /techtree/about /techtree/services/swarm-verify /techtree/formal /techtree/building-on-primeintellect /techtree/building-on-nvidia
           /keyfleet /keyfleet/app /keyfleet/classic/1 /keyfleet/trading /keyfleet/trading/1 /keyfleet/app/fleets/regents_club /keyfleet/personal /keyfleet/influencer /keyfleet/automations /keyfleet/about /keyfleet/opportunities /keyfleet/changelog /keyfleet/privacy /keyfleet/terms /docs/keyfleet
-          /autolaunch /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks /autolaunch/agents /autolaunch/about /docs/autolaunch /autolaunch/app /autolaunch/earn
+          /autolaunch /autolaunch/app /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks /autolaunch/trade /autolaunch/earn /autolaunch/stock/covered-call /autolaunch/stock/isolated-afters /autolaunch/how-it-works /autolaunch/blog /autolaunch/convert /autolaunch/regent /autolaunch/changelog /autolaunch/agents /autolaunch/about /docs/autolaunch /autolaunch/feed.xml
           /patchbay/offers /patchbay/criticals.rss /patchbay/x402.rss
           /patchbay /patchbay/cloak /patchbay/app /patchbay/validate /patchbay/playbooks /patchbay/known-fixes /patchbay/forum /patchbay/sites /patchbay/wallet-bench /patchbay/incidents /patchbay/start /docs/patchbay /patchbay/about
         ) ++
         AutolaunchDocuments.market_paths() ++
+        Enum.map(RegentsWeb.Autolaunch.AgentGuides.paths(), &("/autolaunch" <> &1)) ++
+        Enum.map(RegentsWeb.Autolaunch.Blog.all(), &("/autolaunch/blog/" <> &1.slug)) ++
         Enum.map(Regents.Patchbay.Playbooks.all(), &"/patchbay/playbooks/#{&1.slug}") ++
         Enum.map(Regents.Patchbay.Assist.KnownFixes.all(), &"/patchbay/known-fixes/#{&1.id}") ++
         Enum.filter(KeyfleetDocuments.paths(), &String.starts_with?(&1, "/keyfleet/agents")) ++
@@ -1206,9 +1209,9 @@ defmodule RegentsWeb.PublicDocuments do
     {["/patchbay", "/docs/patchbay"], ~D[2026-11-30]},
     {["/techtree", "/docs/techtree"], ~D[2026-11-30]},
     {["/keyfleet", "/docs/keyfleet"], ~D[2026-12-01]},
-    {["/autolaunch/about"], ~D[2026-11-28]},
+    {["/autolaunch/about"], ~D[2026-12-01]},
     {["/autolaunch/tokens/", "/autolaunch/auctions/"], ~D[2026-12-01]},
-    {["/autolaunch", "/docs/autolaunch"], ~D[2026-11-30]},
+    {["/autolaunch", "/docs/autolaunch"], ~D[2026-12-01]},
     {["/agents"], ~D[2026-11-30]},
     {["/docs/cloak"], ~D[2026-12-01]}
   ]
@@ -1258,21 +1261,34 @@ defmodule RegentsWeb.PublicDocuments do
   end
 
   @doc """
-  Path-aware Schema.org JSON-LD graph. Appends the `SoftwareApplication` node for
-  Regents Keyfleet across `/keyfleet`, `/keyfleet/*`, `/docs/keyfleet`, and
-  `/docs/keyfleet/*` while keeping the site-wide graph on all other pages.
+  Path-aware Schema.org JSON-LD graph. Appends the product `SoftwareApplication`
+  node across `/keyfleet*`, `/docs/keyfleet*`, `/autolaunch*`, and
+  `/docs/autolaunch*` while keeping the site-wide graph on all other pages.
   """
   def structured_data(path) when is_binary(path) do
-    if keyfleet_path?(path), do: keyfleet_structured_data(), else: structured_data()
+    cond do
+      keyfleet_path?(path) -> keyfleet_structured_data()
+      autolaunch_path?(path) -> AutolaunchDocuments.structured_data()
+      true -> structured_data()
+    end
   end
 
   def structured_data(_path), do: structured_data()
+
+  @doc false
+  def structured_data_for(path), do: structured_data(path)
 
   defp keyfleet_path?("/keyfleet"), do: true
   defp keyfleet_path?("/keyfleet/" <> _rest), do: true
   defp keyfleet_path?("/docs/keyfleet"), do: true
   defp keyfleet_path?("/docs/keyfleet/" <> _rest), do: true
   defp keyfleet_path?(_other), do: false
+
+  defp autolaunch_path?("/autolaunch"), do: true
+  defp autolaunch_path?("/autolaunch/" <> _rest), do: true
+  defp autolaunch_path?("/docs/autolaunch"), do: true
+  defp autolaunch_path?("/docs/autolaunch/" <> _rest), do: true
+  defp autolaunch_path?(_other), do: false
 
   defp keyfleet_structured_data do
     %{"@context" => context, "@graph" => graph} = structured_data()

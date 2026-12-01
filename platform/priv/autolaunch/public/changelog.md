@@ -1,5 +1,12 @@
 # Changelog
 
+## 1 December 2026: Multi-Protocol Earn, Base ↔ Robinhood Trade & Scoped MCP
+
+- **Multi-Protocol Earn (`/autolaunch/earn`):** Expanded Earn beyond Aave V3 USDC to compare and route deposits/withdrawals across **Base** (Aave V3 USDC/WETH/EURC/cbBTC, Morpho ERC-4626 Gauntlet/Steakhouse/Clearstar/Moonwell vaults, Spark Savings sUSDC, Compound III Comet USDC) and **Robinhood Chain** (Morpho ERC-4626 Steakhouse/Yearn/Galaxy USDG vaults) with 0% Autolaunch fee and ERC-8021 Builder Codes.
+- **Base ↔ Robinhood Trade & Live Spreads (`/autolaunch/trade`):** Added single-block multi-venue Base DEX quote aggregation (Uniswap V3, Aerodrome Slipstream CL, Slipstream MetaDEX, Aerodrome V2), Robinhood Chain 24/7 tokenized stock routing and 2-hop rotations, and a live 16-pair Base ↔ Robinhood Cross-Chain Spreads Leaderboard.
+- **Live SSE stream & Syndication:** Published keyless real-time Server-Sent Events at `GET /api/v1/autolaunch/stream` (`topics`, `min_spread_bps`, `once`, `Last-Event-ID`) alongside `/autolaunch/feed.xml` (RSS 2.0 with `<pubDate>` on every item) and `/api/v1/autolaunch/feed.json` (JSON Feed 1.1).
+- **Scoped Hosted MCP, Capabilities & Public ABIs:** Documented the scoped Autolaunch Hosted MCP endpoint at `POST /mcp/autolaunch` (49 tools including Covered Calls, Earn, Isolated After-Hours, and Trade), added `/autolaunch/capabilities.json`, and published all 15 contract ABI JSONs at `/autolaunch/contracts/abi`.
+
 ## 19 November 2026: Points
 
 - On Autolaunch you now also earn Points for your account, for linking X or GitHub on your Account page and for pairing your first agent.

@@ -28,7 +28,7 @@ defmodule Regents.Autolaunch.OpportunitiesTest do
 
     for chain <- ~w(base robinhood) do
       item = Enum.find(items, &(&1.category == "trade_" <> chain))
-      {:ok, %{stocks: stocks}} = Directory.list(%{chain: chain})
+      {:ok, %{stocks: stocks}} = Directory.list_all(%{chain: chain})
       expected = Enum.filter(stocks, & &1.tradeable_now)
 
       assert item.entries ==

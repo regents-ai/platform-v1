@@ -12,8 +12,37 @@ defmodule Regents.Autolaunch.Stocks.Directory do
   alias Regents.Autolaunch.Stocks.UpcomingCatalog
   alias Regents.Autolaunch.Trade.Catalog
 
-  @doc "List stocks by chain, launch availability and an optional multi-word search."
+  @default_limit 50
+  @max_limit 200
+
+  @doc "List stocks by chain, launch availability, optional multi-word search, and pagination (`limit`, `cursor`)."
   def list(params \\ %{}) do
+    with {:ok, %{stocks: all, snapshot_date: snapshot_date}} <- list_all(params),
+         {:ok, limit} <- parse_limit(param(params, :limit)),
+         {:ok, offset} <- parse_cursor(param(params, :cursor)) do
+      total = length(all)
+      page = all |> Enum.drop(offset) |> Enum.take(limit)
+      next_offset = offset + length(page)
+      has_more = next_offset < total
+
+      {:ok,
+       %{
+         stocks: page,
+         count: length(page),
+         total_count: total,
+         snapshot_date: snapshot_date,
+         pagination: %{
+           limit: limit,
+           cursor: Integer.to_string(offset),
+           next_cursor: if(has_more, do: Integer.to_string(next_offset), else: nil),
+           has_more: has_more
+         }
+       }}
+    end
+  end
+
+  @doc "List all matching stocks without pagination (for HTML directory rendering and internal radar)."
+  def list_all(params \\ %{}) do
     with true <- is_map(params) and valid_keys?(params),
          {:ok, chain} <- filter(param(params, :chain), ~w(base robinhood), :invalid_chain),
          {:ok, stage} <-
@@ -53,9 +82,47 @@ defmodule Regents.Autolaunch.Stocks.Directory do
   defp valid_keys?(params) do
     Enum.all?(
       Map.keys(params),
-      &(&1 in [:chain, :availability, :q, "chain", "availability", "q"])
+      &(&1 in [
+          :chain,
+          :availability,
+          :q,
+          :limit,
+          :cursor,
+          "chain",
+          "availability",
+          "q",
+          "limit",
+          "cursor"
+        ])
     )
   end
+
+  defp parse_limit(nil), do: {:ok, @default_limit}
+  defp parse_limit(""), do: {:ok, @default_limit}
+
+  defp parse_limit(value) when is_integer(value) and value >= 1 and value <= @max_limit,
+    do: {:ok, value}
+
+  defp parse_limit(value) when is_binary(value) do
+    case Integer.parse(String.trim(value)) do
+      {parsed, ""} when parsed >= 1 and parsed <= @max_limit -> {:ok, parsed}
+      _invalid -> {:error, :invalid_query}
+    end
+  end
+
+  defp parse_limit(_other), do: {:error, :invalid_query}
+
+  defp parse_cursor(nil), do: {:ok, 0}
+  defp parse_cursor(""), do: {:ok, 0}
+
+  defp parse_cursor(value) when is_binary(value) do
+    case Integer.parse(String.trim(value)) do
+      {parsed, ""} when parsed >= 0 -> {:ok, parsed}
+      _invalid -> {:error, :invalid_query}
+    end
+  end
+
+  defp parse_cursor(_other), do: {:error, :invalid_query}
 
   defp param(params, key, default \\ nil),
     do: Map.get(params, key, Map.get(params, Atom.to_string(key), default))

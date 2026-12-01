@@ -75,7 +75,8 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
   def mount(_params, session, socket) do
     {:ok,
      socket
-     |> assign(PublicDocuments.page("/autolaunch"))
+     |> assign(PublicDocuments.page("/autolaunch/app"))
+     |> assign(:structured_data, PublicDocuments.structured_data())
      |> assign(
        client_tag: Map.fetch!(session, "client_tag"),
        market_options: nil,

@@ -1557,6 +1557,12 @@ defmodule RegentsWeb.Router do
 
   scope "/autolaunch", RegentsWeb do
     get "/openapi.json", Autolaunch.DiscoveryController, :openapi
+
+    get "/capabilities.json", ProductCapabilitiesController, :show,
+      private: %{product: "autolaunch"}
+
+    get "/contracts/abi", Autolaunch.ContractAbiController, :index
+    get "/contracts/abi/:name", Autolaunch.ContractAbiController, :show
     get "/llms.txt", ProductAgentDocsController, :llms, private: %{product: "autolaunch"}
     get "/agents.md", ProductAgentDocsController, :agents, private: %{product: "autolaunch"}
     get "/skill.md", ProductAgentDocsController, :skill, private: %{product: "autolaunch"}
@@ -1567,7 +1573,8 @@ defmodule RegentsWeb.Router do
 
     get "/about", PublicPagesController, :show
     get "/changelog", PublicPagesController, :show
-    get "/docs", PublicPagesController, :show
+    get "/docs", OldLinkController, :docs
+    get "/upcoming", OldLinkController, :upcoming
     get "/agents", PublicPagesController, :show
     get "/agents/:agent", PublicPagesController, :show
     get "/privacy", PublicPagesController, :show
@@ -1609,7 +1616,6 @@ defmodule RegentsWeb.Router do
       live "/tokens", TokensLive, :index
       live "/tokens/:symbol/:tail", MarketPageLive, :token
       live "/stocks", UpcomingLive, :show
-      live "/upcoming", UpcomingLive, :show
       live "/stocks/:symbol", StockLive, :show
       live "/portfolio", PortfolioLive, :portfolio
       live "/portfolio/bids/:id", BidLive, :bid

@@ -37,8 +37,11 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
   # the home page, whose title starts with Autolaunch's name.
   @pages %{
     "/autolaunch" =>
-      {"Autolaunch · Back AI agents at a fair price",
-       "Bid in token auctions where everyone pays the same price, then stake to earn stablecoins or onchain stocks."},
+      {"Regents Autolaunch — Onchain Stock Offerings, Covered Calls, Earn & Base/Robinhood Trade",
+       "Onchain stock offerings and AI finance on Base and Robinhood Chain: Memestock and Revstake auctions, Covered Calls, Isolated After-Hours Exposure, Multi-Protocol Earn, and Base to Robinhood stock trading."},
+    "/autolaunch/app" =>
+      {"Autolaunch Markets & Launches · Regents Autolaunch",
+       "Explore live Memestock and Revstake auctions, graduated tokens, Base and Robinhood tokenized stocks, Covered Calls, Isolated After-Hours Exposure, Multi-Protocol Earn, and cross-chain spreads."},
     "/autolaunch/how-it-works" =>
       {"How it works",
        "How the auction works, and the supply, trading fees and staking rewards for every Autolaunch token."},
@@ -50,7 +53,7 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
       {"About",
        "What Autolaunch does, how it differs, who uses it, the team behind it, key facts, common questions and how to reach us."},
     "/autolaunch/changelog" =>
-      {"Changelog", "What changed on autolaunch.sh for people and agents, newest first."},
+      {"Changelog", "What changed on Regents Autolaunch for people and agents, newest first."},
     "/autolaunch/docs" =>
       {"Documentation",
        "Public APIs, signed agent endpoints, and developer reference for Autolaunch."},
@@ -94,8 +97,54 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
   @doc "Whether `path` has a public Markdown representation."
   def markdown?(path), do: path in paths()
 
-  @doc "Site-wide schema.org structured data."
-  def structured_data, do: RegentsWeb.PublicDocuments.structured_data()
+  @doc "Autolaunch schema.org structured data including SoftwareApplication(Regents Autolaunch)."
+  def structured_data do
+    %{"@context" => context, "@graph" => base_graph} =
+      RegentsWeb.PublicDocuments.structured_data()
+
+    origin = RegentsWeb.Endpoint.url()
+    app_url = origin <> "/autolaunch"
+
+    autolaunch_app = %{
+      "@type" => "SoftwareApplication",
+      "@id" => app_url <> "/#application",
+      "name" => "Regents Autolaunch",
+      "alternateName" => ["Autolaunch", "Autolaunch AiFi"],
+      "url" => app_url,
+      "description" =>
+        "Onchain stock offerings and AI finance on Base and Robinhood Chain: Memestock and Revstake continuous clearing auctions, permanently locked Uniswap v4 liquidity, Base stock covered calls, isolated after-hours stock exposure, multi-protocol Earn vaults, Base-to-Robinhood tokenized stock trading and live spreads, and hosted MCP tools.",
+      "applicationCategory" => "FinanceApplication",
+      "operatingSystem" => "Web",
+      "softwareHelp" => origin <> "/docs/autolaunch",
+      "sameAs" => [
+        "https://github.com/regents-ai/autolaunch",
+        "https://pypi.org/project/regents-cli/"
+      ],
+      "featureList" => [
+        "Memestock & Revstake Uniswap Continuous Clearing Auctions (CCA)",
+        "Permanently locked Uniswap v4 liquidity with onchain fee staking",
+        "Base and Robinhood Chain tokenized stock trading & live cross-chain spreads",
+        "Onchain Covered Calls on Base tokenized US stocks (CoveredCallsV2)",
+        "Isolated After-Hours Exposure splitting Base stocks into After-Hours and Market-Hours tokens",
+        "Multi-protocol Earn across Aave V3, Morpho, Spark, and Compound III on Base and Robinhood Chain",
+        "Non-custodial unsigned transaction preparation with ERC-8021 Builder Codes via hosted MCP (/mcp/autolaunch), WebMCP, REST, and CLI"
+      ],
+      "offers" => %{
+        "@type" => "Offer",
+        "price" => "0",
+        "priceCurrency" => "USD",
+        "description" =>
+          "Free public market reads, live quotes, feeds, and MCP discovery; non-custodial wallet-signed DeFi transactions with protocol fees fixed onchain."
+      },
+      "publisher" => %{"@id" => origin <> "/#organization"},
+      "isPartOf" => %{"@id" => origin <> "/#website"}
+    }
+
+    %{
+      "@context" => context,
+      "@graph" => base_graph ++ [autolaunch_app]
+    }
+  end
 
   @doc "The skill guide markdown for Autolaunch agents."
   def skill_guide, do: RegentsWeb.PublicDocuments.skill()
@@ -110,25 +159,27 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
   def document("/autolaunch/agents/" <> slug),
     do: RegentsWeb.Autolaunch.AgentGuides.document("/agents/" <> slug)
 
+  def document("/autolaunch/app"), do: %{markdown: app_markdown()}
+  def document("/autolaunch/how-it-works"), do: %{markdown: how_it_works_markdown()}
+  def document("/autolaunch/stock/covered-call"), do: %{markdown: covered_calls_markdown()}
+  def document("/autolaunch/stock/isolated-afters"), do: %{markdown: isolated_afters_markdown()}
+  def document("/autolaunch/blog"), do: %{markdown: blog_index_markdown()}
+  def document("/autolaunch/blog/" <> slug), do: blog_post_markdown(slug)
+  def document("/autolaunch/regent"), do: %{markdown: regent_markdown()}
+  def document("/autolaunch/convert"), do: %{markdown: convert_markdown()}
   def document("/autolaunch/auctions"), do: %{markdown: auctions_markdown()}
   def document("/autolaunch/tokens"), do: %{markdown: tokens_markdown()}
   def document("/autolaunch/stocks"), do: %{markdown: stocks_markdown()}
 
   def document("/autolaunch/trade") do
     if Regents.Autolaunch.Trade.Catalog.enabled?() do
-      %{
-        markdown:
-          "# Trade\n\nCompare Base DEX quotes and Robinhood stock routes. List assets with `regents autolaunch trade assets --json` or `GET /api/v1/autolaunch/trade/assets`.\n"
-      }
+      %{markdown: trade_markdown()}
     end
   end
 
   def document("/autolaunch/earn") do
     if Regents.Autolaunch.Earn.Catalog.enabled?() do
-      %{
-        markdown:
-          "# Earn\n\nCompare vault rates and available liquidity. Read current terms with `regents autolaunch earn list --json` or `GET /api/v1/autolaunch/earn/products`.\n"
-      }
+      %{markdown: earn_markdown()}
     end
   end
 
@@ -139,19 +190,362 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
     end
   end
 
+  defp app_markdown do
+    origin = RegentsWeb.Endpoint.url()
+
+    """
+    # Regents Autolaunch — Markets & Launches
+
+    Autolaunch is Regents Labs' non-custodial onchain stock offerings and AI finance (AiFi) hub on **Base (`8453`)** and **Robinhood Chain (`4663`)**. Every transaction is prepared unsigned with ERC-8021 Builder Codes and signed directly by the user's own wallet.
+
+    ## Live product surfaces
+
+    - **Trade & Cross-Chain Spreads** (#{origin}/autolaunch/trade): Compare live multi-venue quotes across Base DEXs (Uniswap V3, Aerodrome Slipstream CL, Slipstream MetaDEX, Aerodrome V2) and 24/7 tokenized stocks on Robinhood Chain, plus live Base ↔ Robinhood spreads across dual-listed equities.
+    - **Multi-Protocol Earn** (#{origin}/autolaunch/earn): Compare live non-custodial DeFi yield vaults across Base (Aave V3 USDC/WETH/EURC/cbBTC, Morpho ERC-4626 Gauntlet/Steakhouse/Clearstar/Moonwell vaults, Spark Savings sUSDC, Compound III Comet USDC) and Robinhood Chain (Morpho ERC-4626 Steakhouse/Yearn/Galaxy USDG vaults). Zero protocol fee from Autolaunch.
+    - **Onchain Covered Calls** (#{origin}/autolaunch/stock/covered-call): Write or buy weekly European-style covered calls on Base tokenized US stocks (`CoveredCallsV2`, Friday 21:00 UTC expiries, 24-hour exercise window, standing escrowed USDC bids, 1% premium fee).
+    - **Isolated After-Hours Exposure** (#{origin}/autolaunch/stock/isolated-afters): Split a Base stock token into After-Hours and Market-Hours exposure tokens anchored to 09:30 ET and 16:00 ET Chainlink rounds.
+    - **Memestock & Revstake Auctions** (#{origin}/autolaunch/auctions): Fair-price Uniswap Continuous Clearing Auctions (CCA) with permanent Uniswap v4 LP locks and automatic refunds if minimums are not met.
+    - **Graduated Tokens** (#{origin}/autolaunch/tokens): Trade and stake graduated Memestock and Revstake tokens to collect onchain swap fees and revenue splits.
+    - **Onchain Stocks Directory** (#{origin}/autolaunch/stocks): Search Base and Robinhood tokenized equities by ticker, chain, issuer, contract address, Chainlink feed, and verified DEX pool evidence.
+
+    ## APIs, feeds & agent access
+
+    - **Scoped Hosted MCP (`49` tools):** `POST #{origin}/mcp/autolaunch` (Server Card: #{origin}/mcp/autolaunch/server-card)
+    - **Capabilities manifest:** `GET #{origin}/autolaunch/capabilities.json` (also `GET #{origin}/api/v1/autolaunch/capabilities`)
+    - **OpenAPI 3.1 contract:** `GET #{origin}/autolaunch/openapi.json`
+    - **Contract ABIs:** `GET #{origin}/autolaunch/contracts/abi`
+    - **Live SSE stream:** `GET #{origin}/api/v1/autolaunch/stream` (`topics=spreads,earn,auctions,covered_calls`)
+    - **RSS 2.0 & JSON Feed 1.1:** #{origin}/autolaunch/feed.xml · #{origin}/api/v1/autolaunch/feed.json
+    - **Developer documentation:** #{origin}/docs/autolaunch · #{origin}/docs/autolaunch/agents · #{origin}/autolaunch/agents.md
+    """
+  end
+
+  defp how_it_works_markdown do
+    origin = RegentsWeb.Endpoint.url()
+    revstake_len = safe_revstake_auction()
+    base_len = safe_memestock_auction(:base)
+    rh_len = safe_memestock_auction(:robinhood)
+    base_rel = safe_memestock_release(:base)
+    rh_rel = safe_memestock_release(:robinhood)
+
+    """
+    # How Regents Autolaunch Works
+
+    Every Autolaunch token launch runs through a **Uniswap Continuous Clearing Auction (CCA)** and graduates into a permanently locked **Uniswap v4** pool whose trading fees flow to stakers.
+
+    ## 1. Continuous Clearing Auction (CCA) rules
+
+    - Buyers specify a total budget and a maximum price per token.
+    - Bids spread across all remaining blocks like a TWAP; each block clears at a single clearing price where demand meets supply.
+    - Every bid above the clearing price pays the clearing price, not its own limit — removing sniping, bundling, and MEV timing advantages.
+    - Every v2/v3 auction opens at the lowest floor permitted by the contract and sets its minimum raise to the full sale allocation at that floor. If the minimum is not met, the Uniswap auction contract refunds 100% of every bid automatically and retires all tokens to the dead address.
+
+    ## 2. Launch kinds & fixed supply splits
+
+    | Field | Revstake (Base v3) | Memestock (Base v3 & Robinhood v2) |
+    | --- | --- | --- |
+    | Quote asset | REGENT (Base) | Admitted tokenized stock (or USDC/USDG converted atomically) |
+    | Total supply | 100,000,000,000 | 1,000,000,000 |
+    | Auction allocation | 20% (20B) | 49.75% (497.5M) |
+    | Locked Uniswap v4 LP reserve | Up to 10% (10B) | 49.75% (497.5M) |
+    | Treasury / Creator | 70% vests to treasury over 1 year | 0.5% (5M) vests to creator (#{base_rel} on Base; #{rh_rel} on Robinhood Chain) |
+    | Auction length | #{revstake_len} | #{base_len} (Base) · #{rh_len} (Robinhood Chain) |
+    | Launch fee | Free (gas only) | Free (gas only) |
+
+    Four legacy v1 Memestock launches (`AGI`, `JollyB`, `BITE`, `RDOG`) retain their original 80%/20% terms with claims, trading, and staking supported.
+
+    ## 3. Fixed onchain trading fees & staking rewards
+
+    All pools charge the standard **0.30% Uniswap v4 LP fee** (which flows to token stakers from the permanently locked LP position) plus a fixed hook fee:
+
+    - **Revstake (Base v2/v3):** **3.0%** hook fee — **2.0%** to the token's staking splitter, **1.0%** to REGENT staking (or Regent Safe when collected in launch token). Launchers can also route off-chain/x402 stablecoin revenue to the token's payment receiver address.
+    - **Memestock (Base v2/v3 & Robinhood v2):** **4.3%** of gross stock volume — **3.0%** to the token's staking splitter, **1.0%** to REGENT staking (converted to USDC on Base; held as USDG in the Robinhood inbox until bridged), **0.3%** to the launch creator in stock.
+    - **Staking fee cut:** Each token's staking splitter takes **2%** for Regent and distributes the remaining **98%** to stakers (pro-rata to staked share on Memestock; by share of total supply on Revstake, with unstaked share going to treasury).
+
+    ## 4. Additional AiFi stock & yield modules
+
+    - **Trade & Spreads:** #{origin}/autolaunch/trade (`GET #{origin}/api/v1/autolaunch/trade/quote`, `GET #{origin}/api/v1/autolaunch/trade/spreads`)
+    - **Covered Calls:** #{origin}/autolaunch/stock/covered-call (`GET #{origin}/api/v1/autolaunch/covered-calls/{symbol}`)
+    - **Isolated After-Hours:** #{origin}/autolaunch/stock/isolated-afters (`GET #{origin}/api/v1/autolaunch/after-hour-stocks`)
+    - **Multi-Protocol Earn:** #{origin}/autolaunch/earn (`GET #{origin}/api/v1/autolaunch/earn/products`)
+    - **Developer docs & ABIs:** #{origin}/docs/autolaunch · #{origin}/autolaunch/contracts/abi
+    """
+  end
+
+  defp covered_calls_markdown do
+    origin = RegentsWeb.Endpoint.url()
+
+    """
+    # Autolaunch Covered Calls (Base)
+
+    Write, bid on, buy, and exercise non-custodial onchain **covered calls on Base tokenized US stocks** via `CoveredCallsV2`.
+
+    ## Market mechanics
+
+    - **Chain & settlement:** Base (`chain_id: 8453`), stock collateral locked onchain in `CoveredCallsV2`, premiums and strike payments settled in **USDC** (`6` decimals).
+    - **Expiries:** Weekly Fridays at **21:00 UTC** (up to the next 4 eligible US equity trading Fridays; US market holidays and early closes are excluded).
+    - **Exercise window:** **24 hours** immediately following expiry (`expiry` to `exercise_closes_at`). Calls are European-style and never auto-exercised; unexercised calls expire worthless and the seller reclaims the underlying stock.
+    - **Standing bids:** Buyers can post standing bids with full USDC premium escrowed onchain; stock holders can sell directly into a bid (`sell_to_bid`) to lock stock and receive instant USDC premium minus the 1% protocol fee.
+    - **Protocol fee:** **1%** on option premiums paid when a call changes hands. No fee to post or cancel an unfilled listing or bid.
+    - **Custody boundary:** Non-custodial. Every approval, listing, bid, fill, sale into bid, exercise, cancel, and claim transaction is signed directly by the wallet owner.
+
+    ## Machine interfaces (REST, Hosted MCP, WebMCP & CLI)
+
+    | Action | HTTP Route | Hosted MCP (`/mcp/autolaunch`) | WebMCP | CLI (`regents autolaunch`) |
+    | --- | --- | --- | --- | --- |
+    | Read order book | `GET /api/v1/autolaunch/covered-calls/{symbol}` | `covered_call_book` | `autolaunch_covered_call_listings` | `covered-calls book <symbol>` |
+    | Quote strike & premium | `POST /api/v1/autolaunch/covered-calls/{symbol}/quote` | `covered_call_quote` | `autolaunch_covered_call_quote` | `covered-calls quote <symbol>` |
+    | Read wallet positions | `GET /api/agent/v1/autolaunch/covered-calls/{symbol}/positions` | `covered_call_positions` | `autolaunch_my_covered_calls` | `covered-calls positions <symbol>` |
+    | Prepare unsigned steps | `POST /api/agent/v1/autolaunch/covered-calls/{symbol}/steps` | `prepare_covered_call` | `autolaunch_covered_call_prepare` | `covered-calls prepare <symbol>` |
+
+    ## Links
+
+    - Live Covered Calls UI: #{origin}/autolaunch/stock/covered-call
+    - Scoped Hosted MCP: `POST #{origin}/mcp/autolaunch`
+    - OpenAPI spec: #{origin}/autolaunch/openapi.json
+    - Developer & Agent docs: #{origin}/docs/autolaunch/agents
+    """
+  end
+
+  defp isolated_afters_markdown do
+    origin = RegentsWeb.Endpoint.url()
+
+    """
+    # Autolaunch Isolated After-Hours Exposure (Base)
+
+    Split a Base tokenized US stock for a fixed series term into two complementary ERC-20 exposure tokens:
+
+    - **After-Hours token:** tracks the stock's price moves between each **16:00 ET market close** and the next **09:30 ET market open** (overnight earnings, news, and weekend gaps).
+    - **Market-Hours token:** tracks the stock's price moves between each **09:30 ET market open** and **16:00 ET market close**.
+
+    ## Mechanics & settlement
+
+    - **Chain & oracle:** Base (`chain_id: 8453`), settled strictly against scheduled **Chainlink** US equity price rounds at 09:30 ET and 16:00 ET.
+    - **Full collateralization & knock-out:** Each minted pair is 100% backed by 1 unit of the underlying Base stock token held in the series contract. Because exposure is isolated per side, either token is bounded at zero (knock-out) with no margin calls or external debt.
+    - **Trading & redemption:** Trade either side against USDC in its onchain liquidity pool, or redeem paired tokens / settled claims directly from the series contract once the series ends.
+    - **Custody boundary:** Non-custodial. Every deposit, split, swap, and redemption transaction is built unsigned and signed by the owner's wallet.
+
+    ## Machine interfaces (REST, Hosted MCP, WebMCP & CLI)
+
+    | Action | HTTP Route | Hosted MCP (`/mcp/autolaunch`) | WebMCP | CLI (`regents autolaunch`) |
+    | --- | --- | --- | --- | --- |
+    | List all series | `GET /api/v1/autolaunch/after-hour-stocks` | `autolaunch_after_hour_stocks_list` | `autolaunch_after_hour_stocks_list` | `after-hours list` |
+    | Read one series | `GET /api/v1/autolaunch/after-hour-stocks/{series}` | `autolaunch_after_hour_stocks_series` | `autolaunch_after_hour_stocks_series` | `after-hours show <series>` |
+    | Read wallet holdings | `GET /api/agent/v1/autolaunch/after-hour-stocks/{series}/holdings` | `exposure_holdings` | `autolaunch_after_hour_stocks_holdings` | `after-hours holdings <series>` |
+    | Prepare unsigned steps | `POST /api/agent/v1/autolaunch/after-hour-stocks/{series}/steps` | `prepare_exposure` | `autolaunch_after_hour_stocks_prepare` | `after-hours prepare <series>` |
+
+    ## Links
+
+    - Live Isolated After-Hours UI: #{origin}/autolaunch/stock/isolated-afters
+    - Scoped Hosted MCP: `POST #{origin}/mcp/autolaunch`
+    - OpenAPI spec: #{origin}/autolaunch/openapi.json
+    - Developer & Agent docs: #{origin}/docs/autolaunch/agents
+    """
+  end
+
+  defp blog_index_markdown do
+    origin = RegentsWeb.Endpoint.url()
+
+    posts =
+      case RegentsWeb.Autolaunch.Blog.all() do
+        [] ->
+          "- No posts published yet."
+
+        list ->
+          Enum.map_join(list, "\n", fn post ->
+            date =
+              case Map.get(post, :published_at) || Map.get(post, :date) do
+                %Date{} = d -> Date.to_iso8601(d) <> " · "
+                %DateTime{} = dt -> Date.to_iso8601(DateTime.to_date(dt)) <> " · "
+                _ -> ""
+              end
+
+            summary =
+              case Map.get(post, :description) do
+                text when is_binary(text) and text != "" -> " — #{text}"
+                _ -> ""
+              end
+
+            "- **#{date}[#{post.title}](#{origin}/autolaunch/blog/#{post.slug})**#{summary}"
+          end)
+      end
+
+    """
+    # Regents Autolaunch Blog
+
+    Articles, onchain mechanics writeups, contract release notes, and market design deep dives from Regents Autolaunch across **Base (`8453`)** and **Robinhood Chain (`4663`)** — covering Uniswap Continuous Clearing Auctions (CCA), Memestock & Revstake launches, Base Covered Calls (`CoveredCallsV2`), Isolated After-Hours Exposure (`ExposureFactoryV1`), Multi-Protocol Earn, and Base ↔ Robinhood tokenized stock spreads.
+
+    ## Published posts
+
+    #{posts}
+
+    ## Related feeds, docs & machine contracts
+
+    - Regents Labs Articles: #{origin}/articles (`#{origin}/articles/feed.xml`)
+    - Autolaunch live RSS 2.0 feed: #{origin}/autolaunch/feed.xml
+    - Autolaunch JSON Feed 1.1: #{origin}/api/v1/autolaunch/feed.json
+    - Autolaunch live SSE stream: `GET #{origin}/api/v1/autolaunch/stream`
+    - Autolaunch Changelog: #{origin}/autolaunch/changelog
+    - Developer & Agent docs: #{origin}/docs/autolaunch · #{origin}/docs/autolaunch/agents · #{origin}/autolaunch/agents.md
+    - Scoped Hosted MCP (`49` tools): `POST #{origin}/mcp/autolaunch`
+    - Published contract ABIs: #{origin}/autolaunch/contracts/abi
+    """
+  end
+
+  defp blog_post_markdown(slug) do
+    origin = RegentsWeb.Endpoint.url()
+
+    case RegentsWeb.Autolaunch.Blog.get(slug) do
+      nil ->
+        nil
+
+      post ->
+        body =
+          Map.get(post, :markdown) || Map.get(post, :body) || Map.get(post, :description) || ""
+
+        %{
+          markdown: """
+          # #{post.title}
+
+          - **Canonical URL:** #{origin}/autolaunch/blog/#{post.slug}
+          - **Blog index:** #{origin}/autolaunch/blog
+
+          ---
+
+          #{body}
+          """
+        }
+    end
+  end
+
+  defp regent_markdown do
+    origin = RegentsWeb.Endpoint.url()
+
+    """
+    # REGENT & Autolaunch
+
+    `$REGENT` (`0x6f89bcA4eA5931EdFCB09786267b251DeE752b07` on Base) is the shared community token across Regents Labs products.
+
+    - **Revstake quote asset:** All Revstake auctions on Base are priced in REGENT and lock REGENT liquidity in Uniswap v4.
+    - **Protocol fee routing:** Autolaunch routes 1% of Revstake swap volume, 1% of Base Memestock stock swap volume (converted to USDC), and 2% of token staking splitter inflows toward REGENT staking (`0xb027Dc261636E30Cbc0fE25b2F8e1ed273354AB5` on Base).
+    - **Stake REGENT:** #{origin}/stake
+    - **Convert accumulated fees:** #{origin}/autolaunch/convert
+    - **How Autolaunch works:** #{origin}/autolaunch/how-it-works
+    """
+  end
+
+  defp convert_markdown do
+    origin = RegentsWeb.Endpoint.url()
+
+    """
+    # Convert Autolaunch Fees
+
+    Permissionless fee settlement and conversion surface for Autolaunch protocol fee lanes.
+
+    - **Memestock fee conversion:** Anyone can trigger token-staker and creator fee settlement on a graduated token's page; authorized executors convert protocol stock fees into USDC for `$REGENT` stakers on Base (with slippage protection anchored at 95% of the stock's Chainlink feed price).
+    - **Live UI:** #{origin}/autolaunch/convert
+    - **REGENT Staking:** #{origin}/stake
+    - **Developer docs:** #{origin}/docs/autolaunch
+    """
+  end
+
+  defp trade_markdown do
+    origin = RegentsWeb.Endpoint.url()
+
+    """
+    # Autolaunch Trade — Base DEX Aggregator & Robinhood 24/7 Tokenized Stocks
+
+    Non-custodial multi-venue swap aggregator and cross-chain tokenized equity spread terminal across **Base (`8453`)** and **Robinhood Chain (`4663`)**.
+
+    ## Venues & routing
+
+    - **Base (`8453`):** Single-block `Multicall3` quote aggregation across **Uniswap V3** (`0.01%`, `0.05%`, `0.30%`, `1.00%`), **Aerodrome Slipstream CL** (tick spacings `1`, `10`, `50`, `100`, `200`), **Aerodrome Slipstream MetaDEX** & **Slipstream V3** (tokenized stocks), and **Aerodrome V2** (volatile and stable) — ranking every responding venue by exact net output.
+    - **Robinhood Chain (`4663`):** Direct `USDG ↔ STOCK` swaps and 2-hop `STOCK_A → USDG → STOCK_B` rotations across live 24/7 tokenized US stocks and ETFs (`NVDA`, `AAPL`, `TSLA`, `AMZN`, `GOOGL`, `MSFT`, `META`, `SPY`, `QQQ`, `SGOV`, and more).
+    - **Base ↔ Robinhood Spreads:** Equal-notional buy-quote comparison across dual-listed stocks (`AAPL`, `AMD`, `AMZN`, `CRCL`, `GME`, `GOOGL`, `INTC`, `META`, `MSFT`, `MSTR`, `MU`, `NVDA`, `PLTR`, `SNDK`, `SPCX`, `TSLA`). No cross-chain bridge is assumed; each leg requires inventory on its own chain.
+    - **Non-custodial ERC-8021 execution:** Every prepared swap returns unsigned ERC-20 approval and swap calldata with Regents' ERC-8021 Builder Code appended. The wallet owner signs every step.
+
+    ## Machine interfaces (REST, Hosted MCP, WebMCP & CLI)
+
+    | Action | HTTP Route | Hosted MCP (`/mcp/autolaunch`) | CLI (`regents autolaunch`) |
+    | --- | --- | --- | --- |
+    | List tradeable assets | `GET /api/v1/autolaunch/trade/assets` | `autolaunch_trade_assets` | `trade assets --json` |
+    | Get live multi-venue quote | `GET /api/v1/autolaunch/trade/quote` | `autolaunch_trade_quote` | `trade quote --chain base --sell USDC --buy NVDAc --amount 100 --json` |
+    | Scan Base ↔ Robinhood spreads | `GET /api/v1/autolaunch/trade/spreads` | `autolaunch_trade_spreads` | `trade spreads --symbols NVDA,AAPL --amount 100 --json` |
+    | Plan AiFi strategy | `GET /api/v1/autolaunch/strategies/plan` | `autolaunch_strategy_plan` | `strategies plan --goal best_stock_execution --symbol NVDA --amount 100 --json` |
+    | Prepare unsigned swap steps | `POST /api/agent/v1/autolaunch/trade/steps` | `autolaunch_trade_prepare` | `trade prepare --json` |
+
+    ## Live feeds & docs
+
+    - Live SSE stream (real-time spreads): `GET #{origin}/api/v1/autolaunch/stream?topics=spreads`
+    - Spread-watch automation playbook: #{origin}/autolaunch/automations/cross-chain-stock-spread-watch.md
+    - Scoped Hosted MCP: `POST #{origin}/mcp/autolaunch`
+    - Developer docs: #{origin}/docs/autolaunch · #{origin}/docs/autolaunch/agents
+    """
+  end
+
+  defp earn_markdown do
+    origin = RegentsWeb.Endpoint.url()
+
+    """
+    # Autolaunch Earn — Multi-Protocol DeFi Yield on Base & Robinhood Chain
+
+    Compare live onchain lending and vault rates side by side and deposit or withdraw directly from your own wallet with **0% protocol fee** from Autolaunch.
+
+    ## Aggregated protocols & vaults
+
+    - **Base (`8453`):**
+      - **Aave V3:** USDC, WETH, EURC, cbBTC
+      - **Morpho (ERC-4626 vaults):** Gauntlet, Steakhouse, Clearstar, and Moonwell curated USDC & WETH vaults
+      - **Spark Savings:** sUSDC (ERC-4626)
+      - **Compound III (Comet):** USDC
+    - **Robinhood Chain (`4663`):**
+      - **Morpho (ERC-4626 USDG vaults):** Steakhouse USDG, Yearn Stonk USDG, and Galaxy USDG RH Stock Tokens
+
+    Every rate, supplied total, available withdrawal liquidity, and supply cap is read directly from the chain at the latest block. Autolaunch never holds custody and appends Regents' ERC-8021 Builder Code to prepared unsigned transactions.
+
+    ## Machine interfaces (REST, Hosted MCP, WebMCP & CLI)
+
+    | Action | HTTP Route | Hosted MCP (`/mcp/autolaunch`) | WebMCP | CLI (`regents autolaunch`) |
+    | --- | --- | --- | --- | --- |
+    | List & rank live vaults | `GET /api/v1/autolaunch/earn/products` | `earn_products` | `autolaunch_earn_products` | `earn list --json` |
+    | Preview deposit / withdraw | `POST /api/agent/v1/autolaunch/earn/quote` | `earn_quote` | `autolaunch_earn_quote` | `earn quote` |
+    | Read wallet Earn balances | `GET /api/agent/v1/autolaunch/earn/positions` | `earn_positions` | `autolaunch_earn_positions` | `earn positions --json` |
+    | Prepare unsigned steps | `POST /api/agent/v1/autolaunch/earn/steps` | `prepare_earn` | `autolaunch_earn_prepare` | `earn prepare` |
+
+    ## Live feeds & docs
+
+    - Live SSE stream (yield leaders): `GET #{origin}/api/v1/autolaunch/stream?topics=earn`
+    - Scoped Hosted MCP: `POST #{origin}/mcp/autolaunch`
+    - OpenAPI spec: #{origin}/autolaunch/openapi.json
+    - Developer docs: #{origin}/docs/autolaunch · #{origin}/docs/autolaunch/agents
+    """
+  end
+
   defp auctions_markdown do
     origin = RegentsWeb.Endpoint.url()
 
     """
     # Autolaunch Auctions
 
-    Live continuous clearing auctions (CCA) for agent tokens on Base and Robinhood Chain.
+    Live, ended, and graduated **Uniswap Continuous Clearing Auctions (CCA)** for **Revstake** (Base, priced in REGENT) and **Memestock** (Base & Robinhood Chain, priced in admitted tokenized stocks).
 
-    - Public JSON API (no auth required): `GET #{origin}/api/v1/autolaunch/auctions`
-    - Graduated tokens: #{origin}/autolaunch/tokens (`GET #{origin}/api/v1/autolaunch/tokens`)
-    - Onchain stocks: #{origin}/autolaunch/stocks (`GET #{origin}/api/v1/autolaunch/stocks`)
-    - Autolaunch MCP endpoint: #{origin}/mcp/autolaunch
-    - Documentation: #{origin}/docs/autolaunch
+    ## Key rules
+
+    - Single clearing price per block — every bid above clearing pays the clearing price, not its limit.
+    - Automatic full refunds from the Uniswap CCA contract if an auction misses its fixed minimum raise.
+    - Graduated auctions seed permanently locked Uniswap v4 liquidity whose fees flow to token stakers.
+
+    ## Machine interfaces & live feeds
+
+    - Public JSON list (filter by `state`, `chain`, `kind`, `sort`, `q`, `limit`, `after`): `GET #{origin}/api/v1/autolaunch/auctions`
+    - Single auction detail & treasury report: `GET #{origin}/api/v1/autolaunch/auctions/{id}`
+    - Auction counts by chain & kind: `GET #{origin}/api/v1/autolaunch/auction-counts`
+    - Bid simulator (Base): `POST #{origin}/api/v1/autolaunch/auctions/{id}/bid-quote`
+    - Live SSE stream: `GET #{origin}/api/v1/autolaunch/stream?topics=auctions`
+    - RSS 2.0 & JSON Feed 1.1: #{origin}/autolaunch/feed.xml · #{origin}/api/v1/autolaunch/feed.json
+    - CLI: `regents autolaunch auctions list --json`
+    - Scoped Hosted MCP: `POST #{origin}/mcp/autolaunch` (`autolaunch_auctions`, `autolaunch_auction`, `autolaunch_auction_counts`, `autolaunch_bid_quote`)
+    - Full mechanics & docs: #{origin}/autolaunch/how-it-works · #{origin}/docs/autolaunch
     """
   end
 
@@ -161,12 +555,22 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
     """
     # Autolaunch Graduated Tokens
 
-    Tokens that completed continuous clearing auctions on Base with live Uniswap v4 pools and fee revenue.
+    Graduated **Revstake** (Base) and **Memestock** (Base & Robinhood Chain) tokens with permanently locked Uniswap v4 pools, fixed onchain hook fees, and live fee/revenue staking contracts.
 
-    - Public JSON API (no auth required): `GET #{origin}/api/v1/autolaunch/tokens`
-    - Active auctions: #{origin}/autolaunch/auctions (`GET #{origin}/api/v1/autolaunch/auctions`)
-    - Autolaunch MCP endpoint: #{origin}/mcp/autolaunch
-    - Documentation: #{origin}/docs/autolaunch
+    ## Post-graduation mechanics
+
+    - **Swap & stake:** Trade on each token's page via Uniswap v4 Universal Router + Permit2, or stake tokens to earn swap fees, locked LP fees, and (for Revstake) routed protocol revenue.
+    - **Fixed fee splits:** Revstake pools collect 3.0% hook fee (2.0% stakers, 1.0% Regent) + 0.30% LP fee; Memestock pools collect 4.3% of stock volume (3.0% stakers, 1.0% Regent, 0.3% creator) + 0.30% LP fee.
+
+    ## Machine interfaces
+
+    - Public JSON list (filter by `chain`, `kind`, `q`, `limit`, `after`): `GET #{origin}/api/v1/autolaunch/tokens`
+    - Single token detail & revenue history: `GET #{origin}/api/v1/autolaunch/tokens/{id}`
+    - Prepare Base swap steps (paired agent): `POST #{origin}/api/agent/v1/autolaunch/tokens/{token_id}/swap/steps` (`prepare_swap`)
+    - Prepare Revstake revenue payment (paired agent): `POST #{origin}/api/agent/v1/autolaunch/tokens/{token_id}/payment/steps` (`prepare_payment`)
+    - CLI: `regents autolaunch tokens list --json` · `regents autolaunch token <id> --json`
+    - Scoped Hosted MCP: `POST #{origin}/mcp/autolaunch` (`autolaunch_tokens`, `autolaunch_token`)
+    - Developer docs: #{origin}/docs/autolaunch
     """
   end
 
@@ -174,23 +578,48 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
     origin = RegentsWeb.Endpoint.url()
 
     """
-    # Autolaunch Onchain Stocks
+    # Autolaunch Onchain Stocks Directory
 
-    Search stock tokens on Base and Robinhood Chain. Each record includes dated pool observations, availability and supported actions.
+    Verified directory of tokenized US stocks and ETFs across **Base (`8453`)** and **Robinhood Chain (`4663`)** — naming each token's issuer, contract address, Chainlink oracle feed, dated DEX pool observations, cross-chain sibling, and live actions (spot trading, Memestock launches, and Covered Calls).
 
-    - Public JSON API (no auth required): `GET #{origin}/api/v1/autolaunch/stocks`
-    - Covered calls API: `GET #{origin}/api/v1/autolaunch/covered-calls/{symbol}`
-    - Earn vaults API: `GET #{origin}/api/v1/autolaunch/earn/products`
-    - Autolaunch MCP endpoint: #{origin}/mcp/autolaunch
-    - Documentation: #{origin}/docs/autolaunch
+    ## Availability tiers
+
+    - **Available to pair (`available`):** Admitted for Memestock CCA launches and spot trading on Base or Robinhood Chain.
+    - **Soon available (`soon`):** Identified stock token, pool, and price feed awaiting onchain route admission (verified-pool Base stocks are already tradeable on `/autolaunch/trade`).
+    - **Feed required (`feed_required`):** Verified tokenized stock and pool observations awaiting a verified same-chain Chainlink price feed for launches.
+
+    ## Machine interfaces (REST, Hosted MCP, WebMCP & CLI)
+
+    - Paginated public stock directory (`chain`, `availability`, `q`, `limit`, `cursor`): `GET #{origin}/api/v1/autolaunch/stocks`
+    - Single stock record by symbol (e.g. `NVDAc`, `NVDA`, `AMZNc`): `GET #{origin}/api/v1/autolaunch/stocks/{symbol}`
+    - Base ↔ Robinhood live spreads: `GET #{origin}/api/v1/autolaunch/trade/spreads`
+    - Base Covered Calls: `GET #{origin}/api/v1/autolaunch/covered-calls/{symbol}`
+    - Isolated After-Hours Exposure: `GET #{origin}/api/v1/autolaunch/after-hour-stocks`
+    - CLI: `regents autolaunch stocks list --json` · `regents autolaunch stocks show NVDAc --json`
+    - Scoped Hosted MCP: `POST #{origin}/mcp/autolaunch` (`autolaunch_stocks`, `autolaunch_stock`)
+    - Developer docs: #{origin}/docs/autolaunch
     """
   end
 
   @doc "Every address `document/1` answers."
-  def paths,
-    do:
-      Map.keys(@documents) ++
-        ~w(/autolaunch/auctions /autolaunch/tokens /autolaunch/stocks) ++ market_paths()
+  def paths do
+    blog_paths =
+      Enum.map(RegentsWeb.Autolaunch.Blog.all(), &("/autolaunch/blog/" <> &1.slug))
+
+    Map.keys(@documents) ++
+      ~w(
+        /autolaunch/app
+        /autolaunch/how-it-works
+        /autolaunch/stock/covered-call
+        /autolaunch/stock/isolated-afters
+        /autolaunch/blog
+        /autolaunch/regent
+        /autolaunch/convert
+        /autolaunch/auctions
+        /autolaunch/tokens
+        /autolaunch/stocks
+      ) ++ blog_paths ++ market_paths()
+  end
 
   @doc "Market pages with a deployment on this site, for discovery and the sitemap."
   def market_paths do
@@ -345,14 +774,11 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
     Enum.reduce(
       [
         {"{{origin}}", RegentsWeb.PublicDocuments.url("")},
-        {"{{revstake_auction}}",
-         LaunchChain.time_estimate(:base, RevstakeLaunchActions.schedule().length)},
-        {"{{memestock_auction_base}}",
-         LaunchChain.time_estimate(:base, LaunchActions.schedule(:base).length)},
-        {"{{memestock_auction_robinhood}}",
-         LaunchChain.time_estimate(:robinhood, LaunchActions.schedule(:robinhood).length)},
-        {"{{memestock_release_base}}", LaunchActions.release(:base)},
-        {"{{memestock_release_robinhood}}", LaunchActions.release(:robinhood)}
+        {"{{revstake_auction}}", safe_revstake_auction()},
+        {"{{memestock_auction_base}}", safe_memestock_auction(:base)},
+        {"{{memestock_auction_robinhood}}", safe_memestock_auction(:robinhood)},
+        {"{{memestock_release_base}}", safe_memestock_release(:base)},
+        {"{{memestock_release_robinhood}}", safe_memestock_release(:robinhood)}
       ],
       @sources["about"],
       fn {mark, words}, text -> String.replace(text, mark, words) end
@@ -365,6 +791,24 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
   defp markdown(name) do
     @sources[name]
     |> String.replace("{{origin}}", RegentsWeb.PublicDocuments.url(""))
+  end
+
+  defp safe_revstake_auction do
+    LaunchChain.time_estimate(:base, RevstakeLaunchActions.schedule().length)
+  rescue
+    _ -> "the fixed Base Revstake auction window"
+  end
+
+  defp safe_memestock_auction(chain) do
+    LaunchChain.time_estimate(chain, LaunchActions.schedule(chain).length)
+  rescue
+    _ -> "the fixed #{chain} Memestock auction window"
+  end
+
+  defp safe_memestock_release(chain) do
+    LaunchActions.release(chain)
+  rescue
+    _ -> "30 days"
   end
 
   defp interpolate_agent_doc(source) do
@@ -395,9 +839,52 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
            "Bidding, claiming, launching, and staking transactions are signed by a wallet on Base or Robinhood Chain."
        )},
       {"{{hosted_mcp}}",
-       "Connect to the unified Regents MCP server at `POST #{origin}/mcp` (manifest at `#{origin}/mcp/server-card`)."},
+       """
+       Connect to the **scoped Autolaunch Hosted MCP server (49 tools)** at `POST #{origin}/mcp/autolaunch` (Server Card: `#{origin}/mcp/autolaunch/server-card`) — or the unified Regents Hosted MCP server at `POST #{origin}/mcp` (Server Card: `#{origin}/mcp/server-card`).
+
+       #### Quick setup (Claude Code, Codex, `.mcp.json`, and `regents-cli`)
+
+       ```bash
+       # Claude Code (scoped Autolaunch MCP server, 49 tools)
+       claude mcp add --transport http autolaunch #{origin}/mcp/autolaunch
+
+       # Codex CLI
+       codex mcp add autolaunch --url #{origin}/mcp/autolaunch
+
+       # Local stdio MCP bridge via regents-cli (signs with your paired SIWA key)
+       regents mcp --site regents
+
+       # Pair your CLI signer with a one-time code from #{origin}/account/agents
+       regents auth login --site regents
+       regents protocol agents pair --json < ~/pair.json
+       ```
+
+       Project `.mcp.json`:
+
+       ```json
+       {
+         "mcpServers": {
+           "autolaunch": {
+             "type": "http",
+             "url": "#{origin}/mcp/autolaunch"
+           }
+         }
+       }
+       ```
+
+       Install the recurring cross-chain spread-watch skill directly in Claude Code:
+
+       ```bash
+       mkdir -p ~/.claude/skills/cross-chain-stock-spread-watch
+       curl -fsSL #{origin}/autolaunch/automations/cross-chain-stock-spread-watch.md -o ~/.claude/skills/cross-chain-stock-spread-watch/SKILL.md
+       ```
+       """
+       |> String.trim()},
       {"{{claude_connector}}",
-       "Claude and MCP clients can connect directly to `#{origin}/mcp` using OAuth or signed SIWA headers."},
+       """
+       **Authentication:** Both `POST #{origin}/mcp/autolaunch` (49 Autolaunch tools) and `POST #{origin}/mcp` accept either **paired SIWA request signatures** or a **connected-app OAuth 2.1 Bearer token** (Claude and MCP clients can connect directly via OAuth 2.1). Direct signed REST calls under `/api/agent/v1/autolaunch/*` require per-request SIWA signatures (`regents-cli` signs automatically).
+       """
+       |> String.trim()},
       {"{{read_only}}",
        if(read_only?,
          do: "Prelaunch read-only mode is currently active on this instance.",
@@ -408,18 +895,71 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
       {"{{covered_calls}}",
        docs_optional_section(
          Regents.Autolaunch.CoveredCalls.Deployment.enabled?(),
-         "### Covered calls\n\nOnchain covered call vaults are enabled at `/autolaunch/stock/covered-call` and `/api/agent/v1/autolaunch/covered-calls/{symbol}/positions`."
+         """
+         ### Covered calls
+
+         Onchain covered call order books on Base tokenized US stocks (`CoveredCallsV2`, Friday 21:00 UTC expiries, 24h exercise window, 1% premium fee) live at `/autolaunch/stock/covered-call`. Every call is non-custodial; `prepare_covered_call` returns unsigned wallet steps for the owner to sign.
+
+         | Hosted MCP (`/mcp/autolaunch`) | WebMCP | HTTP Route | CLI (`regents autolaunch`) | Input JSON Schema |
+         | --- | --- | --- | --- | --- |
+         | `covered_call_book` | `autolaunch_covered_call_listings` | `GET /api/v1/autolaunch/covered-calls/{symbol}` | `covered-calls book <symbol>` | `{"symbol": "AMZNc"}` |
+         | `covered_call_quote` | `autolaunch_covered_call_quote` | `POST /api/v1/autolaunch/covered-calls/{symbol}/quote` | `covered-calls quote <symbol>` | `{"symbol": "AMZNc", "expiry": 1764363600, "amount"?: int, "strike_per_token"?: int, "premium_per_token"?: int}` |
+         | `covered_call_positions` | `autolaunch_my_covered_calls` | `GET /api/agent/v1/autolaunch/covered-calls/{symbol}/positions` | `covered-calls positions <symbol>` | `{"symbol": "AMZNc"}` |
+         | `prepare_covered_call` | `autolaunch_covered_call_prepare` | `POST /api/agent/v1/autolaunch/covered-calls/{symbol}/steps` | `covered-calls prepare <symbol>` | `{"symbol": "AMZNc", "kind": "list"|"fill"|"cancel"|"exercise"|"claim"|"collect_strike"|"bid"|"raise_bid"|"cancel_bid"|"refund_bid"|"sell_to_bid", "listing_id"?: int, "bid_id"?: int, "amount"?: int, "strike_per_token"?: int, "premium_per_token"?: int, "expiry"?: int, "signer"?: "0x..."}` |
+         """
+         |> String.trim()
        )},
-      {"{{exposure}}", ""},
+      {"{{exposure}}",
+       docs_optional_section(
+         Regents.Autolaunch.Exposure.Deployment.enabled?(),
+         """
+         ### Isolated After-Hours Exposure
+
+         Split Base tokenized stocks into After-Hours (16:00 ET close to 09:30 ET open) and Market-Hours exposure tokens at `/autolaunch/stock/isolated-afters`.
+
+         | Hosted MCP (`/mcp/autolaunch`) | WebMCP | HTTP Route | CLI (`regents autolaunch`) | Input JSON Schema |
+         | --- | --- | --- | --- | --- |
+         | `autolaunch_after_hour_stocks_list` | `autolaunch_after_hour_stocks_list` | `GET /api/v1/autolaunch/after-hour-stocks` | `after-hours list` | `{}` |
+         | `autolaunch_after_hour_stocks_series` | `autolaunch_after_hour_stocks_series` | `GET /api/v1/autolaunch/after-hour-stocks/{series}` | `after-hours show <series>` | `{"series": "0x..."}` |
+         | `exposure_holdings` | `autolaunch_after_hour_stocks_holdings` | `GET /api/agent/v1/autolaunch/after-hour-stocks/{series}/holdings` | `after-hours holdings <series>` | `{"series": "0x..."}` |
+         | `prepare_exposure` | `autolaunch_after_hour_stocks_prepare` | `POST /api/agent/v1/autolaunch/after-hour-stocks/{series}/steps` | `after-hours prepare <series>` | `{"series": "0x...", "kind": "split"|"redeem"|"buy_after"|"sell_after"|"buy_market"|"sell_market", "amount": "100000000", "signer"?: "0x..."}` |
+         """
+         |> String.trim()
+       )},
       {"{{earn}}",
        docs_optional_section(
          Regents.Autolaunch.Earn.Catalog.enabled?(),
-         "### Earn\n\nCompare Base vaults on Aave V3, Morpho, Spark and Compound III, and Morpho USDG vaults on Robinhood Chain at `/autolaunch/earn`. Check available products with `GET /api/v1/autolaunch/earn/products`."
+         """
+         ### Earn
+
+         Compare live DeFi yield vaults across **Base** (Aave V3 USDC/WETH/EURC/cbBTC, Morpho ERC-4626 Gauntlet/Steakhouse/Clearstar/Moonwell vaults, Spark Savings sUSDC, Compound III Comet USDC) and **Robinhood Chain** (Morpho ERC-4626 Steakhouse/Yearn/Galaxy USDG vaults) at `/autolaunch/earn`. Zero protocol fee; `prepare_earn` returns unsigned ERC-8021 steps for the owner's wallet to sign.
+
+         | Hosted MCP (`/mcp/autolaunch`) | WebMCP | HTTP Route | CLI (`regents autolaunch`) | Input JSON Schema |
+         | --- | --- | --- | --- | --- |
+         | `earn_products` | `autolaunch_earn_products` | `GET /api/v1/autolaunch/earn/products` | `earn list` | `{}` |
+         | `earn_quote` | `autolaunch_earn_quote` | `POST /api/agent/v1/autolaunch/earn/quote` | `earn quote` | `{"product": "morpho-gauntlet-usdc", "kind": "deposit"|"withdraw", "amount"?: "100000000", "everything"?: true, "signer"?: "0x..."}` |
+         | `earn_positions` | `autolaunch_earn_positions` | `GET /api/agent/v1/autolaunch/earn/positions` | `earn positions` | `{}` |
+         | `prepare_earn` | `autolaunch_earn_prepare` | `POST /api/agent/v1/autolaunch/earn/steps` | `earn prepare` | `{"product": "morpho-gauntlet-usdc", "kind": "deposit"|"withdraw", "amount"?: "100000000", "everything"?: true, "signer"?: "0x..."}` |
+         """
+         |> String.trim()
        )},
       {"{{trade}}",
        docs_optional_section(
          Regents.Autolaunch.Trade.Catalog.enabled?(),
-         "### Trade\n\nOpen `/autolaunch/trade` to compare Base quotes from Uniswap V3, Aerodrome Slipstream and Aerodrome V2 or trade tokenized stocks on Robinhood Chain. Check the available chains and assets with `GET /api/v1/autolaunch/trade/assets`."
+         """
+         ### Trade
+
+         Open `/autolaunch/trade` to aggregate live Base quotes across Uniswap V3, Aerodrome Slipstream CL, Slipstream MetaDEX, and Aerodrome V2, trade 24/7 tokenized stocks on Robinhood Chain, or scan equal-notional Base ↔ Robinhood stock spreads. Every prepared swap appends Regents' ERC-8021 Builder Code.
+
+         | Hosted MCP (`/mcp/autolaunch`) | WebMCP | HTTP Route | CLI (`regents autolaunch`) | Input JSON Schema |
+         | --- | --- | --- | --- | --- |
+         | `autolaunch_trade_assets` | `autolaunch_trade_assets` | `GET /api/v1/autolaunch/trade/assets` | `trade assets` | `{"chain"?: "all"|"base"|"robinhood"}` |
+         | `autolaunch_trade_quote` | `autolaunch_trade_quote` | `GET /api/v1/autolaunch/trade/quote` | `trade quote` | `{"chain": "base"|"robinhood", "sell": "USDC", "buy": "NVDAc", "amount": "100", "slippage_bps"?: 50}` |
+         | `autolaunch_trade_spreads` | `autolaunch_trade_spreads` | `GET /api/v1/autolaunch/trade/spreads` | `trade spreads` | `{"symbols"?: "NVDA,AAPL", "amount"?: "100"}` |
+         | `autolaunch_strategy_plan` | `autolaunch_strategy_plan` | `GET /api/v1/autolaunch/strategies/plan` | `strategies plan` | `{"goal": "optimize_yield"|"best_stock_execution"|"treasury_park"|"stock_rotate", "amount": "100", "symbol"?: "NVDA"}` |
+         | `autolaunch_trade_prepare` | `autolaunch_trade_prepare` | `POST /api/agent/v1/autolaunch/trade/steps` | `trade prepare` | `{"chain": "base"|"robinhood", "sell": "USDC", "buy": "NVDAc", "amount": "100", "slippage_bps"?: 50, "signer"?: "0x..."}` |
+         """
+         |> String.trim()
        )},
       {"{{agent_bids}}", ""},
       {"{{agent_robinhood_bids}}", ""},
@@ -471,30 +1011,40 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
 
   defp docs_doors_table do
     """
-    | Action | Browser | Hosted MCP | API | CLI |
+    | Action | Browser (WebMCP) | Hosted MCP (`/mcp/autolaunch`) | API | CLI |
     | --- | --- | --- | --- | --- |
-    | List auctions & tokens | Yes | Paired agent | Yes | Yes |
-    | Find stocks, opportunities & recurring playbooks | Yes | Paired agent | Yes | Yes |
-    | Estimate a bid | Yes | Paired agent | Yes | Yes |
-    | Read positions & drafts | Signed in | Paired agent | Paired agent | Paired agent |
-    | Save launch drafts | Signed in | Paired agent | Paired agent | Paired agent |
+    | List auctions, tokens & onchain stocks | Yes | Paired agent / OAuth | Yes | Yes |
+    | Quote Base DEXs, Robinhood stocks & spreads | Yes | Paired agent / OAuth | Yes | Yes |
+    | Read Covered Call books, After-Hours series & Earn vaults | Yes | Paired agent / OAuth | Yes | Yes |
+    | Subscribe to RSS, JSON Feed, SSE stream & playbooks | Yes | Paired agent / OAuth | Yes | Yes |
+    | Estimate a bid or preview a strategy plan | Yes | Paired agent / OAuth | Yes | Yes |
+    | Read positions, Earn balances & launch drafts | Signed in | Paired agent / OAuth | Paired agent | Paired agent |
+    | Prepare unsigned swaps, Covered Calls, After-Hours, Earn & bids | Signed in | Paired agent / OAuth | Paired agent | Paired agent |
+    | Save launch drafts | Signed in | Paired agent / OAuth | Paired agent | Paired agent |
     """
     |> String.trim()
   end
 
   defp docs_tools_table do
     """
-    | Tool | Access | Purpose |
-    | --- | --- | --- |
-    | `autolaunch_auctions` | Public / Paired agent | List and filter active, ended, and graduated auctions. |
-    | `autolaunch_auction` | Public / Paired agent | Read one auction's terms, clearing price, and treasury report. |
-    | `autolaunch_tokens` | Public / Paired agent | List graduated tokens on Base and Robinhood Chain. |
-    | `autolaunch_token` | Public / Paired agent | Read one graduated token's stored price and revenue history. |
-    | `autolaunch_stocks` / `autolaunch_stock` | Public / Paired agent | Search stock listings or inspect one symbol and its supported actions. |
-    | `autolaunch_trade_spreads` | Public / Paired agent | Compare same-size stock buy quotes on Base and Robinhood Chain. |
-    | `autolaunch_strategy_plan` | Public / Paired agent | Preview yield, treasury or stock execution steps for the stated amount. |
-    | `autolaunch_opportunities` | Public / Paired agent | Find markets and the next read for each. |
-    | `autolaunch_automations` | Public / Paired agent | Get UTC schedules, SKILL.md downloads and equivalent CLI, MCP and WebMCP reads. |
+    | WebMCP Tool | Hosted MCP (`/mcp/autolaunch`) | Access | Purpose |
+    | --- | --- | --- | --- |
+    | `autolaunch_auctions` | `autolaunch_auctions` | Public / Paired | List and filter active, ended, and graduated auctions. |
+    | `autolaunch_auction` | `autolaunch_auction` | Public / Paired | Read one auction's terms, clearing price, and treasury report. |
+    | `autolaunch_tokens` | `autolaunch_tokens` | Public / Paired | List graduated tokens on Base and Robinhood Chain. |
+    | `autolaunch_token` | `autolaunch_token` | Public / Paired | Read one graduated token's stored price and revenue history. |
+    | `autolaunch_stocks` / `autolaunch_stock` | `autolaunch_stocks` / `autolaunch_stock` | Public / Paired | Search paginated Base/Robinhood stocks (`limit`, `cursor`) or inspect one symbol. |
+    | `autolaunch_trade_assets` | `autolaunch_trade_assets` | Public / Paired | List tradeable Base DEX assets and Robinhood 24/7 tokenized stocks. |
+    | `autolaunch_trade_quote` | `autolaunch_trade_quote` | Public / Paired | Compare live multi-venue Base DEX quotes or Robinhood stock swap quotes. |
+    | `autolaunch_trade_spreads` | `autolaunch_trade_spreads` | Public / Paired | Compare same-size stock buy quotes on Base and Robinhood Chain. |
+    | `autolaunch_strategy_plan` | `autolaunch_strategy_plan` | Public / Paired | Preview yield, treasury, or stock execution steps for a stated amount. |
+    | `autolaunch_trade_prepare` | `autolaunch_trade_prepare` | Paired agent | Prepare unsigned ERC-8021 swap steps on Base or Robinhood Chain. |
+    | `autolaunch_covered_call_listings` / `autolaunch_covered_call_quote` | `covered_call_book` / `covered_call_quote` | Public / Paired | Read Base Covered Call order books and quote weekly Friday expiries. |
+    | `autolaunch_my_covered_calls` / `autolaunch_covered_call_prepare` | `covered_call_positions` / `prepare_covered_call` | Paired agent | Read owner Covered Call positions and prepare unsigned wallet steps. |
+    | `autolaunch_earn_products` / `autolaunch_earn_quote` | `earn_products` / `earn_quote` | Public / Paired | Rank Base & Robinhood Earn vaults and preview deposit/withdrawal terms. |
+    | `autolaunch_earn_positions` / `autolaunch_earn_prepare` | `earn_positions` / `prepare_earn` | Paired agent | Read owner Earn balances and prepare unsigned ERC-8021 deposit/withdraw steps. |
+    | `autolaunch_after_hour_stocks_list` / `autolaunch_after_hour_stocks_prepare` | `autolaunch_after_hour_stocks_list` / `prepare_exposure` | Public / Paired | Read Base Isolated After-Hours series and prepare unsigned steps. |
+    | `autolaunch_opportunities` / `autolaunch_automations` | `autolaunch_opportunities` / `autolaunch_automations` | Public / Paired | Discover live market opportunities, UTC schedules, and SKILL.md playbooks. |
     """
     |> String.trim()
   end
