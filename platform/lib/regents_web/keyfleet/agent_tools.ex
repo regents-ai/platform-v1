@@ -37,6 +37,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools do
     resource RegentsWeb.Keyfleet.AgentTools.Notebooks
     resource RegentsWeb.Keyfleet.AgentTools.Chain
     resource RegentsWeb.Keyfleet.AgentTools.Trading
+    resource RegentsWeb.Keyfleet.AgentTools.Influencer
   end
 
   @browser_tools Map.new(Regents.Keyfleet.Capabilities.tools(), &{&1["name"], &1})
@@ -55,6 +56,7 @@ defmodule RegentsWeb.Keyfleet.AgentTools do
   @notebooks RegentsWeb.Keyfleet.AgentTools.Notebooks
   @chain RegentsWeb.Keyfleet.AgentTools.Chain
   @trading RegentsWeb.Keyfleet.AgentTools.Trading
+  @influencer RegentsWeb.Keyfleet.AgentTools.Influencer
 
   @tools [
     workspace_show: {@workspace, :show, "Keyfleet item", :read},
@@ -98,6 +100,14 @@ defmodule RegentsWeb.Keyfleet.AgentTools do
     seasons_coins: {@seasons, :coins, "Keyfleet coins", :read},
     seasons_leaderboard: {@trading, :seasons_leaderboard, "Keyfleet season leaderboard", :read},
     personal_fleets_list: {@trading, :personal_fleets, "Keyfleet personal fleets", :read},
+    personal_fleets_create:
+      {@trading, :personal_fleets_create, "Keyfleet new personal fleet", :once},
+    influencer_fleets_list: {@influencer, :fleets_list, "Keyfleet influencer fleets", :read},
+    influencer_fleet_show: {@influencer, :fleet_show, "Keyfleet influencer fleet", :read},
+    influencer_quote: {@influencer, :quote, "Keyfleet influencer quote", :read},
+    influencer_register:
+      {@influencer, :register, "Keyfleet register influencer fleet", :repeatable},
+    influencer_prepare_tx: {@influencer, :prepare_tx, "Keyfleet influencer prepare tx", :read},
     trading_takes_list: {@trading, :takes_list, "Keyfleet trading takes", :read},
     trading_takes_open: {@trading, :takes_open, "Keyfleet open take", :once},
     trading_takes_revise: {@trading, :takes_revise, "Keyfleet revise take", :once},
