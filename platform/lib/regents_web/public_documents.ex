@@ -574,11 +574,11 @@ defmodule RegentsWeb.PublicDocuments do
 
   defp share_image_alt("/cloak" <> _),
     do:
-      "Cloak your agents — open-source, MacOS, recent local models, verifiable private cloud AI, with the animated dithered Cloak crown and Tor startup verification steps"
+      "Cloak your agents: free open-source macOS app for private local AI on Apple silicon and verifiable cloud inference, with the animated dithered Cloak crown and Tor startup verification steps"
 
   defp share_image_alt("/docs/cloak" <> _),
     do:
-      "Cloak your agents — open-source, MacOS, recent local models, verifiable private cloud AI, with the animated dithered Cloak crown and Tor startup verification steps"
+      "Cloak your agents: free open-source macOS app for private local AI on Apple silicon and verifiable cloud inference, with the animated dithered Cloak crown and Tor startup verification steps"
 
   defp share_image_alt("/"),
     do:

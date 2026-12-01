@@ -10,7 +10,7 @@ const ffmpeg = "/Users/sean/.darkbloom/bin/ffmpeg";
 const iconGif = path.join(root, "platform/priv/static/images/cloak/icon-loop.gif");
 const outPng = path.join(root, "platform/priv/static/images/share/cloak.png");
 const outGif = path.join(root, "platform/priv/static/images/share/cloak.gif");
-const outMp4 = "/Users/sean/.gemini/antigravity/brain/d6c111e9-fab1-4bd2-8094-703f23f0508b/cloak-share-card.mp4";
+const outMp4 = process.env.CLOAK_MP4_OUT || null;
 
 const tmpIcon = "/tmp/cloak-share-icon-frames";
 const tmpCard = "/tmp/cloak-share-card-frames";
@@ -86,14 +86,17 @@ const iconFiles = fs.readdirSync(tmpIcon).filter((f) => f.endsWith(".png")).sort
     outGif,
   ], { stdio: "ignore" });
 
-  // Build crisp H.264 MP4 (for X/Twitter direct video upload)
-  execFileSync(ffmpeg, [
-    "-y", "-framerate", "16", "-i", path.join(tmpCard, "c_%03d.png"),
-    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", "-movflags", "+faststart",
-    outMp4,
-  ], { stdio: "ignore" });
+  // Build crisp H.264 MP4 when CLOAK_MP4_OUT is requested (for X/Twitter direct video upload)
+  if (outMp4) {
+    fs.mkdirSync(path.dirname(outMp4), { recursive: true });
+    execFileSync(ffmpeg, [
+      "-y", "-framerate", "16", "-i", path.join(tmpCard, "c_%03d.png"),
+      "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", "-movflags", "+faststart",
+      outMp4,
+    ], { stdio: "ignore" });
+  }
 
   console.log("PNG:", outPng, fs.statSync(outPng).size, "bytes");
   console.log("GIF:", outGif, fs.statSync(outGif).size, "bytes");
-  console.log("MP4:", outMp4, fs.statSync(outMp4).size, "bytes");
+  if (outMp4) console.log("MP4:", outMp4, fs.statSync(outMp4).size, "bytes");
 })();
