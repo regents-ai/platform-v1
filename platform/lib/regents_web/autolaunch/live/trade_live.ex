@@ -890,7 +890,7 @@ defmodule RegentsWeb.Autolaunch.TradeLive do
             id="spread-symbols"
             name="symbols"
             value={assigns[:spread_symbol]}
-            placeholder="All ten, or AAPL,NVDA"
+            placeholder="All 16, or AAPL,NVDA"
           />
           <P.button type="submit">Compare prices</P.button>
         </form>

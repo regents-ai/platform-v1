@@ -202,7 +202,7 @@
         "properties": {
           "symbols": {
             "type": "string",
-            "description": "Comma-separated shared tickers, such as AAPL,NVDA. Omit for all ten."
+            "description": "Comma-separated shared tickers, such as AAPL,NVDA. Omit for all 16."
           },
           "amount": {
             "type": "string",

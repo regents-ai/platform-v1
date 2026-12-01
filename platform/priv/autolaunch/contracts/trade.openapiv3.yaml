@@ -126,7 +126,7 @@ paths:
         - name: symbols
           in: query
           required: false
-          description: "Comma-separated shared tickers, such as AAPL,NVDA. Omit for all ten."
+          description: "Comma-separated shared tickers, such as AAPL,NVDA. Omit for all 16."
           schema: {"type": "string"}
         - name: amount
           in: query

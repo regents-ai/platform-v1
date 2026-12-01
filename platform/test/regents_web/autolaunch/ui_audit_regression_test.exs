@@ -221,13 +221,11 @@ defmodule RegentsWeb.Autolaunch.UiAuditRegressionTest do
     assert token_page_css =~ ".token-trade__tabs"
     assert token_page_css =~ ".token-trade__ink"
     assert token_page_css =~ ".token-claim__card"
+    assert token_page_css =~ ".price-chart { --price-line:"
+    assert token_page_css =~ ".price-chart__scale"
 
     market_css = File.read!("assets/css/autolaunch/pages/market.css")
-    assert market_css =~ ".price-chart__scale"
     assert market_css =~ ".autolaunch-convert__row"
-
-    autolaunch_css = File.read!("assets/css/autolaunch/pages/autolaunch.css")
-    assert autolaunch_css =~ ".price-chart { --price-line:"
 
     heading_css = File.read!("assets/css/autolaunch/components/token_heading.css")
     assert heading_css =~ "/images/autolaunch/dexscreener-mark.png"

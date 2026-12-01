@@ -607,16 +607,17 @@ defmodule RegentsWeb.Autolaunch.PerfectUITest do
     assert expired.assigns.spreads["AAPLc"].label == "Dual-listed · Compare spread"
   end
 
-  test "dual-listed routes outside the admitted spread scan open the counterpart's quote" do
+  test "expanded dual-listed routes like AMD are admitted to the spread scan and link to compare" do
     alias RegentsWeb.Autolaunch.StockLive
 
     for {symbol, path} <- [
-          {"AMDc", "/autolaunch/trade?chain=robinhood&sell=USDG&buy=AMD"},
-          {"AMD", "/autolaunch/trade?chain=base&sell=USDC&buy=AMDc"}
+          {"AMDc", "/autolaunch/trade?chain=base&buy=AMDc"},
+          {"AMD", "/autolaunch/trade?chain=robinhood&buy=AMD"}
         ] do
       {:ok, stock} = StockLive.mount(%{"symbol" => symbol}, %{}, %Phoenix.LiveView.Socket{})
       page = discovery_html(StockLive.render(stock.assigns))
       assert Floki.attribute(page, "a.stock-spread", "href") == [path]
+      assert Floki.text(Floki.find(page, "a.stock-spread")) =~ "Compare spread"
     end
   end
 
