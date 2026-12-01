@@ -333,7 +333,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
                   <span class="cloak-app-row__icon" aria-hidden="true">&lt;/&gt;</span>
                   <span>Coding agents &amp; editors</span>
                 </span>
-                <span class="cloak-app-row__right">Claude Code, OpenCode, Goose, Cursor</span>
+                <span class="cloak-app-row__right">Claude Code, Codex, Grok Build, OpenCode + any SDK</span>
               </div>
               <div class="cloak-app-row">
                 <span class="cloak-app-row__left">
@@ -546,7 +546,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
         <div class="cloak-section__head">
           <h2 id="cloak-build-heading">Build on Cloak</h2>
           <p>
-            Give Claude Code, OpenCode, Goose, Cursor, Cline, Aider, and your own scripts one
+            Give Claude Code, Codex, Grok Build, OpenCode, Goose, Hermes, Cline, Aider, and your own scripts one
             localhost Anthropic &amp; OpenAI API with Universal Privacy Shield, Spend Guardrails, and Tor routing.
           </p>
         </div>
@@ -555,7 +555,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
           <div class="cloak-dev__copy">
             <h3>Anthropic &amp; OpenAI local API</h3>
             <p>
-              Point Claude Code, OpenCode, Goose, Cursor, Cline, or any Anthropic/OpenAI SDK at
+              Point Claude Code, Codex, Grok Build, OpenCode, Goose, Hermes, or any Anthropic/OpenAI SDK at
               CloakDoor. Route across all 5 rails with fail-closed Privacy Shield, Spend Guardrails, and local rephrasing.
             </p>
             <ul class="cloak-checks">

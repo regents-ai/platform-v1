@@ -133,7 +133,7 @@ defmodule RegentsWeb.PublicDocuments do
        "Live support, HTTP 402 diagnostics (x402 & MPP / Tempo), and active critical CVE security terminal for AI agents in agentic commerce."},
     "/cloak" =>
       {"Regents Cloak — Private Local & Cloud AI App for Mac",
-       "Regents Cloak is a free, open-source (MIT) macOS menu bar app to chat with offline models on Apple silicon (MLX, llama.cpp), redact secrets with zero telemetry via CloakDoor (127.0.0.1:8742) for Claude Code and Cursor, and use optional TEE, Tor, and zkAPI private cloud rails."},
+       "Regents Cloak — free MIT Mac app for offline models on Apple silicon (MLX, llama.cpp), zero-telemetry CloakDoor (127.0.0.1:8742) for Claude Code, Codex, Grok Build, OpenCode & any OpenAI/Anthropic agent, plus optional TEE, Tor & zkAPI cloud rails."},
     "/cloak/download/mac" =>
       {"Download Regents Cloak for Mac",
        "Your download of Regents Cloak for Apple silicon Mac is starting. Drag Cloak to Applications and find it in the menu bar."},

@@ -1,6 +1,6 @@
 ## Overview
 
-Regents Cloak includes **CloakDoor**, a localhost-only Anthropic Messages and OpenAI Chat Completions gateway at `http://127.0.0.1:8742` (`acceptLocalOnly = true`, cross-site browser `Origin` headers rejected). Use it to run **Claude Code**, **OpenCode**, **Goose**, **Codex**, **Grok Build**, **Cursor**, **Cline**, **Aider**, or any Anthropic/OpenAI SDK through Cloak's **Universal Privacy Shield** (Secret Tripwire + reversible alias masking + opt-in on-device `NewmeanPII`), per-app **Spend Guardrails**, and all **5 routing rails** (`Local ($0)`, `NEAR TEE`, `Venice`, `Boundless / Tempo`, and `zkAPI Anon`).
+Regents Cloak includes **CloakDoor**, a localhost-only Anthropic Messages and OpenAI Chat Completions gateway at `http://127.0.0.1:8742` (`acceptLocalOnly = true`, cross-site browser `Origin` headers rejected). Use it to run **Claude Code**, **Codex**, **Grok Build**, **OpenCode**, **Goose**, **Hermes**, **Cline**, **Aider**, or any Anthropic/OpenAI SDK through Cloak's **Universal Privacy Shield** (Secret Tripwire + reversible alias masking + opt-in on-device `NewmeanPII`), per-app **Spend Guardrails**, and all **5 routing rails** (`Local ($0)`, `NEAR TEE`, `Venice`, `Boundless / Tempo`, and `zkAPI Anon`).
 
 > **Terminology map:** **Local AI** is Cloak's offline chat mode (`⌘1`), **Local ($0)** is the zero-cost `CloakDoor` rail, and **`Local Mac only`** is the master Security Profile (**Settings → General → Allowed connections**) that hard-blocks all cloud chat modes, cloud `CloakDoor` rails, wallets, and network serving.
 
@@ -17,7 +17,7 @@ Open **Settings → Connected Apps** inside Regents Cloak.
 
 ### Option A: 1-Click Connect (Detected on This Mac)
 
-If Claude Code, OpenCode, Goose, Codex, Grok Build, or Cursor is installed on your Mac, Cloak shows it under **Settings → Connected Apps → Detected on This Mac**:
+If Claude Code, Codex, Grok Build, OpenCode, or Goose is installed on your Mac, Cloak shows it under **Settings → Connected Apps → Detected on This Mac**:
 
 1. Click **Connect** next to **Claude Code**.
 2. Cloak automatically:
@@ -30,7 +30,7 @@ If Claude Code, OpenCode, Goose, Codex, Grok Build, or Cursor is installed on yo
 ### Option B: Manual Key Creation & Setup Presets
 
 1. Under **Settings → Connected Apps → Apps**, click **Connect an app…**.
-2. Type an app name (or click a quick chip: `Claude Code`, `OpenCode`, `Goose`, `Cursor`, `Cline`) and click **Create Key**.
+2. Type an app name (or click a quick chip: `Claude Code`, `Codex`, `Grok Build`, `OpenCode`, `Goose`) and click **Create Key**.
 3. Copy the displayed `cloak-<64 hex>` key immediately—**Cloak displays the raw key only once** (it stores only the SHA-256 fingerprint).
 4. Pick a segmented setup preset (`Claude Code`, `OpenCode`, `Goose`, or `OpenAI / Other`) to copy the exact launch command or config snippet:
    - **Claude Code preset:** `ANTHROPIC_BASE_URL=http://127.0.0.1:8742 ANTHROPIC_API_KEY=<key> CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 claude`

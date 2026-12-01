@@ -144,7 +144,7 @@ Every chat thread in Cloak is **strictly self-contained**—across different mod
 
 ## Local Agent Box & Connected Apps (`CloakDoor`)
 
-> **Need the step-by-step Claude Code / OpenCode / Goose / Cursor setup guide?** Read the dedicated single-page quickstart: [Claude Code & CloakDoor Quickstart](/docs/cloak/claude-code) (covers 1-Click Connect, manual key creation/rotation/revocation, per-app rail selection, `ANTHROPIC_API_KEY` vs `ANTHROPIC_AUTH_TOKEN`, Claude model alias mapping, limits, `curl` + tripwire smoke tests, and `cloak` CLI setup).
+> **Need the step-by-step CloakDoor coding-agent setup guide?** Read the dedicated single-page quickstart: [Claude Code & CloakDoor Quickstart](/docs/cloak/claude-code) (covers 1-Click Connect for Claude Code, Codex, Grok Build, OpenCode, and Goose, manual key creation/rotation/revocation for any OpenAI/Anthropic client, per-app rail selection, `ANTHROPIC_API_KEY` vs `ANTHROPIC_AUTH_TOKEN`, Claude model alias mapping, limits, `curl` + tripwire smoke tests, and `cloak` CLI setup).
 
 ### Local Agent Box (`Pi`)
 
@@ -170,7 +170,7 @@ claude
 ```
 
 ```python
-# OpenAI Chat Completions API (Cursor, Cline, Aider, OpenCode, Goose, Python)
+# OpenAI Chat Completions API (Codex, Grok Build, OpenCode, Goose, Hermes, Cline, Aider, Python)
 from openai import OpenAI
 
 client = OpenAI(base_url="http://127.0.0.1:8742/v1", api_key="<cloak-app-key>")

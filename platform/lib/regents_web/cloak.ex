@@ -208,7 +208,7 @@ defmodule RegentsWeb.Cloak do
   ]
 
   @api_bullets [
-    "Localhost-only http://127.0.0.1:8742 with per-app bearer keys, 1-click Test Connection, and setup presets for Claude Code, OpenCode, and Goose",
+    "Localhost-only http://127.0.0.1:8742 with per-app bearer keys, 1-click Test Connection, and setup presets for Claude Code, Codex, Grok Build, OpenCode, and Goose",
     "Speaks both Anthropic Messages (/v1/messages, streaming, tools, Claude aliases) and OpenAI (/v1/chat/completions, /v1/models)",
     "Routes across all 5 rails—Local ($0), NEAR TEE, Venice (Base USDC), Boundless (Tempo USDC.e), and zkAPI Anon—with opt-in Smart Private Cloud failover",
     "Universal Privacy Shield: pre-send Secret Tripwire, reversible alias masking, and opt-in fail-closed Neural PII (NewmeanPII) with explicit Degraded (regex-only) mode",
@@ -301,7 +301,7 @@ defmodule RegentsWeb.Cloak do
   @agent %{
     title: "Agent Sandbox & Connected Apps",
     summary:
-      "Run Cloak's Pi coding agent inside a throwaway Linux microVM with no Mac file access, or connect Claude Code, OpenCode, Goose, Grok Build, Cursor, Cline, and Aider through CloakDoor at http://127.0.0.1:8742 across all 5 rails.",
+      "Run Cloak's Pi coding agent inside a throwaway Linux microVM with no Mac file access, or connect Claude Code, Codex, Grok Build, OpenCode, Goose, Hermes, Cline, Aider, and any OpenAI/Anthropic SDK through CloakDoor at http://127.0.0.1:8742 across all 5 rails.",
     bullets: [
       "Anthropic & OpenAI parity: serves /v1/messages (streaming, tool calling, Claude aliases) and /v1/chat/completions across Local ($0), NEAR TEE, Venice (Base USDC), Boundless (Tempo USDC.e), and zkAPI Anon.",
       "Universal Privacy Shield & Spend Guardrails: pre-send Secret Tripwire, reversible alias masking, opt-in fail-closed Neural PII (NewmeanPII) with explicit Degraded (regex-only) opt-in, plus per-request/daily USD caps and corrupt-ledger quarantine.",
@@ -887,7 +887,7 @@ defmodule RegentsWeb.Cloak do
       "author" => %{"@id" => RegentsWeb.PublicDocuments.url("/#organization")},
       "publisher" => %{"@id" => RegentsWeb.PublicDocuments.url("/#organization")},
       "description" =>
-        "Regents Cloak is a free, open-source (MIT) macOS menu bar app for Apple silicon combining offline local AI (Apple MLX, llama.cpp), zero-telemetry CloakDoor (127.0.0.1:8742) secret redaction for Claude Code and Cursor, and optional hardware-attested TEE, Tor, and zkAPI cloud rails.",
+        "Regents Cloak is a free, open-source (MIT) macOS menu bar app for Apple silicon combining offline local AI (Apple MLX, llama.cpp), zero-telemetry CloakDoor (127.0.0.1:8742) secret redaction for Claude Code, Codex, Grok Build, OpenCode, Goose, and any OpenAI/Anthropic coding agent, and optional hardware-attested TEE, Tor, and zkAPI cloud rails.",
       "sameAs" => [
         @source_url,
         @releases_url
