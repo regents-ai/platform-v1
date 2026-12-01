@@ -20,6 +20,36 @@ defmodule RegentsWeb.Autolaunch.Components.HomeProducts do
 
   use Phoenix.Component
 
+  alias Regents.Autolaunch.Earn.{Answer, Catalog, SharedTerms}
+
+  @doc """
+  The highest cached annual rate accepting deposits. Earn reports annualized rates
+  across protocols, with no uniform compounding basis for an APY conversion.
+  A cold cache never triggers a chain read.
+  """
+  def cached_earn_leader do
+    cache = SharedTerms.cache()
+
+    if Catalog.enabled?() and Process.whereis(cache) != nil do
+      rates =
+        for product <- Catalog.available_products(),
+            {:ok, generation} <- [Cachex.get(cache, {:landed, product.id})],
+            key = {product.id, generation || 0},
+            now = System.monotonic_time(:millisecond),
+            {:ok, ttl} <- [Cachex.ttl(cache, key)],
+            is_integer(ttl) and ttl > 0,
+            {:ok, %{status: :open, rate: rate, capacity: capacity, block: block}} <-
+              [Cachex.get(cache, key)],
+            is_integer(rate) and rate >= 0 and capacity != :full do
+          %{protocol: product.protocol, rate: rate, block: block.number, expires_at: now + ttl}
+        end
+
+      Enum.max_by(rates, & &1.rate, fn -> nil end)
+    end
+  end
+
+  attr :earn_leader, :map, default: nil
+
   @doc "Direct entry points for a visitor comparing markets before choosing a position."
   def market_links(assigns) do
     ~H"""
@@ -27,7 +57,14 @@ defmodule RegentsWeb.Autolaunch.Components.HomeProducts do
       <h2 id="home-opportunities">Opportunities</h2>
       <nav class="market-list__routes" aria-label="Explore markets">
         <.link :if={Regents.Autolaunch.Trade.Catalog.enabled?()} navigate="/autolaunch/trade">Trade</.link>
-        <.link :if={Regents.Autolaunch.Earn.Catalog.enabled?()} navigate="/autolaunch/earn">Compare Earn rates</.link>
+        <.link :if={Catalog.enabled?()} navigate="/autolaunch/earn">
+          <span
+            :if={@earn_leader}
+            class="home-earn-rate"
+            title={"Highest cached rate accepting deposits · Block #{@earn_leader.block}"}
+          >Best Earn rate {Answer.yearly_percent(@earn_leader.rate)}%/yr · {@earn_leader.protocol}</span>
+          <span :if={!@earn_leader}>Compare Earn rates</span>
+        </.link>
         <.link navigate="/autolaunch/stocks">Browse stock pairs</.link>
         <.link
           :if={Regents.Autolaunch.CoveredCalls.Deployment.enabled?()}

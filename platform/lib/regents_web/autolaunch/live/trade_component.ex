@@ -75,7 +75,12 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
     end
   end
 
-  def handle_event("refresh_funds", _params, socket), do: {:noreply, socket}
+  def handle_event("refresh_funds", _params, socket) do
+    if socket.assigns[:balance_wallet],
+      do: send(self(), {:trade_wallet, socket.assigns.balance_wallet})
+
+    {:noreply, socket}
+  end
 
   def handle_event("review", _params, socket) do
     cond do
@@ -261,6 +266,17 @@ defmodule RegentsWeb.Autolaunch.TradeComponent do
     socket
     |> assign(mismatch: OnchainSteps.mismatch_note(socket.assigns.linked, socket.assigns.active))
     |> reviewed_for_signer(signer)
+    |> sync_balance_wallet()
+  end
+
+  defp sync_balance_wallet(socket) do
+    %{linked: linked, signed_in: primary, active: active} = socket.assigns
+    wallet = if is_list(linked), do: OnchainSteps.shown_wallet(linked, primary, active)
+
+    if connected?(socket) and socket.assigns[:balance_wallet] != wallet,
+      do: send(self(), {:trade_wallet, wallet})
+
+    assign(socket, balance_wallet: wallet)
   end
 
   defp reviewed_for_signer(%{assigns: %{review: %{signer: signer}}} = socket, signer), do: socket

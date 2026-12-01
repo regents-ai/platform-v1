@@ -13,6 +13,7 @@ defmodule RegentsWeb.Autolaunch.TokenLive do
 
   alias Regents.Autolaunch.Lab
   alias Regents.Autolaunch.{Pool, PoolFees, TreasurySecurity}
+  alias Regents.Autolaunch.Trade.Catalog
 
   alias RegentsWeb.Autolaunch.Components.{
     ChainIcon,
@@ -219,6 +220,7 @@ defmodule RegentsWeb.Autolaunch.TokenLive do
               <.pool_status :if={!@pool.ok?} pool={@pool} />
             </:pane>
           </.trade_widget>
+          <.quote_swap auction={@page_record.auction} />
           <.claim_reading pool={@pool} />
           <.live_component
             :if={@pool.ok?}
@@ -271,6 +273,39 @@ defmodule RegentsWeb.Autolaunch.TokenLive do
     <.states page_status={@page_status} />
     """
   end
+
+  attr :auction, :map, required: true
+
+  def quote_swap(assigns) do
+    assigns = assign(assigns, :currency, quote_currency(:base, assigns.auction))
+
+    ~H"""
+    <.link
+      :if={@currency}
+      class="token-page__quote-swap"
+      navigate={~p"/autolaunch/trade?#{[chain: :base, sell: "USDC", buy: @currency]}"}
+    >Need {@currency}? Swap USDC → {@currency}</.link>
+    """
+  end
+
+  def quote_currency(chain, %{chain_id: chain_id, quote_token_symbol: symbol} = auction) do
+    with true <- chain in Catalog.active_chains(),
+         {:ok, %{chain_id: ^chain_id, symbol: currency, address: address}} <-
+           Catalog.find_asset(chain, symbol),
+         true <- currency != RegentsWeb.Autolaunch.StockLive.stable(chain),
+         true <- matching_quote?(Map.get(auction, :quote_token_address), address) do
+      currency
+    else
+      _unavailable -> nil
+    end
+  end
+
+  defp matching_quote?(nil, _address), do: true
+
+  defp matching_quote?(stored, address) when is_binary(stored),
+    do: String.downcase(stored) == address
+
+  defp matching_quote?(_stored, _address), do: false
 
   # The page draws its own price chart once the pool has two prices to join.
   defp own_chart(%{ok?: true, result: %{prices: %{points: [_first, _second | _rest]}}}, id),

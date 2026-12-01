@@ -302,6 +302,7 @@ defmodule RegentsWeb.Components.AppSidebar do
            {"Stocks", "/autolaunch/stocks"},
            {"Portfolio", "/autolaunch/portfolio"}
          ] ++
+         stock_product_links() ++
          create_links() ++
          [{"Docs", "/docs/autolaunch"}] ++ earn_links()}
     ]
@@ -319,6 +320,16 @@ defmodule RegentsWeb.Components.AppSidebar do
 
   defp trade_links do
     if Regents.Autolaunch.Trade.Catalog.enabled?(), do: [{"Trade", "/autolaunch/trade"}], else: []
+  end
+
+  defp stock_product_links do
+    for {true, link} <- [
+          {Regents.Autolaunch.CoveredCalls.Deployment.enabled?(),
+           {"Covered Calls", "/autolaunch/stock/covered-call"}},
+          {Regents.Autolaunch.Exposure.Deployment.enabled?(),
+           {"After-hours", "/autolaunch/stock/isolated-afters"}}
+        ],
+        do: link
   end
 
   defp create_links do

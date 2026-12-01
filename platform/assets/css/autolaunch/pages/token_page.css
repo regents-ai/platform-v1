@@ -135,4 +135,7 @@
 .revenue-history__rows time { color: var(--color-fg-muted); font-size: .875rem; }
 .revenue-history__rows a { font-size: .875rem; text-underline-offset: .2em; }
 .revenue-history__rows strong span { color: var(--color-fg-muted); font-weight: var(--font-weight-regular); }
+
+.token-page__quote-swap { display: inline-flex; align-items: center; justify-self: start; min-height: 2.75rem; padding-inline: .5rem; font-size: .875rem; text-underline-offset: .2em; }
+.token-page__quote-swap:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 }

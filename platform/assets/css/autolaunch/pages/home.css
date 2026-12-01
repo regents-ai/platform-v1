@@ -207,6 +207,15 @@
 }
 @media (max-width: 22rem) { #home-explore .home-coin-grid { grid-template-columns: minmax(0, 1fr); } }
 
+#home-explore .home-earn-rate {
+  display: inline-block;
+  padding: 3px 9px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-variant-numeric: tabular-nums;
+}
 /* Coming next: the auctions to join now, or one quiet line while none is open. */
 #home-explore .home-next { margin: 48px 0 40px; }
 #home-explore .home-next h2 { margin: 0 0 14px; font-size: 1.125rem; }

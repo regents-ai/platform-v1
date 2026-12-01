@@ -39,6 +39,7 @@ defmodule RegentsWeb.Autolaunch.RobinhoodTokenLive do
 
   alias RegentsWeb.Autolaunch.{LabMarket, Paths, UsdValue}
   alias RegentsWeb.Autolaunch.ShareCard
+  alias RegentsWeb.Autolaunch.TokenLive
 
   def mount(%{"auction_id" => auction_id}, _session, socket),
     do:
@@ -235,6 +236,7 @@ defmodule RegentsWeb.Autolaunch.RobinhoodTokenLive do
               <.pool_status :if={!@pool.ok?} pool={@pool} />
             </:pane>
           </.trade_widget>
+          <.quote_swap auction={@token.auction} />
           <.claim_reading pool={@pool} />
           <.live_component
             :if={@pool.ok?}
@@ -275,6 +277,20 @@ defmodule RegentsWeb.Autolaunch.RobinhoodTokenLive do
       token_failed?={@token_failed?}
       token_address={@token_address}
     />
+    """
+  end
+
+  attr :auction, :map, required: true
+
+  def quote_swap(assigns) do
+    assigns = assign(assigns, :currency, TokenLive.quote_currency(:robinhood, assigns.auction))
+
+    ~H"""
+    <.link
+      :if={@currency}
+      class="token-page__quote-swap"
+      navigate={~p"/autolaunch/trade?#{[chain: :robinhood, sell: "USDG", buy: @currency]}"}
+    >Need {@currency}? Swap USDG → {@currency}</.link>
     """
   end
 

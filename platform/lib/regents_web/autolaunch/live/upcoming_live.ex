@@ -15,10 +15,15 @@ defmodule RegentsWeb.Autolaunch.UpcomingLive do
 
   alias Regents.Autolaunch.Stocks.{Directory, UpcomingCatalog}
   alias RegentsWeb.Autolaunch.Components.HomeProducts
+  alias RegentsWeb.Autolaunch.StockLive
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, RegentsWeb.Autolaunch.PublicDocuments.page("/autolaunch/stocks"))}
+    {:ok,
+     socket
+     |> StockLive.subscribe_spreads()
+     |> StockLive.assign_spreads()
+     |> assign(RegentsWeb.Autolaunch.PublicDocuments.page("/autolaunch/stocks"))}
   end
 
   @impl true
@@ -40,6 +45,12 @@ defmodule RegentsWeb.Autolaunch.UpcomingLive do
   def handle_event("filter", params, socket) do
     {:noreply, push_patch(socket, to: ~p"/autolaunch/stocks?#{UpcomingCatalog.filters(params)}")}
   end
+
+  @impl true
+  def handle_info(:stock_spreads_updated, socket),
+    do: {:noreply, StockLive.assign_spreads(socket)}
+
+  def handle_info(_notification, socket), do: {:noreply, socket}
 
   @impl true
   def render(assigns) do
@@ -126,6 +137,7 @@ defmodule RegentsWeb.Autolaunch.UpcomingLive do
             name={name}
             query={@query}
             stocks={stocks}
+            spreads={@spreads}
           />
         </div>
       </section>
@@ -141,6 +153,7 @@ defmodule RegentsWeb.Autolaunch.UpcomingLive do
   attr :id, :string, required: true
   attr :name, :string, required: true
   attr :chain, :atom, required: true
+  attr :spreads, :map, required: true
   attr :stocks, :list, required: true
   attr :query, :map, required: true
 
@@ -163,12 +176,24 @@ defmodule RegentsWeb.Autolaunch.UpcomingLive do
               {@name} · Pending verification
             </span>
           </.link>
-          <div :if={stock.trade_url || stock.launch_url} class="upcoming-stock__actions">
+          <.link
+            :if={stock.tradeable_now}
+            navigate={
+              ~p"/autolaunch/trade?#{[chain: @chain, sell: StockLive.stable(@chain), buy: stock.symbol]}"
+            }
+            class="upcoming-stock__trade"
+            aria-label={"Trade #{stock.symbol} on #{@name}"}
+          >Trade {stock.symbol}</.link>
+          <div
+            :if={(stock.trade_url && @spreads[stock.symbol]) || stock.launch_url}
+            class="upcoming-stock__actions"
+          >
             <.link
-              :if={stock.trade_url}
-              navigate={stock.trade_url}
-              aria-label={"Trade #{stock.symbol} on #{@name}"}
-            >Trade</.link>
+              :if={badge = stock.trade_url && @spreads[stock.symbol]}
+              navigate={badge[:url] || stock.trade_url}
+              class="stock-spread"
+              title={badge.title}
+            >{badge.label}</.link>
             <.link
               :if={stock.launch_url}
               navigate={stock.launch_url}

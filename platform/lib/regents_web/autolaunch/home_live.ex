@@ -52,6 +52,7 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
   import RegentsWeb.Autolaunch.Components.LinkIcon
   alias Phoenix.LiveView.AsyncResult
   alias Regents.Autolaunch.{Lab, UsdRates}
+  alias RegentsWeb.Autolaunch.Components.HomeProducts
   alias RegentsWeb.Autolaunch.{HomeMarket, LiveListings, PublicDocuments}
 
   # What the list shows: auctions or launched tokens. Tokens choose a type
@@ -90,13 +91,15 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
        backed: :unknown,
        coming: :unknown,
        rates: AsyncResult.loading(),
+       earn_leader: nil,
        values: values(),
        lists: @lists,
        token_kinds: @token_kinds,
        statuses: @statuses,
        unfiltered: @unfiltered,
        no_connection: @no_connection
-     )}
+     )
+     |> read_earn_leader()}
   end
 
   def handle_params(params, _uri, socket) do
@@ -212,6 +215,14 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
   defp read_rates(socket),
     do: assign_async(socket, :rates, fn -> {:ok, %{rates: UsdRates.rates()}} end)
 
+  defp read_earn_leader(socket),
+    do: start_async(socket, :earn_leader, &HomeProducts.cached_earn_leader/0)
+
+  def handle_info(:expire_earn_leader, socket),
+    do: {:noreply, socket |> assign(:earn_leader, nil) |> read_earn_leader()}
+
+  def handle_info(_notification, socket), do: {:noreply, socket}
+
   # The auctions or tokens the options name, read unless they are the ones
   # already shown.
   defp show_market(%{assigns: %{listed: nil}} = socket), do: first_market(socket)
@@ -256,6 +267,18 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
     do: {:noreply, put_market(socket, page)}
 
   def handle_async(:home_market, _failure, socket), do: {:noreply, market_failed(socket)}
+
+  def handle_async(:earn_leader, {:ok, %{expires_at: deadline} = leader}, socket) do
+    if deadline > System.monotonic_time(:millisecond) do
+      Process.send_after(self(), :expire_earn_leader, deadline, abs: true)
+      {:noreply, assign(socket, :earn_leader, leader)}
+    else
+      {:noreply, assign(socket, :earn_leader, nil)}
+    end
+  end
+
+  def handle_async(:earn_leader, _empty_or_failed, socket),
+    do: {:noreply, assign(socket, :earn_leader, nil)}
 
   # The cards already shown stay until the new listing arrives and replaces
   # them, so changing a setting never blanks the gallery.
@@ -490,7 +513,7 @@ defmodule RegentsWeb.Autolaunch.HomeLive do
         </div>
       </header>
 
-      <RegentsWeb.Autolaunch.Components.HomeProducts.market_links />
+      <HomeProducts.market_links earn_leader={@earn_leader} />
       <div class="home-toolbar">
         <nav
           id="home-lists"
