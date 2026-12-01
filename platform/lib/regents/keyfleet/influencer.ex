@@ -170,11 +170,17 @@ defmodule Regents.Keyfleet.Influencer do
     end
   end
 
+  # Registration is permissionless (anyone may index a genuine factory fleet),
+  # but a caller-chosen `:slug` / `:forked_from_fleet_id` is honored only when
+  # the verified on-chain creator is one of `:claimant_wallets`, so nobody can
+  # front-run indexing of someone else's fleet under an impersonating URL.
   defp insert_verified_fleet(verified, opts) do
-    slug_opt = present_string(Keyword.get(opts, :slug))
+    claimed? = creator_claimed?(verified.creator_address, Keyword.get(opts, :claimant_wallets))
+    slug_opt = if claimed?, do: present_string(Keyword.get(opts, :slug))
 
     forked_from =
-      present_string(verified.personal_fleet_slug) || Keyword.get(opts, :forked_from_fleet_id)
+      present_string(verified.personal_fleet_slug) ||
+        if(claimed?, do: present_string(Keyword.get(opts, :forked_from_fleet_id)))
 
     attrs = %{
       name: String.slice(verified.name, 0, 100),
@@ -195,11 +201,19 @@ defmodule Regents.Keyfleet.Influencer do
   defp present_string(s) when is_binary(s) and s != "", do: s
   defp present_string(_other), do: nil
 
+  defp creator_claimed?(creator, wallets) when is_binary(creator) and is_list(wallets) do
+    Enum.any?(wallets, fn wallet ->
+      normalize_address(wallet) == {:ok, String.downcase(creator)}
+    end)
+  end
+
+  defp creator_claimed?(_creator, _wallets), do: false
+
   @doc """
   Reads the number of Keys (`keysOf(wallet_address)`) held by `wallet_address`
-  in an Influencer Fleet contract on Base, with a 30-second ETS cache and
-  deterministic Genesis Key fallback when `wallet_address` matches
-  `opts[:creator_address]`.
+  in an Influencer Fleet contract on Base, with a 30-second ETS cache. When the
+  read fails and `wallet_address` matches `opts[:creator_address]`, answers the
+  Genesis Key (`1`); a successful read is always taken as-is.
   """
   @spec onchain_keys_of(String.t(), String.t(), keyword()) ::
           {:ok, non_neg_integer()} | {:error, term()}
@@ -238,8 +252,9 @@ defmodule Regents.Keyfleet.Influencer do
     end
   end
 
-  defp apply_creator_floor({:ok, count}, true) when is_integer(count) and count < 1, do: {:ok, 1}
-
+  # A live chain answer is authoritative (a creator who handed off creatorship
+  # via `acceptCreator` no longer holds Genesis Key #1); the recorded creator is
+  # floored to 1 Key only when Base RPC is unreachable.
   defp apply_creator_floor({:ok, count}, _creator?) when is_integer(count) and count >= 0,
     do: {:ok, count}
 

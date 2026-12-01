@@ -321,5 +321,58 @@ defmodule Regents.Keyfleet.InfluencerTest do
         assert Access.allowed?(nil, :read, :general_room, fleet.id)
       end)
     end
+
+    test "ignores a caller-chosen slug unless the signed-in claimant is the on-chain creator" do
+      verifier = fn
+        @fleet_addr ->
+          {:ok,
+           %{
+             influencer_address: @fleet_addr,
+             influencer_factory_address: Influencer.base_influencer_factory(),
+             influencer_id: 43,
+             creator_address: @creator_addr,
+             base_price: 1_000_000,
+             quad_slope: 10_000,
+             name: "Squat Target",
+             personal_fleet_slug: ""
+           }}
+      end
+
+      in_rollback(fn ->
+        assert {:ok, squatted} =
+                 Influencer.register_verified_fleet(@fleet_addr,
+                   verifier: verifier,
+                   slug: "regent-official",
+                   forked_from_fleet_id: "someone-elses-lab",
+                   claimant_wallets: [@outsider_addr]
+                 )
+
+        assert squatted.slug == "squat-target-43"
+        assert is_nil(squatted.forked_from_fleet_id)
+      end)
+
+      in_rollback(fn ->
+        assert {:ok, claimed} =
+                 Influencer.register_verified_fleet(@fleet_addr,
+                   verifier: verifier,
+                   slug: "my-desk",
+                   forked_from_fleet_id: "my-lab",
+                   claimant_wallets: [@creator_addr]
+                 )
+
+        assert claimed.slug == "my-desk"
+        assert claimed.forked_from_fleet_id == "my-lab"
+
+        # A creator who handed off creatorship on-chain (keysOf == 0) loses
+        # Genesis Key standing; an unreachable RPC still floors the creator to 1.
+        creator = %Human{human_account_id: 201, wallet_addresses: [@creator_addr]}
+        Application.put_env(:regents, :influencer_keys_reader, fn _, _ -> {:ok, 0} end)
+        assert is_nil(Keys.identity(creator, claimed.id))
+        refute Access.member?(creator, claimed.id)
+
+        Application.put_env(:regents, :influencer_keys_reader, fn _, _ -> {:error, :rpc_down} end)
+        assert %{token_id: 1} = Keys.identity(creator, claimed.id)
+      end)
+    end
   end
 end

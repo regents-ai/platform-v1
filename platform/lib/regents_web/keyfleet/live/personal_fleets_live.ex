@@ -125,10 +125,19 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
   end
 
   def handle_event("register_deployed_influencer", %{"fleet_address" => address} = params, socket) do
+    claimant_wallets =
+      case ShellLive.human_actor(socket) do
+        %Human{wallet_addresses: wallets} when is_list(wallets) -> wallets
+        _other -> []
+      end
+
     opts =
       case params["personal_fleet_slug"] do
-        slug when is_binary(slug) and slug != "" -> [forked_from_fleet_id: slug]
-        _other -> []
+        slug when is_binary(slug) and slug != "" ->
+          [claimant_wallets: claimant_wallets, forked_from_fleet_id: slug]
+
+        _other ->
+          [claimant_wallets: claimant_wallets]
       end
 
     case Influencer.register_verified_fleet(address, opts) do

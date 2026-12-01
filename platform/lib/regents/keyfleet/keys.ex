@@ -410,7 +410,10 @@ defmodule Regents.Keyfleet.Keys do
       |> Enum.map(&String.downcase/1)
       |> Enum.uniq()
 
-    if normalized_creator in normalized_wallets do
+    # The recorded creator keeps Genesis Key #1 standing only while the chain
+    # still credits that wallet (creatorship can be handed off on-chain).
+    if normalized_creator in normalized_wallets and
+         influencer_keys?(contract, normalized_creator, normalized_creator) do
       %{token_id: 1, wallet: normalized_creator}
     else
       Enum.find_value(
@@ -420,15 +423,18 @@ defmodule Regents.Keyfleet.Keys do
     end
   end
 
-  defp influencer_holder_identity(wallet, contract, normalized_creator) do
-    case Regents.Keyfleet.Influencer.onchain_keys_of(contract, wallet,
-           creator_address: normalized_creator
-         ) do
-      {:ok, count} when count > 0 ->
-        %{token_id: influencer_subscriber_token_id(wallet), wallet: wallet}
+  defp influencer_keys?(contract, wallet, normalized_creator) do
+    match?(
+      {:ok, count} when count > 0,
+      Regents.Keyfleet.Influencer.onchain_keys_of(contract, wallet,
+        creator_address: normalized_creator
+      )
+    )
+  end
 
-      _none ->
-        nil
+  defp influencer_holder_identity(wallet, contract, normalized_creator) do
+    if influencer_keys?(contract, wallet, normalized_creator) do
+      %{token_id: influencer_subscriber_token_id(wallet), wallet: wallet}
     end
   end
 

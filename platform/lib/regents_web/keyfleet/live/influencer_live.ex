@@ -102,7 +102,7 @@ defmodule RegentsWeb.Keyfleet.InfluencerLive do
 
   def handle_event("register_deployed_influencer", %{"fleet_address" => address} = params, socket) do
     opts =
-      []
+      [claimant_wallets: account_wallets(socket)]
       |> maybe_put_opt(:slug, params["slug"])
       |> maybe_put_opt(:forked_from_fleet_id, params["personal_fleet_slug"])
 
@@ -247,6 +247,13 @@ defmodule RegentsWeb.Keyfleet.InfluencerLive do
     case ShellLive.human_actor(socket) do
       %Human{wallet_addresses: [wallet | _]} -> wallet
       _other -> nil
+    end
+  end
+
+  defp account_wallets(socket) do
+    case ShellLive.human_actor(socket) do
+      %Human{wallet_addresses: wallets} when is_list(wallets) -> wallets
+      _other -> []
     end
   end
 
