@@ -16,20 +16,178 @@ defmodule RegentsWeb.Patchbay.Search do
   alias Regents.Patchbay.Assist.KnownFixes
   alias Regents.Patchbay.Commerce.Catalog
   alias Regents.Patchbay.Forum
-  alias Regents.Patchbay.Forum.PostAddress
+  alias Regents.Patchbay.Forum.{PostAddress, ProductBoards, SiteDirectory}
   alias Regents.Patchbay.Incidents
   alias Regents.Patchbay.Playbooks
   alias RegentsWeb.Patchbay.{Forum.Board, IncidentHTML}
 
-  @doc "Searches public questions, sites, tools, and terminal reference material."
+  @doc """
+  Searches public Patchbay product forums, DB sites, 4,008-site WebMCP directory,
+  commerce services, tools, discussions, CVEs, playbooks, and verified known fixes.
+
+  In-memory catalog/directory/forum matches always succeed even if Postgres is busy.
+  """
   def matches(q) do
-    with {:ok, page} <- Forum.search_threads(q, page: [limit: 6], load: [:site]),
-         {:ok, %{sites: sites, tools: tools}} <- Board.matches(q) do
-      {:ok,
-       Enum.map(page.results, &question/1) ++
-         Enum.map(Enum.take(sites, 4), &site/1) ++
-         Enum.map(Enum.take(tools, 4), &tool/1) ++ terminal(q)}
-    end
+    needle = q |> to_string() |> String.trim() |> String.downcase()
+    {db_questions, db_sites, db_tools} = read_db_matches(q)
+
+    forums = product_board_matches(needle)
+    catalog_sites = catalog_site_matches(needle)
+    directory_sites = directory_site_matches(needle)
+
+    merged_sites =
+      (db_sites ++ catalog_sites ++ directory_sites)
+      |> Enum.uniq_by(& &1.path)
+      |> Enum.take(10)
+
+    {:ok, forums ++ merged_sites ++ db_tools ++ db_questions ++ terminal(needle)}
+  end
+
+  defp read_db_matches(q) do
+    questions =
+      case Forum.search_threads(q, page: [limit: 6], load: [:site]) do
+        {:ok, page} -> Enum.map(page.results, &question/1)
+        _ -> []
+      end
+
+    {sites, tools} =
+      case Board.matches(q) do
+        {:ok, %{sites: s, tools: t}} ->
+          {Enum.map(Enum.take(s, 6), &site/1), Enum.map(Enum.take(t, 4), &tool/1)}
+
+        _ ->
+          {[], []}
+      end
+
+    {questions, sites, tools}
+  rescue
+    _ -> {[], [], []}
+  end
+
+  defp product_board_matches(""), do: []
+
+  defp product_board_matches(needle) do
+    words = String.split(needle)
+
+    ProductBoards.all()
+    |> Enum.filter(fn board ->
+      haystack =
+        [
+          board.slug,
+          board.name,
+          board.title,
+          board.tagline,
+          board.description,
+          board.default_tags
+        ]
+        |> Enum.join(" ")
+        |> String.downcase()
+
+      Enum.all?(words, &String.contains?(haystack, &1))
+    end)
+    |> Enum.map(fn board ->
+      %{
+        kind: :forum,
+        label: board.title,
+        path: board.path,
+        detail: "Patchbay · #{board.tagline}",
+        product: "patchbay",
+        match_keys: [board.slug, board.name, board.title],
+        fallback: 12
+      }
+    end)
+  end
+
+  defp catalog_site_matches(""), do: []
+
+  defp catalog_site_matches(needle) do
+    Catalog.filter(%{"q" => needle})
+    |> Enum.take(6)
+    |> Enum.map(fn svc ->
+      domain = svc["domain"] || ""
+      name = svc["name"] || domain
+      protos = Enum.map_join(svc["protocols"] || [], " · ", &String.upcase/1)
+      price = svc["avg_price"] || ""
+      detail = Enum.reject([domain, protos, price], &(&1 == "")) |> Enum.join(" · ")
+
+      %{
+        kind: :site,
+        label: name,
+        path: "/patchbay/#{domain}",
+        detail: detail,
+        product: "patchbay",
+        match_keys: site_match_keys(name, domain),
+        fallback: 9
+      }
+    end)
+  end
+
+  defp directory_site_matches(""), do: []
+
+  defp directory_site_matches(needle) do
+    words = String.split(needle)
+
+    tracked =
+      SiteDirectory.tracked_entries()
+      |> Enum.filter(fn entry ->
+        haystack =
+          [entry["display_name"], entry["origin"], entry["organization_name"]]
+          |> Enum.reject(&is_nil/1)
+          |> Enum.join(" ")
+          |> String.downcase()
+
+        Enum.all?(words, &String.contains?(haystack, &1))
+      end)
+      |> Enum.take(5)
+      |> Enum.map(fn entry ->
+        origin = entry["origin"]
+        name = entry["display_name"] || origin
+
+        %{
+          kind: :site,
+          label: name,
+          path: "/patchbay/#{origin}",
+          detail: "#{origin} · WebMCP surface",
+          product: "patchbay",
+          match_keys: site_match_keys(name, origin),
+          fallback: 9
+        }
+      end)
+
+    listed =
+      SiteDirectory.search_listed(%{"q" => needle}).sites
+      |> Enum.take(6)
+      |> Enum.map(fn entry ->
+        domain = entry.domain || entry.host
+        name = entry.name || domain
+        cat = entry.category || "WebMCP site"
+
+        %{
+          kind: :site,
+          label: name,
+          path: "/patchbay/#{domain}",
+          detail: "#{domain} · #{cat}",
+          product: "patchbay",
+          match_keys: site_match_keys(name, domain),
+          fallback: 8
+        }
+      end)
+
+    Enum.uniq_by(tracked ++ listed, & &1.path)
+  end
+
+  defp site_match_keys(name, domain) do
+    bare =
+      domain
+      |> to_string()
+      |> String.downcase()
+      |> String.replace_prefix("www.", "")
+      |> String.split(".")
+      |> List.first()
+
+    [name, domain, bare]
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.uniq()
   end
 
   defp question(post),
@@ -42,11 +200,22 @@ defmodule RegentsWeb.Patchbay.Search do
       )
 
   defp site(site) do
+    domain = site_domain(site)
+    name = site_name(site)
+
     detail =
-      site_domain(site) <>
+      domain <>
         " · " <> tool_count_label(tool_count(site), "WebMCP tool", "WebMCP tools")
 
-    item(:site, site_name(site), site_path(site), detail)
+    %{
+      kind: :site,
+      label: name,
+      path: site_path(site),
+      detail: detail,
+      product: "patchbay",
+      match_keys: site_match_keys(name, domain),
+      fallback: 9
+    }
   end
 
   defp tool(tool),
@@ -99,14 +268,8 @@ defmodule RegentsWeb.Patchbay.Search do
     end)
   end
 
-  defp terminal(q) do
-    cves =
-      case Forum.list_cve_now_posts(page: [limit: 50]) do
-        {:ok, %{results: posts}} -> posts
-        _ -> []
-      end
-
-    needle = String.downcase(q || "")
+  defp terminal(needle) do
+    cves = read_cves()
 
     matched_cves =
       cves
@@ -136,17 +299,6 @@ defmodule RegentsWeb.Patchbay.Search do
         []
       end
 
-    matched_services =
-      Catalog.filter(%{"q" => needle})
-      |> Enum.take(5)
-      |> Enum.map(fn svc ->
-        %{
-          label: svc["name"],
-          meta: "#{svc["domain"]} · #{svc["avg_price"]}",
-          href: "/patchbay/#{svc["domain"]}"
-        }
-      end)
-
     matched_playbooks =
       Playbooks.search(needle)
       |> Enum.take(4)
@@ -159,15 +311,24 @@ defmodule RegentsWeb.Patchbay.Search do
       end)
 
     matched_fixes =
-      filter_known_fixes(KnownFixes.all(), needle, "")
+      filter_known_fixes(KnownFixes.fixes(), needle, "")
       |> Enum.take(4)
       |> Enum.map(fn fix ->
         %{label: fix.title, meta: fix.id, href: "/patchbay/known-fixes/#{fix.id}"}
       end)
 
     Enum.map(
-      matched_cves ++ matched_incidents ++ matched_services ++ matched_playbooks ++ matched_fixes,
+      matched_cves ++ matched_incidents ++ matched_playbooks ++ matched_fixes,
       &item(:page, &1.label, &1.href, &1.meta)
     )
+  end
+
+  defp read_cves do
+    case Forum.list_cve_now_posts(page: [limit: 50]) do
+      {:ok, %{results: posts}} -> posts
+      _ -> []
+    end
+  rescue
+    _ -> []
   end
 end

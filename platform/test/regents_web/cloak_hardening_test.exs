@@ -443,16 +443,26 @@ defmodule RegentsWeb.CloakHardeningTest do
   end
 
   describe "A6: Search ranking and /capabilities.json private_write_available parity" do
-    test "searching Cloak from /app ranks /cloak first ahead of generic docs" do
+    test "searching Cloak from /app ranks /cloak first and /patchbay/cloak second ahead of docs" do
       {:ok, docs_hits} = Docs.search_matches("Cloak")
       ranked = SearchLive.rank("Cloak", "regents", docs_hits)
 
-      assert [first | _rest] = ranked
+      assert [first, second | _rest] = ranked
       assert first.path == "/cloak"
       assert first.label == "Cloak"
+      assert second.path == "/patchbay/cloak"
 
-      top_four_products = ranked |> Enum.take(4) |> Enum.map(& &1.product)
-      assert Enum.all?(top_four_products, &(&1 == "cloak"))
+      top_four = Enum.take(ranked, 4)
+      assert Enum.all?(top_four, &(&1.product == "cloak" or &1.path == "/patchbay/cloak"))
+    end
+
+    test "searching Cloak from /patchbay ranks /patchbay/cloak first and /cloak second" do
+      {:ok, docs_hits} = Docs.search_matches("Cloak")
+      ranked = SearchLive.rank("Cloak", "patchbay", docs_hits)
+
+      assert [first, second | _rest] = ranked
+      assert first.path == "/patchbay/cloak"
+      assert second.path == "/cloak"
     end
 
     test "GET /capabilities.json private_write_available matches actual tool flags" do

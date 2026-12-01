@@ -182,7 +182,10 @@ defmodule RegentsWeb.Patchbay.Forum.BoardController do
 
       {reports, next_page} ->
         matches = searched(Board.matches(filters.q), "Search matches")
-        found_nothing? = filters.q != "" and reports == [] and matches == %{sites: [], tools: []}
+
+        found_nothing? =
+          filters.q != "" and reports == [] and
+            matches in [%{sites: [], tools: []}, %{boards: [], sites: [], tools: []}]
 
         conn
         |> listed(reports)

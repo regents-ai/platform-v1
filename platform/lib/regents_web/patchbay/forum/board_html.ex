@@ -515,10 +515,22 @@ defmodule RegentsWeb.Patchbay.Forum.BoardHTML do
   # tools by that name, and the form at the top of the page started with the
   # words searched for, for when none of it is the answer.
   def find_answers(assigns) do
-    assigns = assign(assigns, :ask_path, search_ask_path(assigns.q, assigns.matches.sites))
+    assigns =
+      assigns
+      |> assign(:ask_path, search_ask_path(assigns.q, assigns.matches.sites))
+      |> assign(:boards, Map.get(assigns.matches, :boards, []))
 
     ~H"""
     <div class="pb-find-answers" aria-label={"Matches for “#{@q}”"} role="region">
+      <section :if={@boards != []} aria-labelledby="pb-find-boards-title">
+        <h2 id="pb-find-boards-title" class="pb-sidebar-label">Product forums</h2>
+        <ul>
+          <li :for={board <- @boards}>
+            <a href={board.path}><strong>{board.title}</strong></a>
+            <span>{board.tagline}</span>
+          </li>
+        </ul>
+      </section>
       <section :if={@matches.sites != []} aria-labelledby="pb-find-sites-title">
         <h2 id="pb-find-sites-title" class="pb-sidebar-label">Sites</h2>
         <ul>

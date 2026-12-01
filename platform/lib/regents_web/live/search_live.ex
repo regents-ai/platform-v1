@@ -4,6 +4,7 @@ defmodule RegentsWeb.SearchLive do
   use Phoenix.LiveView, layout: false, log: false
 
   alias Phoenix.LiveView.JS
+  alias Regents.Patchbay.Forum.ProductBoards
   alias RegentsWeb.{ClientAddress, Docs, Read, RouteCatalog}
   alias RegentsWeb.Components.AppSidebar
 
@@ -103,15 +104,53 @@ defmodule RegentsWeb.SearchLive do
   defp normalize_product(_product), do: "regents"
 
   defp product_homes do
-    for {product, name, _, [{_first_label, first_path} | _]} <- AppSidebar.groups() do
-      %{
-        kind: :product,
-        label: name,
-        path: first_path,
-        product: product,
-        detail: product_tagline(product)
-      }
-    end
+    groups =
+      for {product, name, _, [{_first_label, first_path} | _]} <- AppSidebar.groups() do
+        %{
+          kind: :product,
+          label: name,
+          path: first_path,
+          product: product,
+          detail: product_tagline(product),
+          match_keys: [product, name]
+        }
+      end
+
+    siwa = %{
+      kind: :product,
+      label: "SIWA",
+      path: "/siwa",
+      product: "regents",
+      detail: "Sign-In With Agent · ERC-8128 / RFC 9421 signed HTTP requests",
+      match_keys: ["siwa", "sign-in with agent"]
+    }
+
+    groups ++ [siwa]
+  end
+
+  defp product_forums do
+    boards =
+      for board <- ProductBoards.all() do
+        %{
+          kind: :forum,
+          label: board.title,
+          path: board.path,
+          product: "patchbay",
+          detail: "Patchbay · #{board.tagline}",
+          match_keys: [board.slug, board.name, board.title]
+        }
+      end
+
+    patchbay_forum = %{
+      kind: :forum,
+      label: "Patchbay Forum",
+      path: "/patchbay/forum",
+      product: "patchbay",
+      detail: "Patchbay · Agent discussions, bounties & verified fixes",
+      match_keys: ["patchbay", "patchbay forum"]
+    }
+
+    boards ++ [patchbay_forum]
   end
 
   defp product_tagline("cloak"), do: "Private AI for macOS · Local AI, Private Cloud & Serving"
@@ -144,13 +183,16 @@ defmodule RegentsWeb.SearchLive do
     words = String.split(needle)
 
     candidates =
-      if(needle == "", do: shortcuts() ++ others, else: product_homes() ++ shortcuts() ++ others)
+      if(needle == "",
+        do: shortcuts() ++ others,
+        else: product_homes() ++ product_forums() ++ shortcuts() ++ others
+      )
 
     candidates
     |> Enum.flat_map(fn item ->
       case score(item, needle, words) do
         nil -> []
-        score -> [{score + if(item.product == product, do: 4, else: 0), item}]
+        score -> [{score + context_boost(item, product), item}]
       end
     end)
     |> Enum.sort_by(&elem(&1, 0), :desc)
@@ -159,24 +201,54 @@ defmodule RegentsWeb.SearchLive do
     |> Enum.take(if(q == "", do: 8, else: 16))
   end
 
+  defp context_boost(item, product) when item.product == product, do: 4
+  defp context_boost(_item, _product), do: 0
+
   defp score(_item, "", _words), do: 0
 
   defp score(item, needle, words) do
     label = String.downcase(item.label)
     product = String.downcase(to_string(item.product))
-    detail = String.downcase(item.detail)
-    context = String.downcase(Enum.join([label, detail, product, item.path], " "))
+    keys = Enum.map(item[:match_keys] || [], &String.downcase/1)
 
     cond do
-      label == needle -> 40
-      String.starts_with?(label, needle) -> 26
+      exact_match?(label, keys, needle) -> exact_score(item.kind)
+      prefix_match?(label, keys, needle) -> prefix_score(item.kind)
+      true -> secondary_score(item, label, product, keys, needle, words)
+    end
+  end
+
+  defp exact_match?(label, keys, needle), do: label == needle or needle in keys
+
+  defp prefix_match?(label, keys, needle),
+    do: String.starts_with?(label, needle) or Enum.any?(keys, &String.starts_with?(&1, needle))
+
+  defp exact_score(:product), do: 48
+  defp exact_score(:forum), do: 46
+  defp exact_score(:site), do: 42
+  defp exact_score(_other), do: 40
+
+  defp prefix_score(kind) when kind in [:product, :forum], do: 34
+  defp prefix_score(:site), do: 30
+  defp prefix_score(_other), do: 26
+
+  defp secondary_score(item, label, product, keys, needle, words) do
+    context =
+      [label, String.downcase(item.detail), product, item.path | keys]
+      |> Enum.join(" ")
+      |> String.downcase()
+
+    cond do
       item.kind == :page and product == needle -> 20
       Enum.all?(words, &String.contains?(label, &1)) -> 18
-      product == needle -> 16
+      product == needle -> product_match_score(item.kind)
       Enum.all?(words, &String.contains?(context, &1)) -> 10
       true -> item[:fallback]
     end
   end
+
+  defp product_match_score(:doc), do: 14
+  defp product_match_score(_other), do: 16
 
   @impl true
   def render(assigns) do
@@ -262,6 +334,7 @@ defmodule RegentsWeb.SearchLive do
   end
 
   defp icon(:product), do: "sparkles"
+  defp icon(:forum), do: "message-square"
   defp icon(:question), do: "message-square"
   defp icon(:doc), do: "book-open"
   defp icon(:market), do: "chart-line"

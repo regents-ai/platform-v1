@@ -68,15 +68,18 @@ defmodule Regents.Patchbay.Forum.SiteDirectory do
   def search_listed(params \\ %{}) do
     q = text(params["q"], 100)
     category = text(params["category"], 80)
-    words = q |> String.downcase() |> String.split()
+    needle = String.downcase(q)
+    words = String.split(needle)
 
     matched =
-      Enum.filter(@entries, fn entry ->
+      @entries
+      |> Enum.filter(fn entry ->
         haystack = String.downcase((entry["name"] || "") <> " " <> (entry["host"] || ""))
 
         (category == "" or entry["category"] == category) and
           Enum.all?(words, &String.contains?(haystack, &1))
       end)
+      |> rank_listed_matches(needle)
 
     sites =
       matched
@@ -108,6 +111,35 @@ defmodule Regents.Patchbay.Forum.SiteDirectory do
   end
 
   def domains, do: @domains
+
+  defp rank_listed_matches(entries, ""), do: entries
+
+  defp rank_listed_matches(entries, needle) do
+    Enum.sort_by(entries, &listed_sort_key(&1, needle))
+  end
+
+  defp listed_sort_key(entry, needle) do
+    name = String.downcase(entry["name"] || "")
+    domain = String.downcase(entry["domain"] || entry["host"] || "")
+    bare = bare_domain_label(domain)
+    {listed_match_tier(name, domain, bare, needle), String.length(name), name}
+  end
+
+  defp bare_domain_label(domain) do
+    domain
+    |> String.replace_prefix("www.", "")
+    |> String.split(".")
+    |> List.first()
+    |> Kernel.||("")
+  end
+
+  defp listed_match_tier(name, domain, bare, needle) do
+    cond do
+      needle in [name, domain, bare] -> 0
+      String.starts_with?(name, needle) or String.starts_with?(bare, needle) -> 1
+      true -> 2
+    end
+  end
 
   def categories, do: @entries |> Enum.map(& &1["category"]) |> Enum.uniq() |> Enum.sort()
 

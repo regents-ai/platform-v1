@@ -93,10 +93,16 @@ defmodule RegentsWeb.Docs do
       Enum.flat_map(pages, fn page ->
         page.parts
         |> Enum.flat_map(&search_part(page, &1, words))
-        |> Enum.take(2)
+        |> dedupe_page_hits()
       end)
 
     {:ok, hits}
+  end
+
+  defp dedupe_page_hits([]), do: []
+
+  defp dedupe_page_hits([%{path: path} = root | rest]) do
+    if String.contains?(path, "#"), do: Enum.take([root | rest], 2), else: [root]
   end
 
   defp search_part(page, part, words) do

@@ -11,6 +11,7 @@ defmodule RegentsWeb.Patchbay.Forum.Board do
   alias Regents.Patchbay.Forum.Feed
   alias Regents.Patchbay.Forum.Origin
   alias Regents.Patchbay.Forum.PostPicture
+  alias Regents.Patchbay.Forum.ProductBoards
   alias Regents.Patchbay.Forum.SiteCheck
   alias Regents.Patchbay.Forum.SiteDirectory
   alias Regents.Patchbay.Forum.ToolName
@@ -83,17 +84,33 @@ defmodule RegentsWeb.Patchbay.Forum.Board do
   than two letters matches nothing.
   """
   @spec matches(String.t()) ::
-          {:ok, %{sites: [Forum.Site.t()], tools: [Forum.Tool.t()]}} | {:error, term()}
+          {:ok, %{boards: [ProductBoards.t()], sites: [Forum.Site.t()], tools: [Forum.Tool.t()]}}
+          | {:error, term()}
   def matches(q) do
     text = String.trim(q)
 
     if String.length(text) >= 2 do
+      boards = matching_product_boards(text)
+
       with {:ok, sites} <- Forum.find_sites(text, load: @card_loads),
            {:ok, tools} <- Forum.find_tools(text),
-           do: {:ok, %{sites: sites, tools: tools}}
+           do: {:ok, %{boards: boards, sites: sites, tools: tools}}
     else
-      {:ok, %{sites: [], tools: []}}
+      {:ok, %{boards: [], sites: [], tools: []}}
     end
+  end
+
+  defp matching_product_boards(text) do
+    words = text |> String.downcase() |> String.split()
+
+    Enum.filter(ProductBoards.all(), fn board ->
+      haystack =
+        [board.slug, board.name, board.title, board.tagline, board.default_tags]
+        |> Enum.join(" ")
+        |> String.downcase()
+
+      Enum.all?(words, &String.contains?(haystack, &1))
+    end)
   end
 
   @doc """
