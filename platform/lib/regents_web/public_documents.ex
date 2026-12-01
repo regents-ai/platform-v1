@@ -1116,7 +1116,8 @@ defmodule RegentsWeb.PublicDocuments do
   defp recurring_schedules(_product), do: ""
 
   defp robot_rules do
-    Enum.map_join(@private_paths, "\n", &"Disallow: #{&1}$\nDisallow: #{&1}/")
+    Enum.map_join(@private_paths, "\n", &"Disallow: #{&1}$\nDisallow: #{&1}/") <>
+      "\nDisallow: /keyfleet/*?*key="
   end
 
   def sitemap do

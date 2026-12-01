@@ -594,4 +594,14 @@ defmodule Regents.Keyfleet.Fleets.Fleet do
 
     publish :register_influencer, ["fleets", "influencer"], event: "influencer_fleets_changed"
   end
+
+  changes do
+    change fn changeset, _context ->
+             Ash.Changeset.after_action(changeset, fn _changeset, record ->
+               Regents.Keyfleet.Fleets.Cache.invalidate(record.id)
+               {:ok, record}
+             end)
+           end,
+           on: [:create, :update, :destroy]
+  end
 end

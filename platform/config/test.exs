@@ -6,3 +6,4 @@ config :regents, RegentsWeb.Endpoint,
   server: false
 
 config :phoenix, :plug_init_mode, :runtime
+config :regents, :fleets_cache_ttl_ms, 0

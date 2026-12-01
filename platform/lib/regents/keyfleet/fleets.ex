@@ -20,7 +20,7 @@ defmodule Regents.Keyfleet.Fleets do
   use Ash.Domain
 
   alias Regents.Account.Actors.System
-  alias Regents.Keyfleet.Fleets.Fleet
+  alias Regents.Keyfleet.Fleets.{Cache, Fleet}
 
   # Canonical founding seeds used by `bootstrap_catalog!/0` and compile-time /
   # Repo-offline fallbacks (such as RouteCatalog compilation and `--no-start` tests).
@@ -198,16 +198,21 @@ defmodule Regents.Keyfleet.Fleets do
   @doc "Fetches a fleet record by id (public, trading, or personal) using system authority, or seed fallback."
   def get_fleet_record(fleet_id) when is_binary(fleet_id) do
     if repo_ready?() do
-      case get_fleet(fleet_id, actor: %System{}) do
-        {:ok, %Fleet{archived_at: nil} = fleet} -> fleet
-        _ -> Map.get(@seed_by_id, fleet_id)
-      end
+      Cache.fetch_fleet(fleet_id, fn -> load_fleet_from_db(fleet_id) end) ||
+        Map.get(@seed_by_id, fleet_id)
     else
       Map.get(@seed_by_id, fleet_id)
     end
   end
 
   def get_fleet_record(_other), do: nil
+
+  defp load_fleet_from_db(fleet_id) do
+    case get_fleet(fleet_id, actor: %System{}) do
+      {:ok, %Fleet{archived_at: nil} = fleet} -> fleet
+      _ -> nil
+    end
+  end
 
   @doc "Whether `fleet_id` exists in the DB-backed fleets table or canonical seeds."
   def known?(fleet_id) when is_binary(fleet_id), do: get_fleet_record(fleet_id) != nil
@@ -438,6 +443,7 @@ defmodule Regents.Keyfleet.Fleets do
         sorted?: true
       )
 
+    Cache.invalidate_all()
     :ok = Regents.Keyfleet.Projects.bootstrap_general!(Enum.map(fleets, & &1.id))
     :ok = Regents.Keyfleet.Projects.bootstrap_shared!(fleets)
     fleets
@@ -525,13 +531,13 @@ defmodule Regents.Keyfleet.Fleets do
   end
 
   defp read_public_from_db do
-    if repo_ready?() do
-      case list_public_fleets(actor: %System{}) do
-        {:ok, rows} -> rows
-        _ -> []
-      end
-    else
-      []
+    if repo_ready?(), do: Cache.fetch_catalog(&load_public_from_db/0), else: []
+  end
+
+  defp load_public_from_db do
+    case list_public_fleets(actor: %System{}) do
+      {:ok, rows} -> rows
+      _ -> []
     end
   end
 

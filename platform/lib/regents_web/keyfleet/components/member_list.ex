@@ -26,6 +26,7 @@ defmodule RegentsWeb.Keyfleet.Components.MemberList do
   alias Regents.Account.Accounts.LinkedIdentity.Providers
   alias Regents.Account.Actors.System
   alias Regents.Account.PublicIdentity
+  alias Regents.Keyfleet.Fleets
   alias Regents.Keyfleet.Fleets.Rules
   alias Regents.Keyfleet.Keys
   alias Regents.Keyfleet.Keys.Metadata
@@ -201,6 +202,8 @@ defmodule RegentsWeb.Keyfleet.Components.MemberList do
 
   @impl true
   def render(assigns) do
+    assigns = assign(assigns, :fleet_path, Fleets.path(assigns.fleet_id))
+
     ~H"""
     <section id={@id} class="member-list" aria-labelledby={"#{@id}-title"}>
       <h2 id={"#{@id}-title"}>
@@ -263,8 +266,9 @@ defmodule RegentsWeb.Keyfleet.Components.MemberList do
               <.link
                 id={"#{@id}-card-#{card.token_id}"}
                 class="fleet-entry__card"
-                patch={KeyLinks.key_path(@fleet_id, card.token_id, @params)}
+                patch={KeyLinks.key_path_from(@fleet_path, card.token_id, @params)}
                 replace={@profile_open?}
+                rel="nofollow"
               >
                 <img
                   :if={card.image}

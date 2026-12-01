@@ -14,7 +14,11 @@ defmodule RegentsWeb.Keyfleet.KeyLinks do
 
   @doc "The fleet page with key `token_id`'s profile open, keeping what `params` kept."
   def key_path(fleet_id, token_id, params \\ %{}),
-    do: fleet_path(fleet_id, kept(params) ++ [{"key", token_id}])
+    do: key_path_from(Regents.Keyfleet.Fleets.path(fleet_id), token_id, params)
+
+  @doc "Builds a key profile path from a pre-resolved fleet `base_path`."
+  def key_path_from(base_path, token_id, params \\ %{}) when is_binary(base_path),
+    do: "#{base_path}?#{URI.encode_query(kept(params) ++ [{"key", token_id}])}"
 
   @doc "Key `token_id`'s own page, where its holder manages it."
   def page_path(fleet_id, token_id),
