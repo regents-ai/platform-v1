@@ -26,7 +26,7 @@ defmodule RegentsWeb.Autolaunch.OpenApi do
 
   @documents Map.take(
                @paths,
-               ~w(/autolaunch/feed.xml /api/v1/autolaunch/feed.json /autolaunch/automations/{slug})
+               ~w(/autolaunch/feed.xml /api/v1/autolaunch/feed.json /api/v1/autolaunch/stream /autolaunch/automations/{slug})
              )
 
   @doc "Publish supported operations, showing a disabled feature beside its contract."

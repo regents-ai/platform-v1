@@ -29,7 +29,9 @@ defmodule RegentsWeb.Autolaunch.PublicPagesHTML do
        {"openclaw-skill", "Read the agent skill",
         "curl -fsSL https://regents.sh/autolaunch/skill.md"},
        {"openclaw-bundle", "Recurring spread watch · UTC cron and instructions",
-        "https://regents.sh/autolaunch/automations/cross-chain-stock-spread-watch.md"}
+        "https://regents.sh/autolaunch/automations/cross-chain-stock-spread-watch.md"},
+       {"live-event-stream", "Live Event Stream (SSE)",
+        ~s(curl -N "https://regents.sh/api/v1/autolaunch/stream?topics=spreads,earn&min_spread_bps=25")}
      ]},
     {"regents-cli",
      [

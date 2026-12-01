@@ -48,6 +48,7 @@ defmodule RegentsWeb.Autolaunch do
       StockLive,
       StocksCreateLive,
       StoredImageController,
+      StreamController,
       Supervisor,
       SyndicationController,
       TokenController,

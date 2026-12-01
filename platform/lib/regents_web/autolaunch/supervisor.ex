@@ -8,13 +8,14 @@ defmodule RegentsWeb.Autolaunch.Supervisor do
 
   import Cachex.Spec, only: [expiration: 1, hook: 1]
 
-  alias RegentsWeb.Autolaunch.{MarketAnswer, ShareCard}
+  alias RegentsWeb.Autolaunch.{MarketAnswer, ShareCard, StreamController}
 
   def start_link(opts \\ []), do: Supervisor.start_link(__MODULE__, opts, name: __MODULE__)
 
   @impl true
   def init(_opts) do
     children = [
+      StreamController,
       ShareCard.Cache,
       ShareCard.MarketPictures,
       Supervisor.child_spec(

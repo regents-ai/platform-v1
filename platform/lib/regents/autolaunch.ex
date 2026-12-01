@@ -118,6 +118,7 @@ defmodule Regents.Autolaunch do
       LaunchedDrafts,
       Listings,
       MarketIntelligence,
+      MarketIntelligence.Refresher,
       MarketTicker,
       MemestockLanes,
       Opportunities,

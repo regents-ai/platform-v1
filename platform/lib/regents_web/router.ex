@@ -1537,6 +1537,7 @@ defmodule RegentsWeb.Router do
   scope "/api/v1/autolaunch", RegentsWeb.Autolaunch do
     pipe_through :autolaunch_documents
     get "/feed.json", SyndicationController, :feed_json
+    get "/stream", StreamController, :show
   end
 
   scope "/autolaunch", RegentsWeb do
