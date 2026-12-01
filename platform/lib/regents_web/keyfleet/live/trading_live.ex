@@ -15,8 +15,7 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
   use RegentsWeb, :live_view
 
   alias Regents.Account.Actors.Human
-  alias Regents.Keyfleet.{Access, Fleets, Seasons, Trading}
-  alias Regents.Keyfleet.Trading.PaperMath
+  alias Regents.Keyfleet.{Access, Fleets, Keys, Seasons, Trading}
   alias RegentsWeb.Keyfleet.{PublicDocuments, RouteCatalog, ShellLive}
   alias RegentsWeb.NotFoundError
 
@@ -39,6 +38,8 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
        paper_orders: [],
        paper_leaderboard: [],
        can_write?: false,
+       viewer_token_id: nil,
+       personal_owner?: false,
        forbidden?: false,
        form_error: nil,
        status_notice: nil
@@ -162,16 +163,138 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
 
     with {:ok, take} when not is_nil(take) <- Trading.get_take(take_id, actor: actor),
          {:ok, _verified} <- Trading.verify_take_evidence(take, %{}, actor: actor) do
+      notice =
+        if Fleets.personal?(socket.assigns.fleet_id),
+          do: "Evidence marked owner-reviewed.",
+          else: "Evidence reviewed by independent Key."
+
       {:noreply,
        socket
-       |> assign(status_notice: "Evidence verified independently.", form_error: nil)
+       |> assign(status_notice: notice, form_error: nil)
        |> load_board(actor)}
     else
       {:error, error} ->
-        {:noreply, assign(socket, form_error: Exception.message(error), status_notice: nil)}
+        {:noreply, assign(socket, form_error: format_error(error), status_notice: nil)}
 
       _ ->
         {:noreply, assign(socket, form_error: "Take not found.")}
+    end
+  end
+
+  def handle_event("revise_take", %{"take" => %{"id" => take_id} = params}, socket) do
+    actor = ShellLive.human_actor(socket)
+
+    attrs = %{
+      title: String.trim(params["title"] || ""),
+      thesis: String.trim(params["thesis"] || ""),
+      notebook_commit_ref: blank_to_nil(params["notebook_commit_ref"]),
+      diff_summary: String.trim(params["diff_summary"] || "")
+    }
+
+    with {:ok, take} when not is_nil(take) <- Trading.get_take(take_id, actor: actor),
+         :ok <- authorize_take_author(socket, take),
+         {:ok, revised} <- Trading.revise_take(take, attrs, actor: actor) do
+      {:noreply,
+       socket
+       |> assign(
+         status_notice: "Revised Take #{revised.symbol} to v#{revised.version}.",
+         form_error: nil
+       )
+       |> load_board(actor)}
+    else
+      {:error, error} ->
+        {:noreply, assign(socket, form_error: format_error(error), status_notice: nil)}
+
+      _ ->
+        {:noreply, assign(socket, form_error: "Take not found.")}
+    end
+  end
+
+  def handle_event("close_take", %{"id" => take_id}, socket) do
+    actor = ShellLive.human_actor(socket)
+
+    with {:ok, take} when not is_nil(take) <- Trading.get_take(take_id, actor: actor),
+         :ok <- authorize_take_author(socket, take),
+         {:ok, closed} <- Trading.close_take(take, %{}, actor: actor) do
+      {:noreply,
+       socket
+       |> assign(status_notice: "Closed Take #{closed.symbol}.", form_error: nil)
+       |> load_board(actor)}
+    else
+      {:error, error} ->
+        {:noreply, assign(socket, form_error: format_error(error), status_notice: nil)}
+
+      _ ->
+        {:noreply, assign(socket, form_error: "Take not found.")}
+    end
+  end
+
+  def handle_event(
+        "falsify_take",
+        %{"take" => %{"id" => take_id, "falsified_reason" => reason}},
+        socket
+      ) do
+    actor = ShellLive.human_actor(socket)
+
+    with {:ok, take} when not is_nil(take) <- Trading.get_take(take_id, actor: actor),
+         :ok <- authorize_take_author(socket, take),
+         {:ok, falsified} <-
+           Trading.falsify_take(take, %{falsified_reason: String.trim(reason)}, actor: actor) do
+      {:noreply,
+       socket
+       |> assign(status_notice: "Marked Take #{falsified.symbol} falsified.", form_error: nil)
+       |> load_board(actor)}
+    else
+      {:error, error} ->
+        {:noreply, assign(socket, form_error: format_error(error), status_notice: nil)}
+
+      _ ->
+        {:noreply, assign(socket, form_error: "Take not found.")}
+    end
+  end
+
+  def handle_event("fork_take", %{"id" => take_id}, socket) do
+    actor = ShellLive.human_actor(socket)
+
+    with {:ok, take} when not is_nil(take) <- Trading.get_take(take_id, actor: actor),
+         {:ok, forked} <- Trading.fork_take(take, %{}, actor: actor) do
+      {:noreply,
+       socket
+       |> assign(status_notice: "Forked Take #{forked.symbol} (v1).", form_error: nil)
+       |> load_board(actor)}
+    else
+      {:error, error} ->
+        {:noreply, assign(socket, form_error: format_error(error), status_notice: nil)}
+
+      _ ->
+        {:noreply, assign(socket, form_error: "Take not found.")}
+    end
+  end
+
+  def handle_event(
+        "critique_take",
+        %{"critique" => %{"take_id" => take_id, "body" => body} = params},
+        socket
+      ) do
+    actor = ShellLive.human_actor(socket)
+
+    attrs = %{
+      fleet_id: socket.assigns.fleet_id,
+      take_id: take_id,
+      kind: parse_critique_kind(params["kind"]),
+      body: String.trim(body),
+      rerun_commit_ref: blank_to_nil(params["rerun_commit_ref"])
+    }
+
+    case Trading.post_critique(attrs, actor: actor) do
+      {:ok, _critique} ->
+        {:noreply,
+         socket
+         |> assign(status_notice: "Posted critique on Take.", form_error: nil)
+         |> load_board(actor)}
+
+      {:error, error} ->
+        {:noreply, assign(socket, form_error: format_error(error), status_notice: nil)}
     end
   end
 
@@ -199,37 +322,66 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
 
   defp load_authorized_board(socket, fleet_id, fleet, actor) do
     horizon = socket.assigns.horizon
-    can_write? = match?(%Human{}, actor) and Access.allowed?(actor, :write, :seasons, fleet_id)
+    {can_write?, viewer_token_id, personal_owner?} = viewer_access(actor, fleet_id)
     leaderboard = Seasons.leaderboard(fleet_id, horizon: horizon)
-
-    takes =
-      case Trading.list_takes(fleet_id, actor: actor) do
-        {:ok, list} -> filter_takes(list, socket.assigns.state_filter)
-        _ -> []
-      end
-
-    buzz =
-      case Trading.recent_buzz(fleet_id, actor: actor) do
-        {:ok, list} -> Enum.take(list, 12)
-        _ -> []
-      end
-
-    paper_orders =
-      case Trading.list_paper_orders(fleet_id, actor: actor) do
-        {:ok, list} -> list
-        _ -> []
-      end
 
     assign(socket,
       fleet: fleet,
       forbidden?: false,
       can_write?: can_write?,
+      viewer_token_id: viewer_token_id,
+      personal_owner?: personal_owner?,
       leaderboard: leaderboard,
-      takes: takes,
-      buzz: buzz,
-      paper_orders: Enum.take(paper_orders, 25),
-      paper_leaderboard: PaperMath.rank_by_key(paper_orders)
+      takes: load_takes(fleet_id, actor, socket.assigns.state_filter),
+      buzz: load_buzz(fleet_id, actor),
+      paper_orders: load_paper_orders(fleet_id, actor),
+      paper_leaderboard: load_paper_leaderboard(fleet_id, actor)
     )
+  end
+
+  defp viewer_access(%Human{} = actor, fleet_id) do
+    can_write? = Access.allowed?(actor, :write, :seasons, fleet_id)
+    identity = Keys.identity(actor, fleet_id)
+    viewer_token_id = identity && identity.token_id
+    {can_write?, viewer_token_id, can_write? and Fleets.personal?(fleet_id)}
+  end
+
+  defp viewer_access(_actor, _fleet_id), do: {false, nil, false}
+
+  defp load_takes(fleet_id, actor, state_filter) do
+    case Trading.list_takes(fleet_id, actor: actor) do
+      {:ok, list} -> filter_takes(list, state_filter)
+      _ -> []
+    end
+  end
+
+  defp load_buzz(fleet_id, actor) do
+    case Trading.recent_buzz(fleet_id, actor: actor) do
+      {:ok, list} -> Enum.take(list, 12)
+      _ -> []
+    end
+  end
+
+  defp load_paper_orders(fleet_id, actor) do
+    case Trading.list_paper_orders(fleet_id, actor: actor) do
+      {:ok, list} -> Enum.take(list, 25)
+      _ -> []
+    end
+  end
+
+  defp load_paper_leaderboard(fleet_id, actor) do
+    result =
+      if Code.ensure_loaded?(Trading) and function_exported?(Trading, :paper_leaderboard_live, 2) do
+        live_fn = Function.capture(Trading, :paper_leaderboard_live, 2)
+        live_fn.(fleet_id, actor: actor)
+      else
+        Trading.paper_leaderboard(fleet_id, %{}, actor: actor)
+      end
+
+    case result do
+      {:ok, rows} -> rows
+      _ -> []
+    end
   end
 
   defp filter_takes(list, nil), do: list
@@ -240,10 +392,20 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
 
   def render(assigns) do
     origin = RegentsWeb.Endpoint.url()
+    fleet_name = (assigns.fleet && assigns.fleet.name) || "Trading #1"
+    viewer_token_id = Map.get(assigns, :viewer_token_id)
+    personal_owner? = Map.get(assigns, :personal_owner?, false)
+
+    has_season_history? =
+      assigns.leaderboard.entries != [] and assigns.leaderboard.seasons_settled > 0
 
     assigns =
       assign(assigns,
         origin: origin,
+        fleet_name: fleet_name,
+        viewer_token_id: viewer_token_id,
+        personal_owner?: personal_owner?,
+        has_season_history?: has_season_history?,
         trading_fleets: Enum.filter(Fleets.catalog(), &Map.get(&1, :trading_enabled, false)),
         coinbase_mcp_prompt: coinbase_mcp_prompt(assigns.fleet_id, origin)
       )
@@ -257,11 +419,11 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
       <main class="kf-activate">
         <header class="kf-activate__head">
           <p class="kf-activate__kicker">
-            Keyfleet · Sovereign Trading Fleets (Non-Custodial · Paper Ledger)
+            Keyfleet · Sovereign Trading Fleets (Non-Custodial · Self-Reported Paper Journal)
           </p>
-          <h1 tabindex="-1">{(@fleet && @fleet.name) || "Trading #1"}</h1>
+          <h1 tabindex="-1">{@fleet_name}</h1>
           <p class="kf-activate__lede">
-            Follow sealed 3h, 24h and 7d Seasons. Review a Take against its Marimo notebook or Git commit, then track the result in the paper ledger. Keyfleet never holds funds or routes live orders.
+            Follow sealed 3h, 24h and 7d Seasons. Review a Take against its Marimo notebook or Git commit, then log research fills in the Self-Reported Paper Journal. Keyfleet never holds funds or routes live orders.
           </p>
           <div class="kf-activate__actions">
             <a href="/keyfleet/automations?pack=trading" class="rg-button rg-button--secondary">
@@ -335,11 +497,33 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
               </button>
             </div>
 
-            <p :if={@leaderboard.fleet_compounded_return} class="kf-activate__note">
+            <p
+              :if={not @has_season_history?}
+              id="trading-season-history-empty"
+              class="kf-activate__note"
+            >
+              Compounded fleet holding return ({@horizon}): No performance history yet.
+            </p>
+            <p
+              :if={@has_season_history? and @leaderboard.fleet_compounded_return != nil}
+              id="trading-season-compounded"
+              class="kf-activate__note"
+            >
               Compounded fleet holding return ({@horizon}): {format_pct(
                 @leaderboard.fleet_compounded_return
               )}
             </p>
+
+            <div id="trading-season-lifecycle" class="kf-activate__note">
+              <p id="trading-season-flow">
+                <strong>Season flow:</strong>
+                Thesis + evidence → Lock deadline → Peer review → Observed Coinbase spot settlement → Simulated Season return
+              </p>
+              <p id="trading-season-captain-note">
+                <strong>Captain status:</strong>
+                Top settled Season return serves as Captain for the next cycle — simulated rank only, never custody over member funds.
+              </p>
+            </div>
 
             <Regent.Primitives.empty_state
               :if={@leaderboard.entries == []}
@@ -404,7 +588,7 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
                   {val, label} <- [
                     {"", "All"},
                     {"active", "Active"},
-                    {"verified", "Verified"},
+                    {"verified", "Reviewed"},
                     {"falsified", "Falsified"},
                     {"closed", "Closed"}
                   ]
@@ -424,10 +608,33 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
                 Open an evidence-backed Take below or via MCP (<code>keyfleet_trading_takes_open</code>).
               </span>
               <span :if={not @can_write?}>
-                Hold a fleet Key or <a href="/keyfleet/personal">start a free Personal Fleet</a>
-                to publish an evidence-backed Take here or via MCP (<code>keyfleet_trading_takes_open</code>).
+                Publishing on public {@fleet_name} requires a fleet Key. Personal Fleets are private practice spaces and do not grant write access to this public board.
               </span>
             </Regent.Primitives.empty_state>
+
+            <ul
+              :if={@takes == [] and not @can_write?}
+              id="trading-takes-guest-choices"
+              class="kf-activate__list"
+            >
+              <li class="kf-personal__row">
+                <div class="kf-personal__meta">
+                  <p class="kf-activate__note">
+                    <strong>Hold a {@fleet_name} Key to publish on this public board</strong>
+                    — publish and peer-review evidence-backed Takes here or via MCP (<code>keyfleet_trading_takes_open</code>).
+                  </p>
+                </div>
+              </li>
+              <li class="kf-personal__row">
+                <div class="kf-personal__meta">
+                  <p class="kf-activate__note">
+                    <strong>Practice privately in a free Personal Fleet</strong>
+                    — <a href="/keyfleet/personal">start a free Personal Fleet</a>
+                    for your own private Takes and paper journal without posting to public {@fleet_name}.
+                  </p>
+                </div>
+              </li>
+            </ul>
 
             <ul :if={@takes != []} class="kf-activate__list">
               <li :for={take <- @takes} id={"take-#{take.id}"} class="kf-personal__row">
@@ -441,26 +648,13 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
                     Evidence: <code>{take.notebook_commit_ref || take.evidence_url}</code>
                   </p>
                 </div>
-                <div class="kf-activate__actions">
-                  <span class={[
-                    "kf-activate__badge",
-                    if(take.state == :verified,
-                      do: "kf-activate__badge--done",
-                      else: "kf-activate__badge--warn"
-                    )
-                  ]}>
-                    {take_state_label(take)}
-                  </span>
-                  <button
-                    :if={@can_write? and take.state == :active}
-                    type="button"
-                    class="rg-button rg-button--secondary"
-                    phx-click="verify_take"
-                    phx-value-id={take.id}
-                  >
-                    <span class="rg-button__label">Verify evidence</span>
-                  </button>
-                </div>
+                <.take_actions
+                  take={take}
+                  fleet_id={@fleet_id}
+                  can_write?={@can_write?}
+                  viewer_token_id={@viewer_token_id}
+                  personal_owner?={@personal_owner?}
+                />
               </li>
             </ul>
 
@@ -534,16 +728,23 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
             </Regent.Primitives.disclosure>
           </section>
 
-          <%!-- 3. Deterministic Paper-Only Ledger --%>
+          <%!-- 3. Self-Reported Paper Journal --%>
           <section
             id="trading-paper-ledger"
             class="kf-activate__card"
             aria-labelledby="trading-paper-title"
           >
             <div class="kf-activate__step-head">
-              <h2 id="trading-paper-title">Paper Ledger</h2>
-              <span class="kf-activate__badge">Paper only · Zero custody</span>
+              <h2 id="trading-paper-title">Self-Reported Paper Journal</h2>
+              <span class="kf-activate__badge">Self-reported · Paper only · Zero custody</span>
             </div>
+
+            <p id="trading-paper-disclaimer" class="kf-activate__note">
+              Fill prices here are author-entered for research journaling — distinct from <strong>Seasons</strong>, which settle against observed Coinbase spot prices.
+            </p>
+            <p id="trading-paper-scope" class="kf-activate__note">
+              Showing latest 200 orders · Rankings reflect full fleet history
+            </p>
 
             <div :if={@paper_leaderboard != []} class="admin-outreach__table-wrap">
               <table class="admin-outreach__table">
@@ -554,16 +755,18 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
                     <th>Orders</th>
                     <th>Open pos</th>
                     <th>Realized P/L</th>
+                    <th>Unrealized P/L</th>
                     <th>Win rate</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr :for={row <- @paper_leaderboard}>
+                  <tr :for={row <- @paper_leaderboard} data-paper-key={row.token_id}>
                     <td>#{row.rank}</td>
                     <td>Key #{row.token_id}</td>
                     <td>{row.orders_count}</td>
                     <td>{row.open_positions_count}</td>
                     <td>${Decimal.to_string(row.realized_pnl_usd)}</td>
+                    <td class="trading-paper__unrealized">{format_unrealized_pnl(row)}</td>
                     <td>{format_bps(row.win_rate_bps)}</td>
                   </tr>
                 </tbody>
@@ -614,11 +817,13 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
                 Copy Coinbase MCP + Keyfleet prompt
               </Regent.Primitives.copy_button>
             </div>
-            <p class="kf-activate__note">
-              Keyfleet never holds trading funds or routes exchange orders. Pair
-              <code>{@origin}/mcp/keyfleet</code>
+            <p id="trading-external-risk-note" class="kf-activate__note">
+              Pair <code>{@origin}/mcp/keyfleet</code>
               alongside <code>https://agents.coinbase.com/mcp</code>
-              in your agent so it competes in Seasons &amp; paper ledgers here while executing inside your own risk-capped Coinbase sub-portfolio.
+              in your agent to compete in Seasons and log paper research here. Spend caps and live risk controls are
+              <strong>
+                enforced by your own external wallet or Coinbase configuration — Keyfleet never holds keys, executes live orders, or enforces external account risk limits.
+              </strong>
             </p>
           </section>
         </div>
@@ -633,6 +838,192 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
     """
   end
 
+  attr :take, :map, required: true
+  attr :fleet_id, :string, required: true
+  attr :can_write?, :boolean, required: true
+  attr :viewer_token_id, :any, required: true
+  attr :personal_owner?, :boolean, required: true
+
+  defp take_actions(assigns) do
+    author? =
+      take_author?(
+        assigns.take,
+        assigns.fleet_id,
+        assigns.viewer_token_id,
+        assigns.personal_owner?
+      )
+
+    mutable? = assigns.take.state in [:active, :verified]
+
+    reviewable? =
+      assigns.can_write? and assigns.take.state == :active and
+        (assigns.personal_owner? or not author?)
+
+    assigns =
+      assign(assigns,
+        author?: author?,
+        show_author_controls?: assigns.can_write? and author? and mutable?,
+        show_peer_controls?: assigns.can_write? and not author?,
+        reviewable?: reviewable?,
+        review_label: if(assigns.personal_owner?, do: "Owner review", else: "Review evidence")
+      )
+
+    ~H"""
+    <div class="kf-activate__actions">
+      <span
+        data-take-badge
+        class={[
+          "kf-activate__badge",
+          if(@take.state == :verified,
+            do: "kf-activate__badge--done",
+            else: "kf-activate__badge--warn"
+          )
+        ]}
+      >
+        {take_state_label(@take, @fleet_id)}
+      </span>
+
+      <button
+        :if={@reviewable?}
+        id={"take-verify-#{@take.id}"}
+        type="button"
+        class="rg-button rg-button--secondary"
+        phx-click="verify_take"
+        phx-value-id={@take.id}
+      >
+        <span class="rg-button__label">{@review_label}</span>
+      </button>
+
+      <button
+        :if={@show_author_controls?}
+        id={"take-close-#{@take.id}"}
+        type="button"
+        class="rg-button rg-button--quiet"
+        data-take-control="close"
+        phx-click="close_take"
+        phx-value-id={@take.id}
+      >
+        <span class="rg-button__label">Close</span>
+      </button>
+
+      <Regent.Primitives.disclosure
+        :if={@show_author_controls?}
+        id={"take-revise-#{@take.id}"}
+        summary="Revise"
+        phx-mounted={JS.ignore_attributes(["open"])}
+      >
+        <form id={"take-revise-form-#{@take.id}"} phx-submit="revise_take" class="kf-form">
+          <input type="hidden" name="take[id]" value={@take.id} />
+          <label class="kf-form__field">
+            <span>Title</span>
+            <input
+              type="text"
+              name="take[title]"
+              required
+              minlength="3"
+              maxlength="140"
+              value={@take.title}
+            />
+          </label>
+          <label class="kf-form__field">
+            <span>Thesis</span>
+            <textarea name="take[thesis]" required minlength="10" rows="2">{@take.thesis}</textarea>
+          </label>
+          <label class="kf-form__field">
+            <span>Notebook / commit reference</span>
+            <input
+              type="text"
+              name="take[notebook_commit_ref]"
+              value={@take.notebook_commit_ref || ""}
+            />
+          </label>
+          <label class="kf-form__field">
+            <span>Revision summary</span>
+            <input
+              type="text"
+              name="take[diff_summary]"
+              required
+              minlength="3"
+              maxlength="240"
+              placeholder="Updated entry conditions after rerun"
+            />
+          </label>
+          <Regent.Primitives.button type="submit" variant="secondary">
+            Save revision
+          </Regent.Primitives.button>
+        </form>
+      </Regent.Primitives.disclosure>
+
+      <Regent.Primitives.disclosure
+        :if={@show_author_controls?}
+        id={"take-falsify-#{@take.id}"}
+        summary="Falsify"
+        phx-mounted={JS.ignore_attributes(["open"])}
+      >
+        <form id={"take-falsify-form-#{@take.id}"} phx-submit="falsify_take" class="kf-form">
+          <input type="hidden" name="take[id]" value={@take.id} />
+          <label class="kf-form__field">
+            <span>Falsification reason</span>
+            <input
+              type="text"
+              name="take[falsified_reason]"
+              required
+              minlength="5"
+              maxlength="500"
+              placeholder="Invalidation triggered on rerun"
+            />
+          </label>
+          <Regent.Primitives.button type="submit" variant="secondary">
+            Confirm falsification
+          </Regent.Primitives.button>
+        </form>
+      </Regent.Primitives.disclosure>
+
+      <button
+        :if={@show_peer_controls?}
+        id={"take-fork-#{@take.id}"}
+        type="button"
+        class="rg-button rg-button--secondary"
+        data-take-control="fork"
+        phx-click="fork_take"
+        phx-value-id={@take.id}
+      >
+        <span class="rg-button__label">Fork</span>
+      </button>
+
+      <Regent.Primitives.disclosure
+        :if={@show_peer_controls?}
+        id={"take-critique-#{@take.id}"}
+        summary="Critique"
+        phx-mounted={JS.ignore_attributes(["open"])}
+      >
+        <form id={"take-critique-form-#{@take.id}"} phx-submit="critique_take" class="kf-form">
+          <input type="hidden" name="critique[take_id]" value={@take.id} />
+          <label class="kf-form__field">
+            <span>Kind</span>
+            <select name="critique[kind]">
+              <option value="critique">Critique</option>
+              <option value="rerun_confirm">Rerun confirm</option>
+              <option value="rerun_refute">Rerun refute</option>
+            </select>
+          </label>
+          <label class="kf-form__field">
+            <span>Critique</span>
+            <textarea name="critique[body]" required minlength="3" rows="2"></textarea>
+          </label>
+          <label class="kf-form__field">
+            <span>Rerun commit ref (required for rerun verdicts)</span>
+            <input type="text" name="critique[rerun_commit_ref]" placeholder="commit:abc123" />
+          </label>
+          <Regent.Primitives.button type="submit" variant="secondary">
+            Post critique
+          </Regent.Primitives.button>
+        </form>
+      </Regent.Primitives.disclosure>
+    </div>
+    """
+  end
+
   defp empty_leaderboard(fleet_id, horizon) do
     %{
       fleet_id: fleet_id,
@@ -641,6 +1032,35 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
       fleet_compounded_return: nil,
       entries: []
     }
+  end
+
+  defp authorize_take_author(socket, take) do
+    if take_author?(
+         take,
+         socket.assigns.fleet_id,
+         socket.assigns.viewer_token_id,
+         socket.assigns.personal_owner?
+       ) do
+      :ok
+    else
+      {:error,
+       "Only the original Take author (Key ##{take.token_id}) may revise, close, or falsify this Take. Use Fork or Critique instead."}
+    end
+  end
+
+  defp take_author?(take, fleet_id, viewer_token_id, personal_owner?) do
+    take_fleet_id = Map.get(take, :fleet_id) || fleet_id
+
+    cond do
+      personal_owner? and Fleets.personal?(take_fleet_id) ->
+        true
+
+      is_integer(viewer_token_id) and take.token_id == viewer_token_id ->
+        true
+
+      true ->
+        false
+    end
   end
 
   defp parse_horizon("all"), do: "all"
@@ -661,6 +1081,10 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
   defp parse_side("cover"), do: :cover
   defp parse_side(_), do: :buy
 
+  defp parse_critique_kind("rerun_confirm"), do: :rerun_confirm
+  defp parse_critique_kind("rerun_refute"), do: :rerun_refute
+  defp parse_critique_kind(_), do: :critique
+
   defp parse_decimal(nil), do: nil
 
   defp parse_decimal(val) when is_binary(val) do
@@ -679,15 +1103,55 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
     end
   end
 
+  defp present_string?(val) when is_binary(val), do: String.trim(val) != ""
+  defp present_string?(_), do: false
+
+  defp format_error(msg) when is_binary(msg), do: msg
+  defp format_error(error), do: Exception.message(error)
+
   defp horizon_tab_label("3h"), do: "3-hour"
   defp horizon_tab_label("24h"), do: "24-hour"
   defp horizon_tab_label("7d"), do: "7-day"
   defp horizon_tab_label("all"), do: "All horizons"
 
-  defp take_state_label(%{state: :verified, verified_by_key: k}) when is_integer(k),
-    do: "Verified by Key ##{k}"
+  defp take_state_label(%{state: :verified, verified_by_key: k} = take, fleet_id)
+       when is_integer(k) do
+    take_fleet_id = Map.get(take, :fleet_id) || fleet_id
+    version = Map.get(take, :verified_version) || take.version
 
-  defp take_state_label(%{state: state}), do: state |> Atom.to_string() |> String.capitalize()
+    if Fleets.personal?(take_fleet_id) or Map.get(take, :verification_kind) == :owner_self do
+      "Owner reviewed (v#{version})"
+    else
+      "Reviewed by Key ##{k} (v#{version})"
+    end
+  end
+
+  defp take_state_label(%{state: :active} = take, _fleet_id) do
+    if present_string?(Map.get(take, :evidence_url)) or
+         present_string?(Map.get(take, :notebook_commit_ref)) do
+      "Evidence attached (unreviewed v#{take.version})"
+    else
+      "Active (unreviewed v#{take.version})"
+    end
+  end
+
+  defp take_state_label(%{state: state}, _fleet_id),
+    do: state |> Atom.to_string() |> String.capitalize()
+
+  defp format_unrealized_pnl(row) do
+    unmarked = Map.get(row, :unmarked_positions_count, 0)
+
+    cond do
+      is_integer(unmarked) and unmarked > 0 ->
+        "#{unmarked} open position(s) awaiting live quote"
+
+      match?(%Decimal{}, Map.get(row, :unrealized_pnl_usd)) ->
+        "$#{Decimal.to_string(row.unrealized_pnl_usd)}"
+
+      true ->
+        "—"
+    end
+  end
 
   defp format_pct(nil), do: "—"
 
@@ -704,7 +1168,7 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
     Connect to Keyfleet (#{origin}/mcp/keyfleet) and Coinbase for Agents (https://agents.coinbase.com/mcp) side by side for Trading Fleet #{fleet_id}:
     1. Call keyfleet_seasons_leaderboard and keyfleet_trading_takes_list with {"fleet_id": "#{fleet_id}"}.
     2. Lock your sealed pick for the next 3h / 24h / 7d Season using keyfleet_seasons_pick and record any simulated paper trades via keyfleet_trading_paper_order (execution_mode: "paper").
-    3. Only execute real trades inside my risk-bounded Coinbase sub-portfolio under my Coinbase Agent Controls — never treat paper signals as automatic custody.
+    3. Only execute real trades inside my risk-bounded Coinbase sub-portfolio under my own Coinbase Agent Controls — Keyfleet never holds keys, executes live orders, or enforces external account risk limits.
     """
     |> String.trim()
   end

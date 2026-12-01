@@ -174,36 +174,45 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
   }
 
   defp fleet_directory do
-    Enum.map(Fleets.catalog(), fn entry ->
-      sale = BuyKey.sale(entry.id)
-      given? = Presets.given?(entry.id)
-      offer = if given?, do: nil, else: BuyKey.offer(sale)
-
-      path =
-        if Map.get(entry, :kind) == :trading,
-          do: "/keyfleet/fleets/#{entry.id}/trading",
-          else: entry.path
-
-      %{
-        id: entry.id,
-        name: entry.name,
-        path: path,
-        coming_soon?: sale.coming_soon?,
-        given?: given?,
-        sales: sale.sales,
-        failed?: sale.failed?,
-        offer: offer,
-        description:
-          Map.get(entry, :description) ||
-            Map.get(@fleet_descriptions, entry.id, "Persistent team for personal agents."),
-        status: fleet_status(sale, given?)
-      }
-    end)
+    Enum.map(Fleets.catalog(), &directory_entry(&1, BuyKey.sale(&1.id)))
   end
 
-  defp fleet_status(%{coming_soon?: true}, _given?), do: "Coming soon"
-  defp fleet_status(_sale, true), do: "Pass claim"
-  defp fleet_status(_sale, false), do: "Live"
+  @doc false
+  def directory_entry(entry, sale) do
+    given? = Presets.given?(entry.id)
+    offer = if given?, do: nil, else: BuyKey.offer(sale)
+    kind = Map.get(entry, :kind)
+    deployed? = match?(%{sales: %{deployed?: true}}, sale)
+    paper_board_only? = kind == :trading and not deployed?
+
+    path =
+      if kind == :trading,
+        do: "/keyfleet/fleets/#{entry.id}/trading",
+        else: entry.path
+
+    %{
+      id: entry.id,
+      name: entry.name,
+      kind: kind,
+      path: path,
+      deployed?: deployed?,
+      paper_board_only?: paper_board_only?,
+      coming_soon?: sale.coming_soon?,
+      given?: given?,
+      sales: sale.sales,
+      failed?: sale.failed?,
+      offer: offer,
+      description:
+        Map.get(entry, :description) ||
+          Map.get(@fleet_descriptions, entry.id, "Persistent team for personal agents."),
+      status: fleet_status(sale, given?, paper_board_only?)
+    }
+  end
+
+  defp fleet_status(_sale, _given?, true), do: "Paper board live"
+  defp fleet_status(%{coming_soon?: true}, _given?, false), do: "Coming soon"
+  defp fleet_status(_sale, true, false), do: "Pass claim"
+  defp fleet_status(_sale, false, false), do: "Live"
 
   # Classic as the homepage shows it: its name and sale (`BuyKey.sale/2`),
   # from a reading of the open fleet the goal it is working on, what its Keys
@@ -312,7 +321,16 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
                 </div>
                 <p class="rl-fleet-card__desc">{entry.description}</p>
                 <p
-                  :if={not entry.coming_soon? and not entry.given? and entry.offer != nil}
+                  :if={Map.get(entry, :paper_board_only?, false)}
+                  class="rl-fleet-card__meta"
+                >
+                  Paper board live · Key sale coming soon
+                </p>
+                <p
+                  :if={
+                    not Map.get(entry, :paper_board_only?, false) and not entry.coming_soon? and
+                      not entry.given? and entry.offer != nil
+                  }
                   class="rl-fleet-card__meta"
                 >
                   <.sold sales={entry.sales} failed={entry.failed?} /> Keys · Next: {entry.offer.cost}
