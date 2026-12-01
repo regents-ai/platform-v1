@@ -10,9 +10,9 @@ defmodule Regents.Autolaunch.Trade.SpreadsTest do
   defp rh(out),
     do: %{symbol: "AAPL", amount_in: 100_000_000, in_decimals: 6, amount_out: out, decimals: 18}
 
-  test "all ten admitted stocks have distinct addresses and a routed counterparty" do
+  test "all sixteen verified dual-listed stocks have distinct addresses and a routed counterparty" do
     assert Enum.map(Spreads.pairs(), & &1.ticker) ==
-             ~w(AAPL AMZN GOOGL META MSFT MSTR NVDA SNDK SPCX TSLA)
+             ~w(AAPL AMD AMZN CRCL GME GOOGL INTC META MSFT MSTR MU NVDA PLTR SNDK SPCX TSLA)
 
     for pair <- Spreads.pairs() do
       assert {:ok, %{decimals: 8} = b} = Catalog.find_asset(:base, pair.base_symbol)
@@ -25,11 +25,13 @@ defmodule Regents.Autolaunch.Trade.SpreadsTest do
     end
   end
 
-  test "liquid trade-only stocks are searchable without admitting them as paired stocks" do
-    assert {:ok, %{category: "stock"}} = Catalog.find_asset(:base, "MUc")
-    assert {:ok, %{category: "stock"}} = Catalog.find_asset(:base, "PLTRc")
+  test "liquid Base-only stocks are searchable without a Robinhood spread pair while unverified COINc is excluded" do
+    assert {:ok, %{category: "stock"}} = Catalog.find_asset(:base, "HOODc")
+    assert {:ok, %{category: "stock"}} = Catalog.find_asset(:base, "NFLXc")
     assert {:error, :unknown_asset} = Catalog.find_asset(:base, "COINc")
-    refute Enum.any?(Spreads.pairs(), &(&1.ticker in ["MU", "PLTR"]))
+    refute Enum.any?(Spreads.pairs(), &(&1.ticker in ["HOOD", "NFLX"]))
+    assert Enum.any?(Spreads.pairs(), &(&1.ticker == "MU"))
+    assert Enum.any?(Spreads.pairs(), &(&1.ticker == "PLTR"))
   end
 
   test "equal shares give exact parity across eight and eighteen decimals" do
@@ -134,7 +136,7 @@ defmodule Regents.Autolaunch.Trade.SpreadsTest do
       end
 
       assert {:ok, %{amount: "100", errors: [], spreads: rows}} = Spreads.scan(%{}, read, tasks)
-      assert length(rows) == 10
+      assert length(rows) == 16
 
       for pair <- Spreads.pairs() do
         assert_received {:read, :base, base_symbol, "100"} when base_symbol == pair.base_symbol
