@@ -71,12 +71,12 @@ defmodule RegentsWeb.AgentReturnLoopTest do
 
   test "private route matching respects path boundaries" do
     assert Enum.all?(
-             ~w(/account /account/points /oauth/authorize /admin/errors /pair /keyfleet/personal /api/agents/v1/pair /keyfleet/activate /autolaunch/create /autolaunch/agent-business /patchbay/pair),
+             ~w(/account /account/points /oauth/authorize /admin/errors /pair /keyfleet/personal/my-fleet /api/agents/v1/pair /keyfleet/activate /autolaunch/create /autolaunch/agent-business /patchbay/pair),
              &PublicDocuments.private_route?/1
            )
 
     refute Enum.any?(
-             ~w(/accounting /docs/pairing /articles /stake /pairing /agents),
+             ~w(/accounting /docs/pairing /articles /stake /pairing /agents /keyfleet/personal /keyfleet/influencer),
              &PublicDocuments.private_route?/1
            )
   end

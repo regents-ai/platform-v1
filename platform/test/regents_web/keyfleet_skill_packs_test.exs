@@ -80,15 +80,17 @@ defmodule RegentsWeb.KeyfleetSkillPacksTest do
     assert get("/keyfleet/skills/classic/SKILL.md?transport[]=cli").status == 400
   end
 
-  test "the hub and its alias render the chosen playbook and a matching install link" do
-    for path <- ["/keyfleet/automations", "/keyfleet/skills"] do
-      response = get(path <> "?pack=personal")
-      assert response.status == 200
-      doc = Floki.parse_document!(response.resp_body)
-      assert Floki.attribute(doc, "[phx-value-pack=personal]", "aria-pressed") == ["true"]
-      assert download(doc).path == "/keyfleet/skills/personal/SKILL.md"
-      assert Floki.find(doc, "regents-webmcp-readiness[data-product=keyfleet]") != []
-    end
+  test "the hub renders the chosen playbook and /keyfleet/skills permanently redirects to /keyfleet/automations" do
+    response = get("/keyfleet/automations?pack=personal")
+    assert response.status == 200
+    doc = Floki.parse_document!(response.resp_body)
+    assert Floki.attribute(doc, "[phx-value-pack=personal]", "aria-pressed") == ["true"]
+    assert download(doc).path == "/keyfleet/skills/personal/SKILL.md"
+    assert Floki.find(doc, "regents-webmcp-readiness[data-product=keyfleet]") != []
+
+    redirect = get("/keyfleet/skills?pack=personal")
+    assert redirect.status == 301
+    assert get_resp_header(redirect, "location") == ["/keyfleet/automations?pack=personal"]
   end
 
   test "playbook, transport and cadence controls update the installer, preview and schedule together" do

@@ -1183,7 +1183,6 @@ defmodule RegentsWeb.Router do
       live "/app", HomeLive, :home
       live "/activate", ActivateLive, :activate
       live "/automations", AutomationsLive, :automations
-      live "/skills", AutomationsLive, :skills
       live "/personal", PersonalFleetsLive, :personal
       live "/personal/:slug/trading", TradingLive, :personal_trading
       live "/influencer", InfluencerLive, :index
@@ -1218,7 +1217,6 @@ defmodule RegentsWeb.Router do
       ] do
       live "/about", ShellLive, :about
       live "/opportunities", ShellLive, :opportunities
-      live "/docs", ShellLive, :docs
       live "/changelog", ShellLive, :changelog
       live "/agents", ShellLive, :agents
       live "/agents/:agent", ShellLive, :agent
@@ -2016,6 +2014,9 @@ defmodule RegentsWeb.Router do
 
   # Keyfleet's agent guides, contracts, metadata, hub JWKS, legacy redirects and fleet rooms redirect.
   scope "/keyfleet", RegentsWeb.Keyfleet do
+    get "/docs", PublicPagesController, :redirect_docs
+    get "/skills", PublicPagesController, :redirect_skills
+    get "/regents-club", PublicPagesController, :redirect_regents_club
     get "/skill.md", AgentFilesController, :skill
     get "/skill/:part", AgentFilesController, :part
     get "/agents/:agent/skill.md", AgentFilesController, :agent_skill

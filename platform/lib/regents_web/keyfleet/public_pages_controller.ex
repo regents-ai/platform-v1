@@ -61,11 +61,21 @@ defmodule RegentsWeb.Keyfleet.PublicPagesController do
   end
 
   def docs_json(conn, _params) do
-    %{markdown: markdown} = PublicDocuments.document("/keyfleet/docs")
+    markdown = RegentsWeb.PublicDocuments.strip_excerpt_markers(PublicDocuments.docs_source())
     page = PublicDocuments.page(:docs)
     body = Jason.encode!(%{title: page[:page_title], markdown: markdown})
     conn |> cached(body) |> put_resp_content_type("application/json") |> send_resp(200, body)
   end
+
+  @doc "Permanent `301` redirect retiring the `/keyfleet/docs` monolith in favor of `/docs/keyfleet`."
+  def redirect_docs(conn, _params), do: permanent_redirect(conn, "/docs/keyfleet")
+
+  @doc "Permanent `301` redirect deduplicating `/keyfleet/skills` onto `/keyfleet/automations`."
+  def redirect_skills(conn, _params), do: permanent_redirect(conn, "/keyfleet/automations")
+
+  @doc "Permanent `301` redirect from `/keyfleet/regents-club` to the canonical Regents Club fleet URL."
+  def redirect_regents_club(conn, _params),
+    do: permanent_redirect(conn, "/keyfleet/app/fleets/regents_club")
 
   @doc "Permanent redirect for legacy `keyfleet.ai/oauth/*` cutover requests."
   def redirect_oauth(conn, %{"rest" => segments}) when is_list(segments) do
@@ -85,6 +95,14 @@ defmodule RegentsWeb.Keyfleet.PublicPagesController do
     conn
     |> put_resp_header("location", location)
     |> send_resp(308, "")
+  end
+
+  defp permanent_redirect(conn, target) do
+    location = if conn.query_string == "", do: target, else: target <> "?" <> conn.query_string
+
+    conn
+    |> put_resp_header("location", location)
+    |> send_resp(:moved_permanently, "")
   end
 
   # These documents change only with a release: a sha256 ETag of the body and a

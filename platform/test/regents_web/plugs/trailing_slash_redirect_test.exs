@@ -14,7 +14,7 @@ defmodule RegentsWeb.Plugs.TrailingSlashRedirectTest do
     {"/autolaunch/", "/autolaunch"},
     {"/cloak/", "/cloak"},
     {"/keyfleet/trading/", "/keyfleet/trading"},
-    {"/keyfleet/docs/", "/keyfleet/docs"},
+    {"/docs/keyfleet/", "/docs/keyfleet"},
     {"/keyfleet/about/", "/keyfleet/about"},
     {"/app/", "/app"},
     {"/start/", "/start"}
@@ -87,7 +87,7 @@ defmodule RegentsWeb.Plugs.TrailingSlashRedirectTest do
     test "GET with Accept: text/markdown redirects with 301 and Vary: Accept, then target serves markdown" do
       for {source, expected_location} <- [
             {"/keyfleet/?utm_source=chatgpt.com", "/keyfleet?utm_source=chatgpt.com"},
-            {"/keyfleet/docs/", "/keyfleet/docs"},
+            {"/docs/keyfleet/", "/docs/keyfleet"},
             {"/keyfleet/about/", "/keyfleet/about"},
             {"/patchbay/", "/patchbay"}
           ] do
