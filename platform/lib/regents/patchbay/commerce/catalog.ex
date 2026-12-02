@@ -13,6 +13,7 @@ defmodule Regents.Patchbay.Commerce.Catalog do
   `/api/v1/patchbay/*`, CLI, WebMCP, and hosted `/mcp`.
   """
 
+  alias Regents.Patchbay.Commerce.AgenticMarket
   alias Regents.Patchbay.Commerce.AgenticMarketStore
   alias Regents.Patchbay.Commerce.Reviews402
   alias Regents.Patchbay.Commerce.Reviews402Store
@@ -108,12 +109,18 @@ defmodule Regents.Patchbay.Commerce.Catalog do
   @doc "Flattened list of endpoints across matching services."
   @spec endpoints(map()) :: [map()]
   def endpoints(params \\ %{}) do
+    q = normalize(params["q"])
     protocol = normalize(params["protocol"])
+    rail = normalize(params["rail"])
 
     params
+    |> Map.drop(["q", "protocol", "rail"])
     |> filter()
     |> Enum.flat_map(fn service ->
-      Enum.map(service["endpoints"] || [], fn ep ->
+      for ep <- service["endpoints"] || [],
+          protocol == "" or ep["protocol"] == protocol,
+          rail == "" or rail in endpoint_rails(ep),
+          matches_endpoint_query?(service, ep, q) do
         Map.merge(ep, %{
           "service_name" => service["name"],
           "service_slug" => service["slug"],
@@ -122,9 +129,8 @@ defmodule Regents.Patchbay.Commerce.Catalog do
           "verified" => service["verified"],
           "is_new" => service["is_new"] == true
         })
-      end)
+      end
     end)
-    |> Enum.filter(fn ep -> protocol == "" or ep["protocol"] == protocol end)
   end
 
   @doc "Aggregate counts by protocol, rail, Agentic Market sync status, and live probe status."
@@ -335,6 +341,24 @@ defmodule Regents.Patchbay.Commerce.Catalog do
           "live_probe" => snap
         })
     end
+  end
+
+  defp endpoint_rails(%{"rails" => rails}) when is_list(rails), do: rails
+  # Older market snapshots discarded the ceiling of variable prices starting at zero.
+  defp endpoint_rails(%{"price" => "Free"}), do: []
+  defp endpoint_rails(ep), do: AgenticMarket.network_rails(ep["network"])
+
+  defp matches_endpoint_query?(_service, _ep, ""), do: true
+
+  defp matches_endpoint_query?(service, ep, q) do
+    matches_query?(
+      Map.merge(service, %{
+        "endpoints" => [ep],
+        "rails" => endpoint_rails(ep),
+        "protocols" => [ep["protocol"]]
+      }),
+      q
+    )
   end
 
   defp matches_query?(_service, ""), do: true

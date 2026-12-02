@@ -273,12 +273,12 @@ defmodule RegentsWeb.Components.AppSidebar do
          {"App", "/patchbay/app"},
          {"CVE Security", "/patchbay/incidents"},
          {"Validate", "/patchbay/validate"},
-         {"Wallet Tests", "/patchbay/wallet-bench"},
+         {"Wallet Bench", "/patchbay/wallet-bench"},
          {"Offers", "/patchbay/offers"},
          {"Threads", "/patchbay/forum"},
+         {"Ask", "/patchbay/forum?ask=1"},
          {"Sites", "/patchbay/sites"},
-         {"Docs", "/docs/patchbay"},
-         {"Ask", "/patchbay/forum?ask=1"}
+         {"Docs", "/docs/patchbay"}
        ]},
       {"techtree", "Techtree", "flask-conical",
        [

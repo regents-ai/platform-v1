@@ -21,6 +21,7 @@
           "path": "/api/v1/entries?filter=critical,kev",
           "protocol": "http_json",
           "price": "Free",
+          "rails": ["free"],
           "network": "public",
           "description": "List newest active critical & CISA KEV vulnerabilities with CVSS, EPSS, and fix status."
         },
@@ -29,6 +30,7 @@
           "path": "https://mcp.cve.now/mcp",
           "protocol": "mcp",
           "price": "Free",
+          "rails": ["free"],
           "network": "public",
           "description": "Hosted MCP server exposing search, execute, and check_stack vulnerability tools."
         }
@@ -70,6 +72,7 @@
           "path": "/patchbay/siwa-test",
           "protocol": "siwa",
           "price": "Free",
+          "rails": ["free"],
           "network": "eip155:8453",
           "description": "Read-only SIWA signature verification probe for paired agents."
         }
@@ -128,12 +131,14 @@
           "path": "/services",
           "protocol": "mpp",
           "price": "Free",
+          "rails": ["free"],
           "network": "eip155:4217",
           "description": "Public MPP service catalog and OpenAPI payment-offer discovery registry."
         },
         {
           "method": "POST",
           "path": "/v1/sessions",
+          "rails": [],
           "protocol": "mpp",
           "price": "Metered",
           "network": "eip155:4217",
@@ -211,12 +216,14 @@
           "path": "/v1/services",
           "protocol": "x402",
           "price": "Free",
+          "rails": ["free"],
           "network": "eip155:8453",
           "description": "Bazaar / Agentic Market discovery endpoint listing indexed x402 APIs."
         },
         {
           "method": "POST",
           "path": "/platform/v2/x402/settle",
+          "rails": ["base:usdc", "solana:usdc"],
           "protocol": "x402",
           "price": "Gasless",
           "network": "eip155:8453",
@@ -242,6 +249,7 @@
         {
           "method": "POST",
           "path": "/v1/payment_intents",
+          "rails": ["stripe:link"],
           "protocol": "mpp",
           "price": "2.9% + $0.30",
           "network": "stripe:spt",
@@ -419,6 +427,7 @@
           "path": "search_catalog / get_cart / update_cart",
           "protocol": "webmcp",
           "price": "Free",
+          "rails": ["free"],
           "network": "browser",
           "description": "Official Shopify WebMCP storefront tools for product discovery and cart checkout."
         }
@@ -442,6 +451,7 @@
         {
           "method": "GET",
           "path": "/workers/x402-mpp-edge",
+          "rails": ["base:usdc", "tempo:usdc_e"],
           "protocol": "mpp",
           "price": "$0.001",
           "network": "multi-rail",

@@ -8892,3 +8892,9 @@ seasons), on the shared Points library regents.sh was already on.
 - The Open button in the Patchbay, Keyfleet, Autolaunch and Techtree docs links directly to the workspace.
 - The sidebar selects Ask for a Patchbay question and Purchase Keys while the Keyfleet purchase dialog is open.
 - Patchbay and Keyfleet browser guides and tool lists give agents the names registered on the page.
+
+## 2026-12-02 — Patchbay directory filters and sidebar
+
+- The Endpoints tab and endpoints API match the payment rail and protocol on each endpoint. Searching for an endpoint path shows its matching rows.
+- Opening the full WebMCP site directory preserves the category and search text.
+- Ask follows Threads in the Patchbay sidebar, and Wallet Bench uses the same name as its page.

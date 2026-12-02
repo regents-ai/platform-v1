@@ -227,6 +227,7 @@ defmodule Regents.Patchbay.Commerce.AgenticMarket do
       path = if uri.path in [nil, ""], do: "/", else: uri.path
       method = normalize_method(ep["method"])
       pricing = if is_map(ep["pricing"]), do: ep["pricing"], else: %{}
+      price = format_endpoint_price(pricing)
 
       [
         %{
@@ -234,8 +235,9 @@ defmodule Regents.Patchbay.Commerce.AgenticMarket do
           "path" => path,
           "url" => url,
           "protocol" => "x402",
-          "price" => format_endpoint_price(pricing),
+          "price" => price,
           "network" => normalize_network_label(pricing["network"]),
+          "rails" => payment_rails(pricing, price),
           "description" => clean_text(ep["description"], 180)
         }
       ]
@@ -255,13 +257,17 @@ defmodule Regents.Patchbay.Commerce.AgenticMarket do
 
     rails =
       (net_list ++ ep_nets)
-      |> Enum.flat_map(&network_to_rail/1)
+      |> Enum.flat_map(&network_rails/1)
       |> Enum.uniq()
 
     if rails == [], do: ["base:usdc"], else: rails
   end
 
-  defp network_to_rail(net) when is_binary(net) do
+  # Earlier snapshots stored the network alone. Its conventional rail is also
+  # used for the service-level filter, which lists networks a provider serves.
+  @doc "Catalog payment rails for a supported network identifier."
+  @spec network_rails(term()) :: [String.t()]
+  def network_rails(net) when is_binary(net) do
     low = net |> String.trim() |> String.downcase()
 
     cond do
@@ -275,7 +281,26 @@ defmodule Regents.Patchbay.Commerce.AgenticMarket do
     end
   end
 
-  defp network_to_rail(_other), do: []
+  def network_rails(_other), do: []
+
+  defp payment_rails(_pricing, "Free"), do: ["free"]
+
+  defp payment_rails(pricing, _price) do
+    currency = pricing["currency"] |> clean_text(24) |> String.downcase()
+
+    network =
+      pricing["network"]
+      |> clean_text(120)
+      |> String.downcase()
+      |> String.replace_suffix("-mainnet", "")
+
+    case {network_rails(network), currency} do
+      {["tempo:usdc_e"], "pathusd"} -> ["tempo:pathusd"]
+      {["tempo:usdc_e"], "usdc.e"} -> ["tempo:usdc_e"]
+      {rails, "usdc"} -> Enum.filter(rails, &String.ends_with?(&1, ":usdc"))
+      _ -> []
+    end
+  end
 
   defp normalize_network_label(net) when is_binary(net) do
     low = net |> String.trim() |> String.downcase()
@@ -314,30 +339,66 @@ defmodule Regents.Patchbay.Commerce.AgenticMarket do
 
   defp fallback_price_from_endpoints(_other), do: "Varies"
 
-  defp format_endpoint_price(%{"amount" => amount}) when is_binary(amount) and amount != "" do
-    format_usd_amount(amount)
-  end
+  defp format_endpoint_price(pricing) do
+    low = price_number(pricing["minAmount"])
+    high = price_number(pricing["maxAmount"])
+    amount = price_number(pricing["amount"])
 
-  defp format_endpoint_price(%{"minAmount" => min_a}) when is_binary(min_a) and min_a != "" do
-    format_usd_amount(min_a)
-  end
+    # For "upto", amount may repeat the minimum, including a zero placeholder.
+    cond do
+      is_number(low) and is_number(high) and low > high ->
+        "Varies"
 
-  defp format_endpoint_price(_other), do: "Varies"
+      is_number(high) and (low == high or high == 0) ->
+        format_usd_amount(high)
 
-  defp format_usd_amount(raw) do
-    case Float.parse(String.trim(raw)) do
-      {num, ""} when num == 0.0 ->
-        "Free"
+      is_number(high) and low not in [nil, 0.0] ->
+        "#{format_usd_amount(low)}–#{format_usd_amount(high)}"
 
-      {num, ""} when num < 0.01 ->
-        "$" <> trim_trailing_zeros(:erlang.float_to_binary(num, decimals: 4))
+      is_number(high) ->
+        "Up to #{format_usd_amount(high)}"
 
-      {num, ""} ->
-        "$" <> trim_trailing_zeros(:erlang.float_to_binary(num, decimals: 3))
+      is_number(low) and low > 0 ->
+        "From #{format_usd_amount(low)}"
 
-      _other ->
-        "$" <> String.trim(raw)
+      is_number(low) ->
+        "Varies"
+
+      is_nil(amount) ->
+        "Varies"
+
+      pricing["scheme"] == "upto" and amount == 0 ->
+        "Varies"
+
+      pricing["scheme"] == "upto" ->
+        "Up to #{format_usd_amount(amount)}"
+
+      true ->
+        format_usd_amount(amount)
     end
+  end
+
+  defp price_number(raw) when is_binary(raw) do
+    case Float.parse(String.trim(raw)) do
+      {num, ""} when num >= 0 -> num
+      _ -> nil
+    end
+  end
+
+  defp price_number(_raw), do: nil
+
+  defp format_usd_amount(raw) when is_binary(raw) do
+    case price_number(raw) do
+      nil -> "$" <> String.trim(raw)
+      num -> format_usd_amount(num)
+    end
+  end
+
+  defp format_usd_amount(num) when num == 0, do: "Free"
+
+  defp format_usd_amount(num) do
+    decimals = if num < 0.01, do: 4, else: 3
+    "$" <> trim_trailing_zeros(:erlang.float_to_binary(num, decimals: decimals))
   end
 
   defp trim_trailing_zeros(str) do
