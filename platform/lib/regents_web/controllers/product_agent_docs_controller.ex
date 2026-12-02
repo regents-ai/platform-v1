@@ -147,8 +147,9 @@ defmodule RegentsWeb.ProductAgentDocsController do
 
     - **CLI:** `regents #{product} <resource> <action>` (see `#{origin}/docs/cli`).
     - **Capabilities JSON:** `GET #{origin}/api/v1/#{product}/capabilities`
-    - **Hosted MCP:** `POST #{origin}/mcp` (SIWA signed request or OAuth 2.1 Bearer token; see `#{origin}/docs/mcp`).
-    - **Browser WebMCP:** `regents browser --site #{product}` or `document.modelContext` on `#{origin}/#{product}` pages.
+    - **Scoped Hosted MCP:** `POST #{origin}/mcp/#{product}` (Server Card: `#{origin}/mcp/#{product}/server-card`; SIWA signed request or OAuth 2.1 Bearer token).#{if product == "patchbay", do: "\n    - **ChatGPT Patchbay MCP (non-commerce, anonymous reads + OAuth writes):** `POST #{origin}/patchbay/chatgpt/mcp`", else: ""}
+    - **Unified Hosted MCP:** `POST #{origin}/mcp` (SIWA signed request or OAuth 2.1 Bearer token; see `#{origin}/docs/mcp`).
+    - **Browser WebMCP:** `regents browser --site regents` or `document.modelContext` on `#{origin}/#{product}` pages.
     - **Full agent skill:** `#{origin}/#{product}/skill.md`
     """
   end

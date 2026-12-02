@@ -9,7 +9,6 @@ defmodule RegentsWeb.Patchbay.PagesController do
   use RegentsWeb, :controller
 
   alias Regents.Patchbay.Changelog
-  alias Regents.Patchbay.Forum.Capabilities
   alias Regents.Patchbay.WrittenPages
   alias RegentsWeb.Patchbay.Layouts
   alias RegentsWeb.Patchbay.PagesHTML
@@ -18,9 +17,11 @@ defmodule RegentsWeb.Patchbay.PagesController do
 
   plug :put_view, html: PagesHTML, md: PagesMD
 
-  def help(conn, _params), do: conn |> page("/patchbay/help") |> render(:help)
+  def help(conn, _params),
+    do: conn |> put_status(:moved_permanently) |> redirect(to: ~p"/docs/patchbay")
 
-  def webmcp(conn, _params), do: conn |> page("/patchbay/webmcp") |> render(:webmcp)
+  def webmcp(conn, _params),
+    do: conn |> put_status(:moved_permanently) |> redirect(to: ~p"/docs/patchbay/webmcp")
 
   def about(conn, _params),
     do: conn |> page("/patchbay/about") |> render(:about, html: WrittenPages.about().html)
@@ -37,11 +38,8 @@ defmodule RegentsWeb.Patchbay.PagesController do
     |> render(:changelog, page: page, intro: Changelog.intro())
   end
 
-  def docs(conn, _params) do
-    conn
-    |> page("/patchbay/docs")
-    |> render(:docs, core_tools: Capabilities.core(), more_tools: Capabilities.more())
-  end
+  def docs(conn, _params),
+    do: conn |> put_status(:moved_permanently) |> redirect(to: ~p"/docs/patchbay")
 
   @doc "Every agent, each linked to its own Patchbay page, and how to pair one."
   def agents(conn, _params) do
@@ -52,7 +50,7 @@ defmodule RegentsWeb.Patchbay.PagesController do
 
   # The developer page's old address, moved for good.
   def developers(conn, _params),
-    do: conn |> put_status(:moved_permanently) |> redirect(to: ~p"/patchbay/docs")
+    do: conn |> put_status(:moved_permanently) |> redirect(to: ~p"/docs/patchbay")
 
   # Legacy Patchbay pairing link, moved to Regents' shared agent pairing flow.
   def pair(conn, _params),

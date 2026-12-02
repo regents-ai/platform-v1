@@ -12,14 +12,23 @@ defmodule RegentsWeb.Patchbay.FeedController do
 
   def services_rss(conn, _params) do
     page = RegentsWeb.Endpoint.url() <> "/patchbay/app"
+    catalog_stamp = Catalog.updated_at()
 
     items =
       Enum.map(Catalog.all(), fn service ->
         url = page <> "?" <> URI.encode_query(%{q: service["domain"]})
-        {service["name"], service["summary"] || "", url}
+        stamp = service["probed_at"] || service["updated_at"] || catalog_stamp
+        {service["name"], service["summary"] || "", url, stamp}
       end)
 
-    rss(conn, "Patchbay services", "Services in the x402 and MPP directory.", page, items)
+    rss(
+      conn,
+      "Patchbay services",
+      "Services in the x402 and MPP directory.",
+      page,
+      items,
+      catalog_stamp
+    )
   end
 
   def criticals_json(conn, _params) do
@@ -32,14 +41,26 @@ defmodule RegentsWeb.Patchbay.FeedController do
   def criticals_rss(conn, _params) do
     case criticals() do
       {:ok, feed} ->
-        items = Enum.map(feed.criticals, &{&1.id, &1.title, &1.patchbay_url})
+        fallback_stamp = DateTime.utc_now()
+
+        items =
+          Enum.map(feed.criticals, fn item ->
+            {item.id, item.title, item.patchbay_url, item.modified_at || fallback_stamp}
+          end)
+
+        latest_stamp =
+          feed.criticals
+          |> Enum.map(& &1.modified_at)
+          |> Enum.reject(&is_nil/1)
+          |> Enum.max(DateTime, fn -> fallback_stamp end)
 
         rss(
           conn,
           "Patchbay critical advisories",
           "Active criticals from cve.now.",
           RegentsWeb.Endpoint.url() <> "/patchbay/app?tab=criticals",
-          items
+          items,
+          latest_stamp
         )
 
       {:error, _reason} ->
@@ -55,11 +76,11 @@ defmodule RegentsWeb.Patchbay.FeedController do
     end
   end
 
-  defp rss(conn, title, description, page, items) do
+  defp rss(conn, title, description, page, items, last_build_date) do
     PublicResponse.send_cached(
       conn,
       "application/rss+xml",
-      RSS.document(title, description, page, items)
+      RSS.document(title, description, page, items, last_build_date)
     )
   end
 

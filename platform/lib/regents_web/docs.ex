@@ -223,7 +223,7 @@ defmodule RegentsWeb.Docs do
   defp resolve_source({:file, raw}), do: PublicDocuments.fill(raw)
 
   defp resolve_source({:doc, doc_path}) do
-    case PublicDocuments.document(doc_path) do
+    case PublicDocuments.doc_source(doc_path) do
       %{markdown: markdown} -> markdown
       _other -> ""
     end

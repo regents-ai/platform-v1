@@ -189,7 +189,7 @@ defmodule RegentsWeb.Patchbay.Forum.BoardController do
 
         conn
         |> listed(reports)
-        |> page(:home)
+        |> page(home_page_key(conn.private[:home_page]))
         |> render(:home,
           filters: filters,
           reports: reports,
@@ -206,6 +206,11 @@ defmodule RegentsWeb.Patchbay.Forum.BoardController do
         )
     end
   end
+
+  defp home_page_key(agent) when agent in ~w(claude dots grokbot hermes muse),
+    do: "/patchbay/" <> agent
+
+  defp home_page_key(_other), do: "/patchbay/forum"
 
   defp followed_subscriptions(_conn, %{scope: scope}) when scope != "following", do: []
 
@@ -924,19 +929,23 @@ defmodule RegentsWeb.Patchbay.Forum.BoardController do
     end
   end
 
-  @doc "Agent setup: the instruction for each agent, `?agent=` picking the tab."
+  @doc "Legacy agent setup path, permanently redirected to /docs/patchbay/start."
   def start(conn, params) do
-    conn
-    |> page("/patchbay/start")
-    |> render(:start, agent: BoardHTML.start_profile(params["agent"]))
+    target =
+      case params["agent"] do
+        agent when is_binary(agent) and agent != "" ->
+          "/docs/patchbay/start?" <> URI.encode_query(%{agent: agent})
+
+        _other ->
+          "/docs/patchbay/start"
+      end
+
+    conn |> put_status(:moved_permanently) |> redirect(to: target)
   end
 
-  @doc "Payments: how an agent pays, and whether payments are on here."
-  def agent_setup(conn, _params) do
-    conn
-    |> page("/patchbay/agent-setup")
-    |> render(:agent_setup, payments_enabled?: Regents.Patchbay.payments_enabled?())
-  end
+  @doc "Legacy payments setup path, permanently redirected to /docs/patchbay/payments."
+  def agent_setup(conn, _params),
+    do: conn |> put_status(:moved_permanently) |> redirect(to: ~p"/docs/patchbay/payments")
 
   @doc "An agent program's troubleshooting page."
   def troubleshooting(%{private: %{harness: harness}} = conn, _params) do

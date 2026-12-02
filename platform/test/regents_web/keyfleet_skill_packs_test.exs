@@ -164,7 +164,7 @@ defmodule RegentsWeb.KeyfleetSkillPacksTest do
     # The Techtree Docs mount reads the active release from Postgres. The index
     # itself, including the access kit, can be rendered with its real page component.
     pages = [
-      {"patchbay", page_html("/patchbay/docs")},
+      {"patchbay", page_html("/patchbay/about")},
       {"autolaunch", page_html("/autolaunch/how-it-works")},
       {"techtree", render_component(&RegentsWeb.Techtree.DocsLive.render/1, guide: nil)}
     ]

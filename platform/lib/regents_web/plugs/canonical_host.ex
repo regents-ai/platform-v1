@@ -81,6 +81,38 @@ defmodule RegentsWeb.Plugs.CanonicalHost do
     |> halt()
   end
 
+  def call(%Plug.Conn{host: host} = conn, _opts)
+      when host in ["patchbay.help", "www.patchbay.help"] do
+    target =
+      case conn.request_path do
+        "/" ->
+          "/patchbay"
+
+        path when path in ["/docs", "/docs/", "/help", "/help/", "/developers"] ->
+          "/docs/patchbay"
+
+        path when path in ["/start", "/start/"] ->
+          "/docs/patchbay/start"
+
+        path when path in ["/agent-setup", "/agent-setup/"] ->
+          "/docs/patchbay/payments"
+
+        path when path in ["/webmcp", "/webmcp/"] ->
+          "/docs/patchbay/webmcp"
+
+        "/patchbay" <> _rest = prefixed ->
+          prefixed
+
+        other ->
+          "/patchbay" <> other
+      end
+
+    conn
+    |> put_resp_header("location", Endpoint.url() <> target <> query_suffix(conn))
+    |> send_resp(:moved_permanently, "")
+    |> halt()
+  end
+
   def call(conn, _opts), do: conn
 
   defp query_suffix(%Plug.Conn{query_string: ""}), do: ""

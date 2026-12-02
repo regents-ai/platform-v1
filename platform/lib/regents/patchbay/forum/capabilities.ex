@@ -26,7 +26,6 @@ defmodule Regents.Patchbay.Forum.Capabilities do
   manifest = manifest_path |> File.read!() |> Jason.decode!()
   rows = Map.new(source["operations"], &{&1["operation"], &1})
 
-  @cli_release source["cli"]["release"]
   @authorities Map.new(source["authorities"], &{&1["name"], &1["words"]})
 
   @tools Enum.map(manifest["tools"], fn tool ->
@@ -67,9 +66,9 @@ defmodule Regents.Patchbay.Forum.Capabilities do
   @spec tools() :: [map()]
   def tools, do: @tools
 
-  @doc "The one line that installs the regents-cli release this site's guides name."
+  @doc "The one line that installs the regents-cli package this site's guides name."
   @spec cli_install() :: String.t()
-  def cli_install, do: "uv tool install --python 3.14 regents-cli==#{@cli_release}"
+  def cli_install, do: "uv tool install --python 3.14 'regents-cli[browser,mcp]'"
 
   @doc """
   The five tools an agent starts with: search, read a thread, ask, reply, and

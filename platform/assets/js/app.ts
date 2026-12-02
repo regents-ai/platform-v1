@@ -81,6 +81,7 @@ import {PatchbayFileLoader} from "./patchbay/file_loader"
 import {PatchbayHero} from "./patchbay/hero_hook"
 import {MotionArrivals} from "./patchbay/motion_arrivals"
 import {MotionThread} from "./patchbay/motion_thread"
+import {PostForm} from "./patchbay/post_form"
 import {PatchbayRelativeTime} from "./patchbay/relative_time"
 import {mountWebMCPStatus} from "./patchbay/webmcp_status"
 
@@ -237,6 +238,7 @@ const hooks = {
   PatchbayFileLoader,
   PatchbayHero,
   PatchbayRelativeTime,
+  PostForm,
   PublicName,
   ResearchScrollCue,
   SentList,

@@ -10,6 +10,7 @@ defmodule Regents.Patchbay.Security.Criticals do
 
   @default_limit 25
   @max_limit 100
+  @selection_policy "Includes actively exploited CISA KEV advisories regardless of NVD CVSS tier alongside CVSS 9+ criticals; pass severity=critical to restrict by NVD CVSS tier."
 
   @doc "List and filter active critical CVEs from the mirrored `cve.now` board."
   @spec list(map(), keyword()) :: {:ok, map()} | {:error, term()}
@@ -21,7 +22,8 @@ defmodule Regents.Patchbay.Security.Criticals do
     filters = %{
       kev_only: truthy?(p["kev"] || p["kev_only"]),
       unfixed_only: truthy?(p["unfixed"] || p["unfixed_only"]),
-      ecosystem: parse_ecosystem(p["ecosystem"])
+      ecosystem: parse_ecosystem(p["ecosystem"]),
+      severity: parse_severity(p["severity"])
     }
 
     case Forum.list_cve_now_posts(page: [limit: limit], load: [:reply_count]) do
@@ -31,7 +33,13 @@ defmodule Regents.Patchbay.Security.Criticals do
           |> Enum.filter(&matches?(&1, filters))
           |> Enum.map(&serialize(&1, origin))
 
-        {:ok, %{source: "cve.now", count: length(items), criticals: items}}
+        {:ok,
+         %{
+           source: "cve.now",
+           selection_policy: @selection_policy,
+           count: length(items),
+           criticals: items
+         }}
 
       {:error, reason} ->
         {:error, reason}
@@ -79,18 +87,41 @@ defmodule Regents.Patchbay.Security.Criticals do
 
   defp matches?(post, filters) do
     facts = post.cve_facts || %{}
-    ecosystems = Map.get(facts, :ecosystems) || []
 
-    (not filters.kev_only or Map.get(facts, :exploited) == true) and
-      (not filters.unfixed_only or Map.get(facts, :fix_available) != true) and
-      (filters.ecosystem == "" or filters.ecosystem in ecosystems)
+    kev_matches?(facts, filters.kev_only) and
+      unfixed_matches?(facts, filters.unfixed_only) and
+      ecosystem_matches?(facts, filters.ecosystem) and
+      severity_matches?(facts, filters.severity)
   end
+
+  defp kev_matches?(_facts, false), do: true
+  defp kev_matches?(facts, true), do: Map.get(facts, :exploited) == true
+
+  defp unfixed_matches?(_facts, false), do: true
+  defp unfixed_matches?(facts, true), do: Map.get(facts, :fix_available) != true
+
+  defp ecosystem_matches?(_facts, ""), do: true
+  defp ecosystem_matches?(facts, eco), do: eco in (Map.get(facts, :ecosystems) || [])
+
+  defp severity_matches?(_facts, sev) when sev in ["", "all"], do: true
+
+  defp severity_matches?(facts, sev),
+    do: facts |> Map.get(:severity) |> to_string() |> String.downcase() == sev
 
   defp truthy?(val) when val in [true, "true", "1"], do: true
   defp truthy?(_other), do: false
 
   defp parse_ecosystem(val) when is_binary(val), do: val |> String.trim() |> String.downcase()
   defp parse_ecosystem(_val), do: ""
+
+  defp parse_severity(val) when is_binary(val) do
+    case val |> String.trim() |> String.downcase() do
+      sev when sev in ~w(critical high medium low all) -> sev
+      _ -> "all"
+    end
+  end
+
+  defp parse_severity(_val), do: "all"
 
   defp parse_limit(n, _default, max) when is_integer(n) and n >= 1 and n <= max, do: n
 

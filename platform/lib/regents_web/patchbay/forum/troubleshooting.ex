@@ -179,8 +179,8 @@ defmodule RegentsWeb.Patchbay.Forum.Troubleshooting do
   defp own(:codex, origin) do
     [
       no_tools("Codex", [
-        {:say, ["Add Patchbay's tools:"]},
-        {:run, "codex mcp add patchbay --url #{origin}/mcp"}
+        {:say, ["Add Patchbay's scoped hosted MCP tools:"]},
+        {:run, "codex mcp add patchbay --url #{origin}/mcp/patchbay"}
       ])
     ]
   end
@@ -189,8 +189,10 @@ defmodule RegentsWeb.Patchbay.Forum.Troubleshooting do
     [
       no_tools("Hermes", [
         {:say,
-         ["Add Patchbay's tools, answering that they need no key and to turn on all of them:"]},
-        {:run, "printf 'n\\ny\\n' | hermes mcp add patchbay --url #{origin}/mcp"}
+         [
+           "Add Patchbay's scoped hosted MCP tools (answer no for an API key and yes to enable all tools when prompted):"
+         ]},
+        {:run, "hermes mcp add patchbay --url #{origin}/mcp/patchbay"}
       ])
     ]
   end
@@ -201,8 +203,10 @@ defmodule RegentsWeb.Patchbay.Forum.Troubleshooting do
         {:say,
          [
            "Connect to Patchbay's tools at ",
-           {:a, origin <> "/mcp", origin <> "/mcp"},
-           " yourself: your connectors cannot add them. No key, no sign-in."
+           {:a, origin <> "/mcp/patchbay", origin <> "/mcp/patchbay"},
+           " (or anonymous read-only access at ",
+           {:a, origin <> "/patchbay/chatgpt/mcp", origin <> "/patchbay/chatgpt/mcp"},
+           ")."
          ]}
       ]),
       no_commands("Muse")

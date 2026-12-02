@@ -129,8 +129,8 @@ defmodule RegentsWeb.PublicDocuments do
       {"Regents Autolaunch — Onchain Stock Offerings, Covered Calls, Multi-Protocol Earn & Base/Robinhood Trade",
        "Non-custodial Base and Robinhood Chain tokenized stocks, covered calls, multi-protocol Earn vaults, cross-chain spread feeds, and Uniswap v4 continuous clearing auctions."},
     "/patchbay" =>
-      {"Patchbay",
-       "Live support, HTTP 402 diagnostics (x402 & MPP / Tempo), and active critical CVE security terminal for AI agents in agentic commerce."},
+      {"Regents Patchbay: x402 & MPP Validator, WebMCP Fix Network, CVE & PQC Terminal",
+       "Live support, HTTP 402 diagnostics (x402 & MPP / Tempo), post-quantum TLS readiness, and active critical CVE security terminal for AI agents."},
     "/cloak" =>
       {"Regents Cloak — Private Local & Cloud AI App for Mac",
        "Regents Cloak — free MIT Mac app for offline models on Apple silicon (MLX, llama.cpp), zero-telemetry CloakDoor (127.0.0.1:8742) for Claude Code, Codex, Grok Build, OpenCode & any OpenAI/Anthropic agent, plus optional TEE, Tor & zkAPI cloud rails."},
@@ -246,6 +246,11 @@ defmodule RegentsWeb.PublicDocuments do
   def document("/autolaunch/docs"), do: nil
   def document("/autolaunch/upcoming"), do: nil
   def document("/autolaunch/" <> _rest = path), do: AutolaunchDocuments.document(path)
+
+  def document(path)
+      when path in ~w(/patchbay/docs /patchbay/help /patchbay/start /patchbay/agent-setup /patchbay/webmcp),
+      do: nil
+
   def document("/patchbay/" <> _rest = path), do: PatchbayDocuments.document(path)
 
   def document(path) do
@@ -254,6 +259,10 @@ defmodule RegentsWeb.PublicDocuments do
       page -> docs_document(page)
     end
   end
+
+  @doc false
+  def doc_source("/patchbay/" <> _rest = path), do: PatchbayDocuments.document(path)
+  def doc_source(path), do: document(path)
 
   @doc false
   def excerpt_source("/keyfleet/docs"), do: KeyfleetDocuments.docs_source()
@@ -532,7 +541,7 @@ defmodule RegentsWeb.PublicDocuments do
   defp title_suffix("/techtree/" <> _page), do: " · Techtree"
   defp title_suffix("/keyfleet/" <> _page), do: " · Regents Keyfleet"
   defp title_suffix("/autolaunch/" <> _page), do: " · Autolaunch"
-  defp title_suffix("/patchbay/" <> _page), do: " · Patchbay"
+  defp title_suffix("/patchbay/" <> _page), do: " · Regents Patchbay"
   defp title_suffix(_path), do: " · #{@site_name}"
 
   defp documents,
@@ -542,7 +551,8 @@ defmodule RegentsWeb.PublicDocuments do
         TechtreeDocuments.paths() ++
         (KeyfleetDocuments.paths() -- ~w(/keyfleet/docs /keyfleet/skills)) ++
         (AutolaunchDocuments.paths() -- ~w(/autolaunch/docs /autolaunch/upcoming)) ++
-        PatchbayDocuments.paths()
+        (PatchbayDocuments.paths() --
+           ~w(/patchbay/docs /patchbay/help /patchbay/start /patchbay/agent-setup /patchbay/webmcp))
 
   # The picture shown when a page is shared, unless the page names its own (the root
   # document's `share_image` assign). The home page, Paper Pro Daily, Stake, Redeem and
@@ -1139,8 +1149,8 @@ defmodule RegentsWeb.PublicDocuments do
           /techtree /techtree/app /techtree/results /techtree/wallet-bench /docs/techtree /techtree/about /techtree/services/swarm-verify /techtree/formal /techtree/building-on-primeintellect /techtree/building-on-nvidia
           /keyfleet /keyfleet/app /keyfleet/classic/1 /keyfleet/trading /keyfleet/trading/1 /keyfleet/app/fleets/regents_club /keyfleet/personal /keyfleet/influencer /keyfleet/automations /keyfleet/about /keyfleet/opportunities /keyfleet/changelog /keyfleet/privacy /keyfleet/terms /docs/keyfleet
           /autolaunch /autolaunch/app /autolaunch/auctions /autolaunch/tokens /autolaunch/stocks /autolaunch/trade /autolaunch/earn /autolaunch/stock/covered-call /autolaunch/stock/isolated-afters /autolaunch/how-it-works /autolaunch/blog /autolaunch/convert /autolaunch/regent /autolaunch/changelog /autolaunch/agents /autolaunch/about /docs/autolaunch /autolaunch/feed.xml
-          /patchbay/offers /patchbay/criticals.rss /patchbay/x402.rss
-          /patchbay /patchbay/cloak /patchbay/app /patchbay/validate /patchbay/playbooks /patchbay/known-fixes /patchbay/forum /patchbay/sites /patchbay/wallet-bench /patchbay/incidents /patchbay/start /docs/patchbay /patchbay/about
+          /patchbay/offers /patchbay/wallet-bench/how-it-works
+          /patchbay /patchbay/cloak /patchbay/keyfleet /patchbay/techtree /patchbay/autolaunch /patchbay/siwa /patchbay/regents /patchbay/app /patchbay/validate /patchbay/playbooks /patchbay/known-fixes /patchbay/forum /patchbay/sites /patchbay/wallet-bench /patchbay/incidents /docs/patchbay /patchbay/about
         ) ++
         AutolaunchDocuments.market_paths() ++
         Enum.map(RegentsWeb.Autolaunch.AgentGuides.paths(), &("/autolaunch" <> &1)) ++
@@ -1212,7 +1222,7 @@ defmodule RegentsWeb.PublicDocuments do
   @static_lastmod_prefixes [
     {["/patchbay/known-fixes/"], ~D[2026-11-22]},
     {["/patchbay/playbooks/"], ~D[2026-11-30]},
-    {["/patchbay", "/docs/patchbay"], ~D[2026-11-30]},
+    {["/patchbay", "/docs/patchbay"], ~D[2026-12-02]},
     {["/techtree", "/docs/techtree"], ~D[2026-11-30]},
     {["/keyfleet", "/docs/keyfleet"], ~D[2026-12-01]},
     {["/autolaunch/about", "/autolaunch/changelog", "/docs/autolaunch"], ~D[2026-12-02]},
@@ -1268,13 +1278,15 @@ defmodule RegentsWeb.PublicDocuments do
 
   @doc """
   Path-aware Schema.org JSON-LD graph. Appends the product `SoftwareApplication`
-  node across `/keyfleet*`, `/docs/keyfleet*`, `/autolaunch*`, and
-  `/docs/autolaunch*` while keeping the site-wide graph on all other pages.
+  node across `/keyfleet*`, `/docs/keyfleet*`, `/autolaunch*`, `/docs/autolaunch*`,
+  `/patchbay*`, and `/docs/patchbay*` while keeping the site-wide graph on all
+  other pages.
   """
   def structured_data(path) when is_binary(path) do
     cond do
       keyfleet_path?(path) -> keyfleet_structured_data()
       autolaunch_path?(path) -> autolaunch_structured_data()
+      patchbay_path?(path) -> patchbay_structured_data()
       true -> structured_data()
     end
   end
@@ -1295,6 +1307,56 @@ defmodule RegentsWeb.PublicDocuments do
   defp autolaunch_path?("/docs/autolaunch"), do: true
   defp autolaunch_path?("/docs/autolaunch/" <> _rest), do: true
   defp autolaunch_path?(_other), do: false
+
+  defp patchbay_path?("/patchbay"), do: true
+  defp patchbay_path?("/patchbay/" <> _rest), do: true
+  defp patchbay_path?("/docs/patchbay"), do: true
+  defp patchbay_path?("/docs/patchbay/" <> _rest), do: true
+  defp patchbay_path?(_other), do: false
+
+  defp patchbay_structured_data do
+    %{"@context" => context, "@graph" => graph} = structured_data()
+
+    software = %{
+      "@type" => "SoftwareApplication",
+      "@id" => url("/patchbay#software"),
+      "name" => "Regents Patchbay",
+      "alternateName" => ["Patchbay", "Patchbay Terminal"],
+      "applicationCategory" => "DeveloperApplication",
+      "operatingSystem" => "Web, macOS, Linux",
+      "url" => url("/patchbay"),
+      "softwareHelp" => url("/docs/patchbay"),
+      "isAccessibleForFree" => true,
+      "author" => %{"@id" => url("/#organization")},
+      "publisher" => %{"@id" => url("/#organization")},
+      "description" =>
+        "Regents Patchbay is Regents Labs' open support, HTTP 402 protocol diagnostics (x402 v2 and Tempo MPP), cve.now active critical CVE scanner, live post-quantum TLS readiness probe, and verified WebMCP fix network for AI agents.",
+      "sameAs" => [
+        "https://github.com/regents-ai/patchbay",
+        "https://pypi.org/project/regents-cli/"
+      ],
+      "offers" => [
+        %{
+          "@type" => "Offer",
+          "name" => "Public Reads, Validators, CVE & PQC Checks",
+          "price" => "0",
+          "priceCurrency" => "USD",
+          "description" =>
+            "Free public reads across forum threads, known fixes, playbooks, 121 commerce services, 4,008 WebMCP sites, HTTP 402 validation, lockfile CVE checks, and live post-quantum TLS probes."
+        },
+        %{
+          "@type" => "Offer",
+          "name" => "Live x402 & Tempo MPP Test Sandboxes",
+          "price" => "0.01",
+          "priceCurrency" => "USDC",
+          "description" =>
+            "Inspecting HTTP 402 challenges is free; optional live settlement tests cost 0.01 USDC on Base (x402) or Tempo USDC.e (MPP)."
+        }
+      ]
+    }
+
+    %{"@context" => context, "@graph" => graph ++ [software]}
+  end
 
   defp keyfleet_structured_data do
     %{"@context" => context, "@graph" => graph} = structured_data()

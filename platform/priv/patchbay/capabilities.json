@@ -1,7 +1,7 @@
 {
   "cli": {
     "package": "regents-cli",
-    "release": "1.10.33",
+    "release": "1.14.0",
     "namespace": "patchbay",
     "source": "c12d8563c46e8b5229e32db76c1a104fb469b7b7",
     "wheel_sha256": "ceb6e1abc197da4517dfcfa6c9fee0681e4d775c0f07a2b9c5562087797a89a2"

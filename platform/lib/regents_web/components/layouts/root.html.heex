@@ -98,6 +98,20 @@
       title="Paper Pro Daily · Regents Labs"
       href={~p"/paper-pro-daily/feed.xml"}
     />
+    <link
+      :if={@site_product == "patchbay"}
+      rel="alternate"
+      type="application/rss+xml"
+      title="Patchbay Active Critical CVEs (cve.now)"
+      href={~p"/patchbay/criticals.rss"}
+    />
+    <link
+      :if={@site_product == "patchbay"}
+      rel="alternate"
+      type="application/rss+xml"
+      title="Patchbay x402 & MPP Services Directory"
+      href={~p"/patchbay/x402.rss"}
+    />
     <% {theme_dark, theme_light} =
       case @site_product do
         "techtree" ->

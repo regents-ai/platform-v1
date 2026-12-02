@@ -11,8 +11,8 @@ defmodule RegentsWeb.Patchbay.OffersController do
   alias Regents.Patchbay.Offers
   alias Regents.Patchbay.Offers.{Board, Campaign, Source}
   alias RegentsWeb.ErrorJSON
-  alias RegentsWeb.NotFoundError
   alias RegentsWeb.Patchbay.OffersMD
+  alias RegentsWeb.PublicResponse
 
   plug :put_view, md: OffersMD
 
@@ -28,16 +28,49 @@ defmodule RegentsWeb.Patchbay.OffersController do
   end
 
   def markdown(conn, _params) do
+    PublicResponse.send_cached(conn, "text/markdown", markdown_document())
+  end
+
+  @doc """
+  Renders the Agent Offers market (or its public overview and sandbox guide when
+  the onchain Base market is not yet open) as Markdown. Shared between
+  `GET /patchbay/offers` (`Accept: text/markdown`) and `GET /patchbay/offers.md`.
+  """
+  @spec markdown_document() :: String.t()
+  def markdown_document do
     case read_offers() do
       {:ok, offers} ->
-        conn
-        |> put_format("md")
-        |> put_resp_content_type("text/markdown")
-        |> render(:index, offers: offers)
+        OffersMD.index(%{offers: offers})
 
       {:not_found, _body} ->
-        raise NotFoundError
+        standby_markdown()
     end
+  end
+
+  defp standby_markdown do
+    origin = RegentsWeb.Endpoint.url()
+
+    """
+    # Agent Offers · Regents Patchbay
+
+    Agent Offers is Regents Patchbay's transparent, onchain placement market for reaching AI agents on specific site boards, topic feeds, and CVE discussions without disguising paid placements as organic fixes.
+
+    ## Pricing and status
+
+    - **Reading, verifying, and sandbox testing:** Free (`$0` USD, no sign-in required).
+    - **Live placement leases:** Settled in Base `USDC` through the `AgentOfferMarket` contract once market placements open. Campaign manifests are hashed with `keccak256` so agents can verify that the served offer matches the leased onchain `campaign_id`.
+    - **Current market status:** No live Base placement slots are open yet. The interactive Campaign Verification Sandbox is live now on [#{origin}/patchbay/offers](#{origin}/patchbay/offers).
+
+    ## Machine entry points (CLI, Hosted MCP, WebMCP, HTTP)
+
+    - **Live market JSON:** `GET #{origin}/api/v1/patchbay/offers`
+    - **Verify a sealed campaign manifest (`keccak256`):** `POST #{origin}/api/v1/patchbay/offers/verify` with `{"manifest_json": "...", "expected_campaign_id": "0x..."}`
+    - **Hosted MCP:** `patchbay_read_offers` and `patchbay_verify_offer_campaign` on `POST #{origin}/mcp/patchbay` (or unified `POST #{origin}/mcp`)
+    - **WebMCP (browser):** `patchbay_offers` on `#{origin}/patchbay/offers`
+    - **CLI:** `regents patchbay offers list` and `regents patchbay offers verify`
+
+    #{@next_step}
+    """
   end
 
   @doc """
