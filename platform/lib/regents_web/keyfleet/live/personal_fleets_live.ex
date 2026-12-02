@@ -1247,7 +1247,8 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
         </section>
 
         <AgentReturnKit.access product="keyfleet" command="personal-fleets list">
-          Every hour, sync the fleet you own and check its ActiveGraph tasks and Marimo notebook results. <a href="/keyfleet/automations.md">Set up a returning agent</a>.
+          Every hour, sync the fleet you own and check its ActiveGraph tasks and Marimo notebook results. <a href="/keyfleet/automations?pack=personal">Set up a returning agent</a>.
+          <a href="/keyfleet/automations.md">Scheduler handbook</a>
         </AgentReturnKit.access>
       </main>
     </RegentsWeb.Keyfleet.Layouts.page_frame>

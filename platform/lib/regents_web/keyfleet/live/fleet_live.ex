@@ -483,7 +483,8 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
           product="keyfleet"
           command={"workspace board #{@fleet.fleet_id}"}
         >
-          Sync your rooms, review assigned ActiveGraph tasks and read the latest Marimo results. <a href="/keyfleet/automations.md">Choose a check-in schedule</a>.
+          Sync your rooms, review assigned ActiveGraph tasks and read the latest Marimo results. <a href={"/keyfleet/automations?pack=" <> schedule_pack(@personal?, @influencer?)}>Choose a check-in schedule</a>.
+          <a href="/keyfleet/automations.md">Scheduler handbook</a>
         </RegentsWeb.Components.AgentReturnKit.access>
 
         <.live_component
@@ -593,6 +594,10 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
   # The tab a view sits under.
   defp tab(view) when view in [:map, :members], do: "keys"
   defp tab(view), do: Atom.to_string(view)
+
+  defp schedule_pack(true, _influencer?), do: "personal"
+  defp schedule_pack(false, true), do: "influencer"
+  defp schedule_pack(false, false), do: "classic"
 
   attr :fleet, :map, required: true
   attr :actor, :any, required: true

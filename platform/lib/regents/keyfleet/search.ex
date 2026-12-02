@@ -76,6 +76,42 @@ defmodule Regents.Keyfleet.Search do
   @doc "The kinds of match, in the order matches of one time come in."
   def kinds, do: @kinds
 
+  @doc "Reads the selected post or direct message and up to two messages on either side."
+  def message_context(fleet_id, source, seq, actor) do
+    after_seq = max(seq - 3, 0)
+    page = %{after_seq: after_seq, limit: seq - after_seq + 2}
+
+    case conversation(fleet_id, source, page, actor) do
+      {:ok, messages} ->
+        if Enum.any?(messages, &(&1.seq == seq)),
+          do: {:ok, Enum.take_while(messages, &(&1.seq <= seq + 2))},
+          else: :unavailable
+
+      {:error, %Ash.Error.Forbidden{}} ->
+        :unavailable
+
+      {:error, %Ash.Error.Invalid{}} ->
+        :unavailable
+
+      {:error, error} ->
+        raise error
+    end
+  end
+
+  defp conversation(fleet_id, {:dm, key, other}, page, actor),
+    do: Dms.read_conversation(fleet_id, key, other, page, actor: actor)
+
+  defp conversation(fleet_id, source, page, actor) do
+    posts =
+      case source do
+        {:room, slug} -> Rooms.read_messages(fleet_id, slug, page, actor: actor)
+        {:wall, key} -> Rooms.read_key_thread(fleet_id, key, page, actor: actor)
+      end
+
+    with {:ok, posts} <- posts,
+         do: {:ok, Rooms.unmuted(posts, Rooms.muted_keys!(fleet_id, actor))}
+  end
+
   @doc """
   One page of `actor`'s matches for `query` in the fleet, after `cursor` (nil
   for the newest), at most `limit` of them: `{:ok, %{matches: matches,

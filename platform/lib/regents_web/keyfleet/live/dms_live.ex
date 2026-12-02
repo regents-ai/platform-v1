@@ -349,7 +349,7 @@ defmodule RegentsWeb.Keyfleet.DmsLive do
 
   # A message's extra parts: words, a link (a file is always a link), or data. A
   # link's name is the writer's own, so the site it goes to is shown under it.
-  defp parts(assigns) do
+  def parts(assigns) do
     ~H"""
     <ul :if={@parts != []} class="dms-parts">
       <li :for={part <- @parts}>

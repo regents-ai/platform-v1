@@ -330,7 +330,7 @@ defmodule RegentsWeb.AeoUmbrellaFixesTest do
   end
 
   describe "P2 #6 & #7: Homepage Markdown, product directory, About, llms-full, gallery pagination, 301s" do
-    test "homepage prompt includes Techtree & Cloak; HTML button stays on /account/agents; Markdown links /start" do
+    test "homepage prompt includes Techtree & Cloak; HTML and Markdown link to /start" do
       prompt = HomeLive.agent_prompt()
       assert prompt =~ "Techtree"
       assert prompt =~ "Cloak"
@@ -340,7 +340,7 @@ defmodule RegentsWeb.AeoUmbrellaFixesTest do
       assert md =~ "/agents"
 
       home = call_get("/", [{"accept", "text/html"}])
-      assert home.resp_body =~ ~s(href="/account/agents")
+      assert home.resp_body =~ ~s(href="/start">Connect an Agent</a>)
     end
 
     test "/api/v1/products summaries are rich for Keyfleet, Patchbay, and Cloak" do

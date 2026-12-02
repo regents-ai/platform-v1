@@ -262,9 +262,10 @@ defmodule RegentsWeb.Components.AppSidebar do
       {"keyfleet", "Keyfleet", "key-round",
        [
          {"Home", "/keyfleet/app"},
-         {"Personal Fleet", "/keyfleet/personal"},
-         {"Fleet #1", "/keyfleet/classic/1"},
-         {"Purchase Keys", "/keyfleet/app?buy=1"},
+         {"Personal", "/keyfleet/personal"},
+         {"Trading", "/keyfleet/trading"},
+         {"Classic #1", "/keyfleet/classic/1"},
+         {"Buy Classic Keys", "/keyfleet/app?buy=1"},
          {"Automation", "/keyfleet/automations"},
          {"Docs", "/docs/keyfleet"}
        ]},

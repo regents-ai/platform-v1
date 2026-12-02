@@ -164,9 +164,8 @@ defmodule RegentsWeb.Keyfleet.AutomationsLive do
           </form>
           <p>Run the installer in your terminal, then set up the recurring task in your scheduler.</p>
           <code id="return-installer">{@installer}</code>
-          <p class="kf-activate__note">
-            Using Claude.ai or ChatGPT without a terminal? Add
-            <code>https://regents.sh/mcp/keyfleet</code>
+          <p :if={@transport == "mcp"} class="kf-activate__note">
+            Using Claude.ai or ChatGPT without a terminal? Add <code>{SkillPacks.server(@pack)}</code>
             as a custom MCP server and upload the downloaded <code>SKILL.md</code>
             playbook.
           </p>

@@ -22,6 +22,15 @@ defmodule RegentsWeb.Account.AgentStart do
     }
   ]
 
+  @connection_methods [
+    {"Claude or ChatGPT (hosted MCP)",
+     "Add https://regents.sh/mcp as a connector for all Regents products. For a single product, use its connector, such as https://regents.sh/mcp/keyfleet or https://regents.sh/mcp/patchbay."},
+    {"Coding CLI", "Choose your agent below and give it the setup prompt."},
+    {"Browser (WebMCP)", "Open the product you want in a WebMCP-enabled browser."}
+  ]
+
+  def connection_methods, do: @connection_methods
+
   @harnesses "hermes, grok_bot, muse, openclaw, nemoclaw, ironclaw, pi, claude_code, codex, cursor, gemini_cli, dots or other"
 
   def agents, do: @agents
@@ -33,7 +42,7 @@ defmodule RegentsWeb.Account.AgentStart do
   @doc "What a person gives their agent: the steps for its client, ready to paste."
   def instruction(%{client: :cli} = agent) do
     """
-    Connect to my Regents account. I'll paste you a message with a pairing code; I make it with Pair New Agent on my Agents page at #{origin()}.
+    Connect to my Regents account. I'll paste you a message with a pairing code; I make it at #{origin()}/pair.
 
     1. Install the Regents command line and check it. Expect 1.16.0.
        uv tool install --python 3.14 'regents-cli[browser,mcp]==1.16.0'
@@ -62,7 +71,7 @@ defmodule RegentsWeb.Account.AgentStart do
 
   def instruction(%{client: :siwa} = agent) do
     """
-    Connect to my Regents account. I'll paste you a message with a pairing code; I make it with Pair New Agent on my Agents page at #{origin()}.
+    Connect to my Regents account. I'll paste you a message with a pairing code; I make it at #{origin()}/pair.
 
     1. Get the Regent sign-in client:
        curl -fsSO https://siwa.regents.sh/agent/siwa_agent.py
@@ -101,7 +110,13 @@ defmodule RegentsWeb.Account.AgentStart do
 
     Your agent pairs with your Regents account and reads it for you: your account, names, Points and staking. It can never use your wallet, change your account or pair other agents.
 
-    1. Your person makes a pairing code with Pair New Agent on their Agents page at #{origin()}. A code works once, for ten minutes.
+    ## Connection options
+
+    #{Enum.map_join(connection_methods(), "\n", fn {label, steps} -> "- **#{label}** — #{steps}" end)}
+
+    ## Pair a coding agent
+
+    1. Your person signs in and opens [Pair New Agent](#{origin()}/pair). A code works once, for ten minutes.
     2. Follow the steps for your agent below, with that code.
     3. Your agent then shows under its name in their account menu and on their Agents page.
 

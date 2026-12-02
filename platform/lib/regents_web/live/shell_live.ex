@@ -82,14 +82,14 @@ defmodule RegentsWeb.ShellLive do
      |> load_regent_route(route_spec, params)
      |> load_blog_route(route_spec, params)
      |> load_docs_route(route_spec, params)
+     |> PaperProDaily.route(route_spec)
      |> assign_page(route_spec, uri)
      |> Pages.route(route_spec)
      |> Points.route(route_spec)
      |> Names.route(route_spec)
      |> Staking.route(route_spec)
      |> Redemption.route(route_spec)
-     |> Gallery.route(route_spec, params)
-     |> PaperProDaily.route(route_spec)}
+     |> Gallery.route(route_spec, params)}
   end
 
   @impl true
@@ -326,6 +326,7 @@ defmodule RegentsWeb.ShellLive do
 
         <PaperProDailyLive.page
           :if={@route_spec.route_id == :paper_pro_daily}
+          paper={@paper}
           research_list={@research_list}
           research_list_expanded?={@research_list_expanded?}
           streams={@streams}
@@ -435,8 +436,8 @@ defmodule RegentsWeb.ShellLive do
 
   defp assign_page(socket, %{route_id: :paper_pro_daily}, _uri) do
     case socket.assigns.route_params do
-      %{"paper" => _} = params ->
-        assign(socket, PublicDocuments.page({:paper, PaperProDaily.linked_paper!(params)}))
+      %{"paper" => _} ->
+        assign(socket, PublicDocuments.page({:paper, socket.assigns.paper}))
 
       _feed ->
         assign(socket, PublicDocuments.page("/paper-pro-daily"))

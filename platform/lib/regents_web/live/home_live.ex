@@ -200,7 +200,7 @@ defmodule RegentsWeb.HomeLive do
             </p>
             <div class="hero__actions actions">
               <Marketing.cta_button label="Enter App" href="/app" />
-              <a class="btn btn--secondary" href="/account/agents">Connect an Agent</a>
+              <a class="btn btn--secondary" href="/start">Connect an Agent</a>
               <button
                 class="btn btn--secondary"
                 type="button"

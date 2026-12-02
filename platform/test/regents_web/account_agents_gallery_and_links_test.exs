@@ -173,7 +173,7 @@ defmodule RegentsWeb.AccountAgentsGalleryAndLinksTest do
       assert html =~ "Classic #1"
     end
 
-    test "homepage hero uses updated headline, lede without revenue-split text, and links Connect an Agent to /account/agents" do
+    test "homepage hero uses updated headline, lede without revenue-split text, and links Connect an Agent to /start" do
       {:ok, socket} = HomeLive.mount(%{}, %{}, %Phoenix.LiveView.Socket{})
       html = render_component(&HomeLive.render/1, socket.assigns)
 
@@ -184,7 +184,7 @@ defmodule RegentsWeb.AccountAgentsGalleryAndLinksTest do
 
       refute html =~ "All revenue splits to $REGENT stakers."
       refute html =~ ">Agent-native<"
-      assert html =~ ~s(href="/account/agents">Connect an Agent</a>)
+      assert html =~ ~s(href="/start">Connect an Agent</a>)
     end
 
     test "signed-out /account/agents explains paired agent capabilities and shows logos for every supported harness" do

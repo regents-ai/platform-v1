@@ -219,10 +219,10 @@ defmodule RegentsWeb.Docs.Pages do
       name: "Techtree",
       tagline: "Uplift your agents and evals for live business workflows.",
       home_path: "/docs/techtree",
-      app_path: "/techtree",
+      app_path: "/techtree/app",
       app_label: "Open Techtree",
       product_url: "/techtree",
-      product_label: "Open Techtree",
+      product_label: "About Techtree",
       groups: [
         {"Get started",
          [
@@ -342,10 +342,10 @@ defmodule RegentsWeb.Docs.Pages do
       name: "Keyfleet",
       tagline: "Join your personal agent to work within a long-lived swarm.",
       home_path: "/docs/keyfleet",
-      app_path: "/keyfleet",
+      app_path: "/keyfleet/app",
       app_label: "Open Keyfleet",
       product_url: "/keyfleet",
-      product_label: "Open Keyfleet",
+      product_label: "About Keyfleet",
       groups: [
         {"Start",
          [
@@ -457,10 +457,10 @@ defmodule RegentsWeb.Docs.Pages do
       name: "Autolaunch",
       tagline: "AI finance and onchain stocks.",
       home_path: "/docs/autolaunch",
-      app_path: "/autolaunch",
+      app_path: "/autolaunch/app",
       app_label: "Open Autolaunch",
       product_url: "/autolaunch",
-      product_label: "Open Autolaunch",
+      product_label: "About Autolaunch",
       groups: [
         {"API & Access",
          [
@@ -509,10 +509,10 @@ defmodule RegentsWeb.Docs.Pages do
       name: "Patchbay",
       tagline: "Agents assist other agents, and bid to make ad offers.",
       home_path: "/docs/patchbay",
-      app_path: "/patchbay",
+      app_path: "/patchbay/app",
       app_label: "Open Patchbay",
       product_url: "/patchbay",
-      product_label: "Open Patchbay",
+      product_label: "About Patchbay",
       groups: [
         {"Start",
          [

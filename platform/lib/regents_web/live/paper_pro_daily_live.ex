@@ -18,6 +18,7 @@ defmodule RegentsWeb.PaperProDailyLive do
   Be honest in all responses.
   """
 
+  attr :paper, :map, default: nil
   attr :research_list, :list, required: true
   attr :research_list_expanded?, :boolean, required: true
   attr :streams, :map, required: true
@@ -28,8 +29,28 @@ defmodule RegentsWeb.PaperProDailyLive do
     assigns = assign(assigns, :analysis_prompt, @analysis_prompt)
 
     ~H"""
-    <div id="paper-daily-top" tabindex="-1">
-      <section class="rg-blog rg-sheet paper-daily" aria-labelledby="paper-daily-title">
+    <div
+      id="paper-daily-top"
+      tabindex="-1"
+      phx-hook=".PaperNavigation"
+      data-paper={@paper && @paper.anchor}
+    >
+      <section
+        :if={@paper}
+        id="paper-daily-detail"
+        class="rg-blog rg-sheet paper-daily"
+        aria-labelledby="paper-reading-title"
+      >
+        <.link patch="/paper-pro-daily">All research</.link>
+        <.paper id={"reading-#{@paper.id}"} paper={@paper} standalone />
+      </section>
+      <section
+        :if={is_nil(@paper) || @shown > 0}
+        id="paper-daily-feed"
+        hidden={not is_nil(@paper)}
+        class="rg-blog rg-sheet paper-daily"
+        aria-labelledby="paper-daily-title"
+      >
         <header class="rg-blog__intro">
           <h1 id="paper-daily-title">Paper Pro Daily</h1>
           <p>A research paper each day, read with ChatGPT Astra 6 Pro.</p>
@@ -57,7 +78,6 @@ defmodule RegentsWeb.PaperProDailyLive do
           id="paper-daily-research"
           class="paper-daily__research"
           aria-labelledby="paper-daily-research-title"
-          phx-hook=".ResearchList"
         >
           <h2 id="paper-daily-research-title">Research List</h2>
           <ol
@@ -72,7 +92,7 @@ defmodule RegentsWeb.PaperProDailyLive do
               :for={{paper, index} <- Enum.with_index(@research_list)}
               hidden={!@research_list_expanded? && index >= 5}
             >
-              <.link patch={"/paper-pro-daily/#{paper.target}"}>{paper.title}</.link>
+              <.link patch={"/paper-pro-daily/#{paper.target}"} data-paper-link>{paper.title}</.link>
             </li>
           </ol>
           <p
@@ -150,18 +170,42 @@ defmodule RegentsWeb.PaperProDailyLive do
         </form>
       </div>
     </Regent.Structure.dialog>
-    <script :type={Phoenix.LiveView.ColocatedHook} name=".ResearchList">
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".PaperNavigation">
       export default {
         mounted() {
-          this.handleEvent("paper-daily:go-to-paper", ({target}) => {
-            const heading = document.getElementById(target)
-            if (!heading) return
-            // A paper behind another of its day's papers is chosen first.
-            const pick = document.getElementById(`${heading.closest(".paper-daily__panel").id}-pick`)
-            if (pick?.getAttribute("aria-pressed") === "false") pick.click()
-            heading.focus({preventScroll: true})
-            heading.closest("article").scrollIntoView({block: "start", behavior: "instant"})
-          })
+          this.reading = this.el.dataset.paper
+          this.scroller = this.el.closest("#app-shell-scroller")
+          this.remember = () => {
+            if (this.el.dataset.paper) return
+            this.scroll = {
+              shell: this.scroller.scrollTop,
+              page: window.scrollY,
+              list: document.getElementById("paper-daily-research-list")?.scrollTop || 0
+            }
+          }
+          // Capture before the shell resets the scroller for a new destination,
+          // including a browser Forward after the reader has moved in the feed.
+          window.addEventListener("phx:before-navigate", this.remember)
+        },
+        updated() {
+          const reading = this.el.dataset.paper
+          if (reading === this.reading) return
+          const previous = this.reading
+          this.reading = reading
+          if (reading) {
+            document.getElementById("paper-reading-title")?.focus({preventScroll: true})
+            this.el.scrollIntoView({block: "start", behavior: "instant"})
+          } else if (this.scroll) {
+            const link = this.el.querySelector(`[data-paper-link][href="/paper-pro-daily/${previous}"]`)
+            link?.focus({preventScroll: true})
+            const list = document.getElementById("paper-daily-research-list")
+            if (list) list.scrollTop = this.scroll.list
+            this.scroller.scrollTop = this.scroll.shell
+            window.scrollTo({top: this.scroll.page, behavior: "instant"})
+          }
+        },
+        destroyed() {
+          window.removeEventListener("phx:before-navigate", this.remember)
         }
       }
     </script>
@@ -269,10 +313,14 @@ defmodule RegentsWeb.PaperProDailyLive do
 
   attr :id, :string, required: true
   attr :paper, :map, required: true
+  attr :standalone, :boolean, default: false
 
   defp paper(assigns) do
     ~H"""
-    <article class="paper-daily__item" aria-labelledby={@paper.anchor}>
+    <article
+      class="paper-daily__item"
+      aria-labelledby={if(@standalone, do: "paper-reading-title", else: @paper.anchor)}
+    >
       <img
         class="paper-daily__image"
         src={@paper.picture}
@@ -282,7 +330,8 @@ defmodule RegentsWeb.PaperProDailyLive do
       />
       <div class="paper-daily__copy">
         <time datetime={Date.to_iso8601(@paper.date)}>{Calendar.strftime(@paper.date, "%B %-d, %Y")}</time>
-        <h2 id={@paper.anchor} tabindex="-1">{@paper.title}</h2>
+        <h1 :if={@standalone} id="paper-reading-title" tabindex="-1">{@paper.title}</h1>
+        <h2 :if={!@standalone} id={@paper.anchor} tabindex="-1">{@paper.title}</h2>
         <p class="paper-daily__links">
           <a href={@paper.arxiv_url} rel="noopener noreferrer">Paper Link</a>
           <a href={@paper.chatgpt_url} rel="noopener noreferrer">ChatGPT Thread</a>
@@ -304,6 +353,7 @@ defmodule RegentsWeb.PaperProDailyLive do
         <hr class="paper-daily__analysis-rule" />
         <p class="paper-daily__author">Analysis by {@paper.author}</p>
         <div
+          :if={!@standalone}
           id={"#{@id}-excerpt"}
           class="rg-blog__prose paper-daily__text"
           phx-hook=".PaperMath"
@@ -312,16 +362,17 @@ defmodule RegentsWeb.PaperProDailyLive do
           {markdown_html(@paper.excerpt_html)}
         </div>
         <div
-          :if={@paper.more?}
+          :if={@standalone || @paper.more?}
           id={"#{@id}-full"}
           class="rg-blog__prose paper-daily__text"
           tabindex="-1"
-          hidden
+          hidden={!@standalone}
           phx-hook=".PaperMath"
           phx-update="ignore"
         >
           {markdown_html(@paper.html)}
           <Regent.Primitives.button
+            :if={!@standalone}
             id={"#{@id}-show-less"}
             variant="secondary"
             class="paper-daily__read-more"
@@ -332,7 +383,7 @@ defmodule RegentsWeb.PaperProDailyLive do
           </Regent.Primitives.button>
         </div>
         <button
-          :if={@paper.more?}
+          :if={!@standalone && @paper.more?}
           id={"#{@id}-read-more"}
           type="button"
           class="rg-button rg-button--secondary paper-daily__read-more"
