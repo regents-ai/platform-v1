@@ -310,30 +310,7 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
 
   defp blog_index_markdown do
     origin = RegentsWeb.Endpoint.url()
-
-    posts =
-      case RegentsWeb.Autolaunch.Blog.all() do
-        [] ->
-          "- No posts published yet."
-
-        list ->
-          Enum.map_join(list, "\n", fn post ->
-            date =
-              case Map.get(post, :published_at) || Map.get(post, :date) do
-                %Date{} = d -> Date.to_iso8601(d) <> ": "
-                %DateTime{} = dt -> Date.to_iso8601(DateTime.to_date(dt)) <> ": "
-                _ -> ""
-              end
-
-            summary =
-              case Map.get(post, :description) do
-                text when is_binary(text) and text != "" -> " #{text}"
-                _ -> ""
-              end
-
-            "- #{date}[#{post.title}](#{origin}/autolaunch/blog/#{post.slug}).#{summary}"
-          end)
-      end
+    posts = format_blog_posts(RegentsWeb.Autolaunch.Blog.all(), origin)
 
     """
     # Autolaunch blog
@@ -354,6 +331,24 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
     - Developer guide: #{origin}/docs/autolaunch
     """
   end
+
+  defp format_blog_posts([], _origin), do: "- No posts published yet."
+
+  defp format_blog_posts(list, origin),
+    do: Enum.map_join(list, "\n", &format_blog_post_line(&1, origin))
+
+  defp format_blog_post_line(post, origin) do
+    date = format_blog_date(Map.get(post, :published_at) || Map.get(post, :date))
+    summary = format_blog_summary(Map.get(post, :description))
+    "- #{date}[#{post.title}](#{origin}/autolaunch/blog/#{post.slug}).#{summary}"
+  end
+
+  defp format_blog_date(%Date{} = date), do: Date.to_iso8601(date) <> ": "
+  defp format_blog_date(%DateTime{} = dt), do: Date.to_iso8601(DateTime.to_date(dt)) <> ": "
+  defp format_blog_date(_other), do: ""
+
+  defp format_blog_summary(text) when is_binary(text) and text != "", do: " #{text}"
+  defp format_blog_summary(_other), do: ""
 
   defp blog_post_markdown(slug) do
     origin = RegentsWeb.Endpoint.url()
