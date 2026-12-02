@@ -340,57 +340,46 @@ defmodule Regents.Patchbay.Commerce.AgenticMarket do
   defp fallback_price_from_endpoints(_other), do: "Varies"
 
   defp format_endpoint_price(pricing) do
-    low = price_number(pricing["minAmount"])
-    high = price_number(pricing["maxAmount"])
-    amount = price_number(pricing["amount"])
-
     # For "upto", amount may repeat the minimum, including a zero placeholder.
-    cond do
-      is_number(low) and is_number(high) and low > high ->
-        "Varies"
-
-      is_number(high) and (low == high or high == 0) ->
-        format_usd_amount(high)
-
-      is_number(high) and low not in [nil, 0.0] ->
-        "#{format_usd_amount(low)}–#{format_usd_amount(high)}"
-
-      is_number(high) ->
-        "Up to #{format_usd_amount(high)}"
-
-      is_number(low) and low > 0 ->
-        "From #{format_usd_amount(low)}"
-
-      is_number(low) ->
-        "Varies"
-
-      is_nil(amount) ->
-        "Varies"
-
-      pricing["scheme"] == "upto" and amount == 0 ->
-        "Varies"
-
-      pricing["scheme"] == "upto" ->
-        "Up to #{format_usd_amount(amount)}"
-
-      true ->
-        format_usd_amount(amount)
+    case {price_number(pricing["minAmount"]), price_number(pricing["maxAmount"])} do
+      {nil, nil} -> format_quoted_amount(price_number(pricing["amount"]), pricing["scheme"])
+      {low, high} when low == :invalid or high == :invalid -> "Varies"
+      {low, nil} when low == 0 -> "Varies"
+      {low, nil} -> "From #{format_usd_amount(low)}"
+      {low, high} -> format_price_range(low, high)
     end
   end
+
+  defp format_price_range(low, high) when is_number(low) and low > high, do: "Varies"
+  defp format_price_range(low, high) when low == high or high == 0, do: format_usd_amount(high)
+
+  defp format_price_range(low, high) when is_nil(low) or low == 0,
+    do: "Up to #{format_usd_amount(high)}"
+
+  defp format_price_range(low, high), do: "#{format_usd_amount(low)}–#{format_usd_amount(high)}"
+
+  defp format_quoted_amount(amount, _scheme) when not is_number(amount), do: "Varies"
+  defp format_quoted_amount(amount, "upto") when amount == 0, do: "Varies"
+  defp format_quoted_amount(amount, "upto"), do: "Up to #{format_usd_amount(amount)}"
+  defp format_quoted_amount(amount, _scheme), do: format_usd_amount(amount)
 
   defp price_number(raw) when is_binary(raw) do
-    case Float.parse(String.trim(raw)) do
+    raw = String.trim(raw)
+
+    case Float.parse(raw) do
       {num, ""} when num >= 0 -> num
-      _ -> nil
+      _ when raw == "" -> nil
+      _ -> :invalid
     end
   end
 
-  defp price_number(_raw), do: nil
+  defp price_number(nil), do: nil
+  defp price_number(_raw), do: :invalid
 
   defp format_usd_amount(raw) when is_binary(raw) do
     case price_number(raw) do
-      nil -> "$" <> String.trim(raw)
-      num -> format_usd_amount(num)
+      num when is_number(num) -> format_usd_amount(num)
+      _ -> "$" <> String.trim(raw)
     end
   end
 
