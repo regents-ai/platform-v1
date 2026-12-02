@@ -69,6 +69,12 @@ defmodule Regents do
   def admin?(%{privy_user_id: id}), do: id in Application.fetch_env!(:regents, :admins)
   def admin?(_nobody), do: false
 
+  @doc "Whether this site's explicitly designated founder can operate a Techtree pilot."
+  def pilot_founder?(%{privy_user_id: id} = account) when is_binary(id) and id != "",
+    do: admin?(account) and id == Application.get_env(:regents, :techtree_pilot_founder_privy_id)
+
+  def pilot_founder?(_), do: false
+
   @doc """
   Whether this site only reads its database: the read-only venue, the `reader`
   role (`Regents.DatabaseConfig`), whose login the database holds to reading a

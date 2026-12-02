@@ -77,6 +77,29 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
     end
   end
 
+  def materials(conn, %{"id" => id} = params) do
+    case Outage.read(fn ->
+           Factory.submit_pilot_materials(id, params["material_archive_base64"],
+             actor: conn.assigns.actor
+           )
+         end) do
+      {:ok, {:ok, order}} ->
+        private_json(conn, serialize_order(order))
+
+      {:ok, {:error, reason}} ->
+        ExactResponse.send_error(
+          conn,
+          422,
+          :materials_invalid,
+          Factory.format_error(reason, "The archive could not be accepted."),
+          "Use the materials request from your open invoice."
+        )
+
+      :database_down ->
+        unavailable(conn)
+    end
+  end
+
   def authorize_payment(conn, %{"id" => id} = params) do
     case Outage.read(fn ->
            Factory.authorize_pilot_payment(id, params["signature"], params["valid_before"],
@@ -182,7 +205,6 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
             payment_reference: order.payment_reference
           }
         end,
-      runbook: Runbook.to_bridge_map(order.runbook),
       materials:
         if order.material_sha256 do
           %{
@@ -195,6 +217,14 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
       paid_at: order.paid_at,
       claimed_at: order.claimed_at,
       delivered_at: order.delivered_at,
+      payment_approved_at: order.payment_approved_at,
+      materials_approved_at: order.materials_approved_at,
+      started_at: order.started_at,
+      handoff_explanation: if(order.state == :delivered, do: order.handoff_explanation),
+      trace_url:
+        if(order.state == :delivered and order.include_trace,
+          do: url(~p"/api/v1/techtree/account/orders/#{order.id}/trace")
+        ),
       cancelled_at: order.cancelled_at,
       delivered_project_id: order.delivered_project_id,
       delivered_project_url:
@@ -206,6 +236,25 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
           url(~p"/api/v1/techtree/account/projects/#{order.delivered_project_id}")
         end
     }
+    |> Map.merge(customer_terms(order))
+  end
+
+  defp customer_terms(order) do
+    if Order.pilot?(order) do
+      %{
+        terms: Order.pilot_terms(order),
+        materials_request: Order.pilot_intake(order),
+        diagnostic_fee_cents: order.diagnostic_fee_cents,
+        runbook: nil
+      }
+    else
+      %{
+        terms: nil,
+        materials_request: nil,
+        diagnostic_fee_cents: nil,
+        runbook: Runbook.to_bridge_map(order.runbook)
+      }
+    end
   end
 
   @doc false

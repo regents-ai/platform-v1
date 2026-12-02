@@ -117,7 +117,7 @@
       "operation_id": "createTechtreeOrder",
       "method": "POST",
       "path": "/api/v1/techtree/account/orders",
-      "description": "Request a factory order. For the Skills pilot the maximum is 149 USDC up front. A starting score of at least 90%, no improvement or an inconclusive result earns a 129 USDC refund. Failure before a valid report earns a full refund.",
+      "description": "Request a managed factory order. Sean issues pilot invoices separately.",
       "authority": "paired_agent",
       "effect": "write",
       "webmcp": "techtree_orders_create",
@@ -125,7 +125,7 @@
         {
           "field": "lane",
           "type": "string",
-          "description": "Factory service. Use skills for the pilot.",
+          "description": "Factory service lane.",
           "required": true
         },
         {
@@ -141,27 +141,9 @@
           "required": true
         },
         {
-          "field": "offer",
-          "type": "string",
-          "description": "Supply skills-pilot-v2 for the prepaid pilot.",
-          "required": false
-        },
-        {
-          "field": "request_id",
-          "type": "uuid",
-          "description": "Pilot order UUID supplied by the client. Reuse on retries.",
-          "required": false
-        },
-        {
-          "field": "accepted_max_cents",
-          "type": "integer",
-          "description": "Explicitly accept the pilot maximum of 14900 cents.",
-          "required": false
-        },
-        {
           "field": "material_archive_base64",
           "type": "string",
-          "description": "Base64 of the Skill and its benchmark archive, required for the pilot.",
+          "description": "Optional base64-encoded materials archive.",
           "required": false
         }
       ]
@@ -171,7 +153,7 @@
       "operation_id": "authorizeTechtreePilotPayment",
       "method": "POST",
       "path": "/api/v1/techtree/account/orders/{id}/authorize-payment",
-      "description": "Submit the paying wallet’s signed 149 USDC authorization for this order.",
+      "description": "Submit the paying wallet’s signed USDC authorization for the exact invoice amount.",
       "authority": "paired_agent",
       "effect": "write",
       "webmcp": "techtree_orders_authorize_payment",
@@ -195,6 +177,33 @@
           "field": "valid_before",
           "type": "string",
           "description": "The validBefore timestamp from the signed terms.",
+          "required": true
+        }
+      ]
+    },
+    {
+      "command": "orders submit-materials <id>",
+      "operation_id": "submitTechtreePilotMaterials",
+      "method": "POST",
+      "path": "/api/v1/techtree/account/orders/{id}/materials",
+      "description": "Upload or replace the benchmark archive for an issued pilot invoice before the run starts.",
+      "authority": "paired_agent",
+      "effect": "write",
+      "webmcp": "techtree_orders_submit_materials",
+      "arguments": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "in": "path",
+          "field": "id",
+          "description": "The order UUID from orders list."
+        }
+      ],
+      "stdin_fields": [
+        {
+          "field": "material_archive_base64",
+          "type": "string",
+          "description": "Base64 of a .tar.gz archive up to 5 MiB.",
           "required": true
         }
       ]
@@ -228,7 +237,7 @@
     },
     {
       "command": "orders cancel <id>",
-      "description": "Cancel an unpaid factory order, including a Skills pilot awaiting payment.",
+      "description": "Cancel an unpaid factory order, including a factory invoice awaiting payment.",
       "operation_id": "cancelTechtreeOrder",
       "method": "POST",
       "path": "/api/v1/techtree/account/orders/{id}/cancel",

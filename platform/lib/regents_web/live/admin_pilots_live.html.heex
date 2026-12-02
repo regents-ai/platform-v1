@@ -1,0 +1,480 @@
+<div class="rl-root rg-sheet rg-frame">
+  <main class="pilot-desk">
+    <header class="pilot-desk__header">
+      <div>
+        <a :if={@live_action == :show} href={~p"/admin/techtree/pilots"}>← Pilot desk</a>
+        <h1>{if @live_action == :show && @order, do: @order.title, else: "Pilot desk"}</h1>
+        <p :if={@order} class="pilot-desk__meta">
+          {Enum.join(
+            Enum.reject(
+              [
+                @order.customer_contact_name,
+                @order.customer_company,
+                @order.customer_contact_email
+              ],
+              &is_nil/1
+            ),
+            " · "
+          )}
+        </p>
+      </div>
+      <button :if={@order} class="rg-button rg-button--secondary" phx-click="refresh">Refresh status</button>
+    </header>
+    <Primitives.notice :if={@notice} tone={elem(@notice, 0)}>
+      {elem(@notice, 1)}
+      <.link :if={@receipt_order_id} navigate={~p"/admin/techtree/pilots/#{@receipt_order_id}"}>Review the receipt</.link>
+    </Primitives.notice>
+
+    <%= if @live_action == :index do %>
+      <section aria-labelledby="active-pilots" class="pilot-desk__section">
+        <h2 id="active-pilots">Pilot orders</h2>
+        <p :if={@orders == []}>No pilot orders yet.</p>
+        <ul :if={@orders != []} class="pilot-desk__list">
+          <li :for={order <- @orders}>
+            <.link navigate={~p"/admin/techtree/pilots/#{order.id}"}>{order.title}</.link>
+            <span>{order_status(order)}{if order.paid_at && !order.payment_approved_at,
+              do: " · Payment needs review"}</span>
+          </li>
+        </ul>
+      </section>
+      <section aria-labelledby="pilot-enquiries" class="pilot-desk__section">
+        <h2 id="pilot-enquiries">Factory enquiries</h2>
+        <p :if={@enquiries == []}>No Factory enquiries yet.</p>
+        <ul :if={@enquiries != []} class="pilot-desk__list">
+          <li :for={enquiry <- @enquiries}>
+            <span><strong>{enquiry.name}</strong> · {enquiry.company}<br />{enquiry.goal}</span>
+            <.link patch={~p"/admin/techtree/pilots?#{[enquiry: enquiry.id]}" <> "#open-pilot"}>Prepare order</.link>
+          </li>
+        </ul>
+      </section>
+      <section id="open-pilot" aria-labelledby="open-heading" class="pilot-desk__section">
+        <h2 id="open-heading">Open a pilot</h2>
+        <form
+          id={"pilot-open-#{if @selected_enquiry, do: @selected_enquiry.id, else: "new"}"}
+          phx-change="select_quote"
+          phx-submit="open"
+          method="post"
+          class="pilot-desk__form"
+        >
+          <input type="hidden" name="pilot[request_id]" value={@request_id} />
+          <input
+            :if={@selected_enquiry}
+            type="hidden"
+            name="pilot[enquiry_id]"
+            value={@selected_enquiry.id}
+          />
+          <.quote_fields lane={@lane} model_tier={@model_tier} />
+          <label>Customer's linked paying wallet<input name="pilot[payer_wallet]" /></label>
+          <label>Customer account ID
+          <span>(use instead, or to distinguish accounts)</span><input
+            name="pilot[human_account_id]"
+            type="number"
+            min="1"
+          /></label>
+          <label>Contact name<input
+            name="pilot[customer_contact_name]"
+            value={@selected_enquiry && @selected_enquiry.name}
+          /></label>
+          <label>Contact email<input
+            name="pilot[customer_contact_email]"
+            type="email"
+            value={@selected_enquiry && @selected_enquiry.email}
+          /></label>
+          <label>Company<input
+            name="pilot[customer_company]"
+            value={@selected_enquiry && @selected_enquiry.company}
+          /></label>
+          <label>Order title<input name="pilot[title]" maxlength="200" required /></label>
+          <label>Success criterion<textarea name="pilot[success]" maxlength="2000" required>{@selected_enquiry && @selected_enquiry.goal}</textarea></label>
+          <button class="rg-button rg-button--primary" type="submit">Open pilot</button>
+        </form>
+      </section>
+    <% else %>
+      <p :if={!@order}>This pilot could not be loaded. Return to the pilot desk and try again.</p>
+      <%= if @order do %>
+        <dl class="pilot-desk__facts">
+          <div>
+            <dt>{state_name(@order.lane)} pilot</dt><dd>{order_status(@order)}</dd>
+          </div>
+          <div>
+            <dt>Customer price</dt><dd>{displayed_price(@order)}</dd>
+          </div>
+          <div>
+            <dt>Compute cap</dt><dd>
+              {if @order.cogs_cap_cents, do: money(@order.cogs_cap_cents), else: "Pending"}
+            </dd>
+          </div>
+        </dl>
+        <section class="pilot-desk__section">
+          <h2>1. Intake &amp; call</h2>
+          <p><strong>Success criterion</strong> · {@order.success}</p>
+          <p :if={@order.call_at}>Call recorded {stamp(@order.call_at)}.</p>
+          <details :if={@order.call_at || call_open?(@order)} open={!!@order.call_notes}>
+            <summary>{if @order.call_at, do: "Call notes", else: "Log an optional call"}</summary>
+            <form
+              :if={call_open?(@order)}
+              id="pilot-call"
+              method="post"
+              phx-submit="record_call"
+              class="pilot-desk__form"
+            >
+              <label>Call notes<textarea name="call_notes" required>{@order.call_notes}</textarea></label>
+              <button type="submit" class="rg-button rg-button--secondary">Save call notes</button>
+            </form>
+            <p :if={!call_open?(@order)} class="pilot-desk__text">{@order.call_notes}</p>
+          </details>
+        </section>
+        <section class="pilot-desk__section">
+          <h2>2. Invoice &amp; materials</h2>
+          <form
+            :if={pending_request?(@order)}
+            id="pilot-adopt"
+            method="post"
+            phx-change="select_quote"
+            phx-submit="adopt"
+            class="pilot-desk__form"
+          >
+            <.quote_fields lane={@order.lane} model_tier={@model_tier} editable_lane={false} />
+            <label>Linked paying wallet
+            <span>(optional if the account already has a default)</span><input name="pilot[payer_wallet]" /></label>
+            <button type="submit" class="rg-button rg-button--primary">Prepare invoice for this request</button>
+          </form>
+          <div :if={legacy_quote?(@order)}>
+            <h3>Original quote</h3>
+            <p>{@order.quote_scope}</p>
+            <p>Original payment reference · {@order.payment_reference}</p>
+          </div>
+          <p :if={Order.pilot?(@order)}>{Order.pilot_terms(@order)}</p>
+          <p :if={@order.invoice_sent_at}>Marked sent {stamp(@order.invoice_sent_at)}.</p>
+          <details :if={Order.pilot?(@order)}>
+            <summary>Invoice and material request draft</summary>
+            <div class="pilot-desk__draft">
+              <p>{invoice_message(@order)}</p>
+              <a
+                :if={
+                  draft =
+                    email_draft(
+                      @order.customer_contact_email,
+                      state_name(@order.lane) <> " invoice · " <> @order.title,
+                      invoice_message(@order)
+                    )
+                }
+                href={draft}
+              >Open email draft</a>
+              <Primitives.copy_button
+                id="copy-pilot-request"
+                text={invoice_message(@order)}
+                variant="secondary"
+              >Copy draft</Primitives.copy_button>
+            </div>
+          </details>
+          <button
+            :if={@order.state == :intake && !@order.invoice_sent_at}
+            id="mark-pilot-sent"
+            class="rg-button rg-button--primary"
+            phx-click="invoice_sent"
+          >Mark request sent</button>
+          <p><a href={customer_order(@order)}>Customer order link</a></p>
+        </section>
+        <section class="pilot-desk__section">
+          <h2>3. Payment &amp; material review</h2>
+          <div class="pilot-desk__review">
+            <h3>Payment</h3>
+            <p :if={@order.legacy_receipt_ref}>
+              Recorded settlement · {@order.legacy_receipt_ref}
+            </p>
+            <form
+              :if={legacy_quote?(@order) && @order.state == :quoted && !@order.paid_at}
+              id="record-legacy-payment"
+              method="post"
+              phx-submit="record_legacy_payment"
+              class="pilot-desk__form"
+            >
+              <label>Original quote reference<input name="payment[quote_payment_ref]" required /></label>
+              <label>Verified settlement reference<input
+                name="payment[receipt_reference]"
+                required
+              /></label>
+              <label>
+                Payment time on the receipt (UTC, optional)
+                <input
+                  name="payment[receipt_paid_at]"
+                  placeholder="2026-12-02T17:15:00Z"
+                  aria-describedby="legacy-paid-time-hint"
+                />
+              </label>
+              <p id="legacy-paid-time-hint">Leave blank to use the current time.</p>
+              <button type="submit" class="rg-button rg-button--secondary">Record original settlement</button>
+            </form>
+            <p :if={!@order.paid_at}>Awaiting a verified receipt.</p>
+            <p :if={@order.paid_at}>
+              Received <time datetime={DateTime.to_iso8601(@order.paid_at)}>{stamp(@order.paid_at)}</time>.
+              <span :if={@order.payment_approved_at}>Approved {stamp(@order.payment_approved_at)}.</span>
+            </p>
+            <Primitives.address
+              :if={@order.payment_transaction_hash}
+              id="pilot-payment-hash"
+              kind="tx"
+              address={@order.payment_transaction_hash}
+            />
+            <p :if={@order.payment_authorized_at && !@order.paid_at}>
+              <a
+                id="pilot-relay-charge"
+                href={~p"/admin/techtree/pilots/#{@order.id}/signed-charge"}
+                download
+              >Download signed payment for relay</a>
+              · Submit this private file through the sponsored relay, then verify the transaction below.
+            </p>
+            <form
+              :if={@order.state == :awaiting_payment && @order.invoice_sent_at && !@order.paid_at}
+              id="pilot-verify-charge"
+              phx-submit="verify_payment"
+              method="post"
+              class="pilot-desk__form"
+            >
+              <label>Sponsored payment transaction hash<input name="hash" required /></label>
+              <button class="rg-button rg-button--secondary">Verify payment received</button>
+            </form>
+            <button
+              :if={review_open?(@order) && @order.paid_at && !@order.payment_approved_at}
+              id="pilot-approve-charge"
+              phx-click="approve_payment"
+              class="rg-button rg-button--primary"
+            >Approve payment</button>
+          </div>
+          <div class="pilot-desk__review">
+            <h3>Materials</h3>
+            <p :if={!@order.material_sha256}>Waiting for the customer's materials.</p>
+            <p :if={@order.material_sha256}>
+              <a
+                id="pilot-original"
+                href={~p"/admin/techtree/pilots/#{@order.id}/materials"}
+                download
+              >Download original materials</a>
+              · {@order.material_size} bytes<br /><small>SHA-256 ·
+              <code>{@order.material_sha256}</code></small>
+            </p>
+            <p :if={@order.materials_approved_at}>
+              Approved {stamp(@order.materials_approved_at)}.
+            </p>
+            <form
+              :if={
+                (@order.invoice_sent_at || legacy_quote?(@order)) && review_open?(@order) &&
+                  !@order.materials_approved_at
+              }
+              method="post"
+              phx-change="validate_upload"
+              phx-submit="upload_materials"
+              id="pilot-material-upload"
+              class="pilot-desk__form"
+            >
+              <label>Upload on the customer's behalf (.tar.gz, up to 5 MB)<.live_file_input upload={
+                @uploads.materials
+              } /></label>
+              <p :for={entry <- @uploads.materials.entries} role="status">
+                {entry.client_name} · {entry.progress}%
+              </p>
+              <p :for={error <- upload_errors(@uploads.materials)} role="alert">
+                {upload_error(error)}
+              </p>
+              <p
+                :for={entry <- @uploads.materials.entries}
+                :if={upload_errors(@uploads.materials, entry) != []}
+                role="alert"
+              >
+                Choose a .tar.gz archive of up to 5 MB.
+              </p>
+              <button class="rg-button rg-button--secondary">Validate and save archive</button>
+            </form>
+            <button
+              :if={
+                review_open?(@order) && @order.material_sha256 && !@order.materials_approved_at
+              }
+              id="pilot-approve-materials"
+              phx-click="approve_materials"
+              class="rg-button rg-button--primary"
+            >Approve materials</button>
+          </div>
+        </section>
+        <section class="pilot-desk__section">
+          <h2>4. Colab run</h2>
+          <dl :if={is_map(@order.failure_accounting)} class="pilot-desk__facts">
+            <div>
+              <dt>Stopped</dt><dd>{@order.failure_accounting["stop_reason"]}</dd>
+            </div>
+            <div>
+              <dt>Cap</dt><dd>{money(@order.failure_accounting["cap_cents"])}</dd>
+            </div>
+            <div>
+              <dt>Reserved</dt><dd>{money(@order.failure_accounting["reserved_cents"])}</dd>
+            </div>
+            <div>
+              <dt>Accounted</dt><dd>{money(@order.failure_accounting["accounted_cents"])}</dd>
+            </div>
+          </dl>
+          <p :if={@order.started_at}>
+            Started {stamp(@order.started_at)} with a {money(@order.cogs_cap_cents)} cap.
+          </p>
+          <p :if={
+            review_open?(@order) && !(@order.payment_approved_at && @order.materials_approved_at)
+          }>
+            Approve payment and materials before starting the run.
+          </p>
+          <form
+            :if={
+              review_open?(@order) && @order.payment_approved_at && @order.materials_approved_at
+            }
+            id="pilot-start"
+            phx-submit="start"
+            method="post"
+            class="pilot-desk__form"
+          >
+            <label>Maximum compute spend (USD)<input
+              name="cap_dollars"
+              type="number"
+              min="0.01"
+              max={usd(Order.pilot_cogs_max_cents(@order))}
+              value={usd(Order.pilot_cogs_max_cents(@order))}
+              step="0.01"
+              required
+            /></label>
+            <button type="submit" class="rg-button rg-button--primary">Start Colab run</button>
+          </form>
+        </section>
+        <section class="pilot-desk__section">
+          <h2>5. Review &amp; handoff</h2>
+          <p :if={@order.state in [:paid, :running, :awaiting_decision] && @order.started_at}>
+            Waiting for the factory to stage the report.
+          </p>
+          <div :if={@order.staged_at}>
+            <p>{state_name(@order.staged_verdict)} · staged {stamp(@order.staged_at)}</p>
+            <a
+              id="pilot-stage-package"
+              href={~p"/admin/techtree/pilots/#{@order.id}/package"}
+              download
+            >Review staged package</a>
+            <p :if={@order.trace_sha256}>
+              <a
+                id="pilot-stage-trace"
+                href={~p"/admin/techtree/pilots/#{@order.id}/trace"}
+                download
+              >Review customer-safe trace JSON</a>
+            </p>
+            <p :if={Map.get(@order, :trace_unavailable) == "complete_trace_exceeds_size_limit"}>
+              The complete trace exceeded the file size limit and is unavailable.
+            </p>
+            <details :if={is_binary(@order.staged_report)}>
+              <summary>Factory report</summary><p class="pilot-desk__text">
+                {@order.staged_report}
+              </p>
+            </details>
+          </div>
+          <form
+            :if={@order.state == :review}
+            id="pilot-handoff"
+            phx-submit="handoff"
+            method="post"
+            class="pilot-desk__form"
+          >
+            <label>Customer-facing explanation<textarea
+              name="handoff[explanation]"
+              maxlength="8000"
+              required
+            ></textarea></label>
+            <label :if={@order.trace_sha256} class="pilot-desk__check"><input
+              type="checkbox"
+              name="handoff[include_trace]"
+              value="true"
+            />Include the reviewed customer-safe trace</label>
+            <button type="submit" class="rg-button rg-button--primary">Release results to customer</button>
+          </form>
+          <div :if={@order.delivered_project_id} id="pilot-released">
+            <h3>Released to the customer</h3>
+            <p>
+              The results became available in the customer’s account on {stamp(
+                @order.delivered_at
+              )}.
+            </p>
+            <details>
+              <summary>Customer handoff draft</summary>
+              <div class="pilot-desk__draft">
+                <p>{handoff_message(@order)}</p>
+              </div>
+            </details>
+            <p :if={@order.customer_contact_email}>Recipient · {@order.customer_contact_email}</p>
+            <div class="pilot-desk__actions">
+              <a
+                :if={
+                  draft =
+                    email_draft(
+                      @order.customer_contact_email,
+                      state_name(@order.lane) <> " results · " <> @order.title,
+                      handoff_message(@order)
+                    )
+                }
+                href={draft}
+                class="rg-button rg-button--primary"
+              >Open email draft</a>
+              <Primitives.copy_button id="copy-pilot-handoff" text={handoff_message(@order)}>Copy handoff</Primitives.copy_button>
+            </div>
+            <p>Review and send the message from your mail app.</p>
+          </div>
+        </section>
+        <section class="pilot-desk__section">
+          <h2>6. Refund</h2>
+          <button
+            :if={Order.pilot?(@order) && @order.paid_at && review_open?(@order)}
+            id="close-prepaid-pilot"
+            phx-click="end_prepaid"
+            class="rg-button rg-button--secondary"
+            data-confirm={"Close this pilot before work starts and mark the full #{money(quoted_price(@order))} refund due? You will still need to sign and relay the refund."}
+          >
+            Close pilot and mark {money(quoted_price(@order))} refund due
+          </button>
+          <p :if={!@refund}>
+            {if @order.delivered_at,
+              do: "No refund due.",
+              else: "Refund amount is determined by the final outcome."}
+          </p>
+          <%= if @refund do %>
+            <p><strong>{money(@order.refund_cents)}</strong> to the original paying wallet.</p>
+            <Primitives.address id="pilot-refund-recipient" address={@refund.to} />
+            <p :if={@order.refunded_at}>Verified {stamp(@order.refunded_at)}.</p>
+            <Primitives.address
+              :if={@order.refund_transaction_hash}
+              id="pilot-refund-hash"
+              kind="tx"
+              address={@order.refund_transaction_hash}
+            />
+            <div :if={!@order.refunded_at}>
+              <p>
+                Sign the refund with the order's treasury wallet and relay it with sponsored gas. Then verify its transaction below.
+              </p>
+              <p>
+                <a
+                  id="pilot-refund-request"
+                  href={~p"/admin/techtree/pilots/#{@order.id}/refund-request"}
+                  download
+                >Download treasury signing request</a>
+              </p>
+              <Primitives.copy_button
+                id="pilot-refund-terms"
+                text={Jason.encode!(@refund.typed_data)}
+                variant="secondary"
+              >Copy refund authorization</Primitives.copy_button>
+              <form
+                id="pilot-verify-refund"
+                phx-submit="verify_refund"
+                method="post"
+                class="pilot-desk__form"
+              >
+                <label>Refund transaction hash<input name="hash" required /></label>
+                <button type="submit" class="rg-button rg-button--primary">Verify refund</button>
+              </form>
+            </div>
+          <% end %>
+        </section>
+      <% end %>
+    <% end %>
+  </main>
+</div>

@@ -8890,3 +8890,7 @@ seasons), on the shared Points library regents.sh was already on.
 ## 2026-12-02 — Techtree Skills pilot
 
 Added a prepaid $149 Skills pilot. Customers see the refund terms before ordering and receive a rerunnable report even when a rewrite cannot demonstrate an improvement. A starting score of at least 90% ends the run after the baseline. The factory resumes an interrupted order. A completed diagnostic costs $20 after a $129 refund. See the [pilot terms and operator instructions](docs/techtree-skills-pilot.md).
+
+## 2026-12-02 — Founder-run factory desk
+
+Sean can issue a fixed invoice, request and review materials, confirm payment, and start each of the five factory lanes within its compute allowance. Reports stay private until he releases the explanation and chooses whether to include the trace. Refunds require his signature. See the [factory operating instructions](docs/techtree-skills-pilot.md).

@@ -1,0 +1,131 @@
+defmodule Regents.Techtree.Factory.PilotTrace do
+  @moduledoc false
+
+  alias Regents.Techtree.Projects.Package
+  @max_bytes 2 * 1024 * 1024
+  @top ~w(schema order_id job_id steps attempts rounds budget)
+  @rows %{
+    "steps" => ~w(id kind started_at finished_at cost_cents),
+    "attempts" =>
+      ~w(step_id case_set case_id arm repeat outcome score started_at finished_at cost_cents),
+    "rounds" => ~w(round solved attempts kept started_at finished_at)
+  }
+  @measurements %{
+    evals: ~w(accepted_controls submitted_cases),
+    environments: ~w(sound_tasks proposed_tasks),
+    forecasting: ~w(crps wql mase coverage_80 origins),
+    models: ~w(nll base_nll validation_cases training_cases)
+  }
+  @budget ~w(cap_cents reserved_cents accounted_cents stop_reason)
+  @budget_optional ~w(session_seconds max_cents_per_hour max_lifetime_seconds)
+
+  def availability(_, nil), do: :ok
+  def availability(nil, "complete_trace_exceeds_size_limit"), do: :ok
+  def availability(_, _), do: {:error, "Unrecognized or conflicting trace availability."}
+
+  def validate(nil, _, _), do: {:ok, nil, nil}
+
+  def validate(text, order, job) when is_binary(text) and byte_size(text) <= @max_bytes do
+    with {:ok, %{"order_id" => id, "job_id" => ^job} = trace} <-
+           Regents.Techtree.Projects.Manifest.decode_unique(text, "trace"),
+         true <- id == order.id and trace_format?(trace, order.lane),
+         true <- budget?(trace["budget"]),
+         true <- trace["budget"]["cap_cents"] == order.cogs_cap_cents do
+      {:ok, text, Package.sha256(text)}
+    else
+      _ -> {:error, "The trace does not match this order, job, budget and export format."}
+    end
+  end
+
+  def validate(_, _, _), do: {:error, "The trace must be JSON text up to 2 MiB."}
+
+  defp trace_format?(%{"schema" => "skills-run-trace/1"} = trace, :skills) do
+    exact_keys?(trace, @top) and
+      Enum.all?(@rows, fn {key, fields} -> rows?(trace[key], fields) end)
+  end
+
+  defp trace_format?(%{"schema" => "factory-run-trace/1", "line" => line} = trace, lane) do
+    keys = Map.get(@measurements, lane)
+
+    keys && line == Atom.to_string(lane) && exact_keys?(trace, ["line" | @top]) &&
+      rows?(trace["steps"], @rows["steps"]) && rows?(trace["attempts"], @rows["attempts"]) &&
+      is_list(trace["rounds"]) && Enum.all?(trace["rounds"], &metrics?(&1, keys))
+  end
+
+  defp trace_format?(_, _), do: false
+
+  defp metrics?(%{"observations" => observations} = round, keys) when is_list(observations) do
+    row?(
+      Map.delete(round, "observations"),
+      ~w(round metric observed_score kept started_at finished_at)
+    ) and
+      Enum.all?(observations, &observation?(&1, keys))
+  end
+
+  defp metrics?(_, _), do: false
+
+  defp observation?(map, keys) when is_map(map),
+    do:
+      map_size(map) > 0 and
+        Enum.all?(map, fn {key, value} -> key in keys and is_number(value) end)
+
+  defp observation?(_, _), do: false
+
+  def failure(nil, _order), do: {:ok, nil}
+
+  def failure(status, order) when is_map(status) do
+    if budget?(status) and status["cap_cents"] == order.cogs_cap_cents,
+      do: {:ok, status},
+      else: {:error, "Invalid factory cost accounting."}
+  end
+
+  def failure(_, _), do: {:error, "Invalid factory cost accounting."}
+
+  defp budget?(budget) when is_map(budget) do
+    {sessions, budget} = Map.pop(budget, "sessions", [])
+    {restarts, budget} = Map.pop(budget, "restarts", 0)
+    {extra, required} = Map.split(budget, @budget_optional)
+
+    is_integer(restarts) and restarts >= 0 and
+      rows?(sessions, ~w(index reserved_cents accounted_cents seconds stop_confirmed)) and
+      row?(required, @budget) and
+      Enum.all?(Map.values(extra), &(is_nil(&1) or (is_number(&1) and &1 >= 0)))
+  end
+
+  defp budget?(_), do: false
+
+  defp exact_keys?(map, fields), do: Enum.sort(Map.keys(map)) == Enum.sort(fields)
+  defp rows?(rows, fields) when is_list(rows), do: Enum.all?(rows, &row?(&1, fields))
+  defp rows?(_, _), do: false
+
+  defp row?(
+         %{"observations" => rows} = row,
+         ~w(round solved attempts kept started_at finished_at) = fields
+       ) do
+    rows?(rows, ~w(case_id repeat score)) and row?(Map.delete(row, "observations"), fields)
+  end
+
+  defp row?(row, fields) when is_map(row),
+    do: exact_keys?(row, fields) and Enum.all?(row, &value?/1)
+
+  defp row?(_, _), do: false
+
+  defp value?({key, value}) when key in ~w(started_at finished_at) and is_binary(value),
+    do: match?({:ok, _, _}, DateTime.from_iso8601(value))
+
+  defp value?({key, value})
+       when key in ~w(repeat score round solved attempts cost_cents cap_cents reserved_cents accounted_cents index seconds),
+       do: is_nil(value) or (is_number(value) and value >= 0)
+
+  defp value?({key, value}) when key in ["stop_confirmed", "kept"],
+    do: is_boolean(value) or is_nil(value)
+
+  defp value?({"observed_score", value}), do: is_nil(value) or is_number(value)
+
+  defp value?({_, nil}), do: true
+
+  defp value?({_, value}) when is_binary(value),
+    do: byte_size(value) <= 256 and String.printable?(value)
+
+  defp value?(_), do: false
+end

@@ -1,0 +1,35 @@
+.pilot-desk {
+  max-width: 59rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 4vw, 3.5rem);
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+.pilot-desk__actions { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.pilot-desk__header, .pilot-desk__list li, .pilot-desk__facts {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.pilot-desk h1 { margin-block: .4rem; }
+.pilot-desk h2 { margin: 0 0 1rem; }
+.pilot-desk h3 { margin: 0; }
+.pilot-desk p { margin: .65rem 0; }
+.pilot-desk__meta, .pilot-desk dt, .pilot-desk label span { color: var(--color-muted); }
+.pilot-desk__facts { padding-block: 1rem; }
+.pilot-desk code { overflow-wrap: anywhere; }
+.pilot-desk dd { margin: .2rem 0 0; font-weight: 600; }
+.pilot-desk__section { border-top: 1px solid var(--color-border); padding-block: 1.5rem; }
+.pilot-desk__list { list-style: none; padding: 0; margin: 0; }
+.pilot-desk__list li { padding: .6rem 0; }
+.pilot-desk__form, .pilot-desk__review { display: grid; justify-items: start; gap: .75rem; margin-block: 1rem; }
+.pilot-desk label { display: grid; gap: .3rem; width: min(100%, 36rem); }
+.pilot-desk :is(input:not([type=checkbox]), textarea) { width: 100%; border: 1px solid var(--color-border); border-radius: var(--rg-radius-sm); background: var(--color-bg); color: inherit; padding: .5rem .65rem; }
+.pilot-desk textarea { min-height: 5rem; resize: vertical; }
+.pilot-desk .pilot-desk__check { display: flex; align-items: center; gap: .6rem; }
+.pilot-desk details { margin-block: .65rem; }
+.pilot-desk summary { cursor: pointer; }
+.pilot-desk__draft { border-inline-start: 2px solid var(--color-border); padding-inline-start: 1rem; margin-block: .7rem; }
+.pilot-desk__draft p, .pilot-desk__text { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -230,6 +230,10 @@ defmodule RegentsWeb.Router do
     plug RegentsWeb.ErrorsAdmin
   end
 
+  pipeline :pilot_founder do
+    plug RegentsWeb.ErrorsAdmin, :pilot_founder
+  end
+
   # The team's own pages after the admin check above: the site's page frame.
   pipeline :admin_page do
     plug :fetch_live_flash
@@ -776,11 +780,13 @@ defmodule RegentsWeb.Router do
     post "/orders/:id/cancel", AccountOrdersController, :cancel
     post "/orders/:id/confirm-payment", AccountOrdersController, :confirm_payment
     post "/orders/:id/authorize-payment", AccountOrdersController, :authorize_payment
+    post "/orders/:id/materials", AccountOrdersController, :materials
   end
 
   scope "/api/v1/techtree/account", RegentsWeb.Techtree do
     pipe_through [:techtree_api_download, :paired_agent]
     get "/projects/:id/package", AgentAccountController, :package
+    get "/orders/:id/trace", PilotTraceController, :paired
   end
 
   # Operator-authenticated Uplift Factory OrderBridge endpoints
@@ -1089,6 +1095,7 @@ defmodule RegentsWeb.Router do
   scope "/techtree", RegentsWeb.Techtree do
     pipe_through :techtree_download
     get "/account/projects/:id/package", ProjectPackageController, :show
+    get "/account/orders/:id/trace", PilotTraceController, :show
   end
 
   # Crossing the playground boundary must fetch a new document and its CSP.
@@ -2078,6 +2085,23 @@ defmodule RegentsWeb.Router do
       live "/", ErrorTracker.Web.Live.Dashboard, :index, as: :error_tracker_dashboard
       live "/:id", ErrorTracker.Web.Live.Show, :show, as: :error_tracker_dashboard
       live "/:id/:occurrence_id", ErrorTracker.Web.Live.Show, :show, as: :error_tracker_dashboard
+    end
+  end
+
+  scope "/admin/techtree/pilots", RegentsWeb do
+    pipe_through [:errors_admin, :pilot_founder, :admin_page]
+
+    get "/:id/signed-charge", AdminPilotFilesController, :signed_charge
+    get "/:id/refund-request", AdminPilotFilesController, :refund_request
+    get "/:id/materials", AdminPilotFilesController, :materials
+    get "/:id/package", AdminPilotFilesController, :package
+    get "/:id/trace", AdminPilotFilesController, :trace
+
+    live_session :pilot_founder,
+      session: {RegentsWeb.Live.Session, :render_context, []},
+      on_mount: [{RegentsWeb.ErrorsAdmin, :pilot_founder}] do
+      live "/", AdminPilotsLive, :index
+      live "/:id", AdminPilotsLive, :show
     end
   end
 

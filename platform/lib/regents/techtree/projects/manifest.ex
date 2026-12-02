@@ -10,7 +10,7 @@ defmodule Regents.Techtree.Projects.Manifest do
   keys, each named once; every value has its type; every count is a whole
   number from 0 to 1,000,000; every list holds at most 2,000 items; each
   solved count is at most its attempts, and each case's at most its repeats;
-  every Skill candidate is original, rewrite or skillopt. `files` names every
+  every Skill candidate is original, rewrite, skillopt or colab. `files` names every
   other file in the package once, in path order, inside its service's layout.
   `Regents.Techtree.Projects.Package` checks the files themselves against it.
   """
@@ -21,7 +21,7 @@ defmodule Regents.Techtree.Projects.Manifest do
   @integer_limit Application.compile_env(:jason, :decoding_integer_digit_limit, 1024)
   # 128 MiB per file so 4B–8B LoRA adapter safetensors fit cleanly.
   @most_file_bytes 134_217_728
-  @candidates ["original", "rewrite", "skillopt"]
+  @candidates ["original", "rewrite", "skillopt", "colab"]
   @folders ["original/", "selected/", "cases/final/", "rerun/"]
   @required_files ["report.md", "rerun/README.md"]
   @service_files @required_files ++ ["rerun/test.json"]

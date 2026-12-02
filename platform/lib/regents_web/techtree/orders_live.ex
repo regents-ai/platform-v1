@@ -34,9 +34,7 @@ defmodule RegentsWeb.Techtree.OrdersLive do
      |> assign(
        client_tag: Map.fetch!(session, "client_tag"),
        action_notice: nil,
-       pilot_form: to_form(%{"request_id" => Ecto.UUID.generate()}, as: :pilot),
-       pilot_review: nil,
-       pilot_error: nil
+       pilot_review: nil
      )
      |> allow_upload(:materials, accept: [".gz"], max_entries: 1, max_file_size: 5_242_880)}
   end
@@ -90,43 +88,33 @@ defmodule RegentsWeb.Techtree.OrdersLive do
   end
 
   @impl true
-  def handle_event("pilot_change", %{"pilot" => params}, socket),
-    do: {:noreply, assign(socket, pilot_form: to_form(params, as: :pilot), pilot_error: nil)}
+  def handle_event("materials_change", _params, socket), do: {:noreply, socket}
 
-  def handle_event("place_pilot", %{"pilot" => params}, socket) do
+  def handle_event("submit_materials", _params, %{assigns: %{order: %Order{} = order}} = socket) do
     with false <- Regents.read_only?(),
          actor when not is_nil(actor) <- Identity.human_actor(socket),
          :ok <- admit(socket),
-         true <- params["accepted_max_cents"] == Integer.to_string(Order.pilot_cents()),
          {[entry], []} <- uploaded_entries(socket, :materials),
-         {:ok, result} <-
+         {:ok, {:ok, updated}} <-
            Outage.read(fn ->
-             consume_uploaded_entry(
-               socket,
-               entry,
-               &request_uploaded_pilot(&1.path, params, actor)
-             )
+             consume_uploaded_entry(socket, entry, &submit_archive(&1.path, order.id, actor))
            end) do
-      case result do
-        {:ok, order} ->
-          {:noreply,
-           socket
-           |> assign(pilot_form: to_form(%{"request_id" => Ecto.UUID.generate()}, as: :pilot))
-           |> push_patch(to: ~p"/techtree/account/orders/#{order.id}")}
-
-        {:error, error} ->
-          {:noreply,
-           assign(socket, pilot_error: Factory.format_error(error, "Check the order details."))}
-      end
+      {:noreply,
+       assign(socket, order: updated, action_notice: {"info", "Materials received for review."})}
     else
-      false ->
-        {:noreply, assign(socket, pilot_error: "Accept the $149 maximum before ordering.")}
+      {:ok, {:error, reason}} ->
+        {:noreply,
+         assign(socket,
+           action_notice:
+             {"warning", Factory.format_error(reason, "Check the archive and try again.")}
+         )}
 
-      {_, _} ->
-        {:noreply, assign(socket, pilot_error: "Attach one .tar.gz of up to 5 MiB.")}
-
-      _other ->
-        {:noreply, assign(socket, pilot_error: "The pilot could not be ordered right now.")}
+      _ ->
+        {:noreply,
+         assign(socket,
+           action_notice:
+             {"warning", "Upload one .tar.gz file of up to 5 MiB to this open order."}
+         )}
     end
   end
 
@@ -142,7 +130,12 @@ defmodule RegentsWeb.Techtree.OrdersLive do
            Outage.read(fn -> Factory.confirm_pilot_payment(order.id, hash, actor: actor) end) do
       case result do
         {:ok, settled} ->
-          {:noreply, assign(socket, order: settled, action_notice: {"info", "Payment verified."})}
+          {:noreply,
+           assign(socket,
+             order: settled,
+             action_notice:
+               {"info", "Payment received. Sean will confirm it before starting work."}
+           )}
 
         {:error, message} ->
           {:noreply,
@@ -190,7 +183,7 @@ defmodule RegentsWeb.Techtree.OrdersLive do
       ) do
     case Identity.human_actor(socket) do
       %{wallet_addresses: wallets} ->
-        if order.payer_wallet in wallets and not Regents.read_only?() do
+        if is_nil(order.paid_at) and order.payer_wallet in wallets and not Regents.read_only?() do
           invoice = PilotInvoice.details(order)
 
           review =
@@ -239,7 +232,8 @@ defmodule RegentsWeb.Techtree.OrdersLive do
            assign(socket,
              order: charge,
              action_notice:
-               {"info", "Authorization received. Your order starts after payment is confirmed."}
+               {"info",
+                "Authorization received. Sean will review the payment before starting work."}
            )}
 
         {:error, message} ->
@@ -273,22 +267,12 @@ defmodule RegentsWeb.Techtree.OrdersLive do
 
   # consume_uploaded_entry supplies the server-created temporary path for this upload.
   # sobelow_skip ["Traversal.FileModule"]
-  defp request_uploaded_pilot(path, params, actor) do
-    input = %{
-      lane: :skills,
-      offer: Order.pilot_offer(),
-      request_id: params["request_id"],
-      payer_wallet: params["payer_wallet"],
-      accepted_max_cents: params["accepted_max_cents"],
-      title: params["title"],
-      success: params["success"],
-      material_archive_base64: path |> File.read!() |> Base.encode64()
-    }
-
-    # Keep the upload available if the order's fields need correcting.
-    case Factory.request_order(input, actor: actor) do
-      {:ok, order} -> {:ok, {:ok, order}}
-      {:error, _error} = result -> {:postpone, result}
+  defp submit_archive(path, id, actor) do
+    with {:ok, bytes} <- File.read(path),
+         {:ok, order} <- Factory.submit_pilot_materials(id, Base.encode64(bytes), actor: actor) do
+      {:ok, {:ok, order}}
+    else
+      {:error, _} = failure -> {:postpone, failure}
     end
   end
 
@@ -346,77 +330,6 @@ defmodule RegentsWeb.Techtree.OrdersLive do
                 </Primitives.button>
               </:sign_in>
             </Regent.Account.signed_out>
-            <section
-              :if={
-                Identity.authenticated?(@access_context) and @live_action == :index and
-                  not Regents.read_only?()
-              }
-              id="skills-pilot"
-              class="account-panel"
-              aria-labelledby="pilot-heading"
-            >
-              <h2 id="pilot-heading">Skills pilot</h2>
-              <p>{Order.pilot_terms()}</p>
-              <p>{Order.pilot_intake()}</p>
-              <p :if={!PilotInvoice.treasury()}>Checkout is currently unavailable.</p>
-              <.form
-                :if={PilotInvoice.treasury()}
-                for={@pilot_form}
-                id="skills-pilot-form"
-                class="mk-enquiry__fields"
-                phx-change="pilot_change"
-                phx-submit="place_pilot"
-              >
-                <input type="hidden" name="pilot[request_id]" value={@pilot_form[:request_id].value} />
-                <label>Paying wallet<select name="pilot[payer_wallet]">
-                  <option
-                    :for={
-                      wallet <-
-                        Regents.Account.Actors.Human.for_account(
-                          Identity.current_account(@access_context)
-                        ).wallet_addresses
-                    }
-                    value={wallet}
-                    selected={@pilot_form[:payer_wallet].value == wallet}
-                  >
-                    {wallet}
-                  </option>
-                </select></label>
-                <label>Order title<input
-                  name="pilot[title]"
-                  value={@pilot_form[:title].value}
-                  required
-                  maxlength="200"
-                /></label>
-                <label>What should the Skill achieve?<textarea
-                  name="pilot[success]"
-                  required
-                  maxlength="2000"
-                >{@pilot_form[:success].value}</textarea></label>
-                <label>Skill and examples (.tar.gz)<.live_file_input upload={@uploads.materials} /></label>
-                <p :for={error <- upload_errors(@uploads.materials)} role="alert">
-                  {upload_message(error)}
-                </p>
-                <div :for={entry <- @uploads.materials.entries}>
-                  <span>{entry.client_name}</span>
-                  <button type="button" phx-click="remove_material" phx-value-ref={entry.ref}>Remove</button>
-                  <p :for={error <- upload_errors(@uploads.materials, entry)} role="alert">
-                    {upload_message(error)}
-                  </p>
-                </div>
-                <label><input
-                  type="checkbox"
-                  name="pilot[accepted_max_cents]"
-                  value={Order.pilot_cents()}
-                  checked={
-                    @pilot_form[:accepted_max_cents].value == Integer.to_string(Order.pilot_cents())
-                  }
-                  required
-                /> I accept the $149 prepaid price and the refund terms above.</label>
-                <p :if={@pilot_error} role="alert">{@pilot_error}</p>
-                <Primitives.button type="submit">Order Skills pilot</Primitives.button>
-              </.form>
-            </section>
             <.list
               :if={Identity.authenticated?(@access_context) and @live_action == :index}
               orders={@orders}
@@ -424,6 +337,7 @@ defmodule RegentsWeb.Techtree.OrdersLive do
             <.show
               :if={Identity.authenticated?(@access_context) and @live_action == :show}
               order={@order}
+              uploads={@uploads}
               action_notice={@action_notice}
             />
           </article>
@@ -446,8 +360,7 @@ defmodule RegentsWeb.Techtree.OrdersLive do
       title="No orders yet"
       class="account-panel"
     >
-      Submit an Uplift Factory request via <code>regents techtree orders create</code>
-      or scope a Gate 0 diagnostic on a call.
+      When Sean sends your invoice and materials request, you can open them here. Choose a service to request an invoice.
       <:action>
         <ul class="project-services" aria-label="Next steps">
           <li :for={service <- Services.all() ++ [Services.forecasting()]}>
@@ -474,7 +387,7 @@ defmodule RegentsWeb.Techtree.OrdersLive do
             <span :if={order.quote_amount}> · {format_quote(order.quote_amount)}</span>
           </span>
         </.link>
-        <.order_state state={order.state} />
+        <.order_state state={customer_state(order)} />
       </li>
     </ol>
     """
@@ -482,6 +395,8 @@ defmodule RegentsWeb.Techtree.OrdersLive do
 
   attr :order, :any, required: true
   attr :action_notice, :any, default: nil
+
+  attr :uploads, :map, required: true
 
   defp show(assigns) do
     ~H"""
@@ -491,6 +406,7 @@ defmodule RegentsWeb.Techtree.OrdersLive do
     <.order_detail
       :if={match?(%Order{}, @order)}
       order={@order}
+      uploads={@uploads}
       action_notice={@action_notice}
     />
     """
@@ -499,10 +415,15 @@ defmodule RegentsWeb.Techtree.OrdersLive do
   attr :order, Order, required: true
   attr :action_notice, :any, default: nil
 
+  attr :uploads, :map, required: true
+
   defp order_detail(assigns) do
     order = assigns.order
     runbook = Runbook.to_bridge_map(order.runbook)
-    cancellable? = order.state in @cancellable_states and not Regents.read_only?()
+
+    cancellable? =
+      is_nil(order.paid_at) and order.state in @cancellable_states and not Regents.read_only?()
+
     show_cli = "regents techtree orders show #{order.id}"
 
     package_cli =
@@ -511,6 +432,7 @@ defmodule RegentsWeb.Techtree.OrdersLive do
 
     assigns =
       assign(assigns,
+        pilot?: Order.pilot?(order),
         invoice: PilotInvoice.details(order),
         refund: PilotInvoice.refund(order),
         runbook: runbook,
@@ -537,11 +459,11 @@ defmodule RegentsWeb.Techtree.OrdersLive do
     <section class="account-panel project-verdict" aria-labelledby="order-status-title">
       <div class="project-verdict__head">
         <h2 id="order-status-title">Status</h2>
-        <.order_state state={@order.state} />
+        <.order_state state={customer_state(@order)} />
       </div>
-      <p>{state_line(@order.state)}</p>
-      <p :if={Order.skills_pilot?(@order)}>{Order.pilot_terms()}</p>
-      <p :if={Order.skills_pilot?(@order) and is_integer(@order.amount_due_cents)}>
+      <p>{state_line(customer_state(@order))}</p>
+      <p :if={@pilot?}>{Order.pilot_terms(@order)}</p>
+      <p :if={Order.pilot?(@order) and is_integer(@order.amount_due_cents)}>
         Final pilot cost: {format_cents(@order.amount_due_cents)}.
         <span :if={@refund}>Refund {if @order.refunded_at, do: "confirmed", else: "due"}: {format_cents(
           @order.refund_cents
@@ -576,18 +498,24 @@ defmodule RegentsWeb.Techtree.OrdersLive do
     </section>
 
     <section :if={@invoice} id="pilot-invoice" class="account-panel" aria-labelledby="invoice-heading">
-      <h2 id="invoice-heading">Skills pilot invoice</h2>
-      <p>149 USDC · {invoice_status(@invoice.status)}</p>
+      <h2 id="invoice-heading">{Services.fetch!(@order.lane).name} invoice</h2>
+      <p>
+        Maximum charge {format_quote(@invoice.amount_usdc_micro)} · {invoice_status(@invoice.status)}
+      </p>
       <p>Paying wallet <code>{@invoice.from}</code>. Treasury <code>{@invoice.to}</code>.</p>
       <div
-        :if={@order.state == :awaiting_payment and not Regents.read_only?()}
+        :if={
+          @order.state == :awaiting_payment and is_nil(@order.paid_at) and not Regents.read_only?()
+        }
         id="pilot-charge-wallet"
         phx-hook="OnchainSteps"
       >
         <p>
-          Your wallet signs a single 149 USDC payment authorization. Techtree pays the network fee and submits it.
+          Your wallet signs one authorization for the invoice amount. Techtree submits it and pays the network fee.
         </p>
-        <Primitives.button type="button" data-onchain-step="pay">Authorize 149 USDC</Primitives.button>
+        <Primitives.button type="button" data-onchain-step="pay">Authorize {format_quote(
+          @invoice.amount_usdc_micro
+        )}</Primitives.button>
         <p :if={@order.payment_authorized_at}>Authorization received. Awaiting verified payment.</p>
       </div>
       <form
@@ -603,7 +531,7 @@ defmodule RegentsWeb.Techtree.OrdersLive do
         <Primitives.button type="submit" variant="secondary">Verify payment</Primitives.button>
       </form>
       <p :if={@order.payment_transaction_hash}>
-        Verified transaction <code>{@order.payment_transaction_hash}</code>
+        Received payment <code>{@order.payment_transaction_hash}</code>
       </p>
     </section>
 
@@ -637,8 +565,58 @@ defmodule RegentsWeb.Techtree.OrdersLive do
       </dl>
     </section>
 
+    <section
+      :if={
+        @pilot? and @order.state in [:awaiting_payment, :paid] and is_nil(@order.started_at) and
+          not Regents.read_only?()
+      }
+      id="pilot-materials"
+      class="account-panel"
+      aria-labelledby="pilot-materials-title"
+    >
+      <h2 id="pilot-materials-title">Benchmark materials</h2>
+      <p>{Order.pilot_intake(@order)}</p>
+      <p :if={Order.managed_pilot?(@order)}>
+        Your submitted materials may be processed on Google Colab. Upload only material you can share for this run.
+      </p>
+      <p :if={@order.materials_approved_at}>
+        Sean approved this archive. A replacement will need a new review.
+      </p>
+      <form id="pilot-materials-form" phx-change="materials_change" phx-submit="submit_materials">
+        <label>Materials archive (.tar.gz, up to 5 MiB)<.live_file_input upload={@uploads.materials} /></label>
+        <p :for={error <- upload_errors(@uploads.materials)} role="alert">{upload_message(error)}</p>
+        <div :for={entry <- @uploads.materials.entries}>
+          {entry.client_name}
+          <button type="button" phx-click="remove_material" phx-value-ref={entry.ref}>Remove</button>
+          <p :for={error <- upload_errors(@uploads.materials, entry)} role="alert">
+            {upload_message(error)}
+          </p>
+        </div>
+        <Primitives.button type="submit">{if @order.material_sha256,
+          do: "Replace materials for review",
+          else: "Submit materials"}</Primitives.button>
+      </form>
+    </section>
+
+    <section
+      :if={@pilot? and @order.state == :delivered and @order.handoff_explanation}
+      class="account-panel"
+      aria-labelledby="order-handoff"
+    >
+      <h2 id="order-handoff">Sean’s delivery notes</h2>
+      <p class="project-goal">{@order.handoff_explanation}</p>
+      <a
+        :if={@order.include_trace}
+        id="order-trace-download"
+        download
+        href={~p"/techtree/account/orders/#{@order.id}/trace"}
+      >Download run trace (JSON)</a>
+    </section>
+
     <section class="account-panel account-details" aria-labelledby="order-materials-title">
-      <h2 id="order-materials-title">Materials &amp; runbook</h2>
+      <h2 id="order-materials-title">
+        {if @pilot?, do: "Materials on file", else: "Materials & runbook"}
+      </h2>
       <dl>
         <div :if={@order.material_sha256}>
           <dt>Materials SHA-256</dt>
@@ -659,7 +637,7 @@ defmodule RegentsWeb.Techtree.OrdersLive do
           <dt>Materials</dt>
           <dd><span class="project-note">No materials archive attached.</span></dd>
         </div>
-        <div>
+        <div :if={!@pilot?}>
           <dt>Runbook policy</dt>
           <dd>
             <ul class="project-plain-list">
@@ -728,7 +706,10 @@ defmodule RegentsWeb.Techtree.OrdersLive do
       {"Requested", order.requested_at},
       {"Checking", order.checking_at},
       {"Quoted", order.quoted_at},
-      {"Paid", order.paid_at},
+      {"Payment received", order.paid_at},
+      {"Payment confirmed by Sean", order.payment_approved_at},
+      {"Materials approved", order.materials_approved_at},
+      {"Run started", order.started_at},
       {"Claimed", order.claimed_at},
       {"Delivered", order.delivered_at},
       {"Cancelled", order.cancelled_at},
@@ -738,6 +719,10 @@ defmodule RegentsWeb.Techtree.OrdersLive do
     |> Enum.filter(fn {_label, ts} -> match?(%DateTime{}, ts) end)
   end
 
+  defp state_name(:intake), do: "Preparing invoice"
+  defp state_name(:payment_received), do: "Payment received"
+  defp state_name(:approved), do: "Ready to start"
+  defp state_name(:review), do: "Delivery in review"
   defp state_name(:awaiting_payment), do: "Awaiting payment"
   defp state_name(:accepted), do: "Accepted"
   defp state_name(:requested), do: "Requested"
@@ -761,7 +746,29 @@ defmodule RegentsWeb.Techtree.OrdersLive do
   defp upload_message(:too_many_files), do: "Attach one archive."
   defp upload_message(_error), do: "Attach a .tar.gz archive."
 
-  defp state_line(:awaiting_payment), do: "The pilot starts when the prepaid $149 is verified."
+  defp customer_state(%{state: state, started_at: nil, paid_at: %DateTime{}} = order)
+       when state in [:awaiting_payment, :paid] do
+    cond do
+      not Order.pilot?(order) -> state
+      order.payment_approved_at && order.materials_approved_at -> :approved
+      true -> :payment_received
+    end
+  end
+
+  defp customer_state(order), do: order.state
+
+  defp state_line(:payment_received),
+    do: "Sean reviews your payment and materials before starting work."
+
+  defp state_line(:intake), do: "Sean is preparing the invoice and materials request."
+
+  defp state_line(:awaiting_payment),
+    do: "Sign the payment authorization and upload the requested materials."
+
+  defp state_line(:approved),
+    do: "Sean has approved your payment and materials. Your run is ready for him to start."
+
+  defp state_line(:review), do: "The run is complete. Sean is reviewing the report for delivery."
 
   defp state_line(:accepted),
     do: "You accepted an earlier Skills pilot offer."
@@ -773,10 +780,10 @@ defmodule RegentsWeb.Techtree.OrdersLive do
     do: "Materials and scope are being checked before quoting."
 
   defp state_line(:quoted),
-    do: "Quote ready. Once paid, Uplift Factory claims the job automatically."
+    do: "Your fixed quote is ready. Sean confirms payment and materials before starting the run."
 
   defp state_line(:paid),
-    do: "Payment confirmed. Waiting for Uplift Factory’s OrderBridge to claim the run."
+    do: "Payment confirmed. Sean controls when factory work starts."
 
   defp state_line(:running),
     do: "Uplift Factory has claimed this order and is running the workflow."
@@ -799,7 +806,7 @@ defmodule RegentsWeb.Techtree.OrdersLive do
   defp state_line(:cancelled),
     do: "Your order was cancelled."
 
-  defp invoice_status("paid"), do: "Payment confirmed"
+  defp invoice_status("paid"), do: "Payment received"
   defp invoice_status("cancelled"), do: "Cancelled"
   defp invoice_status("awaiting_payment"), do: "Prepayment required"
 

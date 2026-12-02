@@ -272,10 +272,6 @@ defmodule RegentsWeb.Techtree.AgentTools.Account do
         allow_nil?: false,
         constraints: [min_length: 1, max_length: 2000]
 
-      argument :offer, :string
-      argument :accepted_max_cents, :integer
-      argument :request_id, :uuid
-      argument :payer_wallet, :string
       argument :project_name, :string, allow_nil?: true, constraints: [max_length: 63]
       argument :customer_company, :string, allow_nil?: true, constraints: [max_length: 200]
       argument :customer_contact_name, :string, allow_nil?: true, constraints: [max_length: 200]
@@ -296,8 +292,39 @@ defmodule RegentsWeb.Techtree.AgentTools.Account do
       end
     end
 
+    action :orders_submit_materials, :map do
+      description "Upload benchmark materials for an order Sean has invited the customer to complete."
+      argument :id, :uuid, allow_nil?: false
+
+      argument :material_archive_base64, :string,
+        allow_nil?: false,
+        sensitive?: true,
+        constraints: [max_length: 6_990_508]
+
+      run fn %{arguments: args}, context ->
+        case Outage.read(fn ->
+               Factory.submit_pilot_materials(args.id, args.material_archive_base64,
+                 actor: context.actor
+               )
+             end) do
+          {:ok, {:ok, order}} ->
+            {:ok, AccountOrdersController.serialize_order(order)}
+
+          {:ok, {:error, reason}} ->
+            refused(
+              "materials_invalid",
+              Factory.format_error(reason, "Archive unavailable."),
+              "Use the materials request from your open invoice."
+            )
+
+          :database_down ->
+            unavailable()
+        end
+      end
+    end
+
     action :orders_authorize_payment, :map do
-      description "Save the paying wallet’s signed authorization for sponsored relay. The factory starts after payment confirmation."
+      description "Save the paying wallet’s signed authorization for sponsored relay. Sean reviews payment and materials before he starts work."
       argument :id, :uuid, allow_nil?: false
       argument :signature, :string, allow_nil?: false, sensitive?: true
       argument :valid_before, :string, allow_nil?: false
@@ -325,7 +352,7 @@ defmodule RegentsWeb.Techtree.AgentTools.Account do
     end
 
     action :orders_confirm_payment, :map do
-      description "Check an existing sponsored Skills pilot payment on Base. Never sends money."
+      description "Check an existing sponsored factory invoice payment on Base. Never sends money."
       argument :id, :uuid, allow_nil?: false
       argument :transaction_hash, :string, allow_nil?: false, constraints: [max_length: 66]
 

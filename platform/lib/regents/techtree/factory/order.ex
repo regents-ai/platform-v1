@@ -6,17 +6,11 @@ defmodule Regents.Techtree.Factory.Order do
   five lanes (`:skills`, `:evals`, `:environments`, `:models`, `:forecasting`) with a bounded
   material archive (`<= 5 MiB` `.tar.gz`) and optional `Runbook` policy.
 
-  State transitions are enforced by `AshStateMachine`:
-  - Prepaid pilot: `awaiting_payment` -> `paid` on a verified receipt, or `cancelled`
-  - Managed: `requested` -> `checking` -> `quoted` -> `paid` | `expired`
-  - `requested` | `checking` -> `refused`
-  - `requested` | `checking` | `quoted` -> `cancelled`
-  - `paid` -> `running` (claimed atomically by `OrderBridge`) -> `delivered` | `failed`
-
-  Only the ordering customer (human or paired agent) reads or cancels their own
-  order; only the system actor (via constant-time operator Bearer token on
-  `/api/v1/techtree/factory/orders*`) lists paid orders, claims material bytes,
-  or delivers a verified `uplift-package/1` or `uplift-package/2` project.
+  The founder opens or adopts an intake, dispatches its frozen invoice, reviews
+  the verified payment and submitted materials separately, then starts work
+  with a lane-specific spending limit. The authenticated factory claims the
+  approved upload and stages its report. Only a founder handoff creates the
+  customer's delivered project. Historical quotes retain their original terms.
   """
 
   use Ash.Resource,
@@ -34,6 +28,36 @@ defmodule Regents.Techtree.Factory.Order do
   alias Regents.Techtree.Projects.Project
 
   @pilot "skills-pilot-v2"
+  @managed "skills-pilot-v3"
+  @managed_offers ~w(skills-pilot-v3 evals-pilot-v3 environments-pilot-v3 models-pilot-v3 forecasting-pilot-v3)
+  @pilots [@pilot | @managed_offers]
+  @lanes [:skills, :evals, :environments, :models, :forecasting]
+  @legacy_states [
+    :requested,
+    :checking,
+    :quoted,
+    :paid,
+    :running,
+    :awaiting_decision,
+    :review,
+    :failed,
+    :cancelled,
+    :delivered
+  ]
+  @cogs_max_cents 1000
+  @staff_fields [
+    :enquiry_id,
+    :trace_unavailable,
+    :legacy_receipt_ref,
+    :failure_accounting,
+    :call_notes,
+    :call_at,
+    :staged_sha256,
+    :staged_verdict,
+    :trace_sha256,
+    :cogs_cap_cents
+  ]
+  @founder Regents.Techtree.Factory.Order.Founder
   @pilot_cents 14_900
 
   @quote_fields "quote_amount, quote_scope, quote_expires_at, payment_reference"
@@ -73,6 +97,17 @@ defmodule Regents.Techtree.Factory.Order do
     :quoted_at,
     :paid_at,
     :payment_authorized_at,
+    :invoice_sent_at,
+    :payment_approved_at,
+    :materials_approved_at,
+    :started_at,
+    :staged_at,
+    :handoff_explanation,
+    :include_trace,
+    :model_tier,
+    :diagnostic_fee_cents,
+    :commercial_terms,
+    :cogs_limit_cents,
     :claimed_at,
     :delivered_at,
     :refused_at,
@@ -105,7 +140,7 @@ defmodule Regents.Techtree.Factory.Order do
   end
 
   state_machine do
-    initial_states([:requested, :awaiting_payment])
+    initial_states([:requested, :awaiting_payment, :intake])
     default_initial_state(:requested)
     extra_states([:awaiting_decision, :accepted])
 
@@ -119,7 +154,13 @@ defmodule Regents.Techtree.Factory.Order do
         to: :cancelled
       )
 
-      transition(:record_pilot_receipt, from: :awaiting_payment, to: :paid)
+      transition(:adopt_pilot, from: [:requested, :checking], to: :intake)
+      transition(:send_pilot_invoice, from: :intake, to: :awaiting_payment)
+      transition(:start_pilot, from: [:awaiting_payment, :paid], to: :paid)
+      transition(:end_prepaid_pilot, from: [:awaiting_payment, :paid], to: :cancelled)
+      transition(:stage_pilot, from: [:running, :awaiting_decision], to: :review)
+      transition(:release_pilot, from: :review, to: :delivered)
+      transition(:record_legacy_payment, from: :quoted, to: :paid)
       transition(:mark_paid, from: :quoted, to: :paid)
       transition(:expire, from: :quoted, to: :expired)
       transition(:claim, from: :paid, to: :running)
@@ -151,6 +192,252 @@ defmodule Regents.Techtree.Factory.Order do
       change PrepareRequest
     end
 
+    create :open_pilot do
+      accept [
+        :title,
+        :success,
+        :customer_company,
+        :customer_contact_name,
+        :customer_contact_email,
+        :enquiry_id
+      ]
+
+      argument :human_account_id, :integer
+      argument :request_id, :uuid
+      argument :payer_wallet, :string
+      argument :lane, :atom, constraints: [one_of: @lanes], default: :skills
+      argument :model_tier, :string
+      argument :diagnostic_fee_cents, :integer
+      change Regents.Techtree.Factory.Order.OpenPilot
+      change Regents.Techtree.Factory.Order.PriceOffer
+      change transition_state(:intake)
+    end
+
+    update :adopt_pilot do
+      accept []
+      require_atomic? false
+      argument :model_tier, :string
+      argument :diagnostic_fee_cents, :integer
+      argument :payer_wallet, :string
+      change filter(expr(is_nil(offer) and is_nil(quote_amount)))
+      change Regents.Techtree.Factory.Order.OpenPilot
+      change Regents.Techtree.Factory.Order.PriceOffer
+      change transition_state(:intake), always_atomic?: true
+    end
+
+    read :admin_pilot_detail do
+      get? true
+      filter expr(offer in ^@pilots or (is_nil(offer) and state in ^@legacy_states))
+      prepare build(select: @staff_fields ++ [:staged_report | @public_fields])
+    end
+
+    read :admin_trace do
+      get? true
+      filter expr(offer in ^@pilots or (is_nil(offer) and state in ^@legacy_states))
+      prepare build(select: [:id, :staged_trace])
+    end
+
+    read :admin_pilots do
+      filter expr(offer in ^@pilots or (is_nil(offer) and state in ^@legacy_states))
+
+      prepare build(
+                select: @staff_fields ++ @public_fields,
+                sort: [requested_at: :desc]
+              )
+    end
+
+    read :admin_materials do
+      get? true
+      filter expr(offer in ^@pilots or (is_nil(offer) and state in ^@legacy_states))
+      prepare build(select: [:id, :material_archive])
+    end
+
+    read :admin_review_file do
+      get? true
+      filter expr(offer in ^@pilots or (is_nil(offer) and state in ^@legacy_states))
+      prepare build(select: [:id, :staged_archive])
+    end
+
+    read :released_trace do
+      get? true
+      filter expr(state == :delivered and include_trace == true)
+      prepare build(select: [:id, :staged_trace])
+    end
+
+    update :log_pilot_call do
+      accept [:call_notes]
+      require_attributes [:call_notes]
+
+      change filter(
+               expr(
+                 (offer in ^@pilots or is_nil(offer)) and
+                   state in [:requested, :checking, :quoted, :intake, :awaiting_payment, :paid] and
+                   is_nil(started_at)
+               )
+             )
+
+      change atomic_update(:call_at, expr(now()))
+    end
+
+    update :send_pilot_invoice do
+      accept []
+      require_atomic? false
+      change filter(expr(offer in ^@managed_offers))
+
+      change fn changeset, _ ->
+        case Regents.Techtree.Factory.PilotInvoice.treasury() do
+          treasury when is_binary(treasury) and treasury != changeset.data.payer_wallet ->
+            Ash.Changeset.force_change_attribute(changeset, :treasury_wallet, treasury)
+
+          _ ->
+            Ash.Changeset.add_error(changeset,
+              field: :treasury_wallet,
+              message: "Configure a refundable treasury distinct from the customer wallet."
+            )
+        end
+      end
+
+      change transition_state(:awaiting_payment), always_atomic?: true
+      change atomic_update(:invoice_sent_at, expr(now()))
+    end
+
+    update :save_pilot_materials do
+      accept [:material_archive, :material_sha256, :material_size]
+      require_attributes [:material_archive, :material_sha256, :material_size]
+
+      change filter(
+               expr(
+                 (offer in ^@pilots or (is_nil(offer) and not is_nil(quote_amount))) and
+                   state in [:awaiting_payment, :paid, :quoted] and is_nil(started_at)
+               )
+             )
+
+      change atomic_update(:materials_approved_at, expr(nil))
+    end
+
+    update :approve_pilot_payment do
+      accept []
+
+      change filter(
+               expr(
+                 (offer in ^@pilots or (is_nil(offer) and not is_nil(quote_amount))) and
+                   state in [:awaiting_payment, :paid, :quoted] and is_nil(started_at)
+               )
+             )
+
+      validate present(:paid_at)
+
+      change atomic_update(
+               :payment_approved_at,
+               expr(if(is_nil(payment_approved_at), do: now(), else: payment_approved_at))
+             )
+    end
+
+    update :approve_pilot_materials do
+      accept []
+      argument :reviewed_sha256, :string, allow_nil?: false
+
+      change filter(
+               expr(
+                 (offer in ^@pilots or (is_nil(offer) and not is_nil(quote_amount))) and
+                   state in [:awaiting_payment, :paid, :quoted] and is_nil(started_at) and
+                   material_sha256 == ^arg(:reviewed_sha256)
+               )
+             )
+
+      change atomic_update(
+               :materials_approved_at,
+               expr(if(is_nil(materials_approved_at), do: now(), else: materials_approved_at))
+             )
+    end
+
+    update :start_pilot do
+      accept [:cogs_cap_cents]
+      require_attributes [:cogs_cap_cents]
+
+      validate fn changeset, _ ->
+        cap = Ash.Changeset.get_attribute(changeset, :cogs_cap_cents)
+
+        if is_integer(cap) and cap in 1..pilot_cogs_max_cents(changeset.data),
+          do: :ok,
+          else:
+            {:error, field: :cogs_cap_cents, message: "The allocation exceeds the lane limit."}
+      end
+
+      change filter(expr(is_nil(started_at)))
+
+      change filter(
+               expr(
+                 not is_nil(payment_approved_at) and not is_nil(materials_approved_at) and
+                   not is_nil(material_sha256) and not is_nil(paid_at)
+               )
+             )
+
+      change fn changeset, _ ->
+        runbook =
+          changeset.data.runbook
+          |> Map.take([:default_gpu, :default_learning_rate, :default_training_mode])
+
+        frozen =
+          Map.merge(runbook, %{
+            mode: :supervised,
+            auto_deliver: false,
+            max_gpu_cents: Ash.Changeset.get_attribute(changeset, :cogs_cap_cents)
+          })
+
+        Ash.Changeset.force_change_attribute(changeset, :runbook, frozen)
+      end
+
+      require_atomic? false
+      change transition_state(:paid), always_atomic?: true
+      change atomic_update(:started_at, expr(now()))
+    end
+
+    update :end_prepaid_pilot do
+      accept []
+      change filter(expr(offer in ^@pilots and is_nil(started_at) and not is_nil(paid_at)))
+      change transition_state(:cancelled)
+      change atomic_update(:cancelled_at, expr(now()))
+      change atomic_update(:refund_cents, expr(accepted_max_cents))
+      change atomic_update(:amount_due_cents, expr(0))
+    end
+
+    update :stage_pilot do
+      accept [
+        :staged_archive,
+        :staged_report,
+        :staged_sha256,
+        :staged_verdict,
+        :staged_trace,
+        :trace_unavailable,
+        :trace_sha256,
+        :external_job_id
+      ]
+
+      require_attributes [
+        :staged_archive,
+        :staged_report,
+        :staged_sha256,
+        :staged_verdict,
+        :external_job_id
+      ]
+
+      change transition_state(:review)
+      change atomic_update(:staged_at, expr(now()))
+    end
+
+    update :release_pilot do
+      accept [:handoff_explanation, :include_trace]
+      require_attributes [:handoff_explanation]
+      validate present(:trace_sha256), where: [attribute_equals(:include_trace, true)]
+      require_atomic? false
+      argument :package_bytes, :binary, allow_nil?: false, sensitive?: true
+      argument :expected_sha256, :string, allow_nil?: false
+      argument :external_job_id, :string, allow_nil?: false
+      change transition_state(:delivered), always_atomic?: true
+      change DeliverPackage
+    end
+
     read :mine do
       prepare build(select: @public_fields, sort: [requested_at: :desc, id: :desc])
     end
@@ -160,15 +447,8 @@ defmodule Regents.Techtree.Factory.Order do
       prepare build(select: @public_fields)
     end
 
-    read :pilot_by_request do
-      get? true
-      argument :request_id, :uuid, allow_nil?: false
-      filter expr(request_id == ^arg(:request_id))
-      prepare build(select: [:request_digest | @public_fields])
-    end
-
     read :refunds_due do
-      filter expr(offer == ^@pilot and refund_cents > 0 and is_nil(refunded_at))
+      filter expr(offer in ^@pilots and refund_cents > 0 and is_nil(refunded_at))
       prepare build(select: @public_fields, sort: [requested_at: :asc])
     end
 
@@ -196,22 +476,27 @@ defmodule Regents.Techtree.Factory.Order do
 
       filter expr(
                state == ^arg(:state) and
-                 (^arg(:state) != :paid or not is_nil(material_sha256))
+                 (^arg(:state) != :paid or
+                    (not is_nil(material_sha256) and
+                       not is_nil(started_at)))
              )
 
-      prepare build(select: @public_fields, sort: [paid_at: :asc, requested_at: :asc])
+      prepare build(
+                select: @staff_fields ++ @public_fields,
+                sort: [paid_at: :asc, requested_at: :asc]
+              )
     end
 
     read :bridge_get do
       get? true
-      prepare build(select: @public_fields)
+      prepare build(select: @staff_fields ++ @public_fields)
     end
 
     # Row-level Postgres FOR UPDATE lock used inside cancel and deliver
     # transactions so concurrent state transitions linearize strictly.
     read :bridge_lock do
       get? true
-      prepare build(select: @public_fields, lock: "FOR UPDATE")
+      prepare build(select: @staff_fields ++ @public_fields, lock: "FOR UPDATE")
     end
 
     read :bridge_authorization do
@@ -222,8 +507,9 @@ defmodule Regents.Techtree.Factory.Order do
     update :authorize_payment do
       accept [:payment_authorization]
       require_attributes [:payment_authorization]
-      validate attribute_equals(:offer, @pilot)
+      validate one_of(:offer, @pilots)
       validate attribute_equals(:state, :awaiting_payment)
+      validate absent(:paid_at)
       change atomic_update(:payment_authorized_at, expr(now()))
     end
 
@@ -261,19 +547,46 @@ defmodule Regents.Techtree.Factory.Order do
       change atomic_update(:paid_at, expr(now()))
     end
 
+    update :record_legacy_payment do
+      accept []
+      argument :quote_payment_ref, :string, allow_nil?: false
+
+      argument :receipt_reference, :string,
+        allow_nil?: false,
+        constraints: [min_length: 1, max_length: 240]
+
+      argument :receipt_paid_at, :utc_datetime_usec,
+        allow_nil?: false,
+        default: &DateTime.utc_now/0
+
+      change filter(
+               expr(
+                 is_nil(offer) and not is_nil(quote_amount) and
+                   payment_reference == ^arg(:quote_payment_ref) and
+                   ^arg(:receipt_paid_at) >= quoted_at and
+                   ^arg(:receipt_paid_at) <= quote_expires_at and
+                   ^arg(:receipt_paid_at) <= now()
+               )
+             )
+
+      change atomic_update(:legacy_receipt_ref, expr(^arg(:receipt_reference)))
+      change atomic_update(:paid_at, expr(^arg(:receipt_paid_at)))
+      change transition_state(:paid)
+    end
+
     update :record_pilot_receipt do
       accept [:payment_transaction_hash, :payment_log_index]
       require_attributes [:payment_transaction_hash, :payment_log_index]
-      validate attribute_equals(:offer, @pilot)
+      validate one_of(:offer, @pilots)
       validate absent(:paid_at)
-      change transition_state(:paid)
+      validate attribute_equals(:state, :awaiting_payment)
       change atomic_update(:paid_at, expr(now()))
     end
 
     update :record_cancelled_payment do
       accept [:payment_transaction_hash, :payment_log_index]
       require_attributes [:payment_transaction_hash, :payment_log_index]
-      validate attribute_equals(:offer, @pilot)
+      validate one_of(:offer, @pilots)
       validate attribute_equals(:state, :cancelled)
       validate absent(:paid_at)
       change atomic_update(:paid_at, expr(now()))
@@ -284,7 +597,7 @@ defmodule Regents.Techtree.Factory.Order do
     update :record_pilot_refund do
       accept [:refund_transaction_hash, :refund_log_index]
       require_attributes [:refund_transaction_hash, :refund_log_index]
-      validate attribute_equals(:offer, @pilot)
+      validate one_of(:offer, @pilots)
       validate numericality(:refund_cents, greater_than: 0)
       validate present(:paid_at)
       validate absent(:refunded_at)
@@ -312,7 +625,7 @@ defmodule Regents.Techtree.Factory.Order do
       change fn changeset, _context ->
         Ash.Changeset.before_action(changeset, fn changeset ->
           case lock_for_update!(changeset.domain, changeset.data.id) do
-            %{state: state}
+            %{paid_at: nil, state: state}
             when state in [:requested, :checking, :quoted, :accepted, :awaiting_payment] ->
               changeset
 
@@ -337,6 +650,7 @@ defmodule Regents.Techtree.Factory.Order do
     update :claim do
       accept []
 
+      change filter(expr(not is_nil(started_at)))
       validate present(:material_sha256), message: "material archive is required before claiming"
       change transition_state(:running)
       change atomic_update(:claimed_at, expr(now()))
@@ -351,12 +665,13 @@ defmodule Regents.Techtree.Factory.Order do
       argument :expected_sha256, :string, allow_nil?: false
       argument :external_job_id, :string, allow_nil?: false, constraints: [max_length: 120]
 
+      change filter(expr(is_nil(offer) or offer not in ^@pilots))
       change transition_state(:delivered), always_atomic?: true
       change DeliverPackage
     end
 
     update :fail do
-      accept []
+      accept [:failure_accounting, :staged_trace, :trace_sha256, :trace_unavailable]
       argument :external_job_id, :string, constraints: [max_length: 120]
 
       change filter(
@@ -378,13 +693,13 @@ defmodule Regents.Techtree.Factory.Order do
 
       change atomic_update(
                :amount_due_cents,
-               expr(if(offer == ^@pilot and not is_nil(paid_at), do: 0, else: amount_due_cents))
+               expr(if(offer in ^@pilots and not is_nil(paid_at), do: 0, else: amount_due_cents))
              )
 
       change atomic_update(
                :refund_cents,
                expr(
-                 if(offer == ^@pilot and not is_nil(paid_at),
+                 if(offer in ^@pilots and not is_nil(paid_at),
                    do: accepted_max_cents,
                    else: refund_cents
                  )
@@ -399,13 +714,14 @@ defmodule Regents.Techtree.Factory.Order do
     policy action([
              :bridge_list,
              :bridge_get,
-             :bridge_authorization,
              :authorize_payment,
              :bridge_lock,
              :bridge_materials,
              :check,
              :set_quote,
              :mark_paid,
+             :save_pilot_materials,
+             :stage_pilot,
              :record_pilot_receipt,
              :record_cancelled_payment,
              :record_pilot_refund,
@@ -419,17 +735,47 @@ defmodule Regents.Techtree.Factory.Order do
       authorize_if actor_attribute_equals(:role, :system)
     end
 
+    policy action([
+             :open_pilot,
+             :adopt_pilot,
+             :record_legacy_payment,
+             :admin_pilots,
+             :admin_pilot_detail,
+             :admin_trace,
+             :admin_materials,
+             :admin_review_file,
+             :log_pilot_call,
+             :send_pilot_invoice,
+             :approve_pilot_payment,
+             :approve_pilot_materials,
+             :start_pilot,
+             :end_prepaid_pilot,
+             :release_pilot
+           ]) do
+      access_type :strict
+      authorize_if @founder
+    end
+
+    policy action(:bridge_authorization) do
+      authorize_if @founder
+      authorize_if actor_attribute_equals(:role, :system)
+    end
+
+    policy action([:mine, :own]) do
+      authorize_if expr(state != :intake)
+    end
+
     policy action(:request) do
       authorize_if actor_attribute_equals(:role, :human)
       authorize_if {RegentAgents.Checks.Paired, repo: Regents.Repo}
     end
 
-    policy action([:mine, :own, :cancel, :pilot_by_request]) do
+    policy action([:mine, :own, :cancel, :released_trace]) do
       authorize_if actor_attribute_equals(:role, :human)
       authorize_if {RegentAgents.Checks.Paired, repo: Regents.Repo}
     end
 
-    policy action([:mine, :own, :cancel, :pilot_by_request]) do
+    policy action([:mine, :own, :cancel, :released_trace]) do
       authorize_if expr(human_account_id == ^actor(:human_account_id))
     end
   end
@@ -437,7 +783,23 @@ defmodule Regents.Techtree.Factory.Order do
   field_policies do
     private_fields :include
 
-    field_policy [:material_archive, :payment_authorization] do
+    field_policy [:material_archive, :staged_archive, :staged_report | @staff_fields] do
+      authorize_if @founder
+      authorize_if actor_attribute_equals(:role, :system)
+    end
+
+    field_policy :staged_trace do
+      authorize_if @founder
+      authorize_if actor_attribute_equals(:role, :system)
+
+      authorize_if expr(
+                     state == :delivered and include_trace == true and
+                       human_account_id == ^actor(:human_account_id)
+                   )
+    end
+
+    field_policy :payment_authorization do
+      authorize_if @founder
       authorize_if actor_attribute_equals(:role, :system)
     end
 
@@ -458,6 +820,30 @@ defmodule Regents.Techtree.Factory.Order do
     attribute :success, :string, allow_nil?: false, public?: true, constraints: [max_length: 2000]
     attribute :project_name, :string, public?: true, constraints: [max_length: 63]
 
+    attribute :legacy_receipt_ref, :string, constraints: [max_length: 240]
+    attribute :model_tier, :string
+    attribute :diagnostic_fee_cents, :integer, constraints: [min: 0]
+    attribute :commercial_terms, :string
+    attribute :cogs_limit_cents, :integer
+    attribute :failure_accounting, :map
+    attribute :enquiry_id, :uuid
+    attribute :call_notes, :string, constraints: [max_length: 4000]
+    attribute :call_at, :utc_datetime_usec
+    attribute :invoice_sent_at, :utc_datetime_usec
+    attribute :payment_approved_at, :utc_datetime_usec
+    attribute :materials_approved_at, :utc_datetime_usec
+    attribute :started_at, :utc_datetime_usec
+    attribute :cogs_cap_cents, :integer, constraints: [min: 1, max: 25_000]
+    attribute :staged_at, :utc_datetime_usec
+    attribute :staged_sha256, :string
+    attribute :staged_verdict, :string
+    attribute :staged_report, :string, select_by_default?: false, sensitive?: true
+    attribute :staged_archive, :binary, select_by_default?: false, sensitive?: true
+    attribute :staged_trace, :binary, select_by_default?: false, sensitive?: true
+    attribute :trace_unavailable, :string
+    attribute :trace_sha256, :string
+    attribute :handoff_explanation, :string, constraints: [max_length: 8000]
+    attribute :include_trace, :boolean, default: false, allow_nil?: false
     attribute :request_id, :uuid, public?: true
     attribute :request_digest, :string
     attribute :payment_authorization, :string, select_by_default?: false, sensitive?: true
@@ -520,6 +906,8 @@ defmodule Regents.Techtree.Factory.Order do
   end
 
   identities do
+    identity :unique_legacy_receipt, [:legacy_receipt_ref]
+    identity :unique_pilot_enquiry, [:enquiry_id]
     identity :unique_pilot_request, [:human_account_id, :request_id]
     identity :unique_pilot_payment_log, [:payment_transaction_hash, :payment_log_index]
     identity :unique_pilot_refund_log, [:refund_transaction_hash, :refund_log_index]
@@ -528,20 +916,34 @@ defmodule Regents.Techtree.Factory.Order do
 
   @doc "The fixed Skills pilot terms the customer explicitly accepts."
   def pilot_offer, do: @pilot
-  def pilot_cents, do: @pilot_cents
+  def managed_offer, do: @managed
+  def managed_pilot?(%{offer: offer}) when offer in @managed_offers, do: true
+  def managed_pilot?(_), do: false
+  def pilot?(%{offer: offer}) when offer in @pilots, do: true
+  def pilot?(_), do: false
+  def skills_pilot?(%{offer: offer}) when offer in [@pilot, @managed], do: true
+  def skills_pilot?(_), do: false
+  def pilot_cogs_max_cents, do: @cogs_max_cents
+  def pilot_cogs_max_cents(%{cogs_limit_cents: cap}) when is_integer(cap), do: cap
 
-  def pilot_terms do
+  def pilot_cogs_max_cents(order),
+    do: lane_terms(order.lane, Map.get(order, :model_tier)).cogs_max_cents
+
+  def pilot_cents, do: @pilot_cents
+  def lane_terms(lane, tier \\ "standard"), do: Regents.Techtree.Factory.Offer.details(lane, tier)
+  def pilot_terms, do: Regents.Techtree.Factory.Offer.terms(:skills, @pilot_cents, 2000)
+  def pilot_terms(%{commercial_terms: terms}) when is_binary(terms), do: terms
+  def pilot_terms(%{offer: nil, quote_scope: scope}) when is_binary(scope), do: scope
+
+  def pilot_terms(%{offer: @pilot}) do
     "Submit a Skill scoring below 90% on the agreed benchmark. Pay $149 up front in USDC. That is your maximum, including compute, retries and transaction fees. If the held-out comparison shows an improvement, the final price is $149. " <>
       "If the starting Skill scores at least 90%, we skip rewriting and deliver a rerunnable baseline report. For that result, no improvement, or an inconclusive result, we refund $129 and retain $20 for the diagnostic. A failure before a valid report earns a full $149 refund. " <>
       "We test the original Skill on our local Nemotron 3 Nano 4B using exact answers and three tries per case. About half the cases measure the starting score and guide revisions, a quarter select the revision, and a quarter are held out for the final comparison, with a 75% pass bar."
   end
 
-  def pilot_intake do
-    ~S(Upload a .tar.gz up to 5 MiB containing SKILL.md beside cases/. Include at least three JSON files with distinct prompts, each with exactly these fields: {"prompt":"What is 2+2?","answer":"4","wrong":"5"}. Use a correct answer without surrounding whitespace and a different wrong answer. The files may share one enclosing folder.)
-  end
-
-  def skills_pilot?(%{offer: @pilot}), do: true
-  def skills_pilot?(_), do: false
+  def pilot_terms(_), do: pilot_terms()
+  def pilot_intake, do: lane_terms(:skills).intake
+  def pilot_intake(order), do: lane_terms(order.lane, Map.get(order, :model_tier)).intake
 
   @doc "Maps plural Techtree lane atoms to singular `OrderBridge` kind strings."
   @spec bridge_kind(atom()) :: String.t()

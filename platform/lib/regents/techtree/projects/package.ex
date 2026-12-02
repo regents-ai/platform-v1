@@ -86,10 +86,13 @@ defmodule Regents.Techtree.Projects.Package do
          {:ok, manifest} <- Manifest.parse(json),
          line <- Manifest.line(manifest),
          :ok <- check_expected_line(line, expected_line),
+         :ok <-
+           check_order(files["rerun/order.json"], opts[:expected_order_id], manifest["job_id"]),
          :ok <- listed(manifest["files"], Map.delete(files, "manifest.json")),
          {:ok, report} <- report(files["report.md"]),
          {:ok, rerun_test} <- rerun_test(manifest, files),
          :ok <- check_receipt(line, rerun_test),
+         :ok <- check_managed(line, manifest, rerun_test, files, opts),
          :ok <- check_qualification(manifest, rerun_test, files, opts) do
       {:ok,
        %Verified{
@@ -115,9 +118,12 @@ defmodule Regents.Techtree.Projects.Package do
   def check_intake_archive(bytes, _mode) when byte_size(bytes) > @max_intake_bytes,
     do: {:error, "The material archive is over 5 MB."}
 
-  def check_intake_archive(bytes, mode) when mode in [:intake, :skills_pilot] do
+  def check_intake_archive(bytes, mode)
+      when mode in [:intake, :skills_pilot, :evals, :environments, :models, :forecasting] do
+    read_mode = if mode == :intake, do: :intake, else: :skills_pilot
+
     with {:ok, tar} <- gunzip(bytes, @max_intake_unpacked),
-         {:ok, %{entries: entries, files: files}} <- walk_tar(tar, mode),
+         {:ok, %{entries: entries, files: files}} <- walk_tar(tar, read_mode),
          true <- Enum.any?(entries, fn {_path, kind} -> kind == :file end),
          :ok <- check_pilot_files(mode, files) do
       {:ok, %{sha256: sha256(bytes), size: byte_size(bytes)}}
@@ -155,6 +161,8 @@ defmodule Regents.Techtree.Projects.Package do
          "Include SKILL.md and at least three cases/<id>.json files. Each must contain only prompt, answer and wrong text. Use distinct prompts, a nonempty answer without surrounding whitespace, and a different wrong answer."}
     end
   end
+
+  defp check_pilot_files(lane, files), do: Regents.Techtree.Factory.Materials.check(lane, files)
 
   defp pilot_prompt(bytes) do
     with {:ok, %{"prompt" => prompt, "answer" => answer, "wrong" => wrong} = data} <-
@@ -621,6 +629,25 @@ defmodule Regents.Techtree.Projects.Package do
 
   defp report(bytes) do
     if String.valid?(bytes), do: {:ok, bytes}, else: {:error, "report.md isn't UTF-8 text."}
+  end
+
+  defp check_order(_bytes, nil, _job), do: :ok
+
+  defp check_order(bytes, order, job) do
+    with true <- is_binary(bytes) and byte_size(bytes) <= 512,
+         {:ok, %{"order_id" => ^order, "job_id" => ^job}} <-
+           Manifest.decode_unique(bytes, "rerun/order.json") do
+      :ok
+    else
+      _ -> {:error, "The package belongs to a different order or has no matching order receipt."}
+    end
+  end
+
+  defp check_managed(line, manifest, receipt, files, opts) do
+    if opts[:managed_lane?] == true and line in [:evals, :environments, :models, :forecasting],
+      do:
+        Regents.Techtree.Projects.ManagedReceipt.check(line, manifest["verdict"], receipt, files),
+      else: :ok
   end
 
   defp check_receipt(

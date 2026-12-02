@@ -38,6 +38,7 @@ defmodule RegentsWeb.Techtree do
       ObjectController,
       OrdersLive,
       Plugs.PageMarkdown,
+      PilotTraceController,
       ProjectPackageController,
       ProjectsLive,
       PublicationController,

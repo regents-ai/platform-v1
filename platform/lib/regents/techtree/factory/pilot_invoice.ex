@@ -1,6 +1,6 @@
 defmodule Regents.Techtree.Factory.PilotInvoice do
   @moduledoc """
-  Frozen USDC payment and refund terms for the prepaid Skills pilot. A sponsor
+  Frozen USDC payment and refund terms for prepaid factory work. A sponsor
   relays the wallet's EIP-3009 authorization. Each order and direction has its
   own nonce that Base USDC accepts once, including across relayers and retries.
   """
@@ -43,8 +43,10 @@ defmodule Regents.Techtree.Factory.PilotInvoice do
     end
   end
 
+  def details(%{state: :intake}), do: nil
+
   def details(order) do
-    if Order.skills_pilot?(order) do
+    if Order.pilot?(order) do
       terms(
         order,
         :charge,
@@ -61,7 +63,7 @@ defmodule Regents.Techtree.Factory.PilotInvoice do
   defp charge_status(_), do: "awaiting_payment"
 
   def refund(%{refund_cents: cents} = order) when is_integer(cents) and cents > 0 do
-    if Order.skills_pilot?(order) do
+    if Order.pilot?(order) do
       terms(
         order,
         :refund,
@@ -144,7 +146,9 @@ defmodule Regents.Techtree.Factory.PilotInvoice do
     end
   end
 
-  def open_charge(%{payment_authorization: sealed, state: :awaiting_payment} = order)
+  def open_charge(
+        %{payment_authorization: sealed, state: :awaiting_payment, paid_at: nil} = order
+      )
       when is_binary(sealed) do
     case Phoenix.Token.decrypt(secret(), "techtree-pilot-charge:" <> order.id, sealed,
            max_age: 86_400

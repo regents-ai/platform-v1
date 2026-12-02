@@ -230,12 +230,12 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
     end
   end
 
-  def fail(conn, %{"id" => id, "job_id" => job_id})
+  def fail(conn, %{"id" => id, "job_id" => job_id} = params)
       when is_binary(job_id) and byte_size(job_id) in 1..120 do
     with {:ok, uuid} <- cast_uuid(id),
          {:ok, order} <- fetch_order(uuid),
-         true <- Order.skills_pilot?(order),
-         :ok <- record_failure(order, job_id) do
+         {:ok, payload} <- Factory.pilot_failure_payload(params, order, job_id),
+         :ok <- record_failure(order, payload) do
       private_json(conn, %{order_id: uuid, status: "failed"})
     else
       :not_found ->
@@ -265,12 +265,15 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
         "Send the job_id of the failed run."
       )
 
-  defp record_failure(%{state: :failed, external_job_id: job_id}, job_id), do: :ok
+  defp record_failure(%{state: :failed} = order, payload) do
+    if Enum.all?(
+         [:external_job_id, :failure_accounting, :trace_sha256, :trace_unavailable],
+         &(Map.get(order, &1) == Map.get(payload, &1))
+       ), do: :ok, else: :conflict
+  end
 
-  defp record_failure(%{state: :running, paid_at: %DateTime{}} = order, job_id) do
-    case Outage.read(fn ->
-           Factory.fail_order(order, %{external_job_id: job_id}, actor: %SystemActor{})
-         end) do
+  defp record_failure(%{state: :running, paid_at: %DateTime{}} = order, payload) do
+    case Outage.read(fn -> Factory.fail_order(order, payload, actor: %SystemActor{}) end) do
       {:ok, {:ok, _order}} -> :ok
       :database_down -> :database_down
       _error -> :conflict
@@ -278,6 +281,31 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
   end
 
   defp record_failure(_, _), do: :conflict
+
+  defp deliver_or_idempotent(conn, order, payload)
+       when order.state != :delivered or not is_nil(order.staged_at) do
+    case Outage.read(fn -> stage_or_replay(order, payload) end) do
+      {:ok, {:ok, duplicate}} ->
+        private_json(conn, %{
+          order_id: order.id,
+          sha256: payload.sha256,
+          status: "staged",
+          idempotent: duplicate
+        })
+
+      {:ok, {:error, reason}} ->
+        ExactResponse.send_error(
+          conn,
+          422,
+          :pilot_stage_rejected,
+          Factory.format_error(reason, "The pilot package could not be staged."),
+          "Check the job, report and trace before retrying."
+        )
+
+      :database_down ->
+        unavailable(conn)
+    end
+  end
 
   defp deliver_or_idempotent(
          conn,
@@ -311,85 +339,36 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
     end
   end
 
-  defp deliver_or_idempotent(conn, %{state: state}, _payload)
-       when state not in [:paid, :running, :awaiting_decision] do
-    ExactResponse.send_error(
-      conn,
-      409,
-      :order_not_deliverable,
-      "Order is in state #{state} and cannot accept a delivery.",
-      "Only paid, running, or awaiting_decision orders accept deliveries."
-    )
-  end
+  defp stage_or_replay(%{state: state} = order, payload)
+       when state in [:running, :awaiting_decision] do
+    case Factory.stage_pilot(order, payload, actor: %SystemActor{}) do
+      {:ok, _} ->
+        {:ok, false}
 
-  defp deliver_or_idempotent(conn, order, %{
-         job_id: job_id,
-         sha256: sha256,
-         bytes: bytes
-       }) do
-    case Outage.read(fn ->
-           Factory.deliver_order(
-             order,
-             %{package_bytes: bytes, expected_sha256: sha256, external_job_id: job_id},
-             actor: %SystemActor{}
-           )
-         end) do
-      {:ok, {:ok, delivered}} ->
-        private_json(conn, %{
-          order_id: delivered.id,
-          project_id: delivered.delivered_project_id,
-          sha256: sha256,
-          status: "delivered",
-          idempotent: false
-        })
+      {:error, original} ->
+        case Factory.get_bridge_order(order.id, actor: %SystemActor{}) do
+          {:ok, %{state: state} = current} when state in [:review, :delivered] ->
+            stage_or_replay(current, payload)
 
-      {:ok, {:error, error}} ->
-        handle_deliver_error(conn, order, %{job_id: job_id, sha256: sha256, bytes: bytes}, error)
-
-      :database_down ->
-        unavailable(conn)
-    end
-  end
-
-  defp handle_deliver_error(conn, order, payload, error) do
-    message = Factory.format_error(error, "Package failed uplift-package validation.")
-
-    cond do
-      String.contains?(message, "already been delivered") ->
-        case fetch_order(order.id) do
-          {:ok, current} -> deliver_or_idempotent(conn, current, payload)
-          :database_down -> unavailable(conn)
-          :not_found -> order_not_found(conn)
+          _ ->
+            {:error, original}
         end
-
-      String.contains?(message, "cannot accept a delivery") ->
-        ExactResponse.send_error(
-          conn,
-          409,
-          :order_not_deliverable,
-          message,
-          "Only paid, running, or awaiting_decision orders accept deliveries."
-        )
-
-      String.contains?(message, "declared sha256") ->
-        ExactResponse.send_error(
-          conn,
-          422,
-          :digest_mismatch,
-          "Declared sha256 or size_bytes does not match the decoded archive.",
-          "Recompute sha256 and size_bytes over the raw .tar.gz bytes before encoding."
-        )
-
-      true ->
-        ExactResponse.send_error(
-          conn,
-          422,
-          :invalid_package,
-          message,
-          "Ensure the archive is a valid uplift-package/1 or uplift-package/2 tarball matching sha256 and order lane."
-        )
     end
   end
+
+  defp stage_or_replay(%{state: state} = order, payload) when state in [:review, :delivered] do
+    trace_sha =
+      if is_binary(payload[:trace]), do: Regents.Techtree.Projects.Package.sha256(payload.trace)
+
+    if order.external_job_id == payload.job_id and order.staged_sha256 == payload.sha256 and
+         order.trace_sha256 == trace_sha and
+         order.trace_unavailable == payload[:trace_unavailable] and
+         Regents.Techtree.Projects.Package.sha256(payload.bytes) == payload.sha256,
+       do: {:ok, true},
+       else: {:error, "The staged report or trace differs from this submission."}
+  end
+
+  defp stage_or_replay(_, _), do: {:error, "The pilot is not running."}
 
   defp fetch_order(uuid) do
     case Outage.read(fn -> Factory.get_bridge_order(uuid, actor: %SystemActor{}) end) do
@@ -421,36 +400,45 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
 
   # Only this authenticated factory can claim work. If its response was lost,
   # return the same pilot upload while the order is still running.
-  defp claim_and_load_materials(%{state: :running, paid_at: %DateTime{}} = order, actor) do
-    if Order.skills_pilot?(order), do: Factory.get_bridge_materials(order.id, actor: actor)
-  end
+  defp claim_and_load_materials(%{state: :running, paid_at: %DateTime{}} = order, actor),
+    do: Factory.get_bridge_materials(order.id, actor: actor)
 
   defp claim_and_load_materials(%{state: :paid} = order, actor) do
     case Factory.claim_order(order, actor: actor) do
-      {:ok, _claimed} ->
+      {:ok, _} ->
         Factory.get_bridge_materials(order.id, actor: actor)
 
-      {:error, _reason} = error ->
-        if Order.skills_pilot?(order),
-          do: Factory.get_bridge_materials(order.id, actor: actor),
-          else: error
+      {:error, _} = error ->
+        case Factory.get_bridge_order(order.id, actor: actor) do
+          {:ok, %{state: :running} = started} -> claim_and_load_materials(started, actor)
+          _ -> error
+        end
     end
   end
 
   defp claim_and_load_materials(_order, _actor), do: :not_claimable
 
-  defp parse_delivery_payload(%{
-         "job_id" => job_id,
-         "sha256" => sha256,
-         "size_bytes" => size_bytes,
-         "archive_base64" => encoded
-       })
+  defp parse_delivery_payload(
+         %{
+           "job_id" => job_id,
+           "sha256" => sha256,
+           "size_bytes" => size_bytes,
+           "archive_base64" => encoded
+         } = params
+       )
        when is_binary(job_id) and job_id != "" and is_binary(sha256) and
               is_integer(size_bytes) and size_bytes > 0 and is_binary(encoded) do
     with true <- Regex.match?(@sha256_pattern, sha256),
          {:ok, bytes} <- Base.decode64(encoded),
          true <- byte_size(bytes) == size_bytes do
-      {:ok, %{job_id: job_id, sha256: sha256, bytes: bytes}}
+      {:ok,
+       %{
+         job_id: job_id,
+         sha256: sha256,
+         bytes: bytes,
+         trace: params["trace"],
+         trace_unavailable: params["trace_unavailable"]
+       }}
     else
       false ->
         {:unprocessable, :digest_mismatch,
@@ -489,15 +477,14 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
   end
 
   defp add_pilot_terms(details, order) do
-    if Order.skills_pilot?(order) do
-      Map.merge(details, %{
-        "offer" => order.offer,
-        "success" => order.success,
-        "quote_cents" => order.accepted_max_cents
-      })
-    else
-      details
-    end
+    Map.merge(details, %{
+      "offer" => order.offer,
+      "manual_started_at" => order.started_at,
+      "cogs_cap_cents" => order.cogs_cap_cents,
+      "model_tier" => order.model_tier,
+      "success" => order.success,
+      "quote_cents" => order.accepted_max_cents || details["quote_cents"]
+    })
   end
 
   defp fallback_project_name(order) do

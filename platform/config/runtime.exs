@@ -387,6 +387,10 @@ config :regents, :escrow,
 
 config :regents, :assist, staking_contract_address: System.get_env("STAKING_CONTRACT_ADDRESS")
 
+config :regents,
+       :techtree_pilot_founder_privy_id,
+       System.get_env("TECHTREE_PILOT_FOUNDER_PRIVY_ID")
+
 # The Privy accounts that run this site, comma separated (config/config.exs).
 if admins = System.get_env("REGENTS_ADMINS") do
   admins = admins |> String.split(",", trim: true) |> Enum.map(&String.trim/1)

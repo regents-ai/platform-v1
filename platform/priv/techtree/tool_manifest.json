@@ -839,7 +839,7 @@
     {
       "name": "techtree_orders_create",
       "title": "Request a Techtree Uplift Factory order",
-      "description": "Pilot uploads require SKILL.md and at least three cases/<id>.json files containing only prompt, answer and wrong strings. Use distinct prompts, a trimmed correct answer and a different wrong answer. Submit a new Techtree Uplift Factory order in one of five lanes (skills, evals, environments, models, forecasting) with optional runbook and bounded <= 5 MiB .tar.gz materials.",
+      "description": "Request a managed factory order. Sean issues pilot invoices separately.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -887,29 +887,6 @@
             "type": "object",
             "description": "Optional automation runbook policy (mode, auto_deliver, max_gpu_cents, default_gpu, default_learning_rate, default_training_mode)."
           },
-          "offer": {
-            "type": "string",
-            "enum": [
-              "skills-pilot-v2"
-            ],
-            "description": "Prepaid Skills pilot. $149 up front, $129 returned for no improvement, inconclusive or a measured starting score of at least 90%. Full refund on failure before a valid report."
-          },
-          "request_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Required for pilot. Keep this UUID for retries of the same order."
-          },
-          "payer_wallet": {
-            "type": "string",
-            "description": "Paying wallet. A paired agent can pay only from its own wallet."
-          },
-          "accepted_max_cents": {
-            "type": "integer",
-            "enum": [
-              14900
-            ],
-            "description": "Explicit acceptance of the Skills pilot maximum, in US cents. Includes compute and retries. Send only with the pilot offer."
-          },
           "material_archive_base64": {
             "type": "string",
             "description": "Optional base64-encoded .tar.gz material archive (up to 5 MiB via HTTP/CLI; /mcp requests are capped at 512 KiB total JSON, ~370 KiB raw archive)."
@@ -952,9 +929,62 @@
       }
     },
     {
+      "name": "techtree_orders_submit_materials",
+      "title": "Submit pilot materials",
+      "description": "Upload or replace the benchmark archive for an issued pilot invoice before the run starts.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Order UUID."
+          },
+          "material_archive_base64": {
+            "type": "string",
+            "maxLength": 6990508,
+            "description": "Base64 of a .tar.gz archive up to 5 MiB."
+          }
+        },
+        "required": [
+          "id",
+          "material_archive_base64"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "untrustedContentHint": false,
+        "consequentialHint": true
+      },
+      "requires": "siwa_and_pairing",
+      "state_changing": true,
+      "payment": "none",
+      "route": "POST /api/v1/techtree/account/orders/{id}/authorize-payment",
+      "scope": "site",
+      "operation_id": "submitTechtreePilotMaterials",
+      "authentication": "siwa_per_request",
+      "pairing_required": true,
+      "availability": "available",
+      "effect": "write",
+      "interfaces": {
+        "mcp": "techtree_orders_submit_materials",
+        "http": "POST /api/v1/techtree/account/orders/{id}/materials",
+        "webmcp": "techtree_orders_submit_materials",
+        "cli": {
+          "command": "orders submit-materials <id>"
+        }
+      },
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/techtree/account/orders/{id}/materials",
+        "accept": "application/json"
+      }
+    },
+    {
       "name": "techtree_orders_authorize_payment",
-      "title": "Authorize a Skills pilot payment",
-      "description": "Submit your signed EIP-3009 authorization for operator-sponsored payment of the 149 USDC prepaid price.",
+      "title": "Authorize a factory invoice payment",
+      "description": "Submit your signed EIP-3009 authorization for operator-sponsored payment of the invoiced USDC price.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -1008,7 +1038,7 @@
     },
     {
       "name": "techtree_orders_confirm_payment",
-      "title": "Confirm a sponsored Skills pilot payment",
+      "title": "Confirm a sponsored factory invoice payment",
       "description": "Verify an existing sponsored transaction on Base for this prepaid Skills invoice and record the receipt if it matches. Never sends money.",
       "input_schema": {
         "type": "object",

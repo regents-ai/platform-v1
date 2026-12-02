@@ -791,7 +791,7 @@
       },
       "post": {
         "operationId": "createTechtreeOrder",
-        "summary": "Request a new Techtree Uplift Factory order",
+        "summary": "Request a managed order. Sean issues paid pilot invoices separately.",
         "requestBody": {
           "required": true,
           "content": {
@@ -835,32 +835,9 @@
                   "runbook": {
                     "type": "object"
                   },
-                  "offer": {
-                    "type": "string",
-                    "enum": [
-                      "skills-pilot-v2"
-                    ],
-                    "description": "Prepaid Skills pilot. $149 up front, $129 returned for no improvement, inconclusive or a measured starting score of at least 90%. Full refund on failure before a valid report."
-                  },
-                  "request_id": {
-                    "type": "string",
-                    "format": "uuid",
-                    "description": "Required for pilot. Keep this UUID for retries of the same order."
-                  },
-                  "payer_wallet": {
-                    "type": "string",
-                    "description": "Paying wallet. A paired agent can pay only from its own wallet."
-                  },
-                  "accepted_max_cents": {
-                    "type": "integer",
-                    "enum": [
-                      14900
-                    ],
-                    "description": "Explicit acceptance of the Skills pilot maximum, in US cents. Includes compute and retries. Send only with the pilot offer."
-                  },
                   "material_archive_base64": {
                     "type": "string",
-                    "description": "Pilot archive requires SKILL.md and at least three cases/<id>.json files. Each has exactly prompt, answer and wrong strings. Use distinct prompts, a trimmed correct answer and a different wrong answer."
+                    "description": "Optional base64-encoded .tar.gz, up to 5 MiB. Follow the materials request for the selected lane."
                   }
                 }
               }
@@ -913,7 +890,7 @@
     "/api/v1/techtree/account/orders/{id}/authorize-payment": {
       "post": {
         "operationId": "authorizeTechtreePilotPayment",
-        "summary": "Record a signed Skills pilot payment authorization for sponsored relay",
+        "summary": "Record a signed factory invoice payment authorization for sponsored relay",
         "parameters": [
           {
             "name": "id",
@@ -963,7 +940,7 @@
     "/api/v1/techtree/account/orders/{id}/confirm-payment": {
       "post": {
         "operationId": "confirmTechtreePilotPayment",
-        "summary": "Verify an existing sponsored Base payment for a prepaid Skills pilot",
+        "summary": "Verify an existing sponsored Base payment for a prepaid factory order",
         "parameters": [
           {
             "name": "id",
@@ -1477,6 +1454,83 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/techtree/account/orders/{id}/materials": {
+      "post": {
+        "operationId": "submitTechtreePilotMaterials",
+        "summary": "Upload or replace the benchmark archive for an issued pilot invoice before the run starts.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "material_archive_base64"
+                ],
+                "properties": {
+                  "material_archive_base64": {
+                    "type": "string",
+                    "maxLength": 6990508,
+                    "description": "Base64 of a .tar.gz archive up to 5 MiB."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Materials received for review"
+          },
+          "422": {
+            "description": "Invalid materials or order unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/techtree/account/orders/{id}/trace": {
+      "get": {
+        "operationId": "downloadTechtreeOrderTrace",
+        "summary": "Download the customer-owned trace released with the order",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reviewed trace as a JSON attachment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No released trace available to this account"
           }
         }
       }

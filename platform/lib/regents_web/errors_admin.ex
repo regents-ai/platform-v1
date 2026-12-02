@@ -24,13 +24,19 @@ defmodule RegentsWeb.ErrorsAdmin do
   def init(opts), do: opts
 
   @impl Plug
+  def call(conn, :pilot_founder) do
+    if Regents.pilot_founder?(conn.assigns[:admin]),
+      do: conn,
+      else: raise(Phoenix.Router.NoRouteError, conn: conn, router: RegentsWeb.Router)
+  end
+
   def call(conn, _opts) do
-    case conn |> get_session() |> admin() do
+    case admin(get_session(conn), &Regents.admin?/1) do
       nil ->
         raise Phoenix.Router.NoRouteError, conn: conn, router: RegentsWeb.Router
 
-      _admin ->
-        conn
+      {_lineage, account} ->
+        assign(conn, :admin, %Regents.Account.Actors.Admin{privy_user_id: account.privy_user_id})
     end
   end
 
@@ -46,15 +52,21 @@ defmodule RegentsWeb.ErrorsAdmin do
     end
   end
 
-  def on_mount(:default, _params, session, socket) do
+  def on_mount(:default, _params, session, socket),
+    do: mount_staff(session, socket, &Regents.admin?/1)
+
+  def on_mount(:pilot_founder, _params, session, socket),
+    do: mount_staff(session, socket, &Regents.pilot_founder?/1)
+
+  defp mount_staff(session, socket, permitted?) do
     session = if connected?(socket), do: get_connect_info(socket, :session), else: session
 
-    case admin(session) do
+    case admin(session, permitted?) do
       nil ->
         {:halt, redirect(socket, to: "/")}
 
       {lineage, account} ->
-        recheck = fn socket -> recheck(socket, lineage, account.id) end
+        recheck = fn socket -> recheck(socket, lineage, account.id, permitted?) end
 
         {:cont,
          socket
@@ -64,24 +76,28 @@ defmodule RegentsWeb.ErrorsAdmin do
          |> attach_hook(:errors_admin_params, :handle_params, fn _params, _uri, socket ->
            recheck.(socket)
          end)
+         |> attach_hook(:pilot_payment_notice, :handle_info, fn
+           {:pilot_payment_verified, _id}, socket -> recheck.(socket)
+           _message, socket -> {:cont, socket}
+         end)
          |> attach_hook(:errors_admin_event, :handle_event, fn _event, _params, socket ->
            recheck.(socket)
          end)}
     end
   end
 
-  defp admin(session) do
+  defp admin(session, permitted?) do
     case session |> SessionAuthority.claim() |> SessionAuthority.resolve() do
       {lineage, account} when is_binary(lineage) ->
-        if Regents.admin?(account), do: {lineage, account}
+        if permitted?.(account), do: {lineage, account}
 
       _signed_out ->
         nil
     end
   end
 
-  defp recheck(socket, lineage, account_id) do
-    if lineage |> SessionAuthority.leased_account(account_id) |> Regents.admin?(),
+  defp recheck(socket, lineage, account_id, permitted?) do
+    if permitted?.(SessionAuthority.leased_account(lineage, account_id)),
       do: {:cont, socket},
       else: {:halt, redirect(socket, to: "/")}
   end

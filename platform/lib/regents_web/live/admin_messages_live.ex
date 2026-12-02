@@ -35,6 +35,9 @@ defmodule RegentsWeb.AdminMessagesLive do
     <div class="rl-root legal-root rg-sheet rg-frame admin-messages">
       <main class="legal-page">
         <h1>Messages</h1>
+        <a :if={Regents.pilot_founder?(@admin)} href={~p"/admin/techtree/pilots"}>
+          Manage Techtree pilots
+        </a>
         <Primitives.notice :if={match?({:error, _}, @messages)} tone="error">
           The messages couldn’t be read. Refresh the page to try again.
         </Primitives.notice>

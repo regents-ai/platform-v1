@@ -19,8 +19,9 @@ defmodule RegentsWeb.Account.AgentBodyReader do
   @draft_limit 4 * div(2 * 1024 * 1024 + 2, 3) + @limit
   # A 5 MiB .tar.gz order intake archive in base64, plus order metadata JSON.
   @techtree_order_limit 4 * div(5 * 1024 * 1024 + 2, 3) + 16_384
-  # A 128 MiB .tar.gz model/project delivery archive in base64, plus JSON envelope.
-  @techtree_deliver_limit 4 * div(128 * 1024 * 1024 + 2, 3) + 65_536
+  # The optional 2 MiB trace is JSON text escaped inside the bridge's JSON envelope.
+  @techtree_result_metadata_limit 2 * (2 * 1024 * 1024) + 65_536
+  @techtree_deliver_limit 4 * div(128 * 1024 * 1024 + 2, 3) + @techtree_result_metadata_limit
 
   def read_body(conn, opts) do
     cond do
@@ -37,8 +38,8 @@ defmodule RegentsWeb.Account.AgentBodyReader do
       techtree_order_post?(conn) ->
         Siwa.AgentAuthPlug.read_body(conn, opts, @techtree_order_limit)
 
-      techtree_factory_deliver_post?(conn) ->
-        read_bounded_body(conn, opts, @techtree_deliver_limit, [])
+      limit = techtree_factory_result_limit(conn) ->
+        read_bounded_body(conn, opts, limit, [])
 
       patchbay_scan_post?(conn) ->
         read_bounded_body(conn, opts, @patchbay_scan_limit, [])
@@ -106,17 +107,21 @@ defmodule RegentsWeb.Account.AgentBodyReader do
 
   defp techtree_order_post?(_conn), do: false
 
-  defp techtree_factory_deliver_post?(
+  defp techtree_factory_result_limit(
          %{
            method: "POST",
-           path_info: ["api", "v1", "techtree", "factory", "orders", _id, "deliver"]
+           path_info: ["api", "v1", "techtree", "factory", "orders", _id, action]
          } = conn
-       ),
-       do: valid_factory_operator_token?(conn)
+       )
+       when action in ["deliver", "fail"] do
+    if valid_factory_operator_token?(conn) do
+      if action == "deliver", do: @techtree_deliver_limit, else: @techtree_result_metadata_limit
+    end
+  end
 
-  defp techtree_factory_deliver_post?(_conn), do: false
+  defp techtree_factory_result_limit(_conn), do: nil
 
-  # Verify the operator Bearer token before raising the body limit to ~171 MiB,
+  # Verify the operator Bearer token before raising a result's body limit,
   # so unauthenticated or invalid requests are cut off at @limit (8 KiB).
   defp valid_factory_operator_token?(conn) do
     with expected when is_binary(expected) and byte_size(expected) > 0 <-

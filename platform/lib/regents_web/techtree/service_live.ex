@@ -26,14 +26,12 @@ defmodule RegentsWeb.Techtree.ServiceLive do
 
   import RegentsWeb.Techtree.Components.Marketing, only: [field: 1, opening: 1, price: 1]
 
-  alias Regents.Techtree.Factory.{Order, PilotInvoice}
+  alias Regents.Techtree.Factory.Order
   alias Regents.Techtree.Train.Comparisons
   alias RegentsWeb.Techtree.Components.{BookCall, Enquiry, SwarmVerifyPlayground}
   alias RegentsWeb.Techtree.Services
 
-  # What the page says about money beyond the price level and the terms:
-  # nothing more.
-  @quoted "Scoped on a call — or start with a Gate 0 diagnostic."
+  @quoted "Contact us for a managed project quote."
   @tools_line "Open-source libraries and hosted services for your project, each named with its maker."
 
   @impl true
@@ -52,6 +50,25 @@ defmodule RegentsWeb.Techtree.ServiceLive do
        status_line: Services.status_line(),
        terms: Services.terms()
      )}
+  end
+
+  defp factory_offer(:skills), do: Order.pilot_terms()
+
+  defp factory_offer(lane) do
+    standard = offer_price(lane, "standard")
+
+    price =
+      if lane == :models,
+        do:
+          "#{standard} for the standard tier or #{offer_price(lane, "moe")} for the large MoE tier",
+        else: standard
+
+    "Factory price #{price}. Your invoice shows the maximum charge and the refund for a diagnostic result before you pay."
+  end
+
+  defp offer_price(lane, tier) do
+    cents = Order.lane_terms(lane, tier).price_cents
+    "$" <> RegentFormat.add_delimiters(Integer.to_string(div(cents, 100)))
   end
 
   # The published comparisons a tool did a part in: as the scorer, the check
@@ -74,6 +91,10 @@ defmodule RegentsWeb.Techtree.ServiceLive do
     # #{service.name}
 
     #{service.promise}
+
+    ## Factory invoice
+
+    #{factory_offer(:forecasting)} [Request an invoice](/techtree/services/forecasting#contact). A call is optional.
 
     ## Gate 0
 
@@ -179,17 +200,14 @@ defmodule RegentsWeb.Techtree.ServiceLive do
     [
       "# #{service.name}\n\n#{service.promise}",
       service[:more],
-      if(id == :skills,
-        do:
-          "## Skills pilot\n\n#{Order.pilot_terms()}\n\n#{Order.pilot_intake()}\n\n#{if PilotInvoice.treasury(), do: "[Order the Skills pilot](/techtree/account/orders#skills-pilot)", else: "Checkout is currently unavailable."}\n\n## Managed service"
-      ),
+      "## Factory invoice\n\n#{factory_offer(id)}\n\n[Request an invoice and materials instructions](/techtree/services/#{id}#contact). A call is optional.\n\n## Managed service",
       "Price level: #{service.price} of 4. #{@quoted}",
       "## Process\n\n#{Services.status_line()}\n\n#{steps_markdown(service.steps)}",
       "## You receive\n\n#{list(service.receive)}",
       fit_markdown(service[:fit]),
       comparisons_markdown(service[:comparisons]),
       "## Tools\n\n#{@tools_line}\n\n#{tools_markdown(service.tools)}",
-      "## #{if id == :skills, do: "Managed service terms", else: "Terms"}\n\n#{list(Services.terms())}",
+      "## Managed service terms\n\n#{list(Services.terms())}",
       notes_markdown(service.notes),
       "## Contact\n\n#{service.call} #{BookCall.markdown(mailto(service))}"
     ]
@@ -289,7 +307,12 @@ defmodule RegentsWeb.Techtree.ServiceLive do
         line={@service.promise}
         service="forecasting"
         icon={@service.icon}
-      />
+      >
+        <:actions>
+          <a class="rg-button rg-button--primary" href="#contact">Request a factory invoice</a>
+        </:actions>
+        <p>{factory_offer(:forecasting)}</p>
+      </.opening>
       <section id="gate-0" class="mk-section">
         <h2>Gate 0</h2>
         <p>{@service.gate0}</p>
@@ -482,19 +505,18 @@ defmodule RegentsWeb.Techtree.ServiceLive do
       >
         <:actions>
           <a
-            :if={@service.id == :skills and PilotInvoice.treasury() != nil}
             class="rg-button rg-button--primary"
-            href={~p"/techtree/account/orders#skills-pilot"}
+            href="#contact"
           >
-            Order Skills pilot · $149 up front
+            Request a factory invoice
           </a>
           <BookCall.book_call />
           <a class="rg-button rg-button--secondary" href={@mailto}>Email us</a>
         </:actions>
         <div class="mk-opening__price" data-entrance-part>
           <.price id="price" level={@service.price} />
-          <p :if={@service.id == :skills}>{Order.pilot_terms()}</p>
-          <p>{if @service.id == :skills, do: "Managed service: "}{@quoted}</p>
+          <p>{factory_offer(@service.id)}</p>
+          <p>{@quoted}</p>
         </div>
       </.opening>
 
@@ -572,7 +594,7 @@ defmodule RegentsWeb.Techtree.ServiceLive do
       <section id="terms" class="mk-section mk-split" aria-labelledby="terms-title">
         <header class="mk-section__head">
           <h2 id="terms-title">
-            {if @service.id == :skills, do: "Managed service terms", else: "Terms"}
+            Managed service terms
           </h2>
         </header>
         <ul class="mk-status mk-status--prose">
