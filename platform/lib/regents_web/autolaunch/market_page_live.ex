@@ -19,6 +19,7 @@ defmodule RegentsWeb.Autolaunch.MarketPageLive do
 
   alias RegentsWeb.Autolaunch.{
     AuctionLive,
+    HomeMarket,
     Paths,
     PublicDocuments,
     RobinhoodAuctionLive,
@@ -46,7 +47,9 @@ defmodule RegentsWeb.Autolaunch.MarketPageLive do
 
   def handle_params(params, uri, socket) do
     %{market_page: page, market_page_params: page_params} = socket.assigns
-    page.handle_params(Map.merge(params, page_params), uri, socket)
+    directory = if socket.assigns.live_action == :auction, do: "auctions", else: "tokens"
+    list_path = HomeMarket.path(params, %{"view" => directory}, "/autolaunch/#{directory}")
+    page.handle_params(Map.merge(params, page_params), uri, assign(socket, :list_path, list_path))
   end
 
   def handle_event(event, params, socket),

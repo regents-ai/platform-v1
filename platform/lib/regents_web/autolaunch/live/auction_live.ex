@@ -222,7 +222,7 @@ defmodule RegentsWeb.Autolaunch.AuctionLive do
       class="autolaunch-page auction-page auction-next"
     >
       <header class="autolaunch-heading">
-        <.link navigate="/autolaunch/auctions" class="market-back">← Auctions</.link>
+        <.link navigate={@list_path} class="market-back">← Auctions</.link>
         <Regent.Structure.section_bar>
           <h1 class="rg-section-bar__label">{@page_record.title}</h1>
         </Regent.Structure.section_bar>

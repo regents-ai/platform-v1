@@ -9008,3 +9008,9 @@ Across five dialogs, all 325 displayed entries matched the names in the public c
 ## 2026-12-02 — Rerun the live browser checks
 
 The [README](README.md#verify-a-live-release) now documents how to run the 27 checks against the current regents.sh release and find the JSON report from each run.
+
+## 2026-12-02 — Keyfleet and Autolaunch navigation
+
+- Keyfleet Trading remembers the timeframe and Take status when you reload, share a board, or switch fleets.
+- Autolaunch keeps the ticker and network when moving from Tokens to Stocks. Returning from an auction or token restores the directory filters on Base and Robinhood.
+- Autolaunch lists Docs after the app actions, including Earn.

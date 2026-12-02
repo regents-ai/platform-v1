@@ -136,7 +136,7 @@ defmodule RegentsWeb.Autolaunch.TokenLive do
       id="autolaunch-token-detail"
       class="autolaunch-page token-page"
     >
-      <.link navigate="/autolaunch/tokens" class="market-back">← Tokens</.link>
+      <.link navigate={@list_path} class="market-back">← Tokens</.link>
       <header class="token-page__head">
         <.token_heading
           name={@presentation.name}

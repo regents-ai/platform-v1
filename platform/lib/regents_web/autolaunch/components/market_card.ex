@@ -10,7 +10,7 @@ defmodule RegentsWeb.Autolaunch.Components.MarketCard do
   alias Regents.Autolaunch.Token
   alias RegentsWeb.Autolaunch.Components.{BidPlaced, ChainIcon, CreatorLabel}
   import RegentsWeb.Autolaunch.Components.MinimumWarning
-  alias RegentsWeb.Autolaunch.{Paths, SwapComponent, TokenDisplay, UsdValue}
+  alias RegentsWeb.Autolaunch.{HomeMarket, Paths, SwapComponent, TokenDisplay, UsdValue}
   require Phoenix.LiveView
 
   @own_sites ["autolaunch.sh", "regents.sh"]
@@ -423,7 +423,7 @@ defmodule RegentsWeb.Autolaunch.Components.MarketCard do
       </form>
       <.link
         :if={@options.q != ""}
-        patch={RegentsWeb.Autolaunch.HomeMarket.path(@options, %{q: ""}, "/autolaunch/#{@kind}")}
+        patch={HomeMarket.path(@options, %{q: ""}, "/autolaunch/#{@kind}")}
       >
         Clear “{@options.q}”
       </.link>
@@ -431,6 +431,7 @@ defmodule RegentsWeb.Autolaunch.Components.MarketCard do
     """
   end
 
+  attr :directory_options, :map, default: %{}
   attr :records, :list, required: true, doc: "auctions with `fdv` loaded"
   attr :rates, :any, required: true, doc: "the dollar prices from `assign_figure_rates/1`"
 
@@ -491,6 +492,7 @@ defmodule RegentsWeb.Autolaunch.Components.MarketCard do
         <tbody>
           <.auction_list_row
             :for={record <- @records}
+            directory_options={@directory_options}
             view={view(:auction, record, connections_for(record, @creators))}
             figures={figures(record, figure_rate(@rates, record))}
             rate={figure_rate(@rates, record)}
@@ -524,6 +526,7 @@ defmodule RegentsWeb.Autolaunch.Components.MarketCard do
   # A row is handed only what it shows, so a reread that changes nothing shown,
   # such as the site's own note of when it last checked an auction, sends the
   # page nothing for that row.
+  attr :directory_options, :map, required: true
   attr :view, :map, required: true
   attr :figures, :map, required: true
   attr :rate, :any, default: nil
@@ -539,7 +542,7 @@ defmodule RegentsWeb.Autolaunch.Components.MarketCard do
         unit={@view.metric.unit}
         image={@view.image}
         chain={@view.chain}
-        path={@view.path}
+        path={HomeMarket.path(@directory_options, %{}, @view.path)}
         detail={byline(@view)}
       />
       <td class="market-list__quick">
@@ -614,6 +617,7 @@ defmodule RegentsWeb.Autolaunch.Components.MarketCard do
       |> Enum.reject(&is_nil/1)
       |> Enum.join(" · ")
 
+  attr :directory_options, :map, default: %{}
   attr :records, :list, required: true, doc: "launched tokens with `market_cap` loaded"
   attr :rates, :any, required: true, doc: "the dollar prices from `assign_figure_rates/1`"
 
@@ -648,6 +652,7 @@ defmodule RegentsWeb.Autolaunch.Components.MarketCard do
         <tbody>
           <.token_list_row
             :for={token <- @records}
+            directory_options={@directory_options}
             token={token}
             connections={connections_for(token, @creators)}
             rate={figure_rate(@rates, token.auction)}
@@ -668,6 +673,7 @@ defmodule RegentsWeb.Autolaunch.Components.MarketCard do
     """
   end
 
+  attr :directory_options, :map, required: true
   attr :token, :map, required: true
   attr :connections, :map, required: true
   attr :rate, :any, default: nil
@@ -691,7 +697,7 @@ defmodule RegentsWeb.Autolaunch.Components.MarketCard do
         unit={@view.metric.unit}
         image={@view.image}
         chain={@view.chain}
-        path={@view.path}
+        path={HomeMarket.path(@directory_options, %{}, @view.path)}
         detail={byline(@view)}
       />
       <td>
