@@ -8946,3 +8946,9 @@ seasons), on the shared Points library regents.sh was already on.
 ## 2026-12-02 — Techtree browser identity tool
 
 The Techtree skill and browser-agent guide now name the identity tool registered in the browser, `regents_agent_whoami`.
+
+## 2026-12-02 — Techtree guide correction verified on regents.sh
+
+- Fly v506 serves commit `ad90ae71`. At 21:15 UTC the skill and both the HTML and Markdown versions of the browser-agent guide named `regents_agent_whoami`. Chrome listed it on `/techtree` and `/techtree/app`.
+- All six products reported healthy. This release adds no migrations. The rollback is Fly v505, image `main-d59e3c425642`.
+- The 14 existing Sentinel items were present before deployment. The new machine passed its health check.
