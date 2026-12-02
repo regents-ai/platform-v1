@@ -8952,3 +8952,55 @@ The Techtree skill and browser-agent guide now name the identity tool registered
 - Fly v506 serves commit `ad90ae71`. At 21:15 UTC the skill and both the HTML and Markdown versions of the browser-agent guide named `regents_agent_whoami`. Chrome listed it on `/techtree` and `/techtree/app`.
 - All six products reported healthy. This release adds no migrations. The rollback is Fly v505, image `main-d59e3c425642`.
 - The 14 existing Sentinel items were present before deployment. The new machine passed its health check.
+
+## 2026-12-02 — Fly v506 live verification across Regents apps
+
+All 27 checks passed on regents.sh in a single signed-out Chrome 158 run ending at 21:30:33 UTC. Fly served commit `ad90ae71` throughout the run. All six products reported healthy.
+
+### Docs Open links
+
+Clicking **Open** from each of 31 docs pages landed directly in the corresponding app.
+
+| Check | Product | Docs pages checked | Destination |
+| --- | --- | ---: | --- |
+| 1 | Patchbay | 6 | `/patchbay/app` |
+| 2 | Keyfleet | 6 | `/keyfleet/app` |
+| 3 | Autolaunch | 3 | `/autolaunch/app` |
+| 4 | Techtree | 16 | `/techtree/app` |
+
+### Active sidebar item
+
+Exactly one item was marked current in the active product's sidebar at each step.
+
+| Check | Action or address | Selected item |
+| --- | --- | --- |
+| 5 | In Patchbay, open Threads, choose Ask, then return to Threads | Threads → Ask with the question form open → Threads with the form closed |
+| 6 | From Keyfleet Home, open Buy Classic Keys, then press Escape | Home → Buy Classic Keys with the dialog open → Home after it closed |
+| 7 | `/patchbay/forum?ask=1&q=wallet` | Ask |
+| 8 | `/patchbay/forum?q=wallet` | Threads |
+| 9 | `/patchbay/forum?goal=docs` | Ask |
+| 10 | `/patchbay/forum?site_url=regents.sh&tool=lookup` | Ask |
+| 11 | `/patchbay/forum?topic_tags=help` | Ask |
+| 12 | `/patchbay/forum?goal=%20%20` | Threads |
+| 13 | `/patchbay/cloak` | Threads |
+| 14 | `/keyfleet/app?buy=1` | Buy Classic Keys |
+| 15 | `/keyfleet/app?buy=0` | Home |
+
+### Browser tool names
+
+Across five dialogs, all 325 displayed entries matched the names in the public catalogs and the dialogs' copy text. Chrome registered every displayed name.
+
+| Check | Surface | Verified result |
+| --- | --- | --- |
+| 16 | Patchbay tool dialog | 63 entries matched. |
+| 17 | Patchbay guides | Chrome registered the skill's first-call example, all 63 tool-table names, and the examples checked in the WebMCP guide and five agent setup guides. The HTML and Markdown tool tables agreed. |
+| 18 | Patchbay first call | `patchbay_read_site_directory` returned HTTP 200 and a site listing. |
+| 19 | Keyfleet tool dialog | 154 entries matched. |
+| 20 | Keyfleet guides | Chrome registered the skill's first-call example and all 154 browser names in the reference. The HTML and Markdown tool tables agreed. |
+| 21 | Keyfleet first call | `keyfleet_fleets_list` returned HTTP 200 and a fleet listing. |
+| 22 | Autolaunch tool dialog | 43 entries matched. |
+| 23 | Autolaunch guides | Chrome registered all 43 names checked in the skill and all 27 checked in the agent guide. |
+| 24 | Techtree tool dialog | 26 entries matched. |
+| 25 | Techtree guides | Chrome registered all 22 names checked in the skill and all 20 checked in the browser-agent guide. |
+| 26 | Regents tool dialog | 39 entries matched. |
+| 27 | Techtree identity tool | The skill named `regents_agent_whoami` once. The browser-agent guide named it twice in both HTML and Markdown. Chrome registered it on both `/techtree` and `/techtree/app`. |
