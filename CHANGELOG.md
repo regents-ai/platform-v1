@@ -8902,3 +8902,12 @@ seasons), on the shared Points library regents.sh was already on.
 
 - Add a List / Map switch and a circular topic map of every published paper. Pan and zoom the map, preview a paper's details, and open its full analysis and source links from any node.
 - Use the shared vGPU canvas for the map's backdrop and Anime.js 5 for camera controls, with a working static backdrop for reduced motion and browsers without WebGPU.
+
+## 2026-12-02 — Released Anime.js 5
+
+- Commit 8a857e0e, Fly v501 at 18:51Z, image `main-8a857e0ee11a`. It carries the move to Anime.js 5.0.0 (fd1648a5) and, riding along from the chief-journeys thread, 7c278d55 with its merge: the setup, docs, research and Keyfleet search links. Full check exit 0 on 8a857e0e; the practice run built the image and found no migration pending.
+- Live read, signed out, at desktop and phone widths: the six landing pages, the four app pages, Skills, Keyfleet's About, Patchbay's Sites and Offers, Stake and Redeem each answer, connect, write no page error and do not scroll sideways, and every one reports Anime.js 5.0.0 where it reported 4.5.0 an hour earlier. Page for page, the same number of elements are moved as before the release. The console shows the two messages it showed before and no other.
+- Size: a first visit to the homepage fetches 323.9 KiB of compressed script, 318.5 before. The library is larger; the template's own move added 5.0 KiB.
+- Sentinel, read at 18:55Z: no error or warning line from the new machine, no crash notice, nothing newly open. One line as the old machine closed, a request cut off mid-answer.
+- Not run: any signed-in journey and any wallet action. The GPU pictures were compared outside a browser, as the entry above says, not watched live.
+- Rollback: the image `main-c0efd6269bda` (Fly v500). No migration, nothing to undo.
