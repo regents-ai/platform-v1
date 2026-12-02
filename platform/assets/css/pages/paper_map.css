@@ -1,0 +1,343 @@
+@layer regents-product {
+  .paper-daily__views {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    inline-size: fit-content;
+    padding: 3px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+  }
+
+  .rg-blog__intro > .paper-daily__views {
+    margin-block-start: 20px;
+  }
+
+  .paper-daily__views a {
+    display: inline-flex;
+    min-block-size: 44px;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 14px;
+    border-radius: var(--radius-sm);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .paper-daily__views a:is([aria-current="page"], :hover) {
+    background: var(--color-accent-tint);
+  }
+
+  .paper-daily__views svg,
+  .paper-map__controls svg {
+    inline-size: 17px;
+    block-size: 17px;
+  }
+
+  .paper-map {
+    max-inline-size: 90rem;
+    margin-inline: auto;
+    padding: clamp(16px, 3.5vw, 44px);
+  }
+
+  .paper-map__intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 16px 24px;
+    margin-block-end: clamp(16px, 2.5vw, 26px);
+  }
+
+  .paper-map__intro h1 {
+    margin: 0 0 8px;
+    font-size: clamp(2rem, 4vw, 3.65rem);
+    line-height: 1;
+  }
+
+  .paper-map__intro p {
+    margin: 0;
+  }
+
+  .paper-map__intro .paper-map__collection {
+    margin-block-end: 8px;
+    font-size: 0.8125rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .paper-map__figure {
+    --map-teams: #fca97a;
+    --map-harness: #aed6fe;
+    --map-learning: #bda8ff;
+    --map-science: #82ead2;
+    --map-memory: #ef9bc0;
+    --map-systems: #92c1f2;
+    --map-security: #f4d789;
+    --map-markets: #a6da89;
+    margin: 0;
+  }
+
+  .paper-map__figure [data-topic="swarms"] { --map-topic: var(--map-teams); }
+  .paper-map__figure [data-topic="harnesses"] { --map-topic: var(--map-harness); }
+  .paper-map__figure [data-topic="learning"] { --map-topic: var(--map-learning); }
+  .paper-map__figure [data-topic="science"] { --map-topic: var(--map-science); }
+  .paper-map__figure [data-topic="memory"] { --map-topic: var(--map-memory); }
+  .paper-map__figure [data-topic="systems"] { --map-topic: var(--map-systems); }
+  .paper-map__figure [data-topic="security"] { --map-topic: var(--map-security); }
+  .paper-map__figure [data-topic="markets"] { --map-topic: var(--map-markets); }
+
+  .paper-map__board {
+    position: relative;
+    isolation: isolate;
+    block-size: clamp(32rem, 66vh, 46rem);
+    overflow: clip;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    background: radial-gradient(ellipse at 50% 48%, #17283e, #080f1e 74%);
+    color: #e7f0fc;
+
+    & > :is(canvas, .paper-map__viewport) {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+    }
+
+    & > canvas {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    &[data-map-ready="true"] > canvas { visibility: visible; }
+    &[data-map-ready="true"] .paper-map__rings > :not(.paper-map__center) { opacity: 0; }
+  }
+
+  .paper-map__viewport {
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .paper-map__viewport:focus-visible {
+    outline: 2px solid var(--palette-powder-blue);
+    outline-offset: -3px;
+  }
+
+  .paper-map__viewport[data-dragging="true"],
+  .paper-map__viewport[data-dragging="true"] .paper-map__node {
+    cursor: grabbing;
+  }
+
+  .paper-map__svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .paper-map__rings {
+    fill: none;
+    stroke: #93b1d2;
+    stroke-width: 1;
+    opacity: 0.31;
+  }
+
+  .paper-map__rings .paper-map__center {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  .paper-map__edges line {
+    stroke: var(--map-topic, #98b2d4);
+    stroke-width: 1;
+    opacity: 0.49;
+  }
+
+  .paper-map__edges [data-kind="backbone"] {
+    stroke-dasharray: 3 5;
+    opacity: 0.37;
+  }
+
+  .paper-map__edges [data-kind="related"] {
+    stroke-dasharray: 2 5;
+    opacity: 0.27;
+  }
+
+  .paper-map__hub {
+    fill: color-mix(in oklab, var(--map-topic) 18%, transparent);
+    stroke: var(--map-topic);
+    stroke-width: 1;
+  }
+
+  .paper-map__hub-core,
+  .paper-map__point {
+    fill: var(--map-topic);
+  }
+
+  .paper-map__topic-label {
+    fill: var(--map-topic);
+    stroke: #080f1e;
+    stroke-width: 4;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    font: 600 18px var(--font-family-ui);
+    text-anchor: middle;
+    dominant-baseline: middle;
+    pointer-events: none;
+  }
+
+  .paper-map__node { cursor: pointer; }
+  .paper-map__hit { fill: transparent; }
+
+  .paper-map__node:is(:hover, :focus-visible) .paper-map__hit {
+    fill: color-mix(in oklab, var(--map-topic) 28%, transparent);
+    stroke: var(--map-topic);
+    stroke-width: 1.5;
+  }
+
+  .paper-map__node:focus-visible { outline: none; }
+
+  .paper-map__help,
+  .paper-map__controls,
+  .paper-map__tip {
+    position: absolute;
+    color: inherit;
+  }
+
+  .paper-map__help {
+    inset-block-start: 12px;
+    inset-inline-start: 12px;
+    z-index: var(--rg-layer-card);
+    margin: 0;
+    padding: 7px 10px;
+    border: 1px solid #9db9dd40;
+    border-radius: var(--radius-sm);
+    background: #0b1425dd;
+    font-size: 0.75rem;
+    pointer-events: none;
+  }
+
+  .paper-map__controls {
+    display: flex;
+    inset-block-end: 12px;
+    inset-inline-end: 12px;
+    z-index: var(--rg-layer-card);
+    align-items: center;
+    padding: 2px;
+    border: 1px solid #9db9dd70;
+    border-radius: var(--radius-md);
+    background: #0b1425ee;
+  }
+
+  .paper-map__controls button {
+    display: grid;
+    inline-size: 44px;
+    block-size: 44px;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .paper-map__controls button:is(:hover, :focus-visible) { background: #a2c9f52b; }
+
+  .paper-map__controls output {
+    inline-size: 4.5ch;
+    text-align: center;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .paper-map__tip {
+    z-index: var(--rg-layer-tip);
+    inline-size: max-content;
+    max-inline-size: min(19rem, calc(100% - 24px));
+    padding: 10px 14px;
+    border: 1px solid #9db9dd80;
+    border-radius: var(--radius-md);
+    background: #0d1729;
+    box-shadow: var(--rg-layer-tip-shadow);
+    pointer-events: none;
+  }
+
+  .paper-map__tip span {
+    display: block;
+    margin-block-start: 3px;
+    color: #abc1dc;
+    font-size: 0.8125rem;
+  }
+
+  .paper-map__caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 20px;
+    margin-block-start: 12px;
+    font-size: 0.8125rem;
+  }
+
+  .paper-map__caption p { margin: 0; }
+
+  .paper-map__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .paper-map__legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-full);
+  }
+
+  .paper-map__legend li > span {
+    inline-size: 9px;
+    block-size: 9px;
+    border: 1px solid #222b43;
+    border-radius: var(--radius-full);
+    background: var(--map-topic);
+  }
+
+  .paper-map__legend small { font-variant-numeric: tabular-nums; }
+
+  .paper-map__dialog {
+    --rg-dialog-size: 62rem;
+  }
+
+  .paper-map__close {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .paper-map__dialog .paper-daily__item {
+    grid-template-columns: minmax(0, 12rem) minmax(0, 46rem);
+    padding: 16px 0 0;
+  }
+
+  @media (max-width: 44rem) {
+    .paper-map__board { block-size: clamp(25rem, 62vh, 33rem); }
+    .paper-map__dialog .paper-daily__item { grid-template-columns: minmax(0, 1fr); }
+    .paper-map__dialog .paper-daily__image { max-inline-size: 8rem; }
+  }
+
+  @media (forced-colors: active) {
+    .paper-map__board > canvas { display: none; }
+    .paper-map__edges line,
+    .paper-map__hub,
+    .paper-map__node:is(:hover, :focus-visible) .paper-map__hit { stroke: LinkText; }
+    .paper-map__hub-core,
+    .paper-map__point,
+    .paper-map__topic-label { fill: LinkText; }
+    .paper-map__topic-label { stroke: Canvas; }
+    .paper-map__legend li > span { border-color: CanvasText; }
+  }
+}

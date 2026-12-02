@@ -59,6 +59,13 @@ defmodule RegentsWeb.RouteCatalog do
       route_spec_id: :paper_pro_daily
     },
     %Entry{
+      path_pattern: "/paper-pro-daily/map",
+      live_action: :paper_pro_daily_map,
+      parameter_schema: %{},
+      reserved_values: %{},
+      route_spec_id: :paper_pro_daily
+    },
+    %Entry{
       path_pattern: "/paper-pro-daily/:paper",
       live_action: :paper_pro_daily_paper,
       parameter_schema: %{paper: :paper_anchor},

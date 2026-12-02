@@ -4,6 +4,7 @@
 - The Regents docs card opens the [topic list]({{origin}}/docs#topic-pages). The Keyfleet, Patchbay, Techtree, and Autolaunch guides link separately to each workspace and product introduction.
 - A shared Paper Pro Daily link opens the selected analysis. Readers can return to their place in the feed.
 - Keyfleet search links to the matching message and its context. The sidebar groups Personal, Trading, and Classic together. Scheduling links keep the chosen fleet, and recurring-check instructions use the connector for the selected playbook.
+- [Paper Pro Daily]({{origin}}/paper-pro-daily) has a [Research Map]({{origin}}/paper-pro-daily/map) that groups the published archive by topic. Switch between List and Map, drag to move, and scroll or pinch to zoom. Open a point to read the full analysis and follow the paper and ChatGPT links.
 
 ## 2026-12-01
 
