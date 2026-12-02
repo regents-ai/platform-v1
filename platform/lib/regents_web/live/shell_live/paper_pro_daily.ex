@@ -7,9 +7,8 @@ defmodule RegentsWeb.ShellLive.PaperProDaily do
   """
 
   import Phoenix.Component, only: [assign: 2]
-  import Phoenix.LiveView, only: [connected?: 1, push_event: 3, stream: 3, stream: 4]
+  import Phoenix.LiveView, only: [connected?: 1, stream: 3, stream: 4]
 
-  alias Regents.PaperProDaily
   alias Regents.PaperProDaily.Publication
   alias RegentsWeb.PaperProDaily.{Feed, Reading}
 
@@ -21,19 +20,25 @@ defmodule RegentsWeb.ShellLive.PaperProDaily do
   def init(socket),
     do: socket |> assign(paper_midnight: nil) |> cleared()
 
-  # A link to one paper goes to it within the feed; moving between papers keeps the
-  # feed as it is, so the reader's place and open papers stay.
+  # A direct visit never loads the feed. If the feed is already open, its stream
+  # remains mounted while the paper is read so Back can restore the reader's place.
+  def route(%{assigns: %{route_params: %{"paper" => anchor}}} = socket, %{
+        route_id: :paper_pro_daily
+      }) do
+    socket |> forget_midnight() |> assign(paper: Feed.paper!(anchor))
+  end
+
   def route(socket, %{route_id: :paper_pro_daily}) do
     socket
+    |> assign(paper: nil)
     |> read_feed()
     |> follow_midnight()
-    |> go_to_paper(socket.assigns.route_params["paper"])
   end
 
   def route(socket, _route_spec), do: socket |> forget_midnight() |> cleared()
 
   # Midnight on the page: the new day's papers, and the next midnight after them.
-  def midnight(%{assigns: %{route_spec: %{route_id: :paper_pro_daily}}} = socket),
+  def midnight(%{assigns: %{paper: nil, route_spec: %{route_id: :paper_pro_daily}}} = socket),
     do: socket |> refresh_papers() |> follow_midnight()
 
   def midnight(socket), do: socket
@@ -49,26 +54,16 @@ defmodule RegentsWeb.ShellLive.PaperProDaily do
   def handle_event("toggle_research_list", _params, socket),
     do: assign(socket, research_list_expanded?: !socket.assigns.research_list_expanded?)
 
-  @doc "The paper a link names, or a 404 when it names none that is published."
-  def linked_paper!(%{"paper" => anchor}) do
-    PaperProDaily.get_paper_by_anchor!(anchor) || raise RegentsWeb.NotFoundError
+  defp read_feed(socket) do
+    if socket.assigns.publication_date == Date.utc_today(),
+      do: socket,
+      else: refresh_papers(socket)
   end
-
-  defp go_to_paper(socket, nil), do: socket
-
-  defp go_to_paper(socket, target) do
-    paper = Enum.find(socket.assigns.research_list, &(&1.target == target))
-    missing = Enum.find_index(socket.assigns.days, &(&1 == paper.date)) + 1 - socket.assigns.shown
-    socket = if missing > 0, do: show_more(socket, missing), else: socket
-    push_event(socket, "paper-daily:go-to-paper", %{target: target})
-  end
-
-  defp read_feed(%{assigns: %{days: [_ | _]}} = socket), do: socket
-  defp read_feed(socket), do: refresh_papers(socket)
 
   defp cleared(socket) do
     socket
     |> assign(
+      paper: nil,
       research_list_expanded?: false,
       publication_date: nil,
       days: [],

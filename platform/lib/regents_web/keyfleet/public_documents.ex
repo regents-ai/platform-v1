@@ -195,7 +195,12 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
 
     fleet_lines =
       Enum.map_join(Regents.Keyfleet.Fleets.catalog(), "\n", fn fleet ->
-        "- [#{fleet.name}](#{origin}#{fleet.path}) (`#{fleet.id}`)"
+        path =
+          if fleet.kind == :trading,
+            do: RegentsWeb.Keyfleet.TradingLive.board_path(fleet.id),
+            else: fleet.path
+
+        "- [#{fleet.name}](#{origin}#{path}) (`#{fleet.id}`)"
       end)
 
     """

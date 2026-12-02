@@ -222,7 +222,7 @@ defmodule RegentsWeb.Docs.Pages do
       app_path: "/techtree/app",
       app_label: "Open Techtree",
       product_url: "/techtree",
-      product_label: "Open Techtree",
+      product_label: "About Techtree",
       groups: [
         {"Get started",
          [
@@ -345,7 +345,7 @@ defmodule RegentsWeb.Docs.Pages do
       app_path: "/keyfleet/app",
       app_label: "Open Keyfleet",
       product_url: "/keyfleet",
-      product_label: "Open Keyfleet",
+      product_label: "About Keyfleet",
       groups: [
         {"Start",
          [
@@ -460,7 +460,7 @@ defmodule RegentsWeb.Docs.Pages do
       app_path: "/autolaunch/app",
       app_label: "Open Autolaunch",
       product_url: "/autolaunch",
-      product_label: "Open Autolaunch",
+      product_label: "About Autolaunch",
       groups: [
         {"API & Access",
          [
@@ -512,7 +512,7 @@ defmodule RegentsWeb.Docs.Pages do
       app_path: "/patchbay/app",
       app_label: "Open Patchbay",
       product_url: "/patchbay",
-      product_label: "Open Patchbay",
+      product_label: "About Patchbay",
       groups: [
         {"Start",
          [

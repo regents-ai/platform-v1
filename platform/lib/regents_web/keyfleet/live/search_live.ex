@@ -23,10 +23,18 @@ defmodule RegentsWeb.Keyfleet.SearchLive do
   import RegentsWeb.Keyfleet.Components.LoadFailed
   import Phoenix.LiveView, only: [connected?: 1, push_patch: 2]
 
-  alias Regents.Account.Actors.Human
-  alias Regents.Keyfleet.{Fleets, Search}
+  alias Regents.Keyfleet.{Dms, Fleets, Search}
   alias Regents.Limits
-  alias RegentsWeb.Keyfleet.{SearchJSON, WorkspacePage}
+
+  alias RegentsWeb.Keyfleet.{
+    DmsLive,
+    KeyLinks,
+    PageRead,
+    RoomsLive,
+    SearchJSON,
+    ShellLive,
+    WorkspacePage
+  }
 
   @doc "The fleet's search page, for `query` when it has words."
   def search_path(fleet_id, query \\ "") do
@@ -36,10 +44,108 @@ defmodule RegentsWeb.Keyfleet.SearchLive do
     end
   end
 
-  @doc "Reads the first page of matches for the address's `q`, as `actor`."
+  @doc "Reads the matches or selected conversation excerpt as the current reader."
+  def read(socket, %{"fleet_id" => fleet_id, "at" => at} = params, actor) do
+    detail =
+      with :ok <- spend(socket),
+           seq when is_integer(seq) <- positive(at),
+           {:ok, source} <- source(params),
+           {:ok, messages} <- Search.message_context(fleet_id, source, seq, actor) do
+        {label, path} = conversation_link(fleet_id, source)
+        %{state: :message, seq: seq, source: source, messages: messages, label: label, path: path}
+      else
+        :limited -> %{state: :failed}
+        _missing -> %{state: :unavailable}
+      end
+
+    assign(socket, :search, Map.merge(detail, %{fleet_id: fleet_id, query: ""}))
+  end
+
   def read(socket, %{"fleet_id" => fleet_id} = params, actor) do
     assign(socket, :search, first(socket, fleet_id, words(params["q"]), actor))
   end
+
+  @doc "The inbox a selected direct message belongs to, so clearing it removes its excerpt."
+  def inbox_topic(%{"fleet_id" => fleet_id, "dm" => key, "at" => _}) do
+    case positive(key) do
+      nil -> nil
+      key -> Dms.inbox_topic(fleet_id, key)
+    end
+  end
+
+  def inbox_topic(_params), do: nil
+
+  @doc "Read an open excerpt again when its visibility may have changed."
+  def hear(%{assigns: %{search: %{state: :message} = search}} = socket, notice) do
+    if excerpt_changed?(search, notice), do: refresh_excerpt(socket, search), else: socket
+  end
+
+  def hear(socket, _notice), do: socket
+
+  defp refresh_excerpt(socket, search) do
+    actor = ShellLive.human_actor(socket)
+
+    case PageRead.run("search", fn ->
+           Search.message_context(search.fleet_id, search.source, search.seq, actor)
+         end) do
+      {:ok, {:ok, messages}} -> assign(socket, :search, %{search | messages: messages})
+      _ -> assign(socket, :search, %{fleet_id: search.fleet_id, query: "", state: :unavailable})
+    end
+  end
+
+  defp excerpt_changed?(%{fleet_id: id}, {:keys_changed, id, _keys}), do: true
+
+  defp excerpt_changed?(%{fleet_id: id, source: {_, _}}, %{
+         event: "mutes_changed",
+         payload: %{fleet_id: id}
+       }),
+       do: true
+
+  defp excerpt_changed?(%{fleet_id: id, source: {:wall, key}}, %{
+         event: "wall_removed",
+         payload: %{fleet_id: id, token_id: key}
+       }),
+       do: true
+
+  defp excerpt_changed?(%{source: {:dm, _, _}, messages: [%{conversation_id: id} | _]}, %{
+         event: "dm_deleted",
+         payload: %{conversation_id: id}
+       }),
+       do: true
+
+  defp excerpt_changed?(_search, _notice), do: false
+
+  defp source(%{"room" => slug}) when is_binary(slug), do: {:ok, {:room, slug}}
+
+  defp source(%{"wall" => key}) do
+    with key when is_integer(key) <- positive(key), do: {:ok, {:wall, key}}
+  end
+
+  defp source(%{"dm" => key, "with" => other}) do
+    with key when is_integer(key) <- positive(key),
+         other when is_integer(other) <- positive(other),
+         do: {:ok, {:dm, key, other}}
+  end
+
+  defp source(_params), do: nil
+
+  defp positive(value) when is_binary(value) and byte_size(value) <= 19 do
+    case Integer.parse(value) do
+      {n, ""} when n in 1..9_223_372_036_854_775_807 -> n
+      _ -> nil
+    end
+  end
+
+  defp positive(_value), do: nil
+
+  defp conversation_link(fleet_id, {:room, slug}),
+    do: {"Open room · #{slug}", KeyLinks.room_path(fleet_id, slug)}
+
+  defp conversation_link(fleet_id, {:wall, key}),
+    do: {"Open Key #{key}’s wall", KeyLinks.key_path(fleet_id, key)}
+
+  defp conversation_link(fleet_id, {:dm, key, other}),
+    do: {"Open conversation with Key #{other}", KeyLinks.dm_path(fleet_id, key, other)}
 
   defp words(query) when is_binary(query), do: String.trim(query)
   defp words(_none), do: ""
@@ -87,7 +193,7 @@ defmodule RegentsWeb.Keyfleet.SearchLive do
     case spend(socket) do
       :ok ->
         {:ok, %{matches: more, cursor: next}} =
-          Search.page(search.fleet_id, search.query, cursor, actor(socket))
+          Search.page(search.fleet_id, search.query, cursor, ShellLive.human_actor(socket))
 
         {:noreply,
          assign(socket, :search, %{search | matches: search.matches ++ more, cursor: next})}
@@ -99,11 +205,6 @@ defmodule RegentsWeb.Keyfleet.SearchLive do
   end
 
   def handle_event("search_more", _params, socket), do: {:noreply, socket}
-
-  defp actor(%{assigns: %{access_context: %{principal: {:human, account}}}}),
-    do: Human.for_account(account)
-
-  defp actor(_socket), do: nil
 
   attr :search, :map, required: true, doc: "the search as `read/3` reads it"
 
@@ -135,6 +236,41 @@ defmodule RegentsWeb.Keyfleet.SearchLive do
             Search
           </Regent.Primitives.button>
         </form>
+
+        <section :if={@search.state == :message} aria-label="Conversation excerpt">
+          <ol class="rooms-thread-list">
+            <li
+              :for={msg <- @search.messages}
+              id={
+                if msg.seq == @search.seq, do: "matched-message", else: "context-message-#{msg.seq}"
+              }
+              aria-current={msg.seq == @search.seq && "true"}
+              tabindex={if msg.seq == @search.seq, do: "-1"}
+            >
+              <strong :if={msg.seq == @search.seq}>Matched message</strong>
+              <p class="rooms-detail">
+                <span :if={message_key(msg)}>Key {message_key(msg)} · </span>
+                <RegentsWeb.Keyfleet.Time.local
+                  id={"context-at-#{msg.seq}"}
+                  at={msg.inserted_at}
+                  as={:stamp}
+                />
+              </p>
+              <div :if={msg.body} class="rooms-body">
+                {RoomsLive.body_html(msg.body, @search.fleet_id)}
+              </div>
+              <DmsLive.parts :if={Map.has_key?(msg, :parts)} parts={Map.get(msg, :parts)} />
+            </li>
+          </ol>
+          <.link patch={@search.path}>{@search.label}</.link>
+        </section>
+
+        <Regent.Primitives.empty_state
+          :if={@search.state == :unavailable}
+          id="search-unavailable"
+          class="kf-empty"
+          title="This message is unavailable."
+        />
 
         <.load_failed :if={@search.state == :failed} />
 
@@ -195,6 +331,9 @@ defmodule RegentsWeb.Keyfleet.SearchLive do
     </article>
     """
   end
+
+  defp message_key(%{from_token_id: key}), do: key
+  defp message_key(%{as_key: key}), do: key
 
   defp dom_id(%{kind: kind, id: id}), do: "search-#{kind}-" <> String.replace(id, "#", "-")
 

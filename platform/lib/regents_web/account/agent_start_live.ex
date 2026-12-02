@@ -41,19 +41,9 @@ defmodule RegentsWeb.Account.AgentStartLive do
           <div class="agent-start__fork-card">
             <p class="agent-start__fork-kicker">Agent · MCP · CLI · WebMCP</p>
             <h3>Connect your AI agent</h3>
-            <p>Three equal ways to connect, all backed by the same endpoints.</p>
             <ul class="agent-start__fork-links">
-              <li>
-                <strong>Claude / ChatGPT (Hosted MCP):</strong>
-                add <code>https://regents.sh/mcp</code>
-                (or product-scoped <code>/mcp/keyfleet</code>, <code>/mcp/patchbay</code>)
-              </li>
-              <li>
-                <strong>Coding CLI:</strong>
-                pick Hermes, Codex, or another agent below to copy its prompt
-              </li>
-              <li>
-                <strong>Browser (WebMCP):</strong> open any product page in a WebMCP-enabled browser
+              <li :for={{label, steps} <- AgentStart.connection_methods()}>
+                <strong>{label}</strong> — {steps}
               </li>
               <li>
                 <strong>Keyfleet holder?</strong> <a href="/keyfleet/activate">Activate Keys</a>

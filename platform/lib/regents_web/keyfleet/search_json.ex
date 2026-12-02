@@ -5,15 +5,15 @@ defmodule RegentsWeb.Keyfleet.SearchJSON do
   `url` in JSON), and a page's cursor as one string an agent hands back
   unchanged (`cursor/1`, `opened/1`). Times are ISO 8601 in UTC.
 
-  A post links to its room in the fleet's hall, or to the profile of the Key
-  whose wall it is on; a direct message to the conversation, as the reader's
-  Key; an item to its page. A notebook is on the fleet's notebook host, at
-  the address its match already carries (`Regents.Keyfleet.Notebooks.notebook_url/3`).
+  Posts and direct messages link to their place in the conversation with the
+  surrounding messages the reader can see. Items link to their own pages.
+  Notebook matches already carry their URL on the fleet's notebook host
+  (`Regents.Keyfleet.Notebooks.notebook_url/3`).
   """
 
   alias Regents.Keyfleet.Notebooks
   alias RegentsWeb.Endpoint
-  alias RegentsWeb.Keyfleet.{KeyLinks, WorkspacePage}
+  alias RegentsWeb.Keyfleet.WorkspacePage
 
   @uuid ~r/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/
   @item_id ~r/\A[a-z][a-z_]{0,31}#[1-9][0-9]{0,17}\z/
@@ -23,13 +23,21 @@ defmodule RegentsWeb.Keyfleet.SearchJSON do
   def match(fleet_id, match), do: Map.put(match, :url, Endpoint.url() <> path(fleet_id, match))
 
   @doc "The path of the page here a match is on: any match but a notebook's."
-  def path(fleet_id, %{kind: "post", room: %{slug: slug}}), do: KeyLinks.room_path(fleet_id, slug)
-  def path(fleet_id, %{kind: "post", wall: token_id}), do: KeyLinks.key_path(fleet_id, token_id)
+  def path(fleet_id, %{kind: "post", room: %{slug: slug}, seq: seq}),
+    do: message_path(fleet_id, room: slug, at: seq)
 
-  def path(fleet_id, %{kind: "dm", key: key, other_key: other}),
-    do: KeyLinks.dm_path(fleet_id, key, other)
+  def path(fleet_id, %{kind: "post", wall: token_id, seq: seq}),
+    do: message_path(fleet_id, wall: token_id, at: seq)
+
+  def path(fleet_id, %{kind: "dm", key: key, other_key: other, seq: seq}),
+    do: message_path(fleet_id, dm: key, with: other, at: seq)
 
   def path(fleet_id, %{kind: "item", id: id}), do: WorkspacePage.item_path(fleet_id, id)
+
+  defp message_path(fleet_id, params),
+    do:
+      Regents.Keyfleet.Fleets.path(fleet_id) <>
+        "/search?" <> URI.encode_query(params) <> "#matched-message"
 
   @doc "A page's cursor as one string, or nil when nothing older matched."
   def cursor(nil), do: nil

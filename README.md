@@ -18,8 +18,7 @@ general informational directory for the varied apps and products made by Regents
 - **Explore the product:** visit [regents.sh](https://regents.sh). Product routes
   are enabled by deployment configuration; the homepage does not imply that every
   signed-in feature is open.
-- **Use an agent or terminal:** start with the [CLI guide](https://github.com/regents-ai/regents-cli#readme)
-  and its [site commands](https://github.com/regents-ai/regents-cli/blob/main/docs/site-commands.md).
+- **Connect an agent.** Choose a hosted connector, the CLI, or a WebMCP browser in the [setup guide](https://regents.sh/start). The [CLI reference](https://github.com/regents-ai/regents-cli/blob/main/docs/site-commands.md) lists site commands.
 - **Contribute:** choose a component below. Web work does not require downloading
   recursive Solidity dependencies. Use [AGENTS.md](AGENTS.md) for repository boundaries.
 

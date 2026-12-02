@@ -21,6 +21,10 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
 
   @default_fleet "trading_alpha"
 
+  @doc "The public Trading #1 board or the board for a specific fleet."
+  def board_path(@default_fleet), do: "/keyfleet/trading"
+  def board_path(fleet_id), do: "/keyfleet/fleets/#{fleet_id}/trading"
+
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
@@ -451,7 +455,7 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
           <nav class="kf-activate__fleets" aria-label="Trading fleets">
             <.link
               :for={tf <- @trading_fleets}
-              patch={"/keyfleet/fleets/#{tf.id}/trading"}
+              patch={board_path(tf.id)}
               class="kf-activate__fleet-tab"
               aria-current={if tf.id == @fleet_id, do: "true", else: "false"}
             >

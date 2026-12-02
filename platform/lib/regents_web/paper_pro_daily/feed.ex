@@ -4,8 +4,8 @@ defmodule RegentsWeb.PaperProDaily.Feed do
   every open of the page, so a crowd of readers costs the database one read a
   minute, and a reader's first load and live connection cost one between them.
 
-  Each day is kept by itself, so a link to an older paper reads and renders only
-  the days not kept yet. One request at a time reads and renders days: any other
+  Feed days and individual shared papers are cached separately. A direct link
+  reads only the named paper. One request at a time reads and renders days: any other
   that needs days waits for it, then takes what it kept.
 
   `Regents.Release.put_paper` clears what is kept as it saves, so a new paper shows at
@@ -24,6 +24,14 @@ defmodule RegentsWeb.PaperProDaily.Feed do
 
   @doc "Every published paper's id, date and title, newest day first."
   def outline, do: kept(:outline, &PaperProDaily.paper_outline!/0)
+
+  @doc "The published paper at a shared URL, ready to read."
+  def paper!(anchor) do
+    kept({:paper, anchor}, fn ->
+      paper = PaperProDaily.get_paper_by_anchor!(anchor) || raise RegentsWeb.NotFoundError
+      shown(paper)
+    end)
+  end
 
   @doc "The given days in the order given, each with all of its papers ready to show."
   def days(dates) do
@@ -94,7 +102,17 @@ defmodule RegentsWeb.PaperProDaily.Feed do
   # may keep each one for good.
   defp shown(paper) do
     paper
-    |> Map.take([:id, :date, :title, :authors, :arxiv_url, :chatgpt_url, :author, :picture_alt])
+    |> Map.take([
+      :id,
+      :date,
+      :title,
+      :authors,
+      :arxiv_url,
+      :chatgpt_url,
+      :author,
+      :picture_alt,
+      :updated_at
+    ])
     |> Map.merge(Reading.render(paper.answer))
     |> Map.merge(%{
       picture:

@@ -36,7 +36,8 @@ defmodule RegentsWeb.DocsLive do
             id: item.id,
             name: item.name,
             tagline: item.tagline,
-            path: if(id == "regents", do: "/docs/pairing", else: item.home_path),
+            link:
+              if(id == "regents", do: [href: "#topic-pages"], else: [navigate: item.home_path]),
             count_label: page_count_label(item.page_count)
           }
         end)
@@ -130,6 +131,13 @@ defmodule RegentsWeb.DocsLive do
             >
               <span class="rg-button__label">View as Markdown</span>
             </a>
+            <a
+              :if={@docs.product.id in ~w(keyfleet patchbay techtree autolaunch)}
+              href={@docs.product.product_url}
+              class="rg-button rg-button--quiet"
+            >
+              <span class="rg-button__label">{@docs.product.product_label}</span>
+            </a>
             <a href={@docs.product.app_path} class="rg-button rg-button--primary">
               <span class="rg-button__label">{@docs.product.app_label}</span>
             </a>
@@ -138,7 +146,7 @@ defmodule RegentsWeb.DocsLive do
           <section :if={@docs.hub_cards != []} class="docs-hub" aria-label="Products">
             <.link
               :for={card <- @docs.hub_cards}
-              navigate={card.path}
+              {card.link}
               class="docs-hub__card"
               data-docs-product={card.id}
             >

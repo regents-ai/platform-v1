@@ -87,9 +87,10 @@ defmodule RegentsWeb.NewUserClarityTest do
 
     assert keyfleet_links == [
              {"Home", "/keyfleet/app"},
-             {"Personal Fleet", "/keyfleet/personal"},
-             {"Fleet #1", "/keyfleet/classic/1"},
-             {"Purchase Keys", "/keyfleet/app?buy=1"},
+             {"Personal", "/keyfleet/personal"},
+             {"Trading", "/keyfleet/trading"},
+             {"Classic #1", "/keyfleet/classic/1"},
+             {"Buy Classic Keys", "/keyfleet/app?buy=1"},
              {"Automation", "/keyfleet/automations"},
              {"Docs", "/docs/keyfleet"}
            ]
@@ -121,7 +122,7 @@ defmodule RegentsWeb.NewUserClarityTest do
     assert html =~ "Pick what you want to do first"
     assert html =~ "Personal agents upgrade here"
     assert html =~ "Connect an Agent"
-    assert html =~ ~s(href="/account/agents")
+    assert html =~ ~s(href="/start")
     refute html =~ "All revenue splits to $REGENT stakers."
     assert html =~ "Start a free Personal Fleet"
     assert html =~ "Click any labeled product block to open it"
@@ -279,7 +280,7 @@ defmodule RegentsWeb.NewUserClarityTest do
     assert bar_html =~ ~s(href="/changelog")
     assert sheet_html =~ ~s(class="sheet__top")
     assert sheet_html =~ "Connect an Agent"
-    assert sheet_html =~ ~s(href="/account/agents")
+    assert sheet_html =~ ~s(href="/start">Connect an Agent</a>)
     assert footer_html =~ ~s(href="/start")
     assert footer_html =~ ~s(href="/changelog")
 

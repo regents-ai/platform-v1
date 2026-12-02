@@ -146,8 +146,9 @@ defmodule Regents.Keyfleet.SkillPacks do
   defp claude_schedule("15m", prompt), do: "/loop 15m #{prompt}"
   defp claude_schedule(cadence, prompt), do: "/schedule every #{cadence} #{prompt}"
 
-  defp server(%{slug: "return"}), do: "#{@origin}/mcp"
-  defp server(_pack), do: "#{@origin}/mcp/keyfleet"
+  @doc "Hosted MCP server used by this playbook."
+  def server(%{slug: "return"}), do: "#{@origin}/mcp"
+  def server(_pack), do: "#{@origin}/mcp/keyfleet"
 
   defp access(pack, "mcp") do
     "Connect the paired agent to #{server(pack)}. Use tools/list, then call #{pack.mcp}."
