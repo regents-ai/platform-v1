@@ -27,6 +27,11 @@ defmodule RegentsWeb.HomeLive do
       end)
 
     """
+    ---
+    title: "Regents Labs"
+    description: #{Jason.encode!(@mission)}
+    canonical: #{Jason.encode!(PublicDocuments.url("/"))}
+    ---
     # Regents Labs
 
     #{@mission_note}

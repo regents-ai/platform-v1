@@ -177,7 +177,7 @@ defmodule RegentsWeb.Endpoint do
   end
 
   # The user agent selects a representation of the public homepage only. A
-  # caller that supplies a weighted Accept header keeps its own preferences.
+  # caller that requests a particular format keeps its own preference.
   defp homepage_agent_format(%Plug.Conn{method: method, request_path: "/"} = conn, _opts)
        when method in ["GET", "HEAD"] do
     conn =
@@ -190,7 +190,7 @@ defmodule RegentsWeb.Endpoint do
 
     accepts = Plug.Conn.get_req_header(conn, "accept")
 
-    if accepts in [[], ["text/html"], ["*/*"]] and
+    if accepts in [[], ["*/*"]] and
          Enum.any?(Plug.Conn.get_req_header(conn, "user-agent"), fn ua ->
            Regex.match?(
              ~r/\b(?:GPTBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|PerplexityBot|ora-agent)\b/i,

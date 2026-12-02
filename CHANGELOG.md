@@ -8930,3 +8930,9 @@ seasons), on the shared Points library regents.sh was already on.
 - Nine signed-out Chrome checks ran on regents.sh at 19:10 UTC. For Patchbay Payment Sandboxes, the Tempo, Base and Free filters each showed one matching endpoint and agreed with the public API. An exact path search returned one row.
 - The Commerce directory retained its category and search text. Loading more expanded the listing from 30 to 90 sites, all in Commerce. Threads and Ask opened the correct forum views. The Wallet Bench sidebar link matched its page heading.
 - Patchbay and the site health endpoint reported healthy. Sentinel’s 15 open items predated this release. The previous image is Fly v502, `main-ffc3c547d396`. The Patchbay release adds no migrations.
+
+## December 2, 2026 · Agent discovery and public guides
+
+- Fly v504 deployed commit `29f1a08f` at 19:50 UTC. All six products were healthy. The previous image was v503, `main-cbcb099daf4b`. This release added no database migrations.
+- A production browser registered all 39 advertised tools, searched for pairing, read the guide, and received a refusal for a private page. The public connector search, 53 Markdown guides, documentation feed, streaming search and fictional account sandbox worked on regents.sh.
+- A fresh Ora scan returned 91/100, grade A (scan 745789). Its November scan reported 58/100 under an earlier scoring revision.

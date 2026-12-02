@@ -8773,7 +8773,7 @@
     },
     "headers": {
       "Deprecation": {
-        "description": "RFC 9745 deprecation signal indicating when an endpoint became or becomes deprecated (Unix timestamp in @-form, or true).",
+        "description": "RFC 9745 deprecation signal indicating when an endpoint became or becomes deprecated (Unix timestamp prefixed with @).",
         "schema": {
           "type": "string"
         }

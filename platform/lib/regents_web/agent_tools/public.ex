@@ -120,7 +120,12 @@ defmodule RegentsWeb.AgentTools.Public do
 
     action :docs_search, :map do
       description "Find published Regents documentation by topic."
-      argument :query, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 160]
+
+      argument :query, :string do
+        description "A topic to look for in the published guides, such as pairing or Keyfleet."
+        allow_nil? false
+        constraints min_length: 1, max_length: 160
+      end
 
       run fn %{arguments: %{query: query}}, _context ->
         with {:ok, matches} <- Docs.search_matches(query) do
@@ -136,7 +141,12 @@ defmodule RegentsWeb.AgentTools.Public do
 
     action :docs_read, :map do
       description "Read a published documentation page at a path returned by the docs search."
-      argument :path, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 500]
+
+      argument :path, :string do
+        description "A path returned by docs search, such as /docs/pairing. A section fragment is optional."
+        allow_nil? false
+        constraints min_length: 1, max_length: 500
+      end
 
       run fn %{arguments: %{path: path}}, _context ->
         case Docs.Pages.page(hd(String.split(path, "#", parts: 2))) do

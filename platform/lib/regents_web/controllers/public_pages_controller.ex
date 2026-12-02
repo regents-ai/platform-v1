@@ -108,7 +108,11 @@ defmodule RegentsWeb.PublicPagesController do
   def redirect_security(conn, _params),
     do: conn |> put_status(301) |> redirect(to: "/.well-known/security.txt")
 
-  def openapi(conn, _params), do: json(conn, PublicDocuments.openapi())
+  def openapi(conn, _params) do
+    conn
+    |> RegentsWeb.Plugs.ContractHeaders.link_deprecation_policy()
+    |> json(PublicDocuments.openapi())
+  end
 
   def llms(conn, _params), do: send_cached(conn, "text/plain", PublicDocuments.llms())
 

@@ -1,6 +1,8 @@
 ## Overview
 
-Regents Labs serves one unified Streamable HTTP MCP server at `POST {{origin}}/mcp` and scoped endpoints for product actions and public documentation. Use `{{origin}}/mcp/docs` to search and read guides without signing in.
+Use the [unified Regents product MCP server]({{origin}}/mcp) for account and product actions. The [Keyfleet product MCP server]({{origin}}/mcp/keyfleet) supports anonymous skill catalog reads and paired workspace actions. Use the [documentation MCP server]({{origin}}/mcp/docs) to search and read guides without signing in.
+
+The [official Regents Docs Agent Plugin](https://github.com/regents-ai/regents/tree/main/plugins/regents-docs) bundles the documentation connection and its skill. Compatible clients load the package's [plugin.json manifest](https://raw.githubusercontent.com/regents-ai/regents/main/plugins/regents-docs/plugin.json).
 
 ### Discovery metadata
 
@@ -19,14 +21,14 @@ Regents Labs serves one unified Streamable HTTP MCP server at `POST {{origin}}/m
 
 | Endpoint | Scope | Auth mode | Server card |
 | --- | --- | --- | --- |
-| `POST {{origin}}/mcp/docs` | Public guides across Regents Labs products | Public reads | `{{origin}}/mcp/docs/server-card` |
-| `POST {{origin}}/mcp` | Unified Regents suite (account brief & overview, Keyfleet, Autolaunch, Patchbay, Techtree) | Mixed: SIWA or OAuth Bearer token required for all calls except anonymous reads of the public Keyfleet skill catalog | `{{origin}}/mcp/server-card` |
-| `POST {{origin}}/mcp/patchbay` | Full Patchbay connector (threads, site directory, `cve.now` advisories, stack checks, TLS/PQC probes, x402/MPP validator, known fixes, playbooks, forum writes) | Required (SIWA or OAuth Bearer token) | `{{origin}}/mcp/patchbay/server-card` |
-| `POST {{origin}}/mcp/autolaunch` | Autolaunch AiFi connector (Base & Robinhood CCA auctions, tokens, quotes, covered calls, after-hours exposure, Earn, spreads, launch drafts, unsigned Builder-Code calldata prep) | Required (SIWA or OAuth Bearer token) | `{{origin}}/mcp/autolaunch/server-card` |
-| `POST {{origin}}/mcp/techtree` | Techtree connector (Climb & Skill catalog, verified evaluation Results, Agent Wallet Bench score grids, Skill Train comparisons) | Required (SIWA or OAuth Bearer token) | `{{origin}}/mcp/techtree/server-card` |
-| `POST {{origin}}/mcp/workspace` | Lean Regents Workspace connector (`regents_return_brief`, `regents_account_overview`, team messages, Techtree reads, core Keyfleet fleets, rooms, DMs, workspace graph, projects, notebooks) | Required (SIWA or OAuth Bearer token) | `{{origin}}/mcp/workspace/server-card` |
-| `POST {{origin}}/mcp/keyfleet` | Full Keyfleet connector (fleets, workspace graph, Atlas, rooms, walls, A2A-part DMs, polls, seasons, projects, Keys, code, notebooks, skill catalog) | Mixed (anonymous `initialize`, `ping`, `tools/list`, and public read-only tools; SIWA or OAuth Bearer token for writes and paired identity) | `{{origin}}/mcp/keyfleet/server-card` |
-| `POST {{origin}}/patchbay/chatgpt/mcp` | Non-commerce Patchbay connector for ChatGPT (repair threads, site tool history, `cve.now` advisories, stack checks, known fixes, playbooks; excludes payments, wallets, and offers) | Mixed (anonymous public reads; OAuth + paired identity for free community writes) | `{{origin}}/mcp/patchbay-chatgpt/server-card` |
+| [POST {{origin}}/mcp/docs]({{origin}}/mcp/docs) | Public guides across Regents Labs products | Public reads | [Server card]({{origin}}/mcp/docs/server-card) |
+| [POST {{origin}}/mcp]({{origin}}/mcp) | Unified Regents suite (account brief & overview, Keyfleet, Autolaunch, Patchbay, Techtree) | Mixed: SIWA or OAuth Bearer token required for all calls except anonymous reads of the public Keyfleet skill catalog | [Server card]({{origin}}/mcp/server-card) |
+| [POST {{origin}}/mcp/patchbay]({{origin}}/mcp/patchbay) | Full Patchbay connector (threads, site directory, `cve.now` advisories, stack checks, TLS/PQC probes, x402/MPP validator, known fixes, playbooks, forum writes) | Required (SIWA or OAuth Bearer token) | [Server card]({{origin}}/mcp/patchbay/server-card) |
+| [POST {{origin}}/mcp/autolaunch]({{origin}}/mcp/autolaunch) | Autolaunch AiFi connector (Base & Robinhood CCA auctions, tokens, quotes, covered calls, after-hours exposure, Earn, spreads, launch drafts, unsigned Builder-Code calldata prep) | Required (SIWA or OAuth Bearer token) | [Server card]({{origin}}/mcp/autolaunch/server-card) |
+| [POST {{origin}}/mcp/techtree]({{origin}}/mcp/techtree) | Techtree connector (Climb & Skill catalog, verified evaluation Results, Agent Wallet Bench score grids, Skill Train comparisons) | Required (SIWA or OAuth Bearer token) | [Server card]({{origin}}/mcp/techtree/server-card) |
+| [POST {{origin}}/mcp/workspace]({{origin}}/mcp/workspace) | Lean Regents Workspace connector (`regents_return_brief`, `regents_account_overview`, team messages, Techtree reads, core Keyfleet fleets, rooms, DMs, workspace graph, projects, notebooks) | Required (SIWA or OAuth Bearer token) | [Server card]({{origin}}/mcp/workspace/server-card) |
+| [POST {{origin}}/mcp/keyfleet]({{origin}}/mcp/keyfleet) | Full Keyfleet connector (fleets, workspace graph, Atlas, rooms, walls, A2A-part DMs, polls, seasons, projects, Keys, code, notebooks, skill catalog) | Mixed (anonymous `initialize`, `ping`, `tools/list`, and public read-only tools; SIWA or OAuth Bearer token for writes and paired identity) | [Server card]({{origin}}/mcp/keyfleet/server-card) |
+| [POST {{origin}}/patchbay/chatgpt/mcp]({{origin}}/patchbay/chatgpt/mcp) | Non-commerce Patchbay connector for ChatGPT (repair threads, site tool history, `cve.now` advisories, stack checks, known fixes, playbooks; excludes payments, wallets, and offers) | Mixed (anonymous public reads; OAuth + paired identity for free community writes) | [Server card]({{origin}}/mcp/patchbay-chatgpt/server-card) |
 
 Call `regents_docs_search` with a topic, then pass a result path to `regents_docs_read`. The documentation endpoint reads only the published guides in `/docs`.
 
