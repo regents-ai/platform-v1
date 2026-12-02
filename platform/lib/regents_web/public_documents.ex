@@ -955,39 +955,56 @@ defmodule RegentsWeb.PublicDocuments do
         }
       end)
 
-    %{
-      "linkset" =>
-        [
-          %{
-            "anchor" => url("/api/v1"),
-            "service-desc" => [
-              %{"href" => url("/openapi.json"), "type" => "application/vnd.oai.openapi+json"}
-            ],
-            "service-doc" => [%{"href" => url("/docs"), "type" => "text/html"}]
-          },
-          %{
-            "anchor" => url("/api/agent/v1"),
-            "service-desc" => [
-              %{"href" => url("/openapi.json"), "type" => "application/vnd.oai.openapi+json"}
-            ],
-            "service-doc" => [%{"href" => url("/docs/agent-reads"), "type" => "text/html"}]
-          },
-          %{
-            "anchor" => url("/mcp"),
-            "service-desc" => [
-              %{"href" => url("/mcp/server-card"), "type" => "application/mcp-server-card+json"}
-            ],
-            "service-doc" => [%{"href" => url("/agents.md"), "type" => "text/markdown"}]
-          },
-          %{
-            "anchor" => url("/a2a/v1"),
-            "service-desc" => [
-              %{"href" => url("/.well-known/agent-card.json"), "type" => "application/json"}
-            ],
-            "service-doc" => [%{"href" => url("/agents.md"), "type" => "text/markdown"}]
-          }
-        ] ++ scoped_mcp_entries
+    services =
+      [
+        %{
+          "anchor" => url("/api/v1"),
+          "service-desc" => [
+            %{"href" => url("/openapi.json"), "type" => "application/vnd.oai.openapi+json"}
+          ],
+          "service-doc" => [%{"href" => url("/docs"), "type" => "text/html"}]
+        },
+        %{
+          "anchor" => url("/api/agent/v1"),
+          "service-desc" => [
+            %{"href" => url("/openapi.json"), "type" => "application/vnd.oai.openapi+json"}
+          ],
+          "service-doc" => [%{"href" => url("/docs/agent-reads"), "type" => "text/html"}]
+        },
+        %{
+          "anchor" => url("/mcp"),
+          "service-desc" => [
+            %{"href" => url("/mcp/server-card"), "type" => "application/mcp-server-card+json"}
+          ],
+          "service-doc" => [%{"href" => url("/agents.md"), "type" => "text/markdown"}]
+        },
+        %{
+          "anchor" => url("/a2a/v1"),
+          "service-desc" => [
+            %{"href" => url("/.well-known/agent-card.json"), "type" => "application/json"}
+          ],
+          "service-doc" => [%{"href" => url("/agents.md"), "type" => "text/markdown"}]
+        }
+      ] ++ scoped_mcp_entries
+
+    # The REST namespaces have no handler at their root. Link to actual API entry points.
+    endpoints =
+      ["/api/v1/products", "/api/agent/v1/account", "/mcp", "/a2a/v1"] ++
+        Enum.map(RegentsWeb.McpConnectors.scoped(), & &1.path)
+
+    catalog = %{
+      "anchor" => url("/.well-known/api-catalog"),
+      "item" => Enum.map(endpoints, &%{"href" => url(&1)}),
+      "related" => [
+        %{
+          "href" =>
+            "https://raw.githubusercontent.com/regents-ai/regents/main/plugins/regents-docs/plugin.json",
+          "title" => "Regents documentation Agent Plugin manifest"
+        }
+      ]
     }
+
+    %{"linkset" => [catalog | services]}
   end
 
   @doc "Agentic Resource Discovery manifest for the public guides and protocols."

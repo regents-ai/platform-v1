@@ -25,9 +25,19 @@ defmodule RegentsWeb.Plugs.ContractHeaders do
   @impl Plug
   def call(%Plug.Conn{request_path: @path} = conn, _opts) do
     conn
+    |> link_deprecation_policy()
     |> put_resp_header("x-regents-contract-major", @major)
     |> put_resp_header("x-regents-contract-digest", @digest)
   end
 
   def call(conn, _opts), do: conn
+
+  @doc "Advertise the published retirement policy on both public API contracts."
+  def link_deprecation_policy(conn) do
+    put_resp_header(
+      conn,
+      "link",
+      ~s(</docs/contracts#versioning-and-deprecation>; rel="deprecation")
+    )
+  end
 end

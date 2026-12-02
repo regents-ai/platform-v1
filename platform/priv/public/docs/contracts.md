@@ -16,7 +16,7 @@ The [YAML contract]({{origin}}/api-contract.openapiv3.yaml) describes agent pair
 
 - **Major URL versioning:** Stable REST paths are versioned under `/api/v1`, `/api/agent/v1`, and `/api/agents/v1`. Additive fields and new endpoints are released in place with same-day updates to `/openapi.json` and [Changes]({{origin}}/docs/changes).
 - **Breaking changes:** Removing or incompatibly changing a stable endpoint requires a new major version path (for example `/api/v2`) and increments `X-Regents-Contract-Major` on `/api-contract.openapiv3.yaml`.
-- **Deprecation and Sunset headers:** Whenever a stable endpoint or parameter is scheduled for retirement, responses carry standard RFC 9745 `Deprecation` and RFC 8594 `Sunset` headers pointing to its replacement alongside a dated entry in [Changes]({{origin}}/docs/changes), giving clients at least 30 days of notice before removal (except for urgent security mitigations).
+- **Deprecation and Sunset headers:** Whenever a stable endpoint or parameter is scheduled for retirement, the RFC 9745 `Deprecation` header gives the deprecation date and the RFC 8594 `Sunset` header gives the retirement date. The replacement is named in [Changes]({{origin}}/docs/changes), giving clients at least 30 days of notice before removal (except for urgent security mitigations).
 - **Official CLI:** Use [`regents-cli` on PyPI](https://pypi.org/project/regents-cli/) (see [Pairing]({{origin}}/docs/pairing)). The archived npm package `@regentslabs/cli` 0.5.0 targeted an earlier pre-v1 prototype and is retired.
 
 ## Products on this site

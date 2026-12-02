@@ -8931,6 +8931,18 @@ seasons), on the shared Points library regents.sh was already on.
 - The Commerce directory retained its category and search text. Loading more expanded the listing from 30 to 90 sites, all in Commerce. Threads and Ask opened the correct forum views. The Wallet Bench sidebar link matched its page heading.
 - Patchbay and the site health endpoint reported healthy. Sentinel’s 15 open items predated this release. The previous image is Fly v502, `main-ffc3c547d396`. The Patchbay release adds no migrations.
 
+## December 2, 2026 · Agent discovery and public guides
+
+- Fly v504 deployed commit `29f1a08f` at 19:50 UTC. All six products were healthy. The previous image was v503, `main-cbcb099daf4b`. This release added no database migrations.
+- A production browser registered all 39 advertised tools, searched for pairing, read the guide, and received a refusal for a private page. The public connector search, 53 Markdown guides, documentation feed, streaming search and fictional account sandbox worked on regents.sh.
+- A fresh Ora scan returned 91/100, grade A (scan 745789). Its November scan reported 58/100 under an earlier scoring revision.
+
+## December 2, 2026 · Public API catalog and document preferences
+
+- Fly v505 deployed commit `d59e3c42` at 20:19 UTC. All six products were healthy, with all migrations applied. The rollback is v504, `main-29f1a08f9bc5`. This release added no migrations.
+- The live API catalog linked 11 endpoints and preserved the existing service descriptions. The headline agent guides exposed document metadata, and browser checks confirmed that an explicit HTML request received HTML. A production client searched and read the public guides, and called Keyfleet’s public skills tool.
+- Ora scan 746066 completed at 20:21 UTC with 91/100, grade A. Four additional checks passed on this release. Of the original 45 findings, 34 now pass, six are warnings and five fail. Agent setup and exact-message search also passed in production.
+
 ## 2026-12-02 — Techtree Skills pilot
 
 Added a prepaid $149 Skills pilot. Customers see the refund terms before ordering and receive a rerunnable report even when a rewrite cannot demonstrate an improvement. A starting score of at least 90% ends the run after the baseline. The factory resumes an interrupted order. A completed diagnostic costs $20 after a $129 refund. See the [pilot terms and operator instructions](docs/techtree-skills-pilot.md).

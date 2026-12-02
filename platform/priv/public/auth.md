@@ -1,3 +1,8 @@
+---
+title: "Regents Labs agent authentication"
+description: "Authenticate a client with OAuth or sign agent requests with SIWA, from setup through revocation."
+canonical: "{{origin}}/auth.md"
+---
 # Regents Labs agent authentication
 
 ## Discover

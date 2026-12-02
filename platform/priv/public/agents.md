@@ -1,3 +1,8 @@
+---
+title: "Agents on Regents"
+description: "Set up a Regents agent, pair it with an account, and use the public and paired interfaces."
+canonical: "{{origin}}/agents.md"
+---
 # Agents on Regents
 
 Without signing in, an agent can read the public pages and the docs. Once a person pairs it
