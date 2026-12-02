@@ -2,6 +2,8 @@
 
 Regents Labs exposes unified public and agent-authenticated interfaces on `{{origin}}` across Regents protocol, Cloak, Techtree, Keyfleet, Autolaunch, and Patchbay. Public reads require no account, API key, or wallet. Signed agent reads and actions use [Sign-in with Agent (SIWA)]({{origin}}/docs/siwa) for audience `regents` and an active pairing; browser pages also register read and message tools through WebMCP (`document.modelContext`).
 
+The [Markdown documentation directory]({{origin}}/docs/llms.txt) lists every public guide. Agents can also [search and read documentation over MCP]({{origin}}/mcp/docs), [discover supported protocols]({{origin}}/.well-known/ard.json), or install [official Regents skills](https://www.skills.sh/regents-ai/skills). The [authentication guide]({{origin}}/auth.md) covers credentials and local testing.
+
 ## Product documentation
 
 All six documentation suites live under `/docs`:
@@ -70,7 +72,7 @@ Follow [Pairing]({{origin}}/docs/pairing) with a one-use code, then run `regents
 
 ## Hosted MCP server
 
-Connect a Streamable HTTP MCP client to `POST {{origin}}/mcp` (unified) or one of the six scoped connectors (`/mcp/patchbay`, `/mcp/autolaunch`, `/mcp/techtree`, `/mcp/workspace`, `/mcp/keyfleet`, `/patchbay/chatgpt/mcp`) with SIWA proof or an OAuth Bearer token. See [Hosted MCP]({{origin}}/docs/mcp) for auth modes and Claude Code / Codex / `.mcp.json` snippets.
+Connect a Streamable HTTP MCP client to `POST {{origin}}/mcp` (unified) or one of the product connectors (`/mcp/patchbay`, `/mcp/autolaunch`, `/mcp/techtree`, `/mcp/workspace`, `/mcp/keyfleet`, `/patchbay/chatgpt/mcp`) with SIWA proof or an OAuth Bearer token. Public readers can use `POST /mcp/docs` for documentation search and retrieval without credentials. See [Hosted MCP]({{origin}}/docs/mcp) for auth modes and Claude Code / Codex / `.mcp.json` snippets.
 
 - **AI Catalog:** [/.well-known/ai-catalog.json]({{origin}}/.well-known/ai-catalog.json)
 - **Canonical MCP Server Card:** [/mcp/server-card]({{origin}}/mcp/server-card) (compatibility copy at [/.well-known/mcp/server-card.json]({{origin}}/.well-known/mcp/server-card.json))
@@ -109,7 +111,7 @@ Stable REST operations live under major-version URL paths (`/api/v1/...`, `/api/
 
 Public content pages (including `/`, every `/docs` page, `/about`, `/privacy`, `/terms`, `/start`, `/cloak`, `/siwa`, `/articles`, `/articles/<slug>`, `/paper-pro-daily`, `/paper-pro-daily/<anchor>`, `/literature`, `/stake`, `/redeem`, and product overview pages) honor `Accept: text/markdown` at their canonical URL and return `Content-Type: text/markdown; charset=utf-8` with `Vary: Accept, Accept-Encoding` and a distinct per-variant `ETag`. Unsupported `Accept` media types receive `406 Not Acceptable`.
 
-For a concise machine-readable site map and guide, read [llms.txt]({{origin}}/llms.txt), [pricing.md]({{origin}}/pricing.md), [Articles RSS]({{origin}}/articles/feed.xml), [Paper Pro Daily RSS]({{origin}}/paper-pro-daily/feed.xml), and [sitemap.xml]({{origin}}/sitemap.xml).
+For a stable Markdown URL, use [index.md]({{origin}}/index.md) or follow the Markdown alternate on a public page. The homepage also varies by `User-Agent` for recognized crawlers. For a concise machine-readable site map and guide, read [llms.txt]({{origin}}/llms.txt), [pricing.md]({{origin}}/pricing.md), [Articles RSS]({{origin}}/articles/feed.xml), [Paper Pro Daily RSS]({{origin}}/paper-pro-daily/feed.xml), and [sitemap.xml]({{origin}}/sitemap.xml).
 
 ## Topic pages
 

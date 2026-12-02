@@ -1,7 +1,7 @@
 defmodule RegentsWeb.PublicPagesController do
   @moduledoc "Public documentation and discovery; no account or database reads."
   use RegentsWeb, :controller
-  import RegentsWeb.PublicResponse, only: [send_cached: 3, send_cached: 4]
+  import RegentsWeb.PublicResponse, only: [markdown_twin: 3, send_cached: 3, send_cached: 4]
   alias RegentsWeb.{AgentGuides, Docs, McpConnectors, PublicDocuments}
 
   def show(conn, _params) do
@@ -112,9 +112,20 @@ defmodule RegentsWeb.PublicPagesController do
 
   def llms(conn, _params), do: send_cached(conn, "text/plain", PublicDocuments.llms())
 
+  def home_markdown(conn, _params),
+    do: markdown_twin(conn, "/", PublicDocuments.document("/").markdown)
+
+  def docs_llms(conn, _params), do: send_cached(conn, "text/plain", PublicDocuments.docs_llms())
+
   def llms_full(conn, _params), do: send_cached(conn, "text/plain", PublicDocuments.llms_full())
 
   def capabilities(conn, _params), do: json(conn, PublicDocuments.capabilities())
+
+  def auth(conn, _params), do: send_cached(conn, "text/markdown", PublicDocuments.auth())
+
+  def sandbox(conn, _params), do: redirect(conn, to: "/docs/contracts#sandbox")
+
+  def sandbox_account(conn, _params), do: json(conn, PublicDocuments.sandbox_account())
 
   def agents(conn, _params), do: send_cached(conn, "text/markdown", PublicDocuments.agents())
 
@@ -124,7 +135,7 @@ defmodule RegentsWeb.PublicPagesController do
     conn
     |> put_public_cors()
     |> put_resp_header("content-disposition", ~s(inline; filename="pricing.md"))
-    |> send_cached("text/markdown", PublicDocuments.pricing())
+    |> markdown_twin("/pricing", PublicDocuments.pricing())
   end
 
   def docs_search(conn, _params) do
@@ -145,7 +156,7 @@ defmodule RegentsWeb.PublicPagesController do
       page ->
         conn
         |> put_public_cors()
-        |> send_cached("text/markdown", Docs.markdown(page))
+        |> markdown_twin(page.path, Docs.markdown_file(page))
     end
   end
 
@@ -197,6 +208,12 @@ defmodule RegentsWeb.PublicPagesController do
     |> put_public_cors()
     |> put_resp_header("link", link)
     |> send_cached(type, Jason.encode!(PublicDocuments.api_catalog()), nil)
+  end
+
+  def ard_catalog(conn, _params) do
+    conn
+    |> put_public_cors()
+    |> send_cached("application/json", Jason.encode!(PublicDocuments.ard_catalog()))
   end
 
   def ai_catalog(conn, _params) do

@@ -35,12 +35,23 @@ defmodule RegentsWeb.Docs do
   ]
 
   @doc "The page's heading and one-line description."
+  def heading(%{path: "/docs"} = page),
+    do: {"Regents Labs developer documentation", page.description}
+
   def heading(page), do: {page.name, page.description}
 
-  @doc """
-  The whole page as Markdown, title and description first: what `Accept:
-  text/markdown` and `.md` endpoints answer, and what Copy for LLM copies.
-  """
+  @doc "A standalone Markdown document with its public title, description and canonical URL."
+  def markdown_file(page) do
+    """
+    ---
+    title: #{Jason.encode!(page.title)}
+    description: #{Jason.encode!(page.description)}
+    canonical: #{Jason.encode!(PublicDocuments.url(page.path))}
+    ---
+    """ <> markdown(page)
+  end
+
+  @doc "The page as Markdown for the combined guide and Copy for LLM."
   def markdown(page), do: markdown(page, body(page))
 
   def markdown(page, body) do

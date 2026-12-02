@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "regents-docs",
+  "version": "1.0.0",
+  "description": "Search and read the public Regents Labs product and API guides.",
+  "author": {"name": "Regents Labs", "url": "https://regents.sh"},
+  "homepage": "https://regents.sh/docs",
+  "repository": "https://github.com/regents-ai/regents"
+}

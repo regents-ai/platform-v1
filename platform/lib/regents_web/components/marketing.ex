@@ -732,6 +732,7 @@ defmodule RegentsWeb.Components.Marketing do
           <a href="/autolaunch" aria-current={if(@current == "autolaunch", do: "page")}>
             Autolaunch
           </a>
+          <a href="/pricing">Pricing</a>
         </nav>
         <nav class="footer__column" aria-labelledby="footer-protocol">
           <p class="eyebrow" id="footer-protocol">Protocol</p>

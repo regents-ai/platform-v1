@@ -32,7 +32,7 @@ defmodule RegentsWeb.Docs.Pages do
            %{
              key: nil,
              name: "Overview",
-             title: "Docs",
+             title: "Developer documentation",
              description:
                "Unified developer documentation for Regents Labs, Cloak, Techtree, Keyfleet, Autolaunch, and Patchbay.",
              source: {:regents_file, "overview"}

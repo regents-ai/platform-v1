@@ -112,6 +112,92 @@
       }
     },
     {
+      "name": "regents_docs_search",
+      "title": "Search Regents documentation",
+      "description": "Find up to 20 published guides and sections matching a topic. Read a returned path with regents_docs_read.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "A product name or documentation topic, such as agent pairing.",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": false,
+        "consequentialHint": false
+      },
+      "requires": "none",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/v1/docs/search",
+      "scope": "site",
+      "authentication": "public",
+      "availability": "available",
+      "pairing_required": false,
+      "effect": "read",
+      "interfaces": {
+        "webmcp": "regents_docs_search",
+        "http": "GET /api/v1/docs/search",
+        "mcp": "regents_docs_search",
+        "cli": {
+          "command": "guides search <query>"
+        }
+      },
+      "operation_id": "searchRegentsDocs"
+    },
+    {
+      "name": "regents_docs_read",
+      "title": "Read a Regents guide",
+      "description": "Read a published guide as Markdown. Use /docs for the index or a path returned by regents_docs_search.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "A published documentation path, optionally including its section fragment.",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": false,
+        "consequentialHint": false
+      },
+      "requires": "none",
+      "state_changing": false,
+      "payment": "none",
+      "route": "GET /api/v1/docs/read",
+      "scope": "site",
+      "authentication": "public",
+      "availability": "available",
+      "pairing_required": false,
+      "effect": "read",
+      "interfaces": {
+        "webmcp": "regents_docs_read",
+        "http": "GET /api/v1/docs/read",
+        "mcp": "regents_docs_read",
+        "cli": {
+          "command": "guides read <path>"
+        }
+      },
+      "operation_id": "readRegentsDocs"
+    },
+    {
       "name": "regents_products",
       "title": "List Regents products",
       "description": "List the products in the Regents family, in the order the site lists them: Keyfleet, Autolaunch, Patchbay, Techtree and Cloak. Each gives its slug, name, summary, website, source on GitHub and its page on regents.sh. The same copy the /keyfleet, /autolaunch, /patchbay, /techtree and /cloak pages show; read one in full with regents_product.",

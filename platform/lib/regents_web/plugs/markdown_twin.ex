@@ -1,14 +1,7 @@
 defmodule RegentsWeb.Plugs.MarkdownTwin do
   @moduledoc """
-  Serves canonical Markdown twins for individual Reading records:
-
-    * `GET /articles/<slug>.md` -> canonical `/articles/<slug>`
-    * `GET /paper-pro-daily/<anchor>.md` -> canonical `/paper-pro-daily/<anchor>`
-
-  Every twin response sends `Content-Type: text/markdown; charset=utf-8`,
-  `Link: <canonical>; rel="canonical"`, `X-Robots-Tag: noindex`, and an `ETag`
-  matching the exact rendered Markdown bytes. Unknown, draft, or future records
-  fall through to the router for a standard 404.
+  Serves .md aliases of the site's public documents. Existing file routes retain
+  their own content, headers and access checks.
   """
   @behaviour Plug
 
@@ -21,38 +14,34 @@ defmodule RegentsWeb.Plugs.MarkdownTwin do
   def init(opts), do: opts
 
   @impl Plug
-  def call(%Plug.Conn{method: method, path_info: [collection, segment]} = conn, _opts)
-      when method in ["GET", "HEAD"] and collection in ["articles", "paper-pro-daily"] do
-    case strip_md(segment) do
-      {:ok, key} ->
-        canonical_path = "/#{collection}/#{key}"
-
-        case LaunchGate.document(canonical_path) do
-          %{markdown: markdown} ->
-            canonical_url = PublicDocuments.url(canonical_path)
-
-            conn
-            |> put_resp_header("link", ~s(<#{canonical_url}>; rel="canonical"))
-            |> put_resp_header("x-robots-tag", "noindex")
-            |> PublicResponse.send_cached("text/markdown", markdown)
-            |> halt()
-
-          _missing ->
-            conn
-        end
-
-      :error ->
-        conn
+  def call(%Plug.Conn{method: method, request_path: path} = conn, _opts)
+      when method in ["GET", "HEAD"] do
+    with true <- String.ends_with?(path, ".md"),
+         false <- file_route?(path, conn.host),
+         canonical = canonical_path(path),
+         true <- PublicDocuments.markdown_twin(canonical) == path,
+         false <- PublicDocuments.private_route?(canonical),
+         %{markdown: markdown} <- LaunchGate.document(canonical) do
+      conn
+      |> PublicResponse.markdown_twin(canonical, markdown)
+      |> halt()
+    else
+      _ -> conn
     end
   end
 
   def call(conn, _opts), do: conn
 
-  defp strip_md(segment) when is_binary(segment) do
-    if String.ends_with?(segment, ".md") and byte_size(segment) > 3 do
-      {:ok, binary_part(segment, 0, byte_size(segment) - 3)}
-    else
-      :error
+  defp canonical_path(path) do
+    if String.ends_with?(path, "/agents/index.md"),
+      do: String.replace_suffix(path, "/index.md", ""),
+      else: String.replace_suffix(path, ".md", "")
+  end
+
+  defp file_route?(path, host) do
+    case Phoenix.Router.route_info(RegentsWeb.Router, "GET", path, host) do
+      %{route: route} -> String.ends_with?(route, ".md")
+      :error -> false
     end
   end
 end

@@ -10,9 +10,12 @@
 <% canonical = assigns[:canonical] || metadata.canonical %>
 <% structured_data =
   assigns[:structured_data] || RegentsWeb.PublicDocuments.structured_data(@conn.request_path) %>
-<%!-- A product's page that also answers as Markdown says so (`markdown?`), as the
-     site's own documents do by their address. --%>
-<% markdown? = assigns[:markdown?] || metadata.markdown? %>
+<% markdown_href =
+  cond do
+    metadata.markdown? -> RegentsWeb.PublicDocuments.markdown_twin(@conn.request_path)
+    assigns[:markdown?] -> @conn.request_path <> "?_format=md"
+    true -> nil
+  end %>
 <%!-- The app shell fills the window and scrolls inside itself, so its pages carry these links in that scroll. --%>
 <% shell? =
   assigns[:live_module] in [RegentsWeb.ShellLive, RegentsWeb.ShowcaseLive] %>
@@ -43,11 +46,16 @@
       image_height={elem(share_image.size, 1)}
       image_alt={share_image.alt}
       twitter_site="@regents_sh"
-      markdown={markdown?}
       agent_guide={~p"/llms.txt"}
       sitemap={~p"/sitemap.xml"}
       service_description={~p"/openapi.json"}
       structured_data={structured_data}
+    />
+    <link
+      :if={markdown_href}
+      rel="alternate"
+      type="text/markdown"
+      href={RegentsWeb.PublicDocuments.url(markdown_href)}
     />
     <meta name="application-name" content="Regents Labs" />
     <meta

@@ -537,6 +537,44 @@
           "in": "body"
         }
       ]
+    },
+    {
+      "command": "guides search <query>",
+      "description": "Find up to 20 published guides and sections matching a topic. Pass a result path to regents protocol guides read.",
+      "operation_id": "searchRegentsDocs",
+      "webmcp": "regents_docs_search",
+      "method": "GET",
+      "path": "/api/v1/docs/search",
+      "authority": "public",
+      "effect": "read",
+      "arguments": [
+        {
+          "name": "query",
+          "type": "string",
+          "in": "query",
+          "field": "query",
+          "description": "A product name or documentation topic, such as agent pairing."
+        }
+      ]
+    },
+    {
+      "command": "guides read <path>",
+      "description": "Read a published guide as Markdown. Use /docs for the index or a path from regents protocol guides search.",
+      "operation_id": "readRegentsDocs",
+      "webmcp": "regents_docs_read",
+      "method": "GET",
+      "path": "/api/v1/docs/read",
+      "authority": "public",
+      "effect": "read",
+      "arguments": [
+        {
+          "name": "path",
+          "type": "string",
+          "in": "query",
+          "field": "path",
+          "description": "A published documentation path, optionally including its section fragment."
+        }
+      ]
     }
   ]
 }

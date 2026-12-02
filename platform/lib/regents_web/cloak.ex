@@ -1059,9 +1059,9 @@ defmodule RegentsWeb.Cloak do
     dl_url = download_url(checksums)
 
     """
-    #{@pill}
-
     # #{Enum.join(@heading, " ")}
+
+    #{@pill}
 
     Regents Cloak lets you chat with offline models on Apple silicon or switch to private cloud AI per thread. Inspired by Vitalik's anon ['paranoid mode'](https://x.com/VitalikButerin/status/2111046730959433793).
 

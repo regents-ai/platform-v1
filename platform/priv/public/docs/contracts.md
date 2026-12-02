@@ -31,3 +31,13 @@ All Regents Labs products share this origin (`{{origin}}`) while keeping their o
 ## Help
 
 Read [About]({{origin}}/about), [Pricing]({{origin}}/pricing.md), [Privacy]({{origin}}/privacy), and [Terms]({{origin}}/terms).
+
+## Sandbox
+
+Read a fictional paired account at [the sandbox account endpoint]({{origin}}/sandbox/api/agent/v1/account). It uses the same JSON response schema as `GET /api/agent/v1/account`. The sample always returns the same fixture, accepts no writes, and needs no token, signature, wallet or pairing. Use it to test a client’s response parsing. To test real authentication, use an isolated local Regents development database and a disposable test account.
+
+```sh
+curl -fsS '{{origin}}/sandbox/api/agent/v1/account'
+```
+
+For a live public read, request [service health]({{origin}}/api/v1/health). To move to private data, follow [agent authentication]({{origin}}/auth.md). Read the [OpenAPI description]({{origin}}/openapi.json) for operation-specific retry rules. A Techtree Model Climb report can be submitted again with the same proof and idempotency key. Patchbay returns an assist ID and status URL when it accepts a free assist for background work.

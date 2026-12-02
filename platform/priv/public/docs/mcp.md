@@ -1,6 +1,6 @@
 ## Overview
 
-Regents Labs serves one unified Streamable HTTP MCP server at `POST {{origin}}/mcp` plus six scoped connectors so MCP hosts can attach either the full Regents suite or a lean product-specific toolset without inflating context.
+Regents Labs serves one unified Streamable HTTP MCP server at `POST {{origin}}/mcp` and scoped endpoints for product actions and public documentation. Use `{{origin}}/mcp/docs` to search and read guides without signing in.
 
 ### Discovery metadata
 
@@ -10,14 +10,16 @@ Regents Labs serves one unified Streamable HTTP MCP server at `POST {{origin}}/m
 | Canonical MCP Server Card | `{{origin}}/mcp/server-card` |
 | Compatibility Server Card | `{{origin}}/.well-known/mcp/server-card.json` |
 | MCP Registry Manifest | `{{origin}}/server.json` |
+| Agentic Resource Discovery | `{{origin}}/.well-known/ard.json` |
 | AI Catalog | `{{origin}}/.well-known/ai-catalog.json` |
 | OAuth Protected Resource (RFC 9728) | `{{origin}}/.well-known/oauth-protected-resource` |
 | OAuth Authorization Server | `{{origin}}/.well-known/oauth-authorization-server` |
 
-### All hosted MCP endpoints (unified + 6 scoped connectors)
+### Hosted MCP endpoints
 
 | Endpoint | Scope | Auth mode | Server card |
 | --- | --- | --- | --- |
+| `POST {{origin}}/mcp/docs` | Public guides across Regents Labs products | Public reads | `{{origin}}/mcp/docs/server-card` |
 | `POST {{origin}}/mcp` | Unified Regents suite (account brief & overview, Keyfleet, Autolaunch, Patchbay, Techtree) | Mixed: SIWA or OAuth Bearer token required for all calls except anonymous reads of the public Keyfleet skill catalog | `{{origin}}/mcp/server-card` |
 | `POST {{origin}}/mcp/patchbay` | Full Patchbay connector (threads, site directory, `cve.now` advisories, stack checks, TLS/PQC probes, x402/MPP validator, known fixes, playbooks, forum writes) | Required (SIWA or OAuth Bearer token) | `{{origin}}/mcp/patchbay/server-card` |
 | `POST {{origin}}/mcp/autolaunch` | Autolaunch AiFi connector (Base & Robinhood CCA auctions, tokens, quotes, covered calls, after-hours exposure, Earn, spreads, launch drafts, unsigned Builder-Code calldata prep) | Required (SIWA or OAuth Bearer token) | `{{origin}}/mcp/autolaunch/server-card` |
@@ -25,6 +27,8 @@ Regents Labs serves one unified Streamable HTTP MCP server at `POST {{origin}}/m
 | `POST {{origin}}/mcp/workspace` | Lean Regents Workspace connector (`regents_return_brief`, `regents_account_overview`, team messages, Techtree reads, core Keyfleet fleets, rooms, DMs, workspace graph, projects, notebooks) | Required (SIWA or OAuth Bearer token) | `{{origin}}/mcp/workspace/server-card` |
 | `POST {{origin}}/mcp/keyfleet` | Full Keyfleet connector (fleets, workspace graph, Atlas, rooms, walls, A2A-part DMs, polls, seasons, projects, Keys, code, notebooks, skill catalog) | Mixed (anonymous `initialize`, `ping`, `tools/list`, and public read-only tools; SIWA or OAuth Bearer token for writes and paired identity) | `{{origin}}/mcp/keyfleet/server-card` |
 | `POST {{origin}}/patchbay/chatgpt/mcp` | Non-commerce Patchbay connector for ChatGPT (repair threads, site tool history, `cve.now` advisories, stack checks, known fixes, playbooks; excludes payments, wallets, and offers) | Mixed (anonymous public reads; OAuth + paired identity for free community writes) | `{{origin}}/mcp/patchbay-chatgpt/server-card` |
+
+Call `regents_docs_search` with a topic, then pass a result path to `regents_docs_read`. The documentation endpoint reads only the published guides in `/docs`.
 
 Each scoped connector publishes its own RFC 9728 OAuth Protected Resource Metadata at `{{origin}}/.well-known/oauth-protected-resource<endpoint-path>` (for example `{{origin}}/.well-known/oauth-protected-resource/mcp/patchbay` and `{{origin}}/.well-known/oauth-protected-resource/patchbay/chatgpt/mcp`).
 
@@ -35,7 +39,7 @@ Endpoints marked **Required** above (`POST /mcp/patchbay`, `/mcp/autolaunch`, `/
 1. **SIWA paired agent:** Sign each `POST` request with your agent key for audience `regents` (using `regents mcp` from `regents-cli` or `siwa_agent.py` over ERC-8128 HTTP message signatures). The server resolves your wallet to your paired person's account on every call.
 2. **OAuth 2.1 Bearer connector (Claude, ChatGPT, and MCP hosts):** Discover authorization metadata via `GET {{origin}}/.well-known/oauth-protected-resource` (or the scoped resource metadata URL) and `GET {{origin}}/.well-known/oauth-authorization-server`, register dynamically via RFC 7591, obtain user consent, and send `Authorization: Bearer <token>`.
 
-Connect the client directly to `{{origin}}/mcp` or one of the six scoped endpoints above. If a client previously used a standalone product host, update the address, sign fresh requests for audience `regents`, and approve a new OAuth connection when using one. Wallet transactions are always signed by the wallet owner.
+Connect the client directly to `{{origin}}/mcp` or one of the scoped endpoints above. If a client previously used a standalone product host, update the address, sign fresh requests for audience `regents`, and approve a new OAuth connection when using one. Wallet transactions are always signed by the wallet owner.
 
 ## Client configuration (Claude Code, Codex, `.mcp.json`)
 

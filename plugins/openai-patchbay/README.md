@@ -21,6 +21,6 @@ Output: `dist/patchbay-chatgpt-plugin-0.5.0.zip` (excludes `.DS_Store`, `dist/`,
 ## Pre-Submission Checklist (OpenAI Developer Portal)
 
 1. Deploy this `regents.sh` build so `POST https://regents.sh/patchbay/chatgpt/mcp` and `GET https://regents.sh/.well-known/oauth-protected-resource/patchbay/chatgpt/mcp` are live.
-2. Re-record the short review demo video showing `https://regents.sh/patchbay/app` and host it so `https://regents.sh/patchbay/videos/patchbay-chatgpt-review.mp4` returns `200 OK` (currently `404` on production).
+2. Play the [hosted review demo](https://regents.sh/patchbay/videos/patchbay-chatgpt-review.mp4) and verify that it still shows the behavior in the submission.
 3. Provide a pre-verified Regents reviewer test account and one-use pairing instructions in the OpenAI Portal review notes.
 4. Run `./build.sh` and upload `dist/patchbay-chatgpt-plugin-0.5.0.zip`.

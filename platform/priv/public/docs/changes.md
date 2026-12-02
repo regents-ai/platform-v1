@@ -1,5 +1,8 @@
 ## 2026-12-02
 
+- Search and read published guides through the [docs connector]({{origin}}/docs/mcp), browser tools, or the public API. The [resource directory]({{origin}}/.well-known/ard.json) lists the available connectors and skills.
+- Public pages link to their Markdown editions. The [sign-in guide]({{origin}}/auth.md) explains which actions need an owner, and the [sandbox]({{origin}}/sandbox) lets agents try an account read with fictional data.
+
 - The homepage and app overview open the [agent setup guide]({{origin}}/start). Its browser and Markdown versions cover hosted connectors, the CLI, and WebMCP.
 - The Regents docs card opens the [topic list]({{origin}}/docs#topic-pages). The Keyfleet, Patchbay, Techtree, and Autolaunch guides link separately to each workspace and product introduction.
 - A shared Paper Pro Daily link opens the selected analysis. Readers can return to their place in the feed.

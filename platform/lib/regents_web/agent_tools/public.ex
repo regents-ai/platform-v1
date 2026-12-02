@@ -11,7 +11,7 @@ defmodule RegentsWeb.AgentTools.Public do
 
   alias Regents.Account.Formation
   alias Regents.{Blog, Health, PaperProDaily, Products, SiteTools}
-  alias RegentsWeb.BrowserTools
+  alias RegentsWeb.{BrowserTools, Docs}
   alias RegentsWeb.{Literature, ProductDirectory, PublicDocuments, PublicPagesController}
   alias RegentsWeb.PaperProDaily.Reading
 
@@ -114,6 +114,41 @@ defmodule RegentsWeb.AgentTools.Public do
             "The site is up but its database is not answering.",
             "Try again in a minute."
           )
+        end
+      end
+    end
+
+    action :docs_search, :map do
+      description "Find published Regents documentation by topic."
+      argument :query, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 160]
+
+      run fn %{arguments: %{query: query}}, _context ->
+        with {:ok, matches} <- Docs.search_matches(query) do
+          results =
+            matches
+            |> Enum.take(20)
+            |> Enum.map(&Map.take(&1, [:path, :label, :detail]))
+
+          {:ok, %{results: results}}
+        end
+      end
+    end
+
+    action :docs_read, :map do
+      description "Read a published documentation page at a path returned by the docs search."
+      argument :path, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 500]
+
+      run fn %{arguments: %{path: path}}, _context ->
+        case Docs.Pages.page(hd(String.split(path, "#", parts: 2))) do
+          nil ->
+            refused(
+              "page_not_found",
+              "There is no guide at that path.",
+              "Search the public docs for a topic."
+            )
+
+          page ->
+            {:ok, %{path: page.path, title: page.name, markdown: Docs.markdown(page)}}
         end
       end
     end
@@ -414,6 +449,8 @@ defmodule RegentsWeb.AgentTools.Public do
              :stake_summary,
              :health,
              :about,
+             :docs_search,
+             :docs_read,
              :products,
              :product,
              :research_list,

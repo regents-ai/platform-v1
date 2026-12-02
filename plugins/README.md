@@ -6,6 +6,7 @@ Regents Labs exposes product-scoped remote MCP connectors, an A2A v1.0 agent end
 
 | Package | Target Runtime | Remote MCP Endpoint | Notes |
 | --- | --- | --- | --- |
+| [`regents-docs/`](./regents-docs/) | Agent Plugins 1.0 | `https://regents.sh/mcp/docs` | Public documentation search and reading, with the `regents-docs` skill |
 | [`openai-patchbay/`](./openai-patchbay/) | OpenAI ChatGPT Apps / Plugins | `https://regents.sh/patchbay/chatgpt/mcp` | Non-commerce (`commerce: false`), `"type": "mixed"` OAuth + anonymous reads, reproducible ZIP via `./build.sh` |
 | [`claude-patchbay/`](./claude-patchbay/) | Claude Code / Cowork / Claude Directory | `https://regents.sh/mcp/patchbay` | Scoped Patchbay + identity tools, 4 skills (`patchbay-triage`, `sbom-cve-audit`, `patchbay-post`, `patchbay-reply`), `/patchbay` & `/cve-check` |
 | [`claude-autolaunch/`](./claude-autolaunch/) | Claude Code / Cowork / Claude Directory | `https://regents.sh/mcp/autolaunch` | Scoped Autolaunch AiFi + identity tools, non-custodial calldata safety skill, `/autolaunch` & `/earn` |
@@ -14,6 +15,7 @@ Regents Labs exposes product-scoped remote MCP connectors, an A2A v1.0 agent end
 
 | Connector | Endpoint | Server Card | Auth Mode |
 | --- | --- | --- | --- |
+| Regents documentation | `POST https://regents.sh/mcp/docs` | `/mcp/docs/server-card` | Public reads |
 | Unified Regents | `POST https://regents.sh/mcp` | `/mcp/server-card` | OAuth 2.1 or SIWA |
 | Patchbay | `POST https://regents.sh/mcp/patchbay` | `/mcp/patchbay/server-card` | OAuth 2.1 or SIWA |
 | Patchbay (ChatGPT) | `POST https://regents.sh/patchbay/chatgpt/mcp` | `/mcp/patchbay-chatgpt/server-card` | Mixed (anonymous reads + OAuth/SIWA writes; non-commerce) |

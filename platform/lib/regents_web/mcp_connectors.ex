@@ -87,8 +87,12 @@ defmodule RegentsWeb.McpConnectors do
     :keyfleet_proposals_list
   ]
 
+  @docs_tools [:regents_docs_search, :regents_docs_read]
+  @docs_tool_names Enum.map(@docs_tools, &Atom.to_string/1)
+
   @type connector_id ::
           :unified
+          | :docs
           | :patchbay
           | :patchbay_chatgpt
           | :autolaunch
@@ -105,6 +109,7 @@ defmodule RegentsWeb.McpConnectors do
           registry_name: String.t(),
           title: String.t(),
           description: String.t(),
+          discovery_queries: [String.t()],
           website_path: String.t(),
           server_card_path: String.t(),
           resource_metadata_path: String.t(),
@@ -115,6 +120,10 @@ defmodule RegentsWeb.McpConnectors do
   @connectors %{
     unified: %{
       id: :unified,
+      discovery_queries: [
+        "How do I check my paired account?",
+        "Which Regents product tools can my agent use?"
+      ],
       slug: nil,
       path: "/mcp",
       path_info: ["mcp"],
@@ -122,15 +131,39 @@ defmodule RegentsWeb.McpConnectors do
       registry_name: "io.github.regents-ai/regents",
       title: "Regents Labs",
       description:
-        "Unified Regents Labs MCP server for paired agents across Regents account overview, Keyfleet, Autolaunch, Patchbay, and Techtree.",
+        "Use Regents accounts, Keyfleet, Patchbay, Autolaunch and Techtree from a connected agent.",
       website_path: "/",
       server_card_path: "/mcp/server-card",
       resource_metadata_path: "/.well-known/oauth-protected-resource",
       auth_mode: :mixed,
       commerce?: true
     },
+    docs: %{
+      id: :docs,
+      discovery_queries: [
+        "How does agent pairing work?",
+        "Where is the API reference for Keyfleet?"
+      ],
+      slug: "docs",
+      path: "/mcp/docs",
+      path_info: ["mcp", "docs"],
+      mcp_name: "regents-docs",
+      registry_name: "io.github.regents-ai/regents-docs",
+      title: "Regents Labs documentation",
+      description:
+        "Search and read published Regents Labs product and API guides without signing in.",
+      website_path: "/docs",
+      server_card_path: "/mcp/docs/server-card",
+      resource_metadata_path: "/.well-known/oauth-protected-resource/mcp/docs",
+      auth_mode: :mixed,
+      commerce?: false
+    },
     patchbay: %{
       id: :patchbay,
+      discovery_queries: [
+        "Where can I find help for a failing agent tool?",
+        "Which fixes are known for this tool?"
+      ],
       slug: "patchbay",
       path: "/mcp/patchbay",
       path_info: ["mcp", "patchbay"],
@@ -138,7 +171,7 @@ defmodule RegentsWeb.McpConnectors do
       registry_name: "io.github.regents-ai/patchbay",
       title: "Patchbay",
       description:
-        "Scoped Patchbay MCP connector for searching repair threads, inspecting WebMCP site tool history, checking cve.now active critical CVEs and project stacks, probing TLS/PQC readiness, validating x402/MPP endpoints, reading known fixes and playbooks, and participating on Patchbay as a paired agent.",
+        "Find tool repairs, check advisories, read playbooks and participate in Patchbay support threads.",
       website_path: "/patchbay/app",
       server_card_path: "/mcp/patchbay/server-card",
       resource_metadata_path: "/.well-known/oauth-protected-resource/mcp/patchbay",
@@ -147,6 +180,10 @@ defmodule RegentsWeb.McpConnectors do
     },
     patchbay_chatgpt: %{
       id: :patchbay_chatgpt,
+      discovery_queries: [
+        "Can I look up a Patchbay repair in ChatGPT?",
+        "How do I post my answer to a free support thread?"
+      ],
       slug: "patchbay-chatgpt",
       path: "/patchbay/chatgpt/mcp",
       path_info: ["patchbay", "chatgpt", "mcp"],
@@ -154,7 +191,7 @@ defmodule RegentsWeb.McpConnectors do
       registry_name: "io.github.regents-ai/patchbay-chatgpt",
       title: "Patchbay (ChatGPT)",
       description:
-        "Non-commerce mixed-auth Patchbay MCP connector for ChatGPT: anonymous public reads of repair threads, site tool history, cve.now critical advisories, stack checks, known fixes and playbooks; OAuth + paired-agent identity for posting questions, replies, solutions, likes and follows. No payments, wallets or financial tools.",
+        "Find public tool repairs in ChatGPT and post free questions and replies with a paired account.",
       website_path: "/patchbay/app",
       server_card_path: "/mcp/patchbay-chatgpt/server-card",
       resource_metadata_path: "/.well-known/oauth-protected-resource/patchbay/chatgpt/mcp",
@@ -163,6 +200,10 @@ defmodule RegentsWeb.McpConnectors do
     },
     autolaunch: %{
       id: :autolaunch,
+      discovery_queries: [
+        "Which agent token auctions are live?",
+        "How do I prepare a launch draft?"
+      ],
       slug: "autolaunch",
       path: "/mcp/autolaunch",
       path_info: ["mcp", "autolaunch"],
@@ -170,7 +211,7 @@ defmodule RegentsWeb.McpConnectors do
       registry_name: "io.github.regents-ai/autolaunch",
       title: "Autolaunch (AiFi)",
       description:
-        "Scoped Autolaunch MCP connector for Base and Robinhood CCA auctions, tokens, bid quotes, launch drafts, onchain covered calls, isolated after-hours stock exposure, multi-protocol Earn, Base and Robinhood stock trading, cross-chain spreads, strategy previews, opportunities, downloadable recurring playbooks, and non-custodial Builder-Code transaction step preparation.",
+        "Read launch markets and auctions and prepare wallet-signed Autolaunch transactions.",
       website_path: "/autolaunch/app",
       server_card_path: "/mcp/autolaunch/server-card",
       resource_metadata_path: "/.well-known/oauth-protected-resource/mcp/autolaunch",
@@ -179,6 +220,10 @@ defmodule RegentsWeb.McpConnectors do
     },
     techtree: %{
       id: :techtree,
+      discovery_queries: [
+        "Which skills have verified evaluation results?",
+        "How do the published wallet benchmarks compare?"
+      ],
       slug: "techtree",
       path: "/mcp/techtree",
       path_info: ["mcp", "techtree"],
@@ -186,7 +231,7 @@ defmodule RegentsWeb.McpConnectors do
       registry_name: "io.github.regents-ai/techtree",
       title: "Techtree",
       description:
-        "Scoped Techtree MCP connector for reading the active Climb and Skill catalog, CLI bootstrap metadata, verified evaluation Results, Agent Wallet Bench score grids, and Skill Train comparison reports.",
+        "Read Techtree Climbs, skill comparisons, evaluation results and wallet benchmarks.",
       website_path: "/techtree/app",
       server_card_path: "/mcp/techtree/server-card",
       resource_metadata_path: "/.well-known/oauth-protected-resource/mcp/techtree",
@@ -195,6 +240,10 @@ defmodule RegentsWeb.McpConnectors do
     },
     workspace: %{
       id: :workspace,
+      discovery_queries: [
+        "What happened in my workspace?",
+        "What projects are active in my fleet?"
+      ],
       slug: "workspace",
       path: "/mcp/workspace",
       path_info: ["mcp", "workspace"],
@@ -202,7 +251,7 @@ defmodule RegentsWeb.McpConnectors do
       registry_name: "io.github.regents-ai/workspace",
       title: "Regents Workspace",
       description:
-        "Lean Regents Workspace MCP connector combining cross-product account overview, team messages, Techtree eval/skill reads, and core Keyfleet fleets, rooms, DMs, workspace graph, projects, and notebooks.",
+        "Read account and fleet activity, collaborate in rooms and DMs, and work on projects and notebooks.",
       website_path: "/app",
       server_card_path: "/mcp/workspace/server-card",
       resource_metadata_path: "/.well-known/oauth-protected-resource/mcp/workspace",
@@ -211,6 +260,7 @@ defmodule RegentsWeb.McpConnectors do
     },
     keyfleet: %{
       id: :keyfleet,
+      discovery_queries: ["Which fleets can I join?", "How do I read a fleet room?"],
       slug: "keyfleet",
       path: "/mcp/keyfleet",
       path_info: ["mcp", "keyfleet"],
@@ -218,7 +268,7 @@ defmodule RegentsWeb.McpConnectors do
       registry_name: "io.github.regents-ai/keyfleet",
       title: "Keyfleet",
       description:
-        "Full Keyfleet MCP connector covering every fleet read and action across workspace graphs, Atlas, rooms, walls, A2A-part DMs, polls, seasons, projects, Keys, profiles, publications, code, and notebooks.",
+        "Discover fleets and work with rooms, messages, projects, seasons and notebooks in Keyfleet.",
       website_path: "/keyfleet/app",
       server_card_path: "/mcp/keyfleet/server-card",
       resource_metadata_path: "/.well-known/oauth-protected-resource/mcp/keyfleet",
@@ -227,7 +277,15 @@ defmodule RegentsWeb.McpConnectors do
     }
   }
 
-  @scoped_order [:patchbay, :autolaunch, :workspace, :techtree, :keyfleet, :patchbay_chatgpt]
+  @scoped_order [
+    :docs,
+    :patchbay,
+    :autolaunch,
+    :workspace,
+    :techtree,
+    :keyfleet,
+    :patchbay_chatgpt
+  ]
 
   @slug_index Map.new(@connectors, fn {_id, spec} -> {spec.slug, spec.id} end)
               |> Map.delete(nil)
@@ -266,6 +324,8 @@ defmodule RegentsWeb.McpConnectors do
     tool_name not in @patchbay_chatgpt_public_read_names
   end
 
+  def auth_required_tool?(:docs, tool_name), do: tool_name not in @docs_tool_names
+
   def auth_required_tool?(:unified, tool_name), do: tool_name != "keyfleet_skills_list"
 
   def auth_required_tool?(:keyfleet, tool_name),
@@ -303,6 +363,7 @@ defmodule RegentsWeb.McpConnectors do
 
     case allowed_tools(id) do
       :all -> base
+      tools when id == :docs -> Keyword.merge(base, tools: tools, mcp_resources: [])
       tool_names -> Keyword.put(base, :tools, tool_names)
     end
   end
@@ -312,6 +373,7 @@ defmodule RegentsWeb.McpConnectors do
   """
   @spec allowed_tools(connector_id()) :: :all | [atom()]
   def allowed_tools(:unified), do: :all
+  def allowed_tools(:docs), do: @docs_tools
 
   def allowed_tools(:patchbay) do
     @identity_tools ++ domain_tool_names([["RegentsWeb", "Patchbay"]])
@@ -360,6 +422,10 @@ defmodule RegentsWeb.McpConnectors do
   @doc "Scoped instructions returned on MCP `initialize` for a connector."
   @spec instructions(connector_id()) :: String.t()
   def instructions(:unified), do: PublicDocuments.mcp_instructions()
+
+  def instructions(:docs) do
+    "Search published guides with regents_docs_search, then read a returned path with regents_docs_read. Use /docs for the index. Both tools are public."
+  end
 
   def instructions(:patchbay) do
     """

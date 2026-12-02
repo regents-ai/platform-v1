@@ -183,6 +183,32 @@ defmodule RegentsWeb.AgentTools do
       )
     end
 
+    tool :regents_docs_search, RegentsWeb.AgentTools.Public, :docs_search do
+      title("Search Regents documentation")
+
+      description "Find up to 20 public guides and sections matching a topic. Pass a result path to regents_docs_read."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :regents_docs_read, RegentsWeb.AgentTools.Public, :docs_read do
+      title("Read a Regents guide")
+
+      description "Return a published guide as Markdown. Use /docs for the index or a path returned by regents_docs_search."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
     tool :regents_about, RegentsWeb.AgentTools.Public, :about do
       title("Read a Regents page")
 

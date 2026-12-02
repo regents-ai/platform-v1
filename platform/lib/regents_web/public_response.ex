@@ -3,6 +3,14 @@ defmodule RegentsWeb.PublicResponse do
 
   import Plug.Conn
 
+  @doc "Sends a public Markdown file that identifies its canonical page."
+  def markdown_twin(conn, path, markdown) do
+    conn
+    |> put_resp_header("link", ~s(<#{RegentsWeb.PublicDocuments.url(path)}>; rel="canonical"))
+    |> put_resp_header("x-robots-tag", "noindex")
+    |> send_cached("text/markdown", markdown)
+  end
+
   @doc "Sends a release document with a tag for the exact bytes."
   # Public document callers choose the media type and supply authored release bytes.
   # sobelow_skip ["XSS.ContentType", "XSS.SendResp"]

@@ -55,13 +55,15 @@ defmodule RegentsWeb.HomeLive do
 
     ## Public resources
 
-    - Developer docs: #{PublicDocuments.url("/docs")}
+    - Developer docs: #{PublicDocuments.url("/docs")} · [Markdown directory](#{PublicDocuments.url("/docs/llms.txt")})
+    - Agent authentication and local testing: #{PublicDocuments.url("/auth.md")}
+    - Documentation MCP server: #{PublicDocuments.url("/mcp/docs")}
     - OpenAPI specification: #{PublicDocuments.url("/openapi.json")}
     - RFC 9727 API catalog: #{PublicDocuments.url("/.well-known/api-catalog")}
     - Official CLI (PyPI): https://pypi.org/project/regents-cli/
     - Hosted MCP server: #{PublicDocuments.url("/mcp")} (plus scoped `/mcp/patchbay`, `/mcp/autolaunch`, `/mcp/techtree`, `/mcp/workspace`, `/mcp/keyfleet`, `/patchbay/chatgpt/mcp`)
     - MCP server card: #{PublicDocuments.url("/mcp/server-card")}
-    - AI Catalog: #{PublicDocuments.url("/.well-known/ai-catalog.json")}
+    - Agentic Resource Discovery catalog: #{PublicDocuments.url("/.well-known/ard.json")}
     - MCP Registry manifest: #{PublicDocuments.url("/server.json")}
     - Agent Skills index: #{PublicDocuments.url("/.well-known/agent-skills/index.json")}
     - Articles RSS: #{PublicDocuments.url("/articles/feed.xml")}
