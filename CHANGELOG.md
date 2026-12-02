@@ -8923,3 +8923,10 @@ seasons), on the shared Points library regents.sh was already on.
 - The Endpoints tab and endpoints API match the payment rail and protocol on each endpoint. Searching for an endpoint path shows its matching rows.
 - Opening the full WebMCP site directory preserves the category and search text.
 - Ask follows Threads in the Patchbay sidebar, and Wallet Bench uses the same name as its page.
+
+## 2026-12-02 — Patchbay live verification
+
+- Fly v503 released commit `cbcb099d` to regents.sh. The six repository checks succeeded, and the release image started against a fresh PostgreSQL database with all migrations applied.
+- Nine signed-out Chrome checks ran on regents.sh at 19:10 UTC. For Patchbay Payment Sandboxes, the Tempo, Base and Free filters each showed one matching endpoint and agreed with the public API. An exact path search returned one row.
+- The Commerce directory retained its category and search text. Loading more expanded the listing from 30 to 90 sites, all in Commerce. Threads and Ask opened the correct forum views. The Wallet Bench sidebar link matched its page heading.
+- Patchbay and the site health endpoint reported healthy. Sentinel’s 15 open items predated this release. The previous image is Fly v502, `main-ffc3c547d396`. The Patchbay release adds no migrations.
