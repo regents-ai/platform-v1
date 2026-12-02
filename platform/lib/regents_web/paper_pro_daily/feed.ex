@@ -17,13 +17,16 @@ defmodule RegentsWeb.PaperProDaily.Feed do
   use Nebulex.Cache, otp_app: :regents, adapter: Nebulex.Adapters.Local
 
   alias Regents.PaperProDaily
-  alias RegentsWeb.PaperProDaily.Reading
+  alias RegentsWeb.PaperProDaily.{MapLayout, Reading}
 
   @kept :timer.minutes(1)
   @markdown_export_limit 20
 
-  @doc "Every published paper's id, date and title, newest day first."
+  @doc "Every published paper's id, date, title and authors, newest day first."
   def outline, do: kept(:outline, &PaperProDaily.paper_outline!/0)
+
+  @doc "The topic map of the published archive, without bodies or pictures."
+  def topic_map, do: kept(:topic_map, fn -> MapLayout.build(outline()) end)
 
   @doc "The published paper at a shared URL, ready to read."
   def paper!(anchor) do

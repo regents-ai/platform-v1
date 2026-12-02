@@ -1027,6 +1027,7 @@ defmodule RegentsWeb.Router do
       live "/articles/:slug", ShellLive, :blog_post
       live "/start", ShellLive, :agent_start
       live "/paper-pro-daily", ShellLive, :paper_pro_daily
+      live "/paper-pro-daily/map", ShellLive, :paper_pro_daily_map
       live "/paper-pro-daily/:paper", ShellLive, :paper_pro_daily_paper
       live "/literature", ShellLive, :literature
       live "/about", ShellLive, :about

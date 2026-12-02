@@ -8897,3 +8897,8 @@ seasons), on the shared Points library regents.sh was already on.
   - The console shows no Anime.js warning or error on 5.0.0.
 - The GPU pictures, which a headless browser does not draw, were compared outside a browser: 13 scenes written as the site writes them (the homepage picture's entrance, click, hover, morph and crown, Keyfleet's worldline and harbour, the tree and atlas glide, Autolaunch's price chart, Techtree's tally), stepped 16 ms at a time on both versions. Three match exactly and eight within one frame: an animation started while others run begins up to one frame sooner on 5.0.0. Two differ, and no page can show either: a homepage panel clicked before it has opened (the picture ignores a panel until it is half open), and the lab's blocks picture, which no page uses.
 - No migration, setting, secret or new address. Nothing about sign-in, wallets, staking, claims or payments is touched.
+
+## 2026-12-02 — Paper Pro Daily research map
+
+- Add a List / Map switch and a circular topic map of every published paper. Pan and zoom the map, preview a paper's details, and open its full analysis and source links from any node.
+- Use the shared vGPU canvas for the map's backdrop and Anime.js 5 for camera controls, with a working static backdrop for reduced motion and browsers without WebGPU.

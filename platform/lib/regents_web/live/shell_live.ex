@@ -325,13 +325,18 @@ defmodule RegentsWeb.ShellLive do
         />
 
         <PaperProDailyLive.page
-          :if={@route_spec.route_id == :paper_pro_daily}
+          :if={@route_spec.route_id == :paper_pro_daily && @live_action != :paper_pro_daily_map}
           paper={@paper}
           research_list={@research_list}
           research_list_expanded?={@research_list_expanded?}
           streams={@streams}
           more?={@more?}
           shown={@shown}
+        />
+        <PaperProDailyLive.map
+          :if={@live_action == :paper_pro_daily_map}
+          graph={@paper_topic_map}
+          selected={@map_paper}
         />
         <RegentsWeb.LiteratureHTML.show
           :if={@route_spec.route_id == :literature}
