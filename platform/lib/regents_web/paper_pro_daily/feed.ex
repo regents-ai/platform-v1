@@ -17,7 +17,7 @@ defmodule RegentsWeb.PaperProDaily.Feed do
   use Nebulex.Cache, otp_app: :regents, adapter: Nebulex.Adapters.Local
 
   alias Regents.PaperProDaily
-  alias RegentsWeb.PaperProDaily.{MapLayout, Reading}
+  alias RegentsWeb.PaperProDaily.{Discovery, MapLayout, Reading}
 
   @kept :timer.minutes(1)
   @markdown_export_limit 20
@@ -25,8 +25,13 @@ defmodule RegentsWeb.PaperProDaily.Feed do
   @doc "Every published paper's id, date, title and authors, newest day first."
   def outline, do: kept(:outline, &PaperProDaily.paper_outline!/0)
 
-  @doc "The topic map of the published archive, without bodies or pictures."
-  def topic_map, do: kept(:topic_map, fn -> MapLayout.build(outline()) end)
+  @doc "The shared catalog used to search and draw the published archive."
+  def discovery do
+    kept(:discovery, fn ->
+      papers = PaperProDaily.paper_discovery!()
+      Discovery.catalog(papers, MapLayout.build(papers))
+    end)
+  end
 
   @doc "The published paper at a shared URL, ready to read."
   def paper!(anchor) do
@@ -118,8 +123,7 @@ defmodule RegentsWeb.PaperProDaily.Feed do
     ])
     |> Map.merge(Reading.render(paper.answer))
     |> Map.merge(%{
-      picture:
-        "/paper-pro-daily/pictures/#{paper.id}?v=#{DateTime.to_unix(paper.updated_at, :microsecond)}",
+      picture: Reading.cover_path(paper),
       markdown: Reading.details_markdown(paper),
       anchor: Reading.anchor(paper),
       url: Reading.url(paper)

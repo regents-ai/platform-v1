@@ -251,7 +251,20 @@ defmodule RegentsWeb.AgentTools do
     tool :regents_research_list, RegentsWeb.AgentTools.Public, :research_list do
       title("List research papers")
 
-      description "List published Paper Pro Daily research papers, newest date first, ten per page. Pass after from pagination.next_cursor for subsequent pages."
+      description "Search published papers with q (title, authors, topic, or analysis opening), topic (swarms, harnesses, learning, science, memory, systems, security, markets), from/to (inclusive UTC post dates, YYYY-MM-DD), or latest set to the string 1. Returns ten at a time. Keep filters and pass pagination.next_cursor as after to continue."
+
+      annotations(
+        read_only_hint: true,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :regents_research_map, RegentsWeb.AgentTools.Public, :research_map do
+      title("Read the Research Map")
+
+      description "Read the Research Map as topic clusters, paper IDs and positions, and related papers with reasons. The optional q, topic, from, to, and latest filters work as in regents_research_list."
 
       annotations(
         read_only_hint: true,

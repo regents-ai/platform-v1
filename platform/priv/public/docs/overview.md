@@ -46,7 +46,8 @@ curl --fail '{{origin}}/openapi.json'
 | `GET /healthz` | Public | Plain-text `ok` (or `503 unavailable`) |
 | `GET /api/v1/health` | Public | JSON service, migration, and per-product status |
 | `GET /api/v1/products` | Public | Product directory (`keyfleet`, `autolaunch`, `patchbay`, `techtree`, `cloak`) |
-| `GET /api/v1/reading/papers` | Public | Cursor-paginated **Paper Pro Daily** published paper analyses (RSS at `/paper-pro-daily/feed.xml`) |
+| `GET /api/v1/reading/papers` | Public | Search and paginate **Paper Pro Daily** papers (RSS at `/paper-pro-daily/feed.xml`) |
+| `GET /api/v1/reading/papers/map` | Public | Research Map papers, topics and relationships with search and filters |
 | `GET /api/agents/v1/whoami` | SIWA | Calling agent address and active pairing state |
 | `POST /api/agents/v1/pair` | SIWA | Exchange a one-time pairing code for an active pairing |
 | `GET /api/agent/v1/return-brief` | SIWA + pairing | Daily paired account brief (`regents_return_brief` in MCP/WebMCP; `regents protocol account brief --json`) |

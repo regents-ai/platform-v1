@@ -550,6 +550,8 @@ defmodule RegentsWeb.PublicDocuments do
 
   def markdown_twin(path), do: path <> ".md"
 
+  defp markdown_available?("/paper-pro-daily/map"), do: true
+
   defp markdown_available?("/articles/" <> slug), do: valid_article_slug?(slug)
 
   defp markdown_available?(path), do: not private_route?(path) and path in documents()

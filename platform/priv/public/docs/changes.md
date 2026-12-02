@@ -1,5 +1,6 @@
 ## 2026-12-02
 
+- Search the [Research Map]({{origin}}/paper-pro-daily/map) to highlight papers, filter by topic or date, and open previews and related papers. Share a filtered view or copy its results as Markdown. Agents can search the same archive and read its relationships through the [Reading API]({{origin}}/docs/reading).
 - Search and read published guides through the [docs connector]({{origin}}/docs/mcp), browser tools, or the public API. The [resource directory]({{origin}}/.well-known/ard.json) lists the available connectors and skills.
 - Public pages link to their Markdown editions. The [sign-in guide]({{origin}}/auth.md) explains which actions need an owner, and the [sandbox]({{origin}}/sandbox) lets agents try an account read with fictional data.
 

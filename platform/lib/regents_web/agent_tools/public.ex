@@ -13,7 +13,7 @@ defmodule RegentsWeb.AgentTools.Public do
   alias Regents.{Blog, Health, PaperProDaily, Products, SiteTools}
   alias RegentsWeb.{BrowserTools, Docs}
   alias RegentsWeb.{Literature, ProductDirectory, PublicDocuments, PublicPagesController}
-  alias RegentsWeb.PaperProDaily.Reading
+  alias RegentsWeb.PaperProDaily.{Discovery, Reading}
 
   @profile_fields [:slug, :display_name, :summary, :avatar_url, :verified_wallet_address]
 
@@ -212,39 +212,31 @@ defmodule RegentsWeb.AgentTools.Public do
     end
 
     action :research_list, :map do
-      description "List published Paper Pro Daily research papers."
+      description "Search and filter published Paper Pro Daily research papers."
 
       argument :after, :string, allow_nil?: true, constraints: [min_length: 1, max_length: 2048]
+      argument :q, :string, allow_nil?: true, constraints: [max_length: 120]
+      argument :topic, :string, allow_nil?: true
+      argument :from, :string, allow_nil?: true
+      argument :to, :string, allow_nil?: true
+      argument :latest, :string, allow_nil?: true
 
       run fn %{arguments: args}, _context ->
-        page = if args[:after], do: [after: args.after], else: []
+        args |> Discovery.list() |> research_response()
+      end
+    end
 
-        case PaperProDaily.paper_feed(page: page) do
-          {:ok, result} ->
-            {:ok,
-             %{
-               papers: Enum.map(result.results, &paper_summary/1),
-               pagination: %{
-                 has_more: result.more?,
-                 next_cursor:
-                   if(result.more?, do: List.last(result.results).__metadata__.keyset, else: nil)
-               }
-             }}
+    action :research_map, :map do
+      description "Read the published Research Map, including its topic clusters and related papers."
 
-          {:error, %Ash.Error.Invalid{}} ->
-            refused(
-              "invalid_cursor",
-              "That cursor is not valid.",
-              "Start without after, then use pagination.next_cursor unchanged."
-            )
+      argument :q, :string, allow_nil?: true, constraints: [max_length: 120]
+      argument :topic, :string, allow_nil?: true
+      argument :from, :string, allow_nil?: true
+      argument :to, :string, allow_nil?: true
+      argument :latest, :string, allow_nil?: true
 
-          {:error, _} ->
-            refused(
-              "unavailable",
-              "The published records could not be read.",
-              "Try again in a moment."
-            )
-        end
+      run fn %{arguments: args}, _context ->
+        args |> Discovery.map() |> research_response()
       end
     end
 
@@ -263,7 +255,7 @@ defmodule RegentsWeb.AgentTools.Public do
             )
 
           {:ok, paper} ->
-            {:ok, %{paper: Map.put(paper_summary(paper), :analysis_markdown, paper.answer)}}
+            {:ok, %{paper: Map.put(Reading.summary(paper), :analysis_markdown, paper.answer)}}
 
           {:error, %Ash.Error.Invalid{}} ->
             refused(
@@ -464,6 +456,7 @@ defmodule RegentsWeb.AgentTools.Public do
              :products,
              :product,
              :research_list,
+             :research_map,
              :research_paper,
              :articles_list,
              :article,
@@ -502,22 +495,11 @@ defmodule RegentsWeb.AgentTools.Public do
     end
   end
 
-  defp paper_summary(paper) do
-    %{
-      id: paper.id,
-      title: paper.title,
-      date: paper.date,
-      authors: paper.authors,
-      paper_url: paper.arxiv_url,
-      chatgpt_url: paper.chatgpt_url,
-      chatgpt_model: paper.author,
-      cover_url:
-        PublicDocuments.url(
-          "/paper-pro-daily/pictures/#{paper.id}?v=#{DateTime.to_unix(paper.updated_at, :microsecond)}"
-        ),
-      cover_alt: paper.picture_alt,
-      url: Reading.url(paper)
-    }
+  defp research_response({:ok, _} = result), do: result
+
+  defp research_response({:error, reason}) do
+    {status, code, message, hint} = Discovery.refusal(reason)
+    Refused.error(status, code, message, hint)
   end
 
   defp article_summary(article) do

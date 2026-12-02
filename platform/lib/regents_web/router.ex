@@ -16,6 +16,7 @@ defmodule RegentsWeb.Router do
     plug :put_product, "regents"
     plug :put_current_path
     plug RegentsWeb.Plugs.LaunchGate
+    plug RegentsWeb.Plugs.ResearchMapMarkdown
     plug :accepts, ["html"]
     plug :protect_from_forgery
 
@@ -738,6 +739,7 @@ defmodule RegentsWeb.Router do
   scope "/api/v1/reading", RegentsWeb do
     pipe_through :api
     get "/papers", ReadingController, :papers
+    get "/papers/map", ReadingController, :paper_map
     get "/papers/:id", ReadingController, :paper
     get "/articles", ReadingController, :articles
     get "/articles/:slug", ReadingController, :article
@@ -1036,6 +1038,7 @@ defmodule RegentsWeb.Router do
 
     get "/privacy", LegalController, :privacy
     get "/terms", LegalController, :terms
+    get "/paper-pro-daily/map.md", PaperPageController, :show
 
     post "/visit-log", VisitLogController, :create, log: false
 

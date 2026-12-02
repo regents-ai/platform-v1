@@ -11,7 +11,9 @@ person's account. [Connect your agent]({{origin}}/start) has the steps for each 
 every operation.
 
 Public pages, products and published Reading content need no sign-in. Use
-`regents_research_list` then `regents_research_paper` for full paper analyses;
+`regents_research_list` for keyword, topic and date search, then
+`regents_research_paper` for full analyses; `regents_research_map` for paper
+clusters and topical relationships;
 `regents_articles_list` then `regents_article` for Articles; `regents_literature` for
 AI & SCIFI. Lists have ten entries per page: use `pagination.next_cursor` unchanged as
 `after` while `pagination.has_more` is true. Future papers and draft or future Articles

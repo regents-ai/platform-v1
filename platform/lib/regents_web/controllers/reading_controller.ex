@@ -4,10 +4,11 @@ defmodule RegentsWeb.ReadingController do
 
   alias Regents.{Blog, PaperProDaily}
   alias RegentsWeb.{Literature, PublicDocuments}
-  alias RegentsWeb.PaperProDaily.Reading
+  alias RegentsWeb.PaperProDaily.{Discovery, Reading}
 
-  def papers(conn, params),
-    do: collection(conn, params, :papers, &PaperProDaily.paper_feed/1, &paper_summary/1)
+  def papers(conn, params), do: discovery_response(conn, Discovery.list(params))
+
+  def paper_map(conn, params), do: discovery_response(conn, Discovery.map(params))
 
   def articles(conn, params),
     do: collection(conn, params, :articles, &Blog.post_feed/1, &article_summary/1)
@@ -16,7 +17,8 @@ defmodule RegentsWeb.ReadingController do
     with :ok <- no_query(conn),
          {:ok, paper} <- PaperProDaily.get_paper(id) do
       if paper,
-        do: json(conn, %{paper: Map.put(paper_summary(paper), :analysis_markdown, paper.answer)}),
+        do:
+          json(conn, %{paper: Map.put(Reading.summary(paper), :analysis_markdown, paper.answer)}),
         else:
           refuse(
             conn,
@@ -74,6 +76,13 @@ defmodule RegentsWeb.ReadingController do
 
   def literature(conn, _params), do: invalid_query(conn)
 
+  defp discovery_response(conn, {:ok, result}), do: json(conn, result)
+
+  defp discovery_response(conn, {:error, reason}) do
+    {status, code, message, hint} = Discovery.refusal(reason)
+    refuse(conn, status, code, message, hint)
+  end
+
   defp collection(conn, params, key, read, present) do
     with {:ok, page} <- pagination(params),
          {:ok, result} <- read.(page: page) do
@@ -90,13 +99,7 @@ defmodule RegentsWeb.ReadingController do
         invalid_query(conn)
 
       {:error, %Ash.Error.Invalid{}} ->
-        refuse(
-          conn,
-          400,
-          "invalid_cursor",
-          "That cursor is not valid.",
-          "Start without after, then use pagination.next_cursor unchanged."
-        )
+        invalid_cursor(conn)
 
       {:error, _} ->
         unavailable(conn)
@@ -113,24 +116,6 @@ defmodule RegentsWeb.ReadingController do
 
   defp no_query(%{query_params: params}) when map_size(params) == 0, do: :ok
   defp no_query(_conn), do: :error
-
-  defp paper_summary(paper) do
-    %{
-      id: paper.id,
-      title: paper.title,
-      date: paper.date,
-      authors: paper.authors,
-      paper_url: paper.arxiv_url,
-      chatgpt_url: paper.chatgpt_url,
-      chatgpt_model: paper.author,
-      cover_url:
-        PublicDocuments.url(
-          "/paper-pro-daily/pictures/#{paper.id}?v=#{DateTime.to_unix(paper.updated_at, :microsecond)}"
-        ),
-      cover_alt: paper.picture_alt,
-      url: Reading.url(paper)
-    }
-  end
 
   defp article_summary(article) do
     article
@@ -164,6 +149,16 @@ defmodule RegentsWeb.ReadingController do
         "That record identifier is not valid.",
         "Use the id or slug from the list response."
       )
+
+  defp invalid_cursor(conn) do
+    refuse(
+      conn,
+      400,
+      "invalid_cursor",
+      "That cursor is not valid.",
+      "Start without after, then use pagination.next_cursor unchanged."
+    )
+  end
 
   defp unavailable(conn),
     do:
