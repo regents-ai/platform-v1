@@ -326,6 +326,8 @@ defmodule RegentsWeb.Keyfleet.ShellLive do
   # leaves the page as it was; the next notice or visit reads again.
   @impl true
   def handle_info(message, socket) do
+    socket = SearchLive.hear(socket, message)
+
     case PageRead.run("app", fn -> notice(message, socket) end) do
       {:ok, answer} -> answer
       {:error, _failure} -> {:noreply, socket}
@@ -981,7 +983,8 @@ defmodule RegentsWeb.Keyfleet.ShellLive do
   defp rooms_heard(socket, params, fleet_id) do
     if fleet_id &&
          (member?(socket, fleet_id) or socket.assigns.route_spec.route_id == :worldline or
-            Map.has_key?(params, "key") or Map.has_key?(params, "room")),
+            Map.has_key?(params, "key") or Map.has_key?(params, "room") or
+            (socket.assigns.route_spec.route_id == :search and Map.has_key?(params, "wall"))),
        do: fleet_id
   end
 
@@ -1185,6 +1188,8 @@ defmodule RegentsWeb.Keyfleet.ShellLive do
               :poll
             ],
        do: [fleet_id]
+
+  defp keys_fleets(%{route_id: :search}, %{"fleet_id" => fleet_id, "at" => _}), do: [fleet_id]
 
   defp keys_fleets(_route_spec, _params), do: []
 
@@ -1512,8 +1517,17 @@ defmodule RegentsWeb.Keyfleet.ShellLive do
   end
 
   # The search page reads its first page of matches as it opens.
-  defp load_search(socket, %{route_id: :search}, params),
-    do: SearchLive.read(socket, params, actor(socket.assigns.access_context))
+  defp load_search(socket, %{route_id: :search}, params) do
+    socket =
+      socket
+      |> follow_dms(SearchLive.inbox_topic(params))
+      |> SearchLive.read(params, human_actor(socket))
+
+    case socket.assigns.search do
+      %{state: :message, source: {:dm, _, _}} -> socket
+      _ -> follow_dms(socket, nil)
+    end
+  end
 
   defp load_search(socket, _route_spec, _params), do: assign(socket, :search, nil)
 

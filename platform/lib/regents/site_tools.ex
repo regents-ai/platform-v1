@@ -102,7 +102,7 @@ defmodule Regents.SiteTools do
   def tools(site) do
     case manifest(site) do
       {:ok, %{"tools" => tools}} when is_list(tools) ->
-        {:ok, for(tool when is_map(tool) <- tools, do: present(tool))}
+        {:ok, browser_tools(tools)}
 
       {:error, _reason} = error ->
         error
@@ -110,6 +110,14 @@ defmodule Regents.SiteTools do
       _malformed ->
         {:error, :unreachable}
     end
+  end
+
+  @doc "The published WebMCP names of available operations in a product manifest."
+  @spec browser_tools([map()]) :: [tool()]
+  def browser_tools(tools) do
+    for %{"interfaces" => %{"webmcp" => name}} = tool <- tools,
+        is_binary(name) and tool["availability"] in [nil, "available"],
+        do: %{name: name, title: tool["title"], description: tool["description"]}
   end
 
   @doc "Every product's tools as `tools/1` answers them, in the order of `sites/0`."
@@ -151,9 +159,5 @@ defmodule Regents.SiteTools do
         }
       ]
     }
-  end
-
-  defp present(tool) do
-    %{name: tool["name"], title: tool["title"], description: tool["description"]}
   end
 end

@@ -220,7 +220,7 @@ defmodule RegentsWeb.Components.AppSidebar do
       assign(
         assigns,
         :selected,
-        current_link(assigns.links, assigns.path) || assigns.section_path
+        assigns.section_path || current_link(assigns.links, assigns.path)
       )
 
     ~H"""
@@ -262,9 +262,10 @@ defmodule RegentsWeb.Components.AppSidebar do
       {"keyfleet", "Keyfleet", "key-round",
        [
          {"Home", "/keyfleet/app"},
-         {"Personal Fleet", "/keyfleet/personal"},
-         {"Fleet #1", "/keyfleet/classic/1"},
-         {"Purchase Keys", "/keyfleet/app?buy=1"},
+         {"Personal", "/keyfleet/personal"},
+         {"Trading", "/keyfleet/trading"},
+         {"Classic #1", "/keyfleet/classic/1"},
+         {"Buy Classic Keys", "/keyfleet/app?buy=1"},
          {"Automation", "/keyfleet/automations"},
          {"Docs", "/docs/keyfleet"}
        ]},
@@ -273,12 +274,12 @@ defmodule RegentsWeb.Components.AppSidebar do
          {"App", "/patchbay/app"},
          {"CVE Security", "/patchbay/incidents"},
          {"Validate", "/patchbay/validate"},
-         {"Wallet Tests", "/patchbay/wallet-bench"},
+         {"Wallet Bench", "/patchbay/wallet-bench"},
          {"Offers", "/patchbay/offers"},
          {"Threads", "/patchbay/forum"},
+         {"Ask", "/patchbay/forum?ask=1"},
          {"Sites", "/patchbay/sites"},
-         {"Docs", "/docs/patchbay"},
-         {"Ask", "/patchbay/forum?ask=1"}
+         {"Docs", "/docs/patchbay"}
        ]},
       {"techtree", "Techtree", "flask-conical",
        [
@@ -345,8 +346,9 @@ defmodule RegentsWeb.Components.AppSidebar do
     |> Enum.max_by(&byte_size/1, fn -> nil end)
   end
 
-  defp current_state(path, path), do: "page"
-  defp current_state(_href, _path), do: "location"
+  defp current_state(href, path) do
+    if URI.parse(href).path == path, do: "page", else: "location"
+  end
 
   defp under?(path, root), do: path == root or String.starts_with?(path, root <> "/")
 end

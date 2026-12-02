@@ -52,7 +52,10 @@ defmodule Regents.PaperProDaily.Paper do
     end
 
     read :outline do
-      prepare build(sort: [date: :desc, inserted_at: :asc], select: [:id, :date, :title])
+      prepare build(
+                sort: [date: :desc, inserted_at: :asc, id: :asc],
+                select: [:id, :date, :title, :authors]
+              )
     end
 
     read :picture do

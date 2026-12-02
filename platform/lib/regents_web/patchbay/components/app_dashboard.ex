@@ -1130,7 +1130,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
           <span>
             Showing {length(@webmcp_page.sites)} of {format_int(@webmcp_page.total)} indexed WebMCP sites
           </span>
-          <a href={~p"/patchbay/sites"}>Browse full WebMCP site directory →</a>
+          <a href={SiteDirectory.page_url(@webmcp_page, 1)}>Browse full WebMCP site directory →</a>
         </div>
       </div>
 

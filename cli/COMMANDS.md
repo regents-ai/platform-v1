@@ -7,6 +7,8 @@ Public reads need no sign-in, pairing or wallet:
 
 | Command after `regents protocol` | HTTP request |
 | --- | --- |
+| `guides search <query>` | `GET /api/v1/docs/search?query=…` |
+| `guides read <path>` | `GET /api/v1/docs/read?path=…` |
 | `products list` | `GET /api/v1/products` |
 | `products get <product>` | `GET /api/v1/products/{product}` |
 | `research list` | `GET /api/v1/reading/papers` |

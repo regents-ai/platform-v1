@@ -24,6 +24,10 @@ defmodule RegentsWeb.Patchbay.AssistAPI.RunController do
   def show(conn, %{"id" => id}),
     do: send_answer(conn, get_assist(conn.assigns.current_profile, id))
 
+  defp send_answer(conn, {:accepted, %{assist_url: url} = body}) do
+    conn |> put_resp_header("location", url) |> put_status(:accepted) |> json(body)
+  end
+
   defp send_answer(conn, {status, body}),
     do: conn |> wait_header(body) |> put_status(status) |> json(body)
 

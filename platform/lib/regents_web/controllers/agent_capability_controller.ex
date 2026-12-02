@@ -7,7 +7,7 @@ defmodule RegentsWeb.AgentCapabilityController do
 
   def action(conn, _options) do
     action = action_name(conn)
-    resource = if action == :stake_summary, do: Public, else: Account
+    resource = if action in [:stake_summary, :docs_search, :docs_read], do: Public, else: Account
     context = %{patchbay_limit_key: ClientAddress.tag(conn)}
     actor = conn.assigns[:actor]
 
@@ -25,6 +25,10 @@ defmodule RegentsWeb.AgentCapabilityController do
 
     answer(put_resp_header(conn, "cache-control", "no-store"), result)
   end
+
+  defp inputs(%{method: method} = conn, action)
+       when method in ["GET", "HEAD"] and action in [:docs_search, :docs_read],
+       do: {:ok, fetch_query_params(conn).query_params}
 
   defp inputs(%{method: method} = conn, action)
        when method in ["GET", "HEAD"] and action in [:stake_summary, :redeem_summary] do
@@ -91,6 +95,7 @@ defmodule RegentsWeb.AgentCapabilityController do
 
   defp status("wallet_required"), do: 409
   defp status("profile_not_created"), do: 404
+  defp status("page_not_found"), do: 404
   defp status("rate_limited"), do: 429
   defp status("read_only"), do: 403
   defp status(_code), do: 422

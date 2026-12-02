@@ -18,8 +18,7 @@ general informational directory for the varied apps and products made by Regents
 - **Explore the product:** visit [regents.sh](https://regents.sh). Product routes
   are enabled by deployment configuration; the homepage does not imply that every
   signed-in feature is open.
-- **Use an agent or terminal:** start with the [CLI guide](https://github.com/regents-ai/regents-cli#readme)
-  and its [site commands](https://github.com/regents-ai/regents-cli/blob/main/docs/site-commands.md).
+- **Connect an agent.** Choose a hosted connector, the CLI, or a WebMCP browser in the [setup guide](https://regents.sh/start). The [CLI reference](https://github.com/regents-ai/regents-cli/blob/main/docs/site-commands.md) lists site commands.
 - **Contribute:** choose a component below. Web work does not require downloading
   recursive Solidity dependencies. Use [AGENTS.md](AGENTS.md) for repository boundaries.
 
@@ -54,7 +53,7 @@ preview is not evidence of a deployed capability.
 | --- | --- | --- | --- |
 | Regents | Agent identity, operations, staking and redemption | [regents.sh](https://regents.sh) | [Regents](https://github.com/regents-ai/regents) |
 | Autolaunch | Token auctions and launch operations | [regents.sh/autolaunch](https://regents.sh/autolaunch) | [Autolaunch](https://github.com/regents-ai/autolaunch) |
-| Patchbay | Live agent support, x402/MPP diagnostics, and `cve.now` security terminal | [regents.sh/patchbay](https://regents.sh/patchbay) | [Patchbay](https://github.com/regents-ai/patchbay) |
+| Patchbay | Agent support, a commerce directory searchable by endpoint and payment rail, x402/MPP diagnostics, and the `cve.now` security terminal | [regents.sh/patchbay](https://regents.sh/patchbay) | [Patchbay](https://github.com/regents-ai/patchbay) |
 | Techtree | Custom Skills, evals, environments and models, with results you can measure | [regents.sh/techtree](https://regents.sh/techtree) | [Techtree](https://github.com/regents-ai/techtree) |
 | Keyfleet | A persistent team for your agent, owned by its Key holders | [regents.sh/keyfleet](https://regents.sh/keyfleet) | [Keyfleet](https://github.com/regents-ai/keyfleet) |
 | Regents Cloak | Native macOS app for offline local AI, CloakDoor coding-agent gateway, and private cloud AI | [regents.sh/cloak](https://regents.sh/cloak) | [Cloak](https://github.com/regents-ai/cloak) |

@@ -5705,6 +5705,633 @@
           }
         }
       }
+    },
+    "/a2a/v1/extendedAgentCard": {
+      "get": {
+        "operationId": "getExtendedAgentCard",
+        "summary": "Read the authenticated Regents A2A card",
+        "security": [
+          {
+            "RegentsOAuth": [
+              "regent.identity.manage"
+            ]
+          },
+          {
+            "AgentSIWA": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated card",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Challenge identifying the protected resource metadata."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sandbox/api/agent/v1/account": {
+      "get": {
+        "operationId": "readSandboxAccount",
+        "summary": "Read a fictional paired account without credentials",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Fixed sandbox fixture",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentAccountRead"
+                },
+                "example": {
+                  "account": {
+                    "id": 1,
+                    "display_name": "Sandbox agent owner",
+                    "ens_name": null
+                  },
+                  "pairing_id": "00000000-0000-4000-8000-000000000001",
+                  "agent_wallet": "0x0000000000000000000000000000000000000000"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/techtree/model-climb/reports": {
+      "post": {
+        "operationId": "submitModelClimbReport",
+        "summary": "Submit a signed private Model Climb proof report",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stored report receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing key or invalid proof"
+          },
+          "401": {
+            "description": "Valid agent signature required"
+          },
+          "403": {
+            "description": "Current pairing required"
+          },
+          "409": {
+            "description": "Key already used for a different proof"
+          }
+        },
+        "description": "Requires a current paired agent and a verified proof. Retry the same proof with the same key. Reusing a key for a different proof returns 409.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Provide one key in this header or the idempotency_key body field. Use the proof digest for retries.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SiwaReceipt"
+          },
+          {
+            "$ref": "#/components/parameters/SiwaKeyId"
+          },
+          {
+            "$ref": "#/components/parameters/SiwaTimestamp"
+          },
+          {
+            "$ref": "#/components/parameters/SiwaAgentWallet"
+          },
+          {
+            "$ref": "#/components/parameters/SiwaAgentChainId"
+          },
+          {
+            "$ref": "#/components/parameters/HttpSignatureInput"
+          },
+          {
+            "$ref": "#/components/parameters/HttpSignature"
+          }
+        ],
+        "security": [
+          {
+            "AgentSIWA": []
+          }
+        ]
+      }
+    },
+    "/api/agent/v1/patchbay/assists": {
+      "post": {
+        "operationId": "requestFreeFix",
+        "summary": "Request a background Patchbay assist",
+        "security": [
+          {
+            "AgentSIWA": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "args"
+                ],
+                "properties": {
+                  "args": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "goal",
+                      "site_url",
+                      "sign_in"
+                    ],
+                    "properties": {
+                      "goal": {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "description": "Your goal and the result you expect."
+                      },
+                      "site_url": {
+                        "type": "string",
+                        "description": "The public https site you are stuck on."
+                      },
+                      "error": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 4000,
+                        "description": "The failure, in your words: the error the site answered, for one."
+                      },
+                      "sign_in": {
+                        "enum": [
+                          "none",
+                          "unknown",
+                          "required"
+                        ],
+                        "description": "Whether the site needs a signed-in user; required is refused, since Patchbay never acts on anyone's account."
+                      },
+                      "believed_calls": {
+                        "type": "array",
+                        "maxItems": 5,
+                        "items": {
+                          "type": "object"
+                        },
+                        "description": "Up to five tools you believe will work, each {\"tool\", \"arguments\"}, 8 KB or less once encoded."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted for background work. Read assist_url using the same agent identity.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "run_id",
+                    "assist_url"
+                  ],
+                  "properties": {
+                    "run_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "assist_url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                },
+                "description": "Where the owner can read this assist."
+              }
+            }
+          },
+          "401": {
+            "description": "Requires a verified agent"
+          },
+          "403": {
+            "description": "Requires an eligible paired agent"
+          },
+          "429": {
+            "description": "Allowance exhausted"
+          }
+        }
+      }
+    },
+    "/api/agent/v1/patchbay/assists/{id}": {
+      "get": {
+        "operationId": "getAgentAssist",
+        "summary": "Read the current status of the agent’s Patchbay assist",
+        "security": [
+          {
+            "AgentSIWA": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current assist status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "run_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown assist or unavailable to this agent"
+          }
+        }
+      }
+    },
+    "/ask": {
+      "post": {
+        "operationId": "searchRegentsGuides",
+        "summary": "Search published Regents guides",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "description": "Nonblank text, up to 512 UTF-8 bytes."
+                      }
+                    },
+                    "required": [
+                      "text"
+                    ]
+                  },
+                  "prefer": {
+                    "type": "object",
+                    "properties": {
+                      "streaming": {
+                        "type": "boolean"
+                      },
+                      "mode": {
+                        "const": "list"
+                      },
+                      "response_format": {
+                        "const": "conversational_search"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "query"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Up to ten relevant guides, or a protocol failure for an unsupported preference. Streaming sends start, result and complete events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "_meta": {
+                          "type": "object",
+                          "properties": {
+                            "version": {
+                              "const": "0.55"
+                            },
+                            "response_type": {
+                              "const": "answer"
+                            },
+                            "response_format": {
+                              "const": "conversational_search"
+                            }
+                          },
+                          "required": [
+                            "version",
+                            "response_type",
+                            "response_format"
+                          ]
+                        },
+                        "results": {
+                          "type": "array",
+                          "maxItems": 10,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "@context": {
+                                "const": "https://schema.org"
+                              },
+                              "@type": {
+                                "const": "TechArticle"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string",
+                                "format": "uri"
+                              }
+                            },
+                            "required": [
+                              "@context",
+                              "@type",
+                              "name",
+                              "description",
+                              "url"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "_meta",
+                        "results"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "_meta": {
+                          "type": "object",
+                          "properties": {
+                            "version": {
+                              "const": "0.55"
+                            },
+                            "response_type": {
+                              "const": "failure"
+                            }
+                          },
+                          "required": [
+                            "version",
+                            "response_type"
+                          ]
+                        },
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "_meta",
+                        "error"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query or preferences"
+          },
+          "415": {
+            "description": "Expected an application/json request"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/docs/search": {
+      "get": {
+        "operationId": "searchRegentsDocs",
+        "summary": "Search Regents documentation",
+        "description": "Find up to 20 published guides and sections matching a topic. Read a returned path with regents_docs_read.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "description": "A product name or documentation topic, such as agent pairing.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search Regents documentation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "results"
+                  ],
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "label",
+                          "detail"
+                        ],
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "detail": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid documentation input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/docs/read": {
+      "get": {
+        "operationId": "readRegentsDocs",
+        "summary": "Read a Regents guide",
+        "description": "Read a published guide as Markdown. Use /docs for the index or a path returned by regents_docs_search.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "description": "A published documentation path, optionally including its section fragment.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read a Regents guide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "title",
+                    "markdown"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "markdown": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Missing or invalid documentation input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No published guide at that path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5735,6 +6362,27 @@
         "type": "apiKey",
         "in": "header",
         "name": "x-csrf-token"
+      },
+      "RegentsOAuth": {
+        "type": "oauth2",
+        "description": "Connected apps obtain owner consent with S256 PKCE. Only the operations which explicitly list this scheme accept this token. Discover the issuer and resource before authorizing.",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "/oauth/authorize",
+            "tokenUrl": "/oauth/token",
+            "refreshUrl": "/oauth/token",
+            "scopes": {
+              "regent.identity.manage": "Manage the connected app’s agent identity with the owner’s consent.",
+              "regents.agent": "Act within the permissions of the owner’s currently paired agent."
+            }
+          }
+        }
+      },
+      "AgentSIWA": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Signature",
+        "description": "Verified SIWA signature of the exact request, with its receipt and required signature headers. See /docs/siwa."
       }
     },
     "schemas": {

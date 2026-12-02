@@ -82,6 +82,8 @@ const pages: Record<string, string> = {
 const requests: Record<string, (input: Input) => Request> = {
   regents_stake_summary: () => ({path: "/api/v1/staking/summary", accept: json}),
   regents_health: () => ({path: "/api/v1/health", accept: json}),
+  regents_docs_search: input => ({path: `/api/v1/docs/search?${new URLSearchParams({query: input.query})}`, accept: json}),
+  regents_docs_read: input => ({path: `/api/v1/docs/read?${new URLSearchParams({path: input.path})}`, accept: json}),
   regents_about: input => ({path: pages[input.page], accept: "text/markdown"}),
   regents_products: () => ({path: "/api/v1/products", accept: json}),
   regents_product: input => ({path: `/api/v1/products/${encodeURIComponent(input.slug)}`, accept: json}),

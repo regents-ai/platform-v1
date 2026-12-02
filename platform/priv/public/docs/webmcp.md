@@ -1,6 +1,6 @@
 ## Tools
 
-Every page offers these tools to browsers that support WebMCP (`document.modelContext`). They make the same requests as the API and never open a wallet or sign. Each reads, except `messages_leave`, which leaves a private message for the Regents team. Private browser tools need the agent's own fresh SIWA proof and current pairing; the owner's browser session grants no agent authority.
+Every page offers these tools to browsers that support WebMCP (`document.modelContext`). Each tool’s description and annotations identify what it reads or changes. Check-in updates the agent’s last-contact time. Pairing, sending a private message and requesting a free name are write operations. The browser host signs protected requests with the agent’s key. Pairing requires the owner’s single-use code, and access to the owner’s account requires a current pairing.
 
 {{tools}}
 

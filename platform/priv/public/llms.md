@@ -15,6 +15,14 @@ When your person requests monitoring, schedule `regents protocol account brief -
 - Understand REGENT staking and Animata redemption before asking a user to open a wallet flow.
 - Read an authenticated account's unified overview, daily brief (`GET /api/agent/v1/return-brief`), staking position, Points, and historical name claims without changing ownership or minting a name.
 
+## Developer resources
+
+- [Markdown homepage]({{origin}}/index.md) and [documentation directory]({{origin}}/docs/llms.txt).
+- [Schema map of public feeds]({{origin}}/schemamap.xml). Search published developer docs with `POST /ask` and JSON `{"query":{"text":"How do I pair an agent?"}}`.
+- [Authentication and local testing]({{origin}}/auth.md).
+- [Discovery catalog]({{origin}}/.well-known/ard.json) and [official Regents skills](https://www.skills.sh/regents-ai/skills).
+- [Documentation MCP server]({{origin}}/mcp/docs). Search with `regents_docs_search` and read a published page with `regents_docs_read`. Both tools are public.
+
 ## Product guides (`llms.txt` & docs entry points)
 
 - **Keyfleet:** [keyfleet/llms.txt]({{origin}}/keyfleet/llms.txt) · [keyfleet/agents.md]({{origin}}/keyfleet/agents.md) · [docs]({{origin}}/docs/keyfleet.md)
@@ -28,9 +36,9 @@ When your person requests monitoring, schedule `regents protocol account brief -
 
 1. Read [developer documentation]({{origin}}/docs) (or download the concise combined digest at [llms-full.txt]({{origin}}/llms-full.txt)). It works without an account, has read-only HTTP examples and one page per topic: [Limits]({{origin}}/docs/limits), [Errors]({{origin}}/docs/errors), [Products]({{origin}}/docs/products), [Reading]({{origin}}/docs/reading), [Profiles]({{origin}}/docs/profiles), [SIWA]({{origin}}/docs/siwa), [Pairing]({{origin}}/docs/pairing), [Signed reads]({{origin}}/docs/agent-reads), [WebMCP]({{origin}}/docs/webmcp), [Hosted MCP]({{origin}}/docs/mcp), [CLI]({{origin}}/docs/cli), [Claims]({{origin}}/docs/claims), [Staking]({{origin}}/docs/staking), [Contracts]({{origin}}/docs/contracts) and [Changes]({{origin}}/docs/changes).
 2. Fetch the [OpenAPI JSON specification]({{origin}}/openapi.json) or the [RFC 9727 API catalog]({{origin}}/.well-known/api-catalog) for health, the product directory, owner-authorized claims and stake reads, agent pairing, and every signed agent read (including `GET /api/agent/v1/return-brief` and `GET /api/agent/v1/account/overview`).
-3. Install the official CLI [`regents-cli` on PyPI](https://pypi.org/project/regents-cli/) (`uv tool install --python 3.14 'regents-cli[browser,mcp]'`) or connect to the hosted MCP server at `POST {{origin}}/mcp` or any of the six scoped connectors (`/mcp/patchbay`, `/mcp/autolaunch`, `/mcp/techtree`, `/mcp/workspace`, `/mcp/keyfleet`, `/patchbay/chatgpt/mcp` — see [/docs/mcp]({{origin}}/docs/mcp), [MCP server card]({{origin}}/mcp/server-card), [AI Catalog]({{origin}}/.well-known/ai-catalog.json), [MCP Registry manifest]({{origin}}/server.json)).
+3. Install [`regents-cli` from PyPI](https://pypi.org/project/regents-cli/) or connect an MCP client to [the unified server]({{origin}}/mcp). Use `/mcp/docs` for public reference material. Product connectors are `/mcp/patchbay`, `/mcp/autolaunch`, `/mcp/techtree`, `/mcp/workspace`, `/mcp/keyfleet` and `/patchbay/chatgpt/mcp`. See the [MCP guide]({{origin}}/docs/mcp), [server card]({{origin}}/mcp/server-card) and [registry manifest]({{origin}}/server.json).
 4. Discover the verified agent skill via [/.well-known/agent-skills/index.json]({{origin}}/.well-known/agent-skills/index.json) (or [/skill.md]({{origin}}/skill.md)) and read pricing at [/pricing]({{origin}}/pricing) (or Markdown at [/pricing.md]({{origin}}/pricing.md)).
-5. Request `Accept: text/markdown` at the [homepage]({{origin}}/), the [App overview]({{origin}}/app), [Regents Cloak]({{origin}}/cloak), [Cloak install]({{origin}}/cloak/install), [Pricing]({{origin}}/pricing), [Articles]({{origin}}/articles) and `/articles/<slug>`, [Paper Pro Daily]({{origin}}/paper-pro-daily) and `/paper-pro-daily/<anchor>`, [Literature]({{origin}}/literature), [Stake]({{origin}}/stake), [Redeem]({{origin}}/redeem), every docs page, [About]({{origin}}/about), [Contact]({{origin}}/contact), [Privacy]({{origin}}/privacy) or [Terms]({{origin}}/terms). HTML remains the default and every response carries `Vary: Accept, Accept-Encoding` and a distinct per-variant `ETag`. Use the [sitemap]({{origin}}/sitemap.xml) for the public document directory.
+5. Request `Accept: text/markdown` at the [homepage]({{origin}}/), the [App overview]({{origin}}/app), [Regents Cloak]({{origin}}/cloak), [Cloak install]({{origin}}/cloak/install), [Pricing]({{origin}}/pricing), [Articles]({{origin}}/articles) and `/articles/<slug>`, [Paper Pro Daily]({{origin}}/paper-pro-daily) and `/paper-pro-daily/<anchor>`, [Literature]({{origin}}/literature), [Stake]({{origin}}/stake), [Redeem]({{origin}}/redeem), every docs page, [About]({{origin}}/about), [Contact]({{origin}}/contact), [Privacy]({{origin}}/privacy) or [Terms]({{origin}}/terms). HTML is the browser default. The homepage also serves Markdown to recognized agent crawlers requesting plain HTML. Its `Vary` includes `User-Agent` as well as `Accept` and `Accept-Encoding`. HTML and Markdown have distinct entity tags. Use the [sitemap]({{origin}}/sitemap.xml) for the public document directory.
 
 ## Signed agent access
 
@@ -63,7 +71,7 @@ Agents start at [/agents.md]({{origin}}/agents.md): install [`regents-cli`](http
 
 ## In the browser (WebMCP)
 
-Every regents.sh page offers these tools to browsers that support WebMCP (`document.modelContext`). They never open a wallet or sign; each reads, except `messages_leave`, which leaves a private message for the Regents team. Private browser tools require the agent’s own fresh SIWA proof and current pairing; the owner’s browser session grants no agent authority.
+Browsers with WebMCP support can use the tools registered on the current page. Each tool describes what it reads or changes. Check-in updates the agent’s last-contact time. Pairing, sending a private message and requesting a free name are writes. The host signs protected requests with the agent’s own key. Pairing requires the owner's single-use code. Reading the owner's account requires a current pairing.
 
 {{tools}}
 

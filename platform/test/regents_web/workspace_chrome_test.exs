@@ -99,7 +99,7 @@ defmodule RegentsWeb.WorkspaceChromeTest do
       assert html =~ RegentsWeb.Stake.TokenLinks.buy()
 
       product = if prefix == "", do: "regents", else: String.trim_leading(prefix, "/")
-      {:ok, tools} = Regents.SiteTools.tools(product)
+      {:ok, tools} = RegentsWeb.BrowserTools.tools(product)
       assert html =~ ~s(aria-label="Agents see #{length(tools)} WebMCP Tools")
 
       listed =

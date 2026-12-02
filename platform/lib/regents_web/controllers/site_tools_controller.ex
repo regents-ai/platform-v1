@@ -8,6 +8,7 @@ defmodule RegentsWeb.SiteToolsController do
   use RegentsWeb, :controller
 
   alias Regents.SiteTools
+  alias RegentsWeb.BrowserTools
 
   @errors %{
     "site_not_found" =>
@@ -20,7 +21,8 @@ defmodule RegentsWeb.SiteToolsController do
   # Every site in one answer: the sites read, the ones that could not be read
   # right now, and how an agent connects to siwa-server.
   def index(conn, _params) do
-    {read, unreachable} = Enum.split_with(SiteTools.every_site(), &match?({_site, {:ok, _}}, &1))
+    {read, unreachable} =
+      Enum.split_with(BrowserTools.every_site(), &match?({_site, {:ok, _}}, &1))
 
     json(conn, %{
       sites: for({site, {:ok, tools}} <- read, do: %{site: SiteTools.name(site), tools: tools}),
@@ -34,7 +36,7 @@ defmodule RegentsWeb.SiteToolsController do
   end
 
   def show(conn, %{"site" => site}) do
-    case SiteTools.tools(site) do
+    case BrowserTools.tools(site) do
       {:ok, tools} -> json(conn, %{site: SiteTools.name(site), tools: tools})
       {:error, :unknown_site} -> refuse(conn, "site_not_found")
       {:error, :unreachable} -> refuse(conn, "site_unreachable")

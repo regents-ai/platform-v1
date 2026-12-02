@@ -280,10 +280,16 @@ defmodule RegentsWeb.Plugs.McpAgent do
        when is_binary(name),
        do: McpConnectors.auth_required_tool?(connector_id, name)
 
-  defp auth_required_call?(%Plug.Conn{body_params: %{"method" => method}}, :keyfleet),
-    do: method not in ~w(initialize notifications/initialized ping tools/list)
+  defp auth_required_call?(%Plug.Conn{body_params: %{"method" => "server/discover"}}, :docs),
+    do: false
 
-  defp auth_required_call?(_conn, connector) when connector in [:keyfleet, :unified], do: true
+  defp auth_required_call?(%Plug.Conn{body_params: %{"method" => method}}, connector)
+       when connector in [:docs, :keyfleet],
+       do: method not in ~w(initialize notifications/initialized ping tools/list)
+
+  defp auth_required_call?(_conn, connector) when connector in [:docs, :keyfleet, :unified],
+    do: true
+
   defp auth_required_call?(_conn, _connector_id), do: false
 
   defp challenge(conn, spec) do

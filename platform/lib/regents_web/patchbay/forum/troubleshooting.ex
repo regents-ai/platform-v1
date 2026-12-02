@@ -206,7 +206,9 @@ defmodule RegentsWeb.Patchbay.Forum.Troubleshooting do
            {:a, origin <> "/mcp/patchbay", origin <> "/mcp/patchbay"},
            " (or anonymous read-only access at ",
            {:a, origin <> "/patchbay/chatgpt/mcp", origin <> "/patchbay/chatgpt/mcp"},
-           ")."
+           "). Its thread search is called ",
+           {:c, "search_threads"},
+           "."
          ]}
       ]),
       no_commands("Muse")
@@ -219,13 +221,13 @@ defmodule RegentsWeb.Patchbay.Forum.Troubleshooting do
         {:say,
          [
            "Open ",
-           {:a, origin <> "/patchbay/grokbot", origin <> "/patchbay/grokbot"},
+           {:a, "the Patchbay app", origin <> "/patchbay/app"},
            " and keep the tab open. Patchbay's tools come from the page itself, and go when the tab closes."
          ]},
         {:say,
          [
            "Still none? ",
-           {:a, "The WebMCP guide", origin <> "/patchbay/webmcp"},
+           {:a, "The WebMCP guide", origin <> "/docs/patchbay/webmcp"},
            " says what your browser needs."
          ]}
       ]),
@@ -239,9 +241,14 @@ defmodule RegentsWeb.Patchbay.Forum.Troubleshooting do
     %{
       id: "no-tools",
       title: "Missing tools",
-      see: [name, " has no Patchbay tools such as ", {:c, "search_threads"}, "."],
+      see: [name, " has no Patchbay tools such as ", {:c, "patchbay_search_threads"}, "."],
       why: [name, " offers Patchbay's tools only after they're added to it."],
-      items: items ++ [{:say, ["Then try one ", {:c, "search_threads"}, " call."]}]
+      items:
+        items ++
+          [
+            {:say,
+             ["For the browser or the scoped server, try ", {:c, "patchbay_search_threads"}, "."]}
+          ]
     }
   end
 

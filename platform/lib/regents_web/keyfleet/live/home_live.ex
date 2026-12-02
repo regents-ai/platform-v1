@@ -51,7 +51,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
   alias RegentsWeb.Account.Identity
   alias RegentsWeb.Components.KeyfleetActivationBanner, as: ActivationBanner
   alias RegentsWeb.Keyfleet.Components.BuyKey
-  alias RegentsWeb.Keyfleet.{FleetNow, PublicDocuments, SharedFigures, ShellLive}
+  alias RegentsWeb.Keyfleet.{FleetNow, PublicDocuments, SharedFigures, ShellLive, TradingLive}
 
   @classic "fleet_tech_classic"
 
@@ -222,7 +222,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
     InfluencerCurve.format_usdc(InfluencerCurve.price_at(paid_supply, base_price, quad_slope))
   end
 
-  defp directory_path(:trading, entry), do: "/keyfleet/fleets/#{entry.id}/trading"
+  defp directory_path(:trading, entry), do: TradingLive.board_path(entry.id)
   defp directory_path(:influencer, entry), do: "#{entry.path}/curve"
   defp directory_path(_kind, entry), do: entry.path
 
@@ -316,6 +316,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
     <RegentsWeb.Keyfleet.Layouts.page_frame
       id="public-home"
       current_path="/keyfleet/app"
+      sidebar_section={if @buy_open, do: ~p"/keyfleet/app?buy=1"}
       account_control={@account_control}
     >
       <main>

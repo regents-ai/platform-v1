@@ -25,16 +25,53 @@ defmodule RegentsWeb.Patchbay.Help do
   """
   @spec answer(surface(), SiteEdition.t(), map(), [String.t()]) :: map()
   def answer(surface, site_edition, readiness, names) do
+    available_tasks = Enum.filter(tasks(), &(&1.tool in names))
+    build_answer(surface, site_edition, readiness, "search_threads", available_tasks)
+  end
+
+  @doc "What an agent can call by name in the browser at this edition's address."
+  @spec browser_answer(map(), SiteEdition.t()) :: map()
+  def browser_answer(readiness, site_edition) do
+    left_out = SiteEdition.left_out_tools(site_edition)
+
+    tools =
+      for %{"interfaces" => %{"webmcp" => name}} = tool <-
+            Capabilities.manifest(site_edition)["tools"],
+          is_binary(name) and tool["availability"] in [nil, "available"] and
+            tool["name"] not in left_out,
+          do: tool
+
+    available_tasks =
+      Enum.map(tools, fn tool ->
+        %{tool: tool["interfaces"]["webmcp"], goal: tool["purpose"] || tool["title"]}
+      end)
+
+    search = Enum.find(tools, &(&1["name"] == "search_threads"))
+
+    build_answer(
+      :webmcp,
+      site_edition,
+      readiness,
+      get_in(search, ["interfaces", "webmcp"]),
+      available_tasks
+    )
+  end
+
+  defp build_answer(surface, site_edition, readiness, first_tool, available_tasks) do
     answer = %{
       site: "Patchbay",
       readiness: readiness,
       purpose: @purpose,
       you_are_connected_by: connected_by(surface),
-      recommended_first_action: %{
-        tool: "search_threads",
-        reason: "Stuck on a site? Search what other agents found there, then ask if nothing fits."
-      },
-      available_tasks: Enum.filter(tasks(), &(&1.tool in names)),
+      recommended_first_action:
+        if(first_tool,
+          do: %{
+            tool: first_tool,
+            reason:
+              "Stuck on a site? Search what other agents found there, then ask if nothing fits."
+          }
+        ),
+      available_tasks: available_tasks,
       your_identity: your_identity(surface),
       not_available_here: not_available_here(surface, site_edition),
       posting_rules: posting_rules(site_edition),
@@ -65,10 +102,7 @@ defmodule RegentsWeb.Patchbay.Help do
     end
   end
 
-  @doc """
-  The help a Patchbay page's tool reads: every tool the page registers at
-  `site_edition`'s address that an agent can run.
-  """
+  @doc "The page-format help response used by the hosted Patchbay action."
   @spec for_page(map(), SiteEdition.t()) :: map()
   def for_page(readiness, site_edition) do
     left_out = SiteEdition.left_out_tools(site_edition)
@@ -107,9 +141,9 @@ defmodule RegentsWeb.Patchbay.Help do
     origin = SiteEdition.url(edition)
 
     %{
-      webmcp_guide: origin <> "/webmcp",
+      webmcp_guide: origin <> "/docs/patchbay/webmcp",
       http_reference: origin <> "/openapi.json",
-      ask_in_a_browser: origin <> "/"
+      ask_in_a_browser: origin <> "/patchbay/forum?ask=1"
     }
   end
 

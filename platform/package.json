@@ -14,7 +14,7 @@
     "@solana-program/token": "0.18.0",
     "@solana/kit": "8.6.0",
     "@vgpu/wgsl": "0.6.0",
-    "animejs": "4.5.0",
+    "animejs": "5.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "vgpu": "0.6.0",

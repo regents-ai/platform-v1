@@ -3,6 +3,7 @@
 The Reading API exposes three public Regents Labs collections with no sign-in, pairing, wallet, or API key required:
 
 - **Paper Pro Daily** (`{{origin}}/paper-pro-daily`): daily research paper analyses reviewed with ChatGPT Pro across agentic systems, finance, security, and AI research.
+- **Research Map** (`{{origin}}/paper-pro-daily/map`): browse the published archive by topic, pan or zoom, and open any paper's full analysis.
 - **Articles** (`{{origin}}/articles`): published essays, release notes, and technical writeups from Regents Labs.
 - **Literature — AI & Sci-Fi** (`{{origin}}/literature`): science-fiction books about artificial minds scored on humanity and AI outlook.
 

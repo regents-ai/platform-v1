@@ -3,7 +3,7 @@ defmodule RegentsWeb.PublicDocuments do
 
   @directory Application.app_dir(:regents, "priv/public")
   @files Enum.map(
-           ~w(about contact llms agents skill pricing),
+           ~w(about auth contact llms agents skill pricing),
            &Path.join(@directory, &1 <> ".md")
          )
   for file <- @files, do: @external_resource(file)
@@ -78,7 +78,7 @@ defmodule RegentsWeb.PublicDocuments do
   | --- | --- | --- |
   #{Enum.map_join(@tools, "\n", &"| `#{&1["name"]}` | #{Map.fetch!(@needs, &1["requires"])} | #{&1["description"]} |")}\
   """
-  @documents ~w(/ /app /about /contact /pricing /changelog /privacy /terms /start /cloak /cloak/install /siwa /articles /paper-pro-daily /literature /stake /redeem /redeem/gallery) ++
+  @documents ~w(/ /app /about /contact /pricing /changelog /privacy /terms /start /cloak /cloak/install /cloak/download/mac /techtree /autolaunch /keyfleet /patchbay /siwa /articles /paper-pro-daily /literature /stake /redeem /redeem/gallery) ++
                RegentsWeb.Docs.Pages.paths()
   alias RegentsWeb.AgentGuides
   alias RegentsWeb.Autolaunch.PublicDocuments, as: AutolaunchDocuments
@@ -275,7 +275,7 @@ defmodule RegentsWeb.PublicDocuments do
 
   defp docs_document(page) do
     {title, _description} = RegentsWeb.Docs.heading(page)
-    %{title: title, markdown: RegentsWeb.Docs.markdown(page)}
+    %{title: title, markdown: RegentsWeb.Docs.markdown_file(page)}
   end
 
   @doc """
@@ -360,6 +360,21 @@ defmodule RegentsWeb.PublicDocuments do
 
   def llms, do: source("llms")
 
+  @doc "A linked directory of the public documentation, in its navigation order."
+  def docs_llms do
+    sections =
+      Enum.map_join(RegentsWeb.Docs.Pages.products(), "\n\n", fn product ->
+        links =
+          for group <- product.groups, page <- group.pages do
+            "- [#{page.name}](#{url(page.path <> ".md")}) — #{page.description}"
+          end
+
+        "## #{product.name}\n\n" <> Enum.join(links, "\n")
+      end)
+
+    "# Regents Labs developer documentation\n\n" <> sections <> "\n"
+  end
+
   @doc """
   Concise combined developer documentation and discovery digest served at `/llms-full.txt`.
 
@@ -415,6 +430,21 @@ defmodule RegentsWeb.PublicDocuments do
   def agents, do: source("agents")
   def skill, do: source("skill")
   def pricing, do: source("pricing")
+
+  def auth, do: source("auth")
+
+  def sandbox_account do
+    get_in(@openapi, [
+      "paths",
+      "/sandbox/api/agent/v1/account",
+      "get",
+      "responses",
+      "200",
+      "content",
+      "application/json",
+      "example"
+    ])
+  end
 
   @doc """
   Selects the Is Agentic site-type lens (`content`, `business`, or `app`) for a
@@ -489,7 +519,7 @@ defmodule RegentsWeb.PublicDocuments do
       description: description,
       canonical: url(path),
       share_image: %{url: paper_share_image(path), size: {1200, 630}, alt: title},
-      markdown?: true
+      markdown?: Regex.match?(~r/\A\/[0-9a-f]{8}\z/i, rest)
     }
   end
 
@@ -510,12 +540,19 @@ defmodule RegentsWeb.PublicDocuments do
     }
   end
 
-  defp markdown_available?(path) do
-    path in documents() or
-      (String.starts_with?(path, "/articles/") and
-         not String.starts_with?(path, "/articles/covers/") and
-         path != "/articles/feed.xml")
-  end
+  def markdown_twin("/"), do: "/index.md"
+
+  # These sites use agents.md for the installation instructions. The agent
+  # directory at /agents is a different document.
+  def markdown_twin(path)
+      when path in ~w(/agents /keyfleet/agents /techtree/agents /autolaunch/agents /patchbay/agents),
+      do: path <> "/index.md"
+
+  def markdown_twin(path), do: path <> ".md"
+
+  defp markdown_available?("/articles/" <> slug), do: valid_article_slug?(slug)
+
+  defp markdown_available?(path), do: not private_route?(path) and path in documents()
 
   # `/autolaunch/docs` 301s to `/docs/autolaunch`; should anything still render
   # metadata for the old address, it names the one canonical URL.
@@ -953,33 +990,70 @@ defmodule RegentsWeb.PublicDocuments do
     }
   end
 
-  @doc "AI Catalog 1.0 discovery document at `/.well-known/ai-catalog.json`."
-  def ai_catalog do
-    scoped_entries =
-      Enum.map(RegentsWeb.McpConnectors.scoped(), fn spec ->
+  @doc "Agentic Resource Discovery manifest for the public guides and protocols."
+  def ard_catalog do
+    connectors = [RegentsWeb.McpConnectors.fetch!(:unified) | RegentsWeb.McpConnectors.scoped()]
+
+    entries =
+      Enum.map(connectors, fn spec ->
         %{
-          "identifier" => "urn:air:regents.sh:mcp:#{spec.slug}",
+          "identifier" => "urn:air:regents.sh:mcp:#{spec.slug || "regents"}",
+          "displayName" => spec.title,
+          "description" => spec.description,
           "type" => "application/mcp-server-card+json",
-          "url" => url(spec.server_card_path)
+          "url" => url(spec.server_card_path),
+          "representativeQueries" => spec.discovery_queries
         }
       end)
 
     %{
-      "specVersion" => "1.0",
       "entries" =>
-        [
-          %{
-            "identifier" => "urn:air:regents.sh:mcp:regents",
-            "type" => "application/mcp-server-card+json",
-            "url" => url("/mcp/server-card")
-          },
-          %{
-            "identifier" => "urn:air:regents.sh:a2a:regents",
-            "type" => "application/a2a-agent-card+json",
-            "url" => url("/.well-known/agent-card.json")
-          }
-        ] ++ scoped_entries
+        entries ++
+          [
+            %{
+              "identifier" => "urn:air:regents.sh:a2a:regents",
+              "displayName" => "Regents Labs agent",
+              "type" => "application/a2a-agent-card+json",
+              "url" => url("/.well-known/agent-card.json"),
+              "representativeQueries" => [
+                "Which tasks can another agent delegate to Regents?",
+                "How do I track a Regents agent task?"
+              ]
+            },
+            %{
+              "identifier" => "urn:air:regents.sh:api:regents",
+              "displayName" => "Regents Labs API",
+              "type" => "application/vnd.oai.openapi+json",
+              "url" => url("/openapi.json"),
+              "representativeQueries" => [
+                "Which HTTP endpoints does Regents support?",
+                "What parameters does a Regents API request need?"
+              ]
+            },
+            %{
+              "identifier" => "urn:air:regents.sh:skill:regents",
+              "displayName" => "Regents agent guide",
+              "type" => "application/agent-skills+md",
+              "url" => url("/skill.md"),
+              "representativeQueries" => [
+                "How do I connect my agent to Regents?",
+                "How can my paired agent read its account?"
+              ]
+            }
+          ]
     }
+  end
+
+  @doc "Legacy AI Catalog 1.0 discovery document."
+  def ai_catalog do
+    entries =
+      ard_catalog()["entries"]
+      |> Enum.filter(
+        &(&1["type"] in ["application/mcp-server-card+json", "application/a2a-agent-card+json"])
+      )
+      |> Enum.map(&Map.take(&1, ["identifier", "type", "url"]))
+
+    %{"specVersion" => "1.0", "entries" => entries}
   end
 
   @doc "Canonical MCP Server Card v1 document at `/mcp/server-card` and `/.well-known/mcp/server-card.json`."
@@ -988,8 +1062,7 @@ defmodule RegentsWeb.PublicDocuments do
       "$schema" => "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
       "name" => "io.github.regents-ai/regents",
       "title" => "Regents Labs",
-      "description" =>
-        "Unified Regents Labs MCP server for paired agents across Regents account overview, Keyfleet, Autolaunch, Patchbay, and Techtree.",
+      "description" => RegentsWeb.McpConnectors.fetch!(:unified).description,
       "version" => get_in(@openapi, ["info", "version"]) || "1.0.0",
       "websiteUrl" => url("/"),
       "repository" => %{
@@ -1006,8 +1079,7 @@ defmodule RegentsWeb.PublicDocuments do
       "$schema" => "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
       "name" => "io.github.regents-ai/regents",
       "title" => "Regents Labs",
-      "description" =>
-        "Unified Regents Labs MCP server for paired agents across Regents account overview, Keyfleet, Autolaunch, Patchbay, and Techtree.",
+      "description" => RegentsWeb.McpConnectors.fetch!(:unified).description,
       "version" => get_in(@openapi, ["info", "version"]) || "1.0.0",
       "websiteUrl" => url("/"),
       "remotes" => RegentsWeb.McpConnectors.all_remotes()
@@ -1071,18 +1143,19 @@ defmodule RegentsWeb.PublicDocuments do
 
     Host: #{url("")}
     Sitemap: #{url("/sitemap.xml")}
+    schemamap: #{url("/schemamap.xml")}
     """
   end
 
   @recurring_reads %{
     "patchbay" =>
-      {"sites list", "patchbay_list_sites", "read_site_directory",
+      {"sites list", "patchbay_list_sites", "patchbay_read_site_directory",
        "Compare the sites and tool versions you depend on with yesterday’s report."},
     "techtree" =>
       {"results list", "techtree_publications", "techtree_publications",
        "Record newly published benchmark results and link the evidence for each change."},
     "keyfleet" =>
-      {"fleets list", "keyfleet_fleets_list", "fleets_list",
+      {"fleets list", "keyfleet_fleets_list", "keyfleet_fleets_list",
        "Record newly listed fleets and changes to the fleets you follow."},
     "autolaunch" =>
       {"opportunities", "autolaunch_opportunities", "autolaunch_opportunities",

@@ -114,12 +114,13 @@ defmodule RegentsWeb.Endpoint do
 
   # Before the parsers, so a body they reject on an /api path is answered in
   # JSON like every other API error.
+  plug :homepage_agent_format
+
   plug RegentAgentAccess.Plug,
     documents: &RegentsWeb.Plugs.LaunchGate.document/1,
     guide: "/llms.txt"
 
-  # Canonical `.md` twins for individual Reading records (`/articles/<slug>.md`
-  # and `/paper-pro-daily/<anchor>.md`) with canonical Link and noindex headers.
+  # Explicit Markdown addresses for the same public document sources.
   plug RegentsWeb.Plugs.MarkdownTwin
 
   # After the error format is chosen, so a slash address is answered as any
@@ -160,6 +161,8 @@ defmodule RegentsWeb.Endpoint do
         "link",
         Enum.join(
           [
+            ~s(<#{origin}/index.md>; rel="alternate"; type="text/markdown"),
+            ~s(<#{origin}/sitemap.xml>; rel="sitemap"; type="application/xml"),
             ~s(<#{origin}/.well-known/api-catalog>; rel="api-catalog"),
             ~s(<#{origin}/openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json"),
             ~s(<#{origin}/llms.txt>; rel="describedby"; type="text/plain"),
@@ -173,6 +176,35 @@ defmodule RegentsWeb.Endpoint do
     end
   end
 
+  # The user agent selects a representation of the public homepage only. A
+  # caller that supplies a weighted Accept header keeps its own preferences.
+  defp homepage_agent_format(%Plug.Conn{method: method, request_path: "/"} = conn, _opts)
+       when method in ["GET", "HEAD"] do
+    conn =
+      Plug.Conn.register_before_send(conn, fn conn ->
+        vary =
+          RegentAgentAccess.merge_vary(["User-Agent" | Plug.Conn.get_resp_header(conn, "vary")])
+
+        Plug.Conn.put_resp_header(conn, "vary", vary)
+      end)
+
+    accepts = Plug.Conn.get_req_header(conn, "accept")
+
+    if accepts in [[], ["text/html"], ["*/*"]] and
+         Enum.any?(Plug.Conn.get_req_header(conn, "user-agent"), fn ua ->
+           Regex.match?(
+             ~r/\b(?:GPTBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|PerplexityBot|ora-agent)\b/i,
+             ua
+           )
+         end) do
+      Plug.Conn.put_req_header(conn, "accept", "text/markdown")
+    else
+      conn
+    end
+  end
+
+  defp homepage_agent_format(conn, _opts), do: conn
+
   defp limit_rate(%Plug.Conn{path_info: ["healthz"]} = conn, _opts),
     do: RegentAgentAccess.RateLimit.call(conn, rate_limit("default", 120))
 
@@ -184,8 +216,9 @@ defmodule RegentsWeb.Endpoint do
     if conn.halted, do: conn, else: RegentsWeb.Plugs.McpAgent.limit_pair(conn)
   end
 
-  defp limit_rate(%Plug.Conn{method: "POST", path_info: ["visit-log"]} = conn, _opts),
-    do: RegentAgentAccess.RateLimit.call(conn, rate_limit("default", 120))
+  defp limit_rate(%Plug.Conn{method: "POST", path_info: [path]} = conn, _opts)
+       when path in ["visit-log", "ask"],
+       do: RegentAgentAccess.RateLimit.call(conn, rate_limit("default", 120))
 
   defp limit_rate(
          %Plug.Conn{method: "POST", path_info: ["api", "v1", "techtree", "publications"]} = conn,

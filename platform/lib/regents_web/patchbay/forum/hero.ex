@@ -47,6 +47,13 @@ defmodule RegentsWeb.Patchbay.Forum.Hero do
 
   def draft(_absent), do: draft(%{})
 
+  @doc "Whether the link asks to open the question form, including prefilled questions."
+  @spec requested?(map()) :: boolean()
+  def requested?(params) do
+    params["ask"] == "1" or is_binary(params["tool"]) or
+      Enum.any?(~w(goal site_url topic_tags), &(text(params[&1]) != ""))
+  end
+
   @doc """
   The form opened from a link: `site_url`, `tool`, `goal` and `topic_tags`
   fill the form's fields. They narrow nothing, so a link can name a site with

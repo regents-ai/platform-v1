@@ -7,33 +7,49 @@ defmodule RegentsWeb.ShellLive.PaperProDaily do
   """
 
   import Phoenix.Component, only: [assign: 2]
-  import Phoenix.LiveView, only: [connected?: 1, push_event: 3, stream: 3, stream: 4]
+  import Phoenix.LiveView, only: [connected?: 1, stream: 3, stream: 4]
 
-  alias Regents.PaperProDaily
   alias Regents.PaperProDaily.Publication
   alias RegentsWeb.PaperProDaily.{Feed, Reading}
 
   @page_size 6
-  @events ~w(load_more toggle_research_list)
+  @events ~w(load_more toggle_research_list open_map_paper close_map_paper)
 
   def handles?(event), do: event in @events
 
   def init(socket),
     do: socket |> assign(paper_midnight: nil) |> cleared()
 
-  # A link to one paper goes to it within the feed; moving between papers keeps the
-  # feed as it is, so the reader's place and open papers stay.
+  def route(%{assigns: %{live_action: :paper_pro_daily_map}} = socket, %{
+        route_id: :paper_pro_daily
+      }) do
+    socket |> cleared() |> read_map() |> follow_midnight()
+  end
+
+  # A direct visit never loads the feed. If the feed is already open, its stream
+  # remains mounted while the paper is read so Back can restore the reader's place.
+  def route(%{assigns: %{route_params: %{"paper" => anchor}}} = socket, %{
+        route_id: :paper_pro_daily
+      }) do
+    socket
+    |> forget_midnight()
+    |> assign(paper: Feed.paper!(anchor), paper_topic_map: nil, map_paper: nil)
+  end
+
   def route(socket, %{route_id: :paper_pro_daily}) do
     socket
+    |> assign(paper: nil, paper_topic_map: nil, map_paper: nil)
     |> read_feed()
     |> follow_midnight()
-    |> go_to_paper(socket.assigns.route_params["paper"])
   end
 
   def route(socket, _route_spec), do: socket |> forget_midnight() |> cleared()
 
   # Midnight on the page: the new day's papers, and the next midnight after them.
-  def midnight(%{assigns: %{route_spec: %{route_id: :paper_pro_daily}}} = socket),
+  def midnight(%{assigns: %{live_action: :paper_pro_daily_map}} = socket),
+    do: socket |> read_map() |> follow_midnight()
+
+  def midnight(%{assigns: %{paper: nil, route_spec: %{route_id: :paper_pro_daily}}} = socket),
     do: socket |> refresh_papers() |> follow_midnight()
 
   def midnight(socket), do: socket
@@ -49,32 +65,41 @@ defmodule RegentsWeb.ShellLive.PaperProDaily do
   def handle_event("toggle_research_list", _params, socket),
     do: assign(socket, research_list_expanded?: !socket.assigns.research_list_expanded?)
 
-  @doc "The paper a link names, or a 404 when it names none that is published."
-  def linked_paper!(%{"paper" => anchor}) do
-    PaperProDaily.get_paper_by_anchor!(anchor) || raise RegentsWeb.NotFoundError
+  def handle_event(
+        "open_map_paper",
+        %{"id" => id},
+        %{assigns: %{live_action: :paper_pro_daily_map, paper_topic_map: %{nodes: nodes}}} =
+          socket
+      ) do
+    case Enum.find(nodes, &(&1.id == id)) do
+      nil -> socket
+      node -> assign(socket, map_paper: Feed.paper!(node.anchor))
+    end
   end
 
-  defp go_to_paper(socket, nil), do: socket
+  def handle_event("close_map_paper", _params, socket), do: assign(socket, map_paper: nil)
+  def handle_event("open_map_paper", _params, socket), do: socket
 
-  defp go_to_paper(socket, target) do
-    paper = Enum.find(socket.assigns.research_list, &(&1.target == target))
-    missing = Enum.find_index(socket.assigns.days, &(&1 == paper.date)) + 1 - socket.assigns.shown
-    socket = if missing > 0, do: show_more(socket, missing), else: socket
-    push_event(socket, "paper-daily:go-to-paper", %{target: target})
+  defp read_feed(socket) do
+    if socket.assigns.publication_date == Date.utc_today(),
+      do: socket,
+      else: refresh_papers(socket)
   end
 
-  defp read_feed(%{assigns: %{days: [_ | _]}} = socket), do: socket
-  defp read_feed(socket), do: refresh_papers(socket)
+  defp read_map(socket), do: assign(socket, paper_topic_map: Feed.topic_map())
 
   defp cleared(socket) do
     socket
     |> assign(
+      paper: nil,
       research_list_expanded?: false,
       publication_date: nil,
       days: [],
       shown: 0,
       more?: false,
-      research_list: []
+      research_list: [],
+      paper_topic_map: nil,
+      map_paper: nil
     )
     |> stream(:days, [], reset: true)
   end

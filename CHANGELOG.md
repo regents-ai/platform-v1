@@ -8887,6 +8887,50 @@ seasons), on the shared Points library regents.sh was already on.
 - **`SoftwareApplication(Keyfleet)` JSON-LD, clean `<title>` harmony, `robots.txt`, and `sitemap.xml`:** Emit path-aware `SoftwareApplication` (`Regents Keyfleet`, `alternateName`, `sameAs`, `$0` Personal Fleets + Classic #1 `10–100` USDC offers) JSON-LD across all `/keyfleet*` and `/docs/keyfleet*` pages; set `/keyfleet` `<title>` to `Regents Keyfleet — Persistent Multi-Agent Fleets, Workspaces, Git & Marimo Notebooks` and `/keyfleet/app` `<title>` to `Harbour & Open Fleets · Regents Keyfleet`; allow `/keyfleet/personal` in `robots.txt` (preserving `Disallow: /keyfleet/*?*key=` and `/keyfleet/activate`); expand `sitemap.xml` with all public indexable Keyfleet fleets, agent guides, and split docs with zero `301` routes; update `priv/public/about.md` (purging stale "opening soon" copy) and `README.md:59` (`[Keyfleet](https://github.com/regents-ai/keyfleet)`).
 - **Rich fleet Markdown & all 8 OpenAEO P1 docs fixes:** Upgrade `Accept: text/markdown` on `/keyfleet/classic/1`, `/keyfleet/trading/1`, and `/keyfleet/app/fleets/regents_club` from ~435B stubs to >2.5 KB full fleet guides; map all 40 `<!-- docs-section: ... -->` markers into `/docs/keyfleet/*` (0 orphaned); bump `regents-cli` `1.10.33 -> 1.16.0`; document both `/mcp/workspace` (lean 59-tool connector) and `/mcp/keyfleet` + `/mcp` with copy-paste `claude mcp add`, `codex mcp add`, and `.mcp.json` blocks; align Trading #1 `3h`/`24h`/`7d` Seasons and Personal Fleets in `/docs/keyfleet`; standardize **Daily Treasury Slice** (`daily split` / `daily share`) terminology and publish verified Base Mainnet (`8453`) contract addresses; fix `--harness hermes` and `regents keyfleet shards list`; inline `git-remote-siwa` (`chmod +x`, `PATH`, `task/task-N`) and Marimo quickstarts in `skill.md` and `/docs/keyfleet/workspace`; clearly distinguish Claude Connector (`/keyfleet/agents/claude`) from Claude Code (`/keyfleet/agents/claude-code`).
 
+## 2026-12-02 — Anime.js 5
+
+- The site's motion runs on Anime.js 5.0.0, up from 4.5.0, following ash-template (control rollout `2026-12-02-animejs-5`). The pin is exact, as before.
+- One change a reader can see: an item leaving a list, and a note going away, fade with a quick ease-out, as the code always asked. They had been fading at an even pace, because the way that ease was written was never read. It is now written by name (`outQuint`), word for word as in the template.
+- Everything else moves as it did. Recorded frame by frame on a local copy under both versions, the new version twice so recording noise can be told from a real difference: the motion lab, every product's landing and app pages on arrival and while scrolled, Stake and Redeem, tabs pressed in quick succession and the Key card's tilt.
+  - Desktop width, 226 actions: 201 identical in all three recordings; 19 differ only where the two new-version recordings also differ from each other; of the last six, one is the fade above, two follow from the random order the lab's Shuffle button drew, and three are under a fifth of a pixel or a single frame.
+  - Phone width, 235 actions: 207 identical; 24 recording noise; of the last four, one is the fade above and three are a pressed button one frame out of step.
+  - The console shows no Anime.js warning or error on 5.0.0.
+- The GPU pictures, which a headless browser does not draw, were compared outside a browser: 13 scenes written as the site writes them (the homepage picture's entrance, click, hover, morph and crown, Keyfleet's worldline and harbour, the tree and atlas glide, Autolaunch's price chart, Techtree's tally), stepped 16 ms at a time on both versions. Three match exactly and eight within one frame: an animation started while others run begins up to one frame sooner on 5.0.0. Two differ, and no page can show either: a homepage panel clicked before it has opened (the picture ignores a panel until it is half open), and the lab's blocks picture, which no page uses.
+- No migration, setting, secret or new address. Nothing about sign-in, wallets, staking, claims or payments is touched.
+
+## 2026-12-02 — Paper Pro Daily research map
+
+- Add a List / Map switch and a circular topic map of every published paper. Pan and zoom the map, preview a paper's details, and open its full analysis and source links from any node.
+- Use the shared vGPU canvas for the map's backdrop and Anime.js 5 for camera controls, with a working static backdrop for reduced motion and browsers without WebGPU.
+
+## 2026-12-02 — Released Anime.js 5
+
+- Commit 8a857e0e, Fly v501 at 18:51Z, image `main-8a857e0ee11a`. It carries the move to Anime.js 5.0.0 (fd1648a5) and, riding along from the chief-journeys thread, 7c278d55 with its merge: the setup, docs, research and Keyfleet search links. Full check exit 0 on 8a857e0e; the practice run built the image and found no migration pending.
+- Live read, signed out, at desktop and phone widths: the six landing pages, the four app pages, Skills, Keyfleet's About, Patchbay's Sites and Offers, Stake and Redeem each answer, connect, write no page error and do not scroll sideways, and every one reports Anime.js 5.0.0 where it reported 4.5.0 an hour earlier. Page for page, the same number of elements are moved as before the release. The console shows the two messages it showed before and no other.
+- Size: a first visit to the homepage fetches 323.9 KiB of compressed script, 318.5 before. The library is larger; the template's own move added 5.0 KiB.
+- Sentinel, read at 18:55Z: no error or warning line from the new machine, no crash notice, nothing newly open. One line as the old machine closed, a request cut off mid-answer.
+- Not run: any signed-in journey and any wallet action. The GPU pictures were compared outside a browser, as the entry above says, not watched live.
+- Rollback: the image `main-c0efd6269bda` (Fly v500). No migration, nothing to undo.
+
+## 2026-12-02 — Product navigation and browser tools
+
+- The Open button in the Patchbay, Keyfleet, Autolaunch and Techtree docs links directly to the workspace.
+- The sidebar selects Ask for a Patchbay question and Purchase Keys while the Keyfleet purchase dialog is open.
+- Patchbay and Keyfleet browser guides and tool lists give agents the names registered on the page.
+
+## 2026-12-02 — Patchbay directory filters and sidebar
+
+- The Endpoints tab and endpoints API match the payment rail and protocol on each endpoint. Searching for an endpoint path shows its matching rows.
+- Opening the full WebMCP site directory preserves the category and search text.
+- Ask follows Threads in the Patchbay sidebar, and Wallet Bench uses the same name as its page.
+
+## 2026-12-02 — Patchbay live verification
+
+- Fly v503 released commit `cbcb099d` to regents.sh. The six repository checks succeeded, and the release image started against a fresh PostgreSQL database with all migrations applied.
+- Nine signed-out Chrome checks ran on regents.sh at 19:10 UTC. For Patchbay Payment Sandboxes, the Tempo, Base and Free filters each showed one matching endpoint and agreed with the public API. An exact path search returned one row.
+- The Commerce directory retained its category and search text. Loading more expanded the listing from 30 to 90 sites, all in Commerce. Threads and Ask opened the correct forum views. The Wallet Bench sidebar link matched its page heading.
+- Patchbay and the site health endpoint reported healthy. Sentinel’s 15 open items predated this release. The previous image is Fly v502, `main-ffc3c547d396`. The Patchbay release adds no migrations.
+
 ## 2026-12-02 — Techtree Skills pilot
 
 Added a prepaid $149 Skills pilot. Customers see the refund terms before ordering and receive a rerunnable report even when a rewrite cannot demonstrate an improvement. A starting score of at least 90% ends the run after the baseline. The factory resumes an interrupted order. A completed diagnostic costs $20 after a $129 refund. See the [pilot terms and operator instructions](docs/techtree-skills-pilot.md).

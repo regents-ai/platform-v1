@@ -340,6 +340,13 @@ defmodule RegentsWeb.Router do
     plug RegentsWeb.Plugs.McpAgent, connector: :techtree
   end
 
+  pipeline :mcp_docs do
+    plug :put_format, "json"
+    plug RegentsWeb.Plugs.LaunchGate
+    plug RegentsWeb.Plugs.ReadOnly
+    plug RegentsWeb.Plugs.McpAgent, connector: :docs
+  end
+
   pipeline :mcp_keyfleet do
     plug :put_format, "json"
     plug RegentsWeb.Plugs.LaunchGate
@@ -576,11 +583,19 @@ defmodule RegentsWeb.Router do
     get "/openapi.json", PublicPagesController, :openapi
     get "/sitemap.xml", PublicPagesController, :sitemap
     get "/robots.txt", PublicPagesController, :robots
+    post "/ask", NLWebController, :ask, log: false
+    get "/schemamap.xml", NLWebController, :schema_map
+    get "/feeds/docs.jsonl", NLWebController, :docs_feed
+    get "/auth.md", PublicPagesController, :auth
+    get "/sandbox", PublicPagesController, :sandbox
+    get "/sandbox/api/agent/v1/account", PublicPagesController, :sandbox_account
+    get "/docs/llms.txt", PublicPagesController, :docs_llms
     get "/styles/error-dashboard.css", PublicPagesController, :error_dashboard_css
     get "/capabilities.json", PublicPagesController, :capabilities
     get "/agents.md", PublicPagesController, :agents
     get "/skill.md", PublicPagesController, :skill
     get "/pricing.md", PublicPagesController, :pricing
+    get "/index.md", PublicPagesController, :home_markdown
     get "/docs.md", PublicPagesController, :docs_markdown
     get "/docs-search.json", PublicPagesController, :docs_search
 
@@ -595,7 +610,9 @@ defmodule RegentsWeb.Router do
     get "/mcp/:connector/server-card", PublicPagesController, :scoped_mcp_server_card
     get "/.well-known/security.txt", PublicPagesController, :security
     get "/.well-known/api-catalog", PublicPagesController, :api_catalog
+    get "/.well-known/ard.json", PublicPagesController, :ard_catalog
     get "/.well-known/ai-catalog.json", PublicPagesController, :ai_catalog
+    get "/.well-known/mcp/server-card", PublicPagesController, :mcp_server_card
     get "/.well-known/mcp/server-card.json", PublicPagesController, :mcp_server_card
     get "/.well-known/agent-card.json", A2AController, :agent_card
     get "/.well-known/agent.json", A2AController, :agent_card
@@ -694,6 +711,8 @@ defmodule RegentsWeb.Router do
     get "/health", RegentsWeb.HealthController, :status
     get "/staking/summary", RegentsWeb.AgentCapabilityController, :stake_summary
     get "/docs", RegentsWeb.PublicPagesController, :document, assigns: %{document: "/docs"}
+    get "/docs/search", RegentsWeb.AgentCapabilityController, :docs_search
+    get "/docs/read", RegentsWeb.AgentCapabilityController, :docs_read
     get "/pages/:page", RegentsWeb.PublicPagesController, :page
     get "/products", RegentsWeb.ProductsController, :index
     get "/products/:slug", RegentsWeb.ProductsController, :show
@@ -915,6 +934,12 @@ defmodule RegentsWeb.Router do
   end
 
   scope "/" do
+    pipe_through :mcp_docs
+
+    forward "/mcp/docs", RegentsWeb.Plugs.McpConnectorRouter, [connector: :docs], log: false
+  end
+
+  scope "/" do
     pipe_through :mcp_keyfleet
 
     forward "/mcp/keyfleet", RegentsWeb.Plugs.McpConnectorRouter, [connector: :keyfleet],
@@ -1040,6 +1065,7 @@ defmodule RegentsWeb.Router do
       live "/articles/:slug", ShellLive, :blog_post
       live "/start", ShellLive, :agent_start
       live "/paper-pro-daily", ShellLive, :paper_pro_daily
+      live "/paper-pro-daily/map", ShellLive, :paper_pro_daily_map
       live "/paper-pro-daily/:paper", ShellLive, :paper_pro_daily_paper
       live "/literature", ShellLive, :literature
       live "/about", ShellLive, :about

@@ -268,6 +268,7 @@ defmodule RegentsWeb.Patchbay.PublicDocuments do
   @doc false
   def docs_source do
     PagesMD.docs(%{
+      interfaces: Map.new(Capabilities.manifest()["tools"], &{&1["name"], &1["interfaces"]}),
       core_tools: Capabilities.core(),
       more_tools: Capabilities.more(),
       agent_guide: WrittenPages.agent_guide_markdown(RegentsWeb.Endpoint.url())

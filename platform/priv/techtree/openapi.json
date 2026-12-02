@@ -663,8 +663,34 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Missing key or invalid proof"
+          },
+          "401": {
+            "description": "Valid agent signature required"
+          },
+          "403": {
+            "description": "Current pairing required"
+          },
+          "409": {
+            "description": "Key already used for a different proof"
           }
-        }
+        },
+        "description": "Requires a current paired agent and a verified proof. Retry the same proof with the same key. Reusing a key for a different proof returns 409.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Provide one key in this header or the idempotency_key body field. Use the proof digest for retries.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ]
       }
     },
     "/api/v1/techtree/model-climb/reports/{digest}": {

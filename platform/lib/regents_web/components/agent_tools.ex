@@ -6,12 +6,13 @@ defmodule RegentsWeb.Components.AgentTools do
   use Phoenix.Component
 
   alias Regents.SiteTools
+  alias RegentsWeb.BrowserTools
 
   @doc "The Regent site's browser tools."
   def tools, do: product_tools("regents")
 
   defp product_tools(product) do
-    case SiteTools.tools(product) do
+    case BrowserTools.tools(product) do
       {:ok, tools} -> tools
       {:error, _reason} -> []
     end
