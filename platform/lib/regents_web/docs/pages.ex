@@ -478,7 +478,7 @@ defmodule RegentsWeb.Docs.Pages do
              key: "autolaunch/agents",
              name: "Agents, WebMCP & MCP",
              description:
-               "Connect to scoped POST /mcp/autolaunch (49 tools), WebMCP, SIWA & OAuth 2.1, Trade, Covered Calls, Isolated After-Hours, Earn, live SSE/RSS/JSON feeds, and recurring playbooks.",
+               "Connect Claude Code, Codex or any MCP client to POST /mcp/autolaunch with SIWA or OAuth 2.1, plus WebMCP, input schemas for Trade, Covered Calls, Isolated After-Hours and Earn tools, live SSE/RSS/JSON feeds, and recurring playbooks.",
              source:
                {:doc_sections, "/autolaunch/docs",
                 ["agent-access", "in-the-browser-webmcp", "hosted-mcp"], include_intro: false}
@@ -490,7 +490,7 @@ defmodule RegentsWeb.Docs.Pages do
              key: "autolaunch/reference",
              name: "Errors, Limits & Wallet",
              description:
-               "Error codes, per-route rate limits, versioning, published contract ABIs, OpenAPI x-availability flags, human wallet boundaries, and CLI commands.",
+               "Error codes, per-route rate limits, versioning, contract ABIs, OpenAPI x-availability flags, what needs a person and a wallet, Hosted MCP quick connect, and CLI commands.",
              source:
                {:doc_sections, "/autolaunch/docs",
                 [

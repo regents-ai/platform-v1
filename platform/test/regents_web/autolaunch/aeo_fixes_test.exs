@@ -210,7 +210,9 @@ defmodule RegentsWeb.Autolaunch.AeoFixesTest do
       assert home.resp_body =~ "Robinhood"
 
       app_page = AutolaunchDocuments.page("/autolaunch/app")
-      assert app_page[:page_title] == "Autolaunch Markets & Launches · Regents Autolaunch"
+
+      assert app_page[:page_title] ==
+               "Markets, Stocks, Covered Calls & Auctions · Regents Autolaunch"
 
       app_meta =
         PublicDocuments.metadata(
@@ -219,7 +221,7 @@ defmodule RegentsWeb.Autolaunch.AeoFixesTest do
           app_page[:page_description]
         )
 
-      assert app_meta.title == "Autolaunch Markets & Launches · Regents Autolaunch"
+      assert app_meta.title == "Markets, Stocks, Covered Calls & Auctions · Regents Autolaunch"
 
       surfaces =
         home.resp_body
