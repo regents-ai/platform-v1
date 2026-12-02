@@ -1071,6 +1071,7 @@ defmodule RegentsWeb.Cloak do
     - Private cloud LLMs are the safer way to use AI. Cloak gives you four independent providers—Boundless, NEAR AI, Venice, and zkAPI—behind clear Allowed connections rules (`Local Mac only`, `zkAPI only`, or `Cloud allowed`), fail-closed Privacy Shield (with opt-in on-device Neural PII), and Spend Guardrails.
 
     - [Download for Mac (#{checksums.dmg_filename})](#{dl_url})
+    - [Install or update the iPhone beta (invited testers)](#{RegentsWeb.PublicDocuments.url("/docs/iphone")})
     - Homebrew Cask: `#{@brew_command}`
     - [#{@watch_label} (#{@watch_time})](#{film})
     - [Install & checksums](#{RegentsWeb.PublicDocuments.url(@install_path)})

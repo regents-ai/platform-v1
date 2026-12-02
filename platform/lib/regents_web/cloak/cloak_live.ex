@@ -97,6 +97,9 @@ defmodule RegentsWeb.Cloak.CloakLive do
           </button>
         </div>
         <p class="cloak-hero__facts">{@facts}</p>
+        <p class="cloak-hero__facts">
+          Invited to test Regents on iPhone? <a href="/docs/iphone">Install the beta</a>.
+        </p>
       </header>
 
       <%!-- Integrations banner: logos + company names for Cloak's modes --%>

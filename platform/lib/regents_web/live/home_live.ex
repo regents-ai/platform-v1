@@ -38,7 +38,7 @@ defmodule RegentsWeb.HomeLive do
 
     #{@mission}
 
-    [Enter App](#{PublicDocuments.url("/app")})
+    [Enter App](#{PublicDocuments.url("/app")}) · [Install or update the iPhone beta (invited testers)](#{PublicDocuments.url("/docs/iphone")})
 
     [Start / Connect your agent](#{PublicDocuments.url("/start")}) · [Manage paired agents](#{PublicDocuments.url("/account/agents")}) · [Agent guides](#{PublicDocuments.url("/agents")})
 
@@ -196,7 +196,8 @@ defmodule RegentsWeb.HomeLive do
             </span>
             <span>
               A simple macOS app for local AI and private cloud AI, inspired by Vitalik’s
-              “paranoid mode” for LLMs. <a href="/cloak">Test out Cloak</a>
+              “paranoid mode” for LLMs. <a href="/cloak">Test out Cloak</a>.
+              Invited to test Regents on iPhone? <a href="/docs/iphone">Install the beta</a>.
             </span>
           </p>
           <div class="hero__words">

@@ -38,6 +38,13 @@ defmodule RegentsWeb.Docs.Pages do
              source: {:regents_file, "overview"}
            },
            %{
+             key: "iphone",
+             name: "iPhone beta",
+             description:
+               "Install Regents from an internal TestFlight invitation and check the requirements for offline chat.",
+             source: {:regents_file, "iphone"}
+           },
+           %{
              key: "cutover",
              name: "Migration",
              description:
