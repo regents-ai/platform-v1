@@ -7,8 +7,10 @@ defmodule RegentsWeb.Techtree.WalletBenchEvidenceController do
   up in the turn's own list, never used as a path, and the bytes read back
   must match the fingerprint recorded with them (`Regents.Techtree.WalletBench.Evidence.recorded/2`).
 
-  When the database can't be read (`RegentsWeb.Techtree.Outage`) each answers 503
-  asking to try again, never a 500 or a 404.
+  When the database or evidence store can't be read (`RegentsWeb.Techtree.Outage`)
+  each answers 503 asking to try again, never a 500 or a 404. When the machine's
+  in-flight download limit is full, it answers 429 with `Retry-After` so
+  concurrency shedding is distinct from a server outage.
   """
 
   use RegentsWeb, :controller
@@ -19,7 +21,8 @@ defmodule RegentsWeb.Techtree.WalletBenchEvidenceController do
   alias RegentsWeb.Techtree.WalletBenchCopy, as: Copy
 
   @load [:machine, :turns, :payments, :model_spend_usd, :judge_cost_usd]
-  @downloads 4
+  @zip_downloads 4
+  @file_downloads 16
 
   # sobelow_skip ["XSS.SendResp"]
   def show(conn, %{"id" => id, "turn" => turn_name, "file" => file}) do
@@ -30,7 +33,7 @@ defmodule RegentsWeb.Techtree.WalletBenchEvidenceController do
            end),
          %{evidence: %{^file => _recorded}} = turn <-
            Enum.find(attempt.turns, &(Catalog.turn_name(&1.test) == turn_name)) do
-      with_download_place(conn, fn -> send_recorded(conn, turn, file) end)
+      with_download_place(conn, :file, @file_downloads, fn -> send_recorded(conn, turn, file) end)
     else
       :database_down -> busy(conn)
       _missing -> raise RegentsWeb.NotFoundError, "no recorded file has that name"
@@ -41,6 +44,7 @@ defmodule RegentsWeb.Techtree.WalletBenchEvidenceController do
     case Evidence.recorded(turn, file) do
       {:ok, body} ->
         conn
+        |> put_resp_header("cache-control", "public, max-age=3600")
         |> put_resp_content_type("text/plain")
         |> send_resp(200, body)
 
@@ -56,24 +60,26 @@ defmodule RegentsWeb.Techtree.WalletBenchEvidenceController do
   def results(conn, %{"id" => id}) do
     with {:ok, id} <- Ecto.UUID.cast(id),
          {:ok, {attempt, events}} <- Outage.read(fn -> read(id) end) do
-      with_download_place(conn, fn -> send_results(conn, attempt, events) end)
+      with_download_place(conn, :download, @zip_downloads, fn ->
+        send_results(conn, attempt, events)
+      end)
     else
       :database_down -> busy(conn)
       _missing -> raise RegentsWeb.NotFoundError, "no wallet test has that number"
     end
   end
 
-  defp with_download_place(conn, send) do
-    {:ok, _owner} = Registry.register(RegentsWeb.Techtree.ResultsDownloads, :download, nil)
+  defp with_download_place(conn, slot, limit, send) do
+    {:ok, _owner} = Registry.register(RegentsWeb.Techtree.ResultsDownloads, slot, nil)
 
-    if Registry.count_match(RegentsWeb.Techtree.ResultsDownloads, :download, :_) > @downloads do
-      Registry.unregister(RegentsWeb.Techtree.ResultsDownloads, :download)
-      busy(conn)
+    if Registry.count_match(RegentsWeb.Techtree.ResultsDownloads, slot, :_) > limit do
+      Registry.unregister(RegentsWeb.Techtree.ResultsDownloads, slot)
+      too_many_downloads(conn)
     else
       try do
         send.()
       after
-        Registry.unregister(RegentsWeb.Techtree.ResultsDownloads, :download)
+        Registry.unregister(RegentsWeb.Techtree.ResultsDownloads, slot)
       end
     end
   end
@@ -81,6 +87,13 @@ defmodule RegentsWeb.Techtree.WalletBenchEvidenceController do
   defp unread(conn, %Req.TransportError{}), do: busy(conn)
   defp unread(conn, {:evidence, status}) when status == 429 or status >= 500, do: busy(conn)
   defp unread(_conn, reason), do: raise(ResultsUnreadableError, inspect(reason))
+
+  defp too_many_downloads(conn) do
+    conn
+    |> put_resp_header("retry-after", "30")
+    |> put_resp_content_type("text/plain", "utf-8")
+    |> send_resp(429, Copy.unreadable() <> "\n")
+  end
 
   defp busy(conn) do
     conn
