@@ -36,6 +36,26 @@ repositories, and [platform setup](platform/README.md#shared-dependencies) expla
 each is used. The platform's OTP application and release are both named
 `regents`.
 
+## Verify a live release
+
+Install the platform’s development dependencies from the repository root.
+
+```sh
+npm ci --include=dev --prefix platform
+```
+
+Use Google Chrome with WebMCP support and a signed-in Fly CLI (`fly`) with read access to
+`regents-sh-web`. Run the 27 signed-out browser checks against regents.sh from the repository root.
+
+```sh
+node platform/scripts/verify-live.cjs
+```
+
+The checks cover docs Open links, the active sidebar item, and browser tool names in guides
+and dialogs. The script prints the path to a timestamped JSON report under
+`platform/tmp/live-verification/`. It exits with a nonzero status if a check fails,
+the run cannot finish, or the live release changes during the run.
+
 ## Current boundaries
 
 The Formation code still backs public Regent profiles and has no routes of its own.

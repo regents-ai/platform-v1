@@ -9004,3 +9004,7 @@ Across five dialogs, all 325 displayed entries matched the names in the public c
 | 25 | Techtree guides | Chrome registered all 22 names checked in the skill and all 20 checked in the browser-agent guide. |
 | 26 | Regents tool dialog | 39 entries matched. |
 | 27 | Techtree identity tool | The skill named `regents_agent_whoami` once. The browser-agent guide named it twice in both HTML and Markdown. Chrome registered it on both `/techtree` and `/techtree/app`. |
+
+## 2026-12-02 — Rerun the live browser checks
+
+The [README](README.md#verify-a-live-release) now documents how to run the 27 checks against the current regents.sh release and find the JSON report from each run.
