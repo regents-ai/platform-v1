@@ -9018,3 +9018,10 @@ The [README](README.md#verify-a-live-release) now documents how to run the 27 ch
 ## 2026-12-02 — Cloak menu bar controls
 
 The Mac install and Claude Code guides show how to pin a connected app and switch its private cloud access on or off from the Cloak menu.
+
+## 2026-12-02 — Released the Paper Pro Daily Research Map
+
+- Fly v502 deployed commit `ffc3c547` at 18:58 UTC with image `main-ffc3c547d396`. All six release checks passed. The rehearsal booted the release on PostgreSQL 17.12 with zero pending migrations.
+- Signed out on regents.sh, the list, map, reading guide, and changelog returned 200. The map showed 124 papers in eight topics. Browser checks passed for List and Map switching, hover details, drag and zoom, WebGPU, and opening the full analysis with its cover and both links.
+- The new server passed its health check. Sentinel’s two recent errors came from the retired servers. The scheduled v502 checks were pending at verification time.
+- Rollback is Fly v501, image `main-8a857e0ee11a`. This release added no migrations.
