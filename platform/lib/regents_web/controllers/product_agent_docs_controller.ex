@@ -181,7 +181,7 @@ defmodule RegentsWeb.ProductAgentDocsController do
     - Product docs: `#{origin}/docs/#{product}`
     - Setup & pairing: `#{origin}/#{product}/agents.md`
 
-    #{RegentsWeb.PublicDocuments.product_playbook(product)}
+    #{connect(product, origin)}#{RegentsWeb.PublicDocuments.product_playbook(product)}
     #{return_visits(origin)}
     ## Quick commands
 
@@ -201,6 +201,28 @@ defmodule RegentsWeb.ProductAgentDocsController do
     #{format_tool_bullets(tools)}
     """
   end
+
+  # Autolaunch's skill starts with the copy-paste MCP setup and the limits an
+  # agent must report, as its developer guide states them.
+  defp connect("autolaunch", origin) do
+    """
+    ## Connect
+
+    ```bash
+    claude mcp add --transport http autolaunch #{origin}/mcp/autolaunch
+    codex mcp add autolaunch --url #{origin}/mcp/autolaunch
+    ```
+
+    Tool names and input schemas: #{origin}/docs/autolaunch/agents. Keyless feeds: `GET #{origin}/api/v1/autolaunch/stream` (SSE), #{origin}/autolaunch/feed.xml (RSS), #{origin}/api/v1/autolaunch/feed.json (JSON Feed).
+
+    - Every prepare tool returns unsigned ERC-8021 steps. Your person's wallet signs and sends each one.
+    - A Base ↔ Robinhood spread is two separate swaps, one on each chain, each paid from inventory already there. Autolaunch does not bridge.
+    - Isolated After-Hours Exposure version 1 ran on Base. No new version 1 series will open while version 2 is built.
+
+    """
+  end
+
+  defp connect(_product, _origin), do: ""
 
   defp return_visits(origin) do
     """

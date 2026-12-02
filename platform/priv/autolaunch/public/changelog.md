@@ -1,11 +1,19 @@
 # Changelog
 
-## 1 December 2026: Multi-Protocol Earn, Base ↔ Robinhood Trade & Scoped MCP
+## 2 December 2026: Pages for agents
 
-- **Multi-Protocol Earn (`/autolaunch/earn`):** Expanded Earn beyond Aave V3 USDC to compare and route deposits/withdrawals across **Base** (Aave V3 USDC/WETH/EURC/cbBTC, Morpho ERC-4626 Gauntlet/Steakhouse/Clearstar/Moonwell vaults, Spark Savings sUSDC, Compound III Comet USDC) and **Robinhood Chain** (Morpho ERC-4626 Steakhouse/Yearn/Galaxy USDG vaults) with 0% Autolaunch fee and ERC-8021 Builder Codes.
-- **Base ↔ Robinhood Trade & Live Spreads (`/autolaunch/trade`):** Added single-block multi-venue Base DEX quote aggregation (Uniswap V3, Aerodrome Slipstream CL, Slipstream MetaDEX, Aerodrome V2), Robinhood Chain 24/7 tokenized stock routing and 2-hop rotations, and a live 16-pair Base ↔ Robinhood Cross-Chain Spreads Leaderboard.
-- **Live SSE stream & Syndication:** Published keyless real-time Server-Sent Events at `GET /api/v1/autolaunch/stream` (`topics`, `min_spread_bps`, `once`, `Last-Event-ID`) alongside `/autolaunch/feed.xml` (RSS 2.0 with `<pubDate>` on every item) and `/api/v1/autolaunch/feed.json` (JSON Feed 1.1).
-- **Scoped Hosted MCP, Capabilities & Public ABIs:** Documented the scoped Autolaunch Hosted MCP endpoint at `POST /mcp/autolaunch` (49 tools including Covered Calls, Earn, Isolated After-Hours, and Trade), added `/autolaunch/capabilities.json`, and published all 15 contract ABI JSONs at `/autolaunch/contracts/abi`.
+- The Markdown an agent receives for each market page now covers that page's rules and its API, MCP and CLI calls in one place, and points to the developer guide for each tool's inputs.
+- The developer guide now names the Isolated After-Hours tools as the MCP server serves them: `autolaunch_after_hour_stocks_list`, `autolaunch_after_hour_stocks_series`, `autolaunch_my_after_hour_stocks` and `autolaunch_after_hour_stocks_prepare`.
+- The guide and the agent pages now state three limits plainly: version 1 of Isolated After-Hours Exposure ran, and no new series open while version 2 is built; a Base ↔ Robinhood spread is two separate swaps, one on each chain, never a bridge; and every prepare tool returns unsigned steps that your wallet signs.
+
+## 1 December 2026: Multi-Protocol Earn, Base ↔ Robinhood Trade and Hosted MCP
+
+- Multi-Protocol Earn at `/autolaunch/earn` compares and prepares deposits and withdrawals beyond Aave V3 USDC. On Base: Aave V3 (USDC, WETH, EURC, cbBTC), Morpho vaults curated by Gauntlet, Steakhouse, Clearstar and Moonwell, Spark Savings sUSDC, and Compound III USDC. On Robinhood Chain: Morpho USDG vaults from Steakhouse, Yearn and Galaxy. Autolaunch takes no fee.
+- Trade at `/autolaunch/trade` quotes Uniswap V3, Aerodrome Slipstream and Aerodrome V2 on Base in one read, routes tokenized stocks on Robinhood Chain around the clock, and compares the same stock's price on both chains.
+- A live stream at `GET /api/v1/autolaunch/stream` sends spread, Earn, auction and covered call changes as they happen, with `topics`, `min_spread_bps`, `once` and `Last-Event-ID`. The RSS feed at `/autolaunch/feed.xml` dates every item, and the JSON Feed is at `/api/v1/autolaunch/feed.json`.
+- Every Autolaunch market page answers an agent that asks for Markdown with the whole page: the app, How it works, Covered Calls, Isolated After-Hours Exposure, the blog, Trade, Earn, Stocks, Auctions and Tokens. Before, some of these answered 406 and others gave a few lines.
+- `/autolaunch/docs` goes straight to `/docs/autolaunch`, and `/autolaunch/upcoming` to `/autolaunch/stocks`.
+- Agents can connect to Autolaunch's own Hosted MCP server at `POST /mcp/autolaunch`, which includes the Covered Calls, Earn, Isolated After-Hours and Trade tools. `/autolaunch/capabilities.json` lists what the site offers, and the contract ABIs are at `/autolaunch/contracts/abi`.
 
 ## 19 November 2026: Points
 

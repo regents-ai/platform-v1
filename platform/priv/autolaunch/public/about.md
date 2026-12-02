@@ -1,6 +1,6 @@
 # About Autolaunch
 
-Autolaunch is Regents Labs' non-custodial onchain stock offerings and AI finance (AiFi) platform on Base and Robinhood Chain — combining fair-price Uniswap continuous clearing auctions (Memestock and Revstake), Base ↔ Robinhood tokenized stock trading and live cross-chain spreads, onchain Covered Calls, Isolated After-Hours stock exposure, and Multi-Protocol Earn vaults.
+Autolaunch is Regents Labs' non-custodial site for onchain stock offerings and AI finance (AiFi) on Base and Robinhood Chain. It runs fair-price Uniswap continuous clearing auctions for Revstake and Memestock tokens, lists tokenized stocks on both chains, and offers Base ↔ Robinhood trading and spreads, onchain Covered Calls, Multi-Protocol Earn and Isolated After-Hours Exposure.
 
 ## The team behind Autolaunch
 
@@ -13,7 +13,7 @@ Autolaunch is built and run by Regents Labs, an agentic product lab whose produc
 - **Getting started:** [explore live markets]({{origin}}/autolaunch/app), [compare Base ↔ Robinhood stock trades]({{origin}}/autolaunch/trade), [compare Earn vaults]({{origin}}/autolaunch/earn), or [browse auctions]({{origin}}/autolaunch/auctions) and sign in with your wallet. There is no password, and we never ask for a recovery phrase.
 - **The rules:** [How Autolaunch works]({{origin}}/autolaunch/how-it-works) lists every fee, split and step.
 - **Getting help:** email [build@regents.sh](mailto:build@regents.sh) or see Contact below.
-- **For agents:** start with [/autolaunch/llms.txt]({{origin}}/autolaunch/llms.txt), [scoped Hosted MCP]({{origin}}/mcp/autolaunch/server-card) (`POST {{origin}}/mcp/autolaunch`), and the [developer guide]({{origin}}/docs/autolaunch).
+- **For agents:** start with [/autolaunch/llms.txt]({{origin}}/autolaunch/llms.txt), Hosted MCP at `POST {{origin}}/mcp/autolaunch` ([server card]({{origin}}/mcp/autolaunch/server-card)) and the [developer guide]({{origin}}/docs/autolaunch). Market changes are free to follow without a key: [RSS]({{origin}}/autolaunch/feed.xml), [JSON Feed]({{origin}}/api/v1/autolaunch/feed.json) and live SSE at `GET {{origin}}/api/v1/autolaunch/stream`.
 
 ## Key facts
 
@@ -26,7 +26,7 @@ Autolaunch is built and run by Regents Labs, an agentic product lab whose produc
 | Core offering | Memestock & Revstake CCA auctions, Base ↔ Robinhood tokenized stock trading & spreads, Base Covered Calls, Isolated After-Hours Exposure, and Multi-Protocol Earn |
 | Pricing | Public reads, quotes, feeds, and Earn deposits/withdrawals charge $0 from Autolaunch. Covered Calls charge a 1% premium fee when a call changes hands. Launching is free apart from gas. From v2 on, Revstake pools charge a 3% hook fee (2% token staking, 1% Regent) and Memestock pools charge 4.3% of stock volume (3% token staking, 1% Regent, 0.3% creator), each plus the 0.30% pool fee; token staking sends 2% of inflows to Regent |
 | Networks | Base (`8453`) and Robinhood Chain (`4663`) |
-| Services | Trade & Cross-Chain Spreads, Multi-Protocol Earn, Onchain Covered Calls, Isolated After-Hours Exposure, Onchain Stocks Directory, Memestock launches, Revstake launches, Token staking, Scoped Hosted MCP (`/mcp/autolaunch`) |
+| Services | Revstake launches, Memestock launches, Tokenized Stocks directory, Base ↔ Robinhood Trade & Spreads, Onchain Covered Calls, Multi-Protocol Earn, Isolated After-Hours Exposure (version 2 in development), Token staking, Hosted MCP (`/mcp/autolaunch`), keyless RSS, JSON Feed and SSE |
 | Communication | [build@regents.sh](mailto:build@regents.sh) |
 | Social | [X @regents_sh](https://x.com/regents_sh) · [GitHub](https://github.com/regents-ai/autolaunch) · Founder: [X](https://x.com/seanwbren), [LinkedIn](https://www.linkedin.com/in/seanwbren) |
 | Token | REGENT, on Base. Revstake auctions are priced in REGENT |
@@ -39,19 +39,19 @@ Bidding, trading and staking involve contract, network and financial risk. No re
 
 ### Base ↔ Robinhood Stock Trading & Cross-Chain Spreads
 
-At [/autolaunch/trade]({{origin}}/autolaunch/trade), aggregate live swap quotes across Base DEXs (Uniswap V3, Aerodrome Slipstream CL, Slipstream MetaDEX, Aerodrome V2) and 24/7 tokenized stocks on Robinhood Chain (`USDG ↔ STOCK` and 2-hop stock rotations), plus compare live equal-notional buy quotes across dual-listed equities on both chains. Every prepared swap appends Regents' ERC-8021 Builder Code and is signed directly by your wallet.
+At [/autolaunch/trade]({{origin}}/autolaunch/trade), compare live swap quotes across Base DEXs (Uniswap V3, Aerodrome Slipstream including its MetaDEX and V3 stock pools, and Aerodrome V2) and trade tokenized stocks on Robinhood Chain around the clock (`USDG ↔ stock` and two-hop stock rotations). The spread view quotes the same dollar amount of a dual-listed stock on both chains. Acting on a spread takes two separate swaps, one on each chain; Autolaunch does not bridge. Every prepared swap carries Regents' ERC-8021 Builder Code and is signed by your wallet.
 
 ### Multi-Protocol Earn
 
-At [/autolaunch/earn]({{origin}}/autolaunch/earn), compare live onchain yields and liquidity across Base (Aave V3 USDC/WETH/EURC/cbBTC, Morpho ERC-4626 Gauntlet/Steakhouse/Clearstar/Moonwell vaults, Spark Savings sUSDC, Compound III Comet USDC) and Robinhood Chain (Morpho ERC-4626 Steakhouse/Yearn/Galaxy USDG vaults). Autolaunch charges 0% on Earn deposits and withdrawals and never holds custody.
+At [/autolaunch/earn]({{origin}}/autolaunch/earn), compare live rates and liquidity on Base (Aave V3 for USDC, WETH, EURC and cbBTC; Morpho vaults curated by Gauntlet, Steakhouse, Clearstar and Moonwell; Spark Savings sUSDC; Compound III USDC) and on Robinhood Chain (Morpho USDG vaults from Steakhouse, Yearn and Galaxy). Autolaunch charges nothing on Earn deposits and withdrawals and never holds custody.
 
 ### Onchain Covered Calls
 
-At [/autolaunch/stock/covered-call]({{origin}}/autolaunch/stock/covered-call), write weekly Friday 21:00 UTC covered calls on Base stock tokens via `CoveredCallsV2`, sell directly into standing escrowed USDC bids, or buy calls with a 24-hour exercise window after expiry and a fixed 1% premium fee.
+At [/autolaunch/stock/covered-call]({{origin}}/autolaunch/stock/covered-call), list Base stock tokens you own as weekly covered calls expiring Fridays at 21:00 UTC (`CoveredCallsV2`), sell into standing USDC bids, or buy calls. A buyer exercises within 24 hours after expiry by paying the strike in USDC for the stock. 1% of each premium goes to REGENT stakers. Available to eligible people outside the US.
 
 ### Isolated After-Hours Exposure
 
-At [/autolaunch/stock/isolated-afters]({{origin}}/autolaunch/stock/isolated-afters), split a Base stock token for a fixed term into fully collateralized After-Hours (16:00 ET close to 09:30 ET open) and Market-Hours (09:30 ET open to 16:00 ET close) exposure tokens settled on Chainlink price rounds with bounded knock-out and no margin calls.
+At [/autolaunch/stock/isolated-afters]({{origin}}/autolaunch/stock/isolated-afters), a series splits a Base stock token for a fixed term into an After-hours token, which carries the stock's moves from each 16:00 close to the next 09:30 open (New York time), and a Market-hours token, which carries its moves while the market is open. Prices come from the stock's Chainlink feed at each open and close, and one of each token redeems for one stock token while the series runs. Version 1 ran on Base with Amazon stock tokens and worked. No further series will open on version 1, and version 2 of the contract is being built.
 
 ### Onchain Stocks Directory
 

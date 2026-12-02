@@ -151,8 +151,10 @@ defmodule RegentsWeb.Autolaunch.DiscoveryPagesTest do
   end
 
   test "agents and developer guides advertise Earn and Trade independently" do
-    for path <- ["/autolaunch/agents", "/autolaunch/docs"] do
-      assert %{markdown: markdown} = PublicDocuments.document(path)
+    for markdown <- [
+          PublicDocuments.document("/autolaunch/agents").markdown,
+          PublicDocuments.docs_markdown()
+        ] do
       assert markdown =~ "### Trade\n"
       refute markdown =~ "### Earn\n"
     end
@@ -161,8 +163,10 @@ defmodule RegentsWeb.Autolaunch.DiscoveryPagesTest do
     Application.delete_env(:regents, :autolaunch_base_deployment)
     Application.delete_env(:regents, :autolaunch_robinhood_deployment)
 
-    for path <- ["/autolaunch/agents", "/autolaunch/docs"] do
-      assert %{markdown: markdown} = PublicDocuments.document(path)
+    for markdown <- [
+          PublicDocuments.document("/autolaunch/agents").markdown,
+          PublicDocuments.docs_markdown()
+        ] do
       assert markdown =~ "### Earn\n"
       refute markdown =~ "### Trade\n"
     end
