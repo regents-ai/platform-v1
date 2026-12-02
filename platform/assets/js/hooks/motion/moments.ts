@@ -23,19 +23,18 @@ import {composeHooks, type Hook} from "../../hook_composition"
 
 // How a list moves when the server adds, reorders or drops its items: `bounce`
 // for lists and `pop` for notes that come and go. A new item only fades in
-// where it lands: a slide or a scale in its entrance stays written on it as
-// `translate: none` once it settles. Each is built fresh per change because a
-// stagger remembers the items it measured.
+// where it lands. Each is built fresh per change because a stagger remembers
+// the items it measured.
 export const LAYOUTS: Record<string, () => LayoutAnimationParams> = {
   bounce: () => ({
     ease: spring({bounce: 0.12, duration: 280}),
     enterFrom: {opacity: 0},
-    leaveTo: {opacity: 0, transform: "scale(.96)", ease: "cubicBezier(0.23, 1, 0.32, 1)", duration: FAST},
+    leaveTo: {opacity: 0, transform: "scale(.96)", ease: "outQuint", duration: FAST},
   }),
   pop: () => ({
     ease: spring({bounce: 0.15, duration: 260}),
     enterFrom: {opacity: 0},
-    leaveTo: {opacity: 0, transform: "scale(.96)", ease: "cubicBezier(0.23, 1, 0.32, 1)", duration: FAST},
+    leaveTo: {opacity: 0, transform: "scale(.96)", ease: "outQuint", duration: FAST},
   }),
 }
 
