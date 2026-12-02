@@ -134,12 +134,13 @@ export const PaperMap: Hook = {
       if (dot) return {x: dot.cx.baseVal.value, y: dot.cy.baseVal.value}
     }
 
-    const locate = (id: string, byPointer: boolean) => {
+    const locate = (id: string, byPointer: boolean, fromCalendar: boolean) => {
       const node = world.querySelector<SVGAElement>(`#map-node-${CSS.escape(id)}`)
       const point = nodePoint(node)
       if (!point) return
       const scale = Math.max(camera.zoom, phone.matches ? 1.8 : 1.35)
-      if (phone.matches) board.scrollIntoView({block: "start", behavior: "instant"})
+      if (fromCalendar && phone.matches) showSheet(true)
+      if (fromCalendar || phone.matches) board.scrollIntoView({block: "start", behavior: "instant"})
       move({x: -point.x * scale, y: -point.y * scale, zoom: scale}, byPointer)
       pendingFocus = {id, keyboard: !byPointer}
       this.pushEvent("focus_map_paper", {id})
@@ -312,7 +313,7 @@ export const PaperMap: Hook = {
       const location = target?.closest<HTMLElement>("[data-map-locate]")?.dataset.mapLocate
       if (location) {
         event.preventDefault()
-        locate(location, event.detail > 0)
+        locate(location, event.detail > 0, !!target?.closest("[data-paper-activity-calendar]"))
         return
       }
 

@@ -1,0 +1,206 @@
+@layer regents-product {
+  .paper-activity {
+    --paper-activity-cell: 1.1rem;
+    --paper-activity-gap: 3px;
+    --paper-activity-label: 1.15rem;
+    --paper-activity-color: var(--ash-action, var(--palette-cornflower));
+    --paper-activity-empty: color-mix(in srgb, var(--color-fg) 9%, var(--color-bg));
+
+    min-inline-size: 0;
+    margin-block: 16px 24px;
+    padding: 14px clamp(10px, 2.4vw, 20px) 12px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+  }
+
+  .paper-daily > .paper-activity { margin-inline: clamp(20px, 4vw, 48px); }
+
+  .paper-activity__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin-block-end: 6px;
+  }
+
+  .paper-activity__heading h2 {
+    margin: 0;
+    font-size: 1.075rem;
+    line-height: 1.35;
+  }
+
+  .paper-activity__legend {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .72rem;
+    white-space: nowrap;
+  }
+
+  .paper-activity__legend .paper-activity__tile {
+    inline-size: .62rem;
+    block-size: .62rem;
+  }
+
+  .paper-activity__grid {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 6px;
+  }
+
+  .paper-activity__weekdays,
+  .paper-activity__week {
+    display: grid;
+    grid-template-rows: var(--paper-activity-label) repeat(7, var(--paper-activity-cell));
+    grid-auto-columns: var(--paper-activity-cell);
+    row-gap: var(--paper-activity-gap);
+  }
+
+  .paper-activity__weekdays,
+  .paper-activity__month {
+    font-size: .73rem;
+    line-height: var(--paper-activity-cell);
+  }
+
+  .paper-activity__weekdays {
+    grid-auto-columns: auto;
+    padding-block: 2px;
+  }
+
+  .paper-activity__weekday--mon { grid-row: 3; }
+  .paper-activity__weekday--wed { grid-row: 5; }
+  .paper-activity__weekday--fri { grid-row: 7; }
+
+  .paper-activity__scroll {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+
+  .paper-activity__weeks {
+    display: flex;
+    inline-size: max-content;
+    gap: var(--paper-activity-gap);
+    padding: 2px .75rem 4px 2px;
+  }
+
+  .paper-activity__month {
+    inline-size: 0;
+    white-space: nowrap;
+  }
+
+  .paper-activity__day {
+    inline-size: var(--paper-activity-cell);
+    block-size: var(--paper-activity-cell);
+  }
+
+  .paper-activity__cell {
+    display: grid;
+    place-items: stretch;
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 0;
+    padding: 1px;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .paper-activity__tile {
+    --paper-activity-intensity: 0%;
+
+    display: block;
+    border-radius: var(--radius-xs);
+    background: color-mix(in srgb, var(--paper-activity-color) var(--paper-activity-intensity), var(--paper-activity-empty));
+  }
+
+  .paper-activity__tile[data-level="1"] { --paper-activity-intensity: 24%; }
+  .paper-activity__tile[data-level="2"] { --paper-activity-intensity: 43%; }
+  .paper-activity__tile[data-level="3"] { --paper-activity-intensity: 62%; }
+  .paper-activity__tile[data-level="4"] { --paper-activity-intensity: 81%; }
+  .paper-activity__tile[data-level="5"] { --paper-activity-intensity: 100%; }
+
+  .paper-activity__cell:is(:hover, :focus-visible) {
+    outline: 2px solid var(--paper-activity-color);
+    outline-offset: -1px;
+  }
+
+  .paper-activity__popover {
+    position: fixed;
+    inline-size: min(21rem, calc(100vw - 24px));
+    max-block-size: min(18rem, calc(100dvh - 24px));
+    overflow: auto;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-fg);
+    box-shadow: var(--rg-layer-tip-shadow);
+  }
+
+  .paper-activity__popover[style] {
+    inset: auto;
+    margin: 0;
+  }
+
+  .paper-activity__popover-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 10px;
+    font-size: .845rem;
+    line-height: 1.35;
+  }
+
+  .paper-activity__popover-heading p {
+    margin: 0;
+    font-weight: var(--font-weight-semibold, 600);
+  }
+
+  .paper-activity__papers {
+    display: grid;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .paper-activity__papers li {
+    border-block-start: 1px solid var(--hairline);
+  }
+
+  .paper-activity__papers a {
+    display: block;
+    padding-block: 7px;
+    font-size: .87rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  @media (pointer: coarse) {
+    .paper-activity { --paper-activity-cell: 1.5rem; }
+  }
+
+  @media (forced-colors: active) {
+    .paper-activity__tile {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+
+    .paper-activity__tile:not([data-level="0"]) {
+      forced-color-adjust: none;
+      background: Highlight;
+    }
+  }
+}
+
+/* Calendar buttons fit their grid cells on touch screens as well. */
+@media (hover: none), (pointer: coarse) {
+  #app-shell .paper-activity .paper-activity__cell {
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+}

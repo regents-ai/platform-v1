@@ -3,6 +3,7 @@ defmodule RegentsWeb.PaperProDailyLive do
   use Phoenix.Component
 
   alias Phoenix.LiveView.JS
+  alias RegentsWeb.Components.PaperActivityCalendar
   alias RegentsWeb.PaperProDaily.{Discovery, Reading}
 
   @analysis_prompt """
@@ -75,6 +76,12 @@ defmodule RegentsWeb.PaperProDailyLive do
           </div>
         </header>
 
+        <PaperActivityCalendar.render
+          id="paper-list-activity"
+          papers={@research_list}
+          mode={:list}
+        />
+
         <nav
           :if={@research_list != []}
           id="paper-daily-research"
@@ -94,7 +101,7 @@ defmodule RegentsWeb.PaperProDailyLive do
               :for={{paper, index} <- Enum.with_index(@research_list)}
               hidden={!@research_list_expanded? && index >= 5}
             >
-              <.link patch={"/paper-pro-daily/#{paper.target}"} data-paper-link>{paper.title}</.link>
+              <.link patch={"/paper-pro-daily/#{paper.anchor}"} data-paper-link>{paper.title}</.link>
             </li>
           </ol>
           <p
@@ -177,6 +184,14 @@ defmodule RegentsWeb.PaperProDailyLive do
         mounted() {
           this.reading = this.el.dataset.paper
           this.scroller = this.el.closest("#app-shell-scroller")
+          this.rememberDay = event => {
+            const link = event.target instanceof Element && event.target.closest("[data-paper-link]")
+            if (link) this.activityOrigin = {
+              href: link.getAttribute("href"),
+              day: link.dataset.activityDay
+            }
+          }
+          this.el.addEventListener("click", this.rememberDay, true)
           this.remember = () => {
             if (this.el.dataset.paper) return
             this.scroll = {
@@ -198,8 +213,16 @@ defmodule RegentsWeb.PaperProDailyLive do
             document.getElementById("paper-reading-title")?.focus({preventScroll: true})
             this.el.scrollIntoView({block: "start", behavior: "instant"})
           } else if (this.scroll) {
-            const link = this.el.querySelector(`[data-paper-link][href="/paper-pro-daily/${previous}"]`)
-            link?.focus({preventScroll: true})
+            const href = `/paper-pro-daily/${previous}`
+            const day = this.activityOrigin?.href === href && this.activityOrigin.day
+            const trigger = day && this.el.querySelector(
+              `[data-activity-cell][data-activity-day="${CSS.escape(day)}"]`
+            )
+            const listLink = this.el.querySelector(
+              `#paper-daily-research-list [data-paper-link][href="${href}"]`
+            )
+            const returnFocus = trigger || listLink
+            returnFocus?.focus({preventScroll: true})
             const list = document.getElementById("paper-daily-research-list")
             if (list) list.scrollTop = this.scroll.list
             this.scroller.scrollTop = this.scroll.shell
@@ -208,6 +231,7 @@ defmodule RegentsWeb.PaperProDailyLive do
         },
         destroyed() {
           window.removeEventListener("phx:before-navigate", this.remember)
+          this.el.removeEventListener("click", this.rememberDay, true)
         }
       }
     </script>
@@ -293,6 +317,12 @@ defmodule RegentsWeb.PaperProDailyLive do
         data-map-filtering={to_string(@filtering?)}
         data-map-focused={to_string(@focus?)}
       >
+        <PaperActivityCalendar.render
+          id="paper-map-activity"
+          papers={@graph.nodes}
+          mode={:map}
+        />
+
         <.map_filters
           filters={@filters}
           graph={@graph}

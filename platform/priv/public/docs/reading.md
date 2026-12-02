@@ -7,6 +7,8 @@ The Reading API exposes three public Regents Labs collections with no sign-in, p
 - **Articles** (`{{origin}}/articles`): published essays, release notes, and technical writeups from Regents Labs.
 - **Literature — AI & Sci-Fi** (`{{origin}}/literature`): science-fiction books about artificial minds scored on humanity and AI outlook.
 
+The activity calendars in List and Map count public papers by UTC post date. Open a date to read its papers in List or locate them in Map. To retrieve those papers through the API, set both `from` and `to` to the date.
+
 ## JSON requests
 
 ```sh

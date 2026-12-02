@@ -229,7 +229,10 @@ defmodule RegentsWeb.ShellLive.PaperProDaily do
       shown: 0,
       more?: false,
       research_list:
-        Enum.map(papers, &%{title: &1.title, date: &1.date, target: Reading.anchor(&1)})
+        Enum.map(
+          papers,
+          &%{id: &1.id, title: &1.title, date: &1.date, anchor: Reading.anchor(&1)}
+        )
     )
     |> stream(:days, [], reset: true)
     |> show_more()
