@@ -8938,3 +8938,7 @@ Added a prepaid $149 Skills pilot. Customers see the refund terms before orderin
 ## 2026-12-02 — Founder-run factory desk
 
 Sean can issue a fixed invoice, request and review materials, confirm payment, and start each of the five factory lanes within its compute allowance. Reports stay private until he releases the explanation and chooses whether to include the trace. Refunds require his signature. See the [factory operating instructions](docs/techtree-skills-pilot.md).
+
+## 2026-12-02 — Multiple approaches in factory experiments
+
+The founder desk shows the hypothesis, evidence and decision for each recorded factory attempt. The founder can share the verified notes with the customer through the existing optional trace.

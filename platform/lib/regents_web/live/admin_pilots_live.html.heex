@@ -346,6 +346,25 @@
           <p :if={@order.state in [:paid, :running, :awaiting_decision] && @order.started_at}>
             Waiting for the factory to stage the report.
           </p>
+          <p :if={@order.trace_unavailable == "attempt_evidence_mismatch"}>
+            The factory could not verify the attempt evidence. Review the private factory records.
+          </p>
+          <details :if={@attempt_notes != []} id="pilot-attempt-notes">
+            <summary>Attempt notes ({length(@attempt_notes)})</summary>
+            <ol>
+              <li :for={note <- @attempt_notes}>
+                <strong>{state_name(note.plan["family"])} · {state_name(note.plan["variant"])}</strong>
+                <p>{note.plan["hypothesis"]}</p>
+                <p>
+                  {note.plan["test"]} Starting score {note.plan["score_before"] || "unmeasured"}.
+                </p>
+                <p>{note_outcome(note.result, note.plan)}</p>
+                <p>
+                  <small>Evidence SHA-256 <code>{note.result_sha || note.plan_sha}</code></small>
+                </p>
+              </li>
+            </ol>
+          </details>
           <div :if={@order.staged_at}>
             <p>{state_name(@order.staged_verdict)} · staged {stamp(@order.staged_at)}</p>
             <a

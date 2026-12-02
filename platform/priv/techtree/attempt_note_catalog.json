@@ -1,0 +1,43 @@
+{
+  "skill": {
+    "test": "Score exact replies on the working cases using the agreed repetitions.",
+    "metric": "solved",
+    "families": {
+      "decision_rules": "Explicit decision rules may increase correct working-case replies.",
+      "exceptions": "Explicit exception handling may correct misses on working cases."
+    }
+  },
+  "eval": {
+    "test": "Apply the reference scorer to each proposed negative control.",
+    "metric": "cases_with_verified_negative_controls",
+    "families": {
+      "plausible_alternatives": "Plausible wrong alternatives may add controls the scorer rejects.",
+      "boundary_mutations": "Changing a boundary detail may add a distinguishable negative control."
+    }
+  },
+  "environment": {
+    "test": "Run the known solution and a no-op in the isolated environment.",
+    "metric": "sound_harbor_tasks",
+    "families": {
+      "construct_output": "An output-construction task may separate the known solution from a no-op.",
+      "repair_input": "A repair task may separate the known solution from a no-op."
+    }
+  },
+  "forecasting": {
+    "test": "Compare working-window CRPS on the frozen, strictly causal series split.",
+    "metric": "negative_crps",
+    "families": {
+      "damped_ets": "Damped exponential smoothing may reduce working-window forecast error.",
+      "ridge_ar": "A regularized autoregressive fit may reduce working-window forecast error."
+    }
+  },
+  "model": {
+    "test": "Measure validation loss on training-split cases reserved from fitting.",
+    "metric": "negative_validation_nll",
+    "families": {
+      "broad_projection_lora": "Adapting attention and compatible feed-forward projections may reduce validation loss.",
+      "all_linear_lora": "Adapting the linear projections may reduce validation loss.",
+      "attention_lora": "Adapting the attention projections may reduce validation loss."
+    }
+  }
+}

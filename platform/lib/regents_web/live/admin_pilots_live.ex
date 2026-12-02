@@ -22,6 +22,7 @@ defmodule RegentsWeb.AdminPilotsLive do
        request_id: Ecto.UUID.generate(),
        notice: nil,
        receipt_order_id: nil,
+       attempt_notes: [],
        selected_enquiry: nil,
        order: nil
      )
@@ -266,11 +267,28 @@ defmodule RegentsWeb.AdminPilotsLive do
         order: order,
         lane: order.lane,
         model_tier: order.model_tier || "standard",
+        attempt_notes: Factory.pilot_review_notes(order, actor: socket.assigns.admin),
         refund: Factory.pilot_refund(order)
       )
     else
       _ -> assign(socket, order: nil)
     end
+  end
+
+  defp note_outcome(nil, _), do: "No completed measurement was recorded."
+
+  defp note_outcome(%{"status" => "invalid_proposal", "reason" => "invalid_task"}, _),
+    do: "Discarded before scoring. The proposed task failed validation."
+
+  defp note_outcome(%{"status" => "invalid_proposal"}, _),
+    do: "Discarded before scoring. The proposal had an invalid format."
+
+  defp note_outcome(%{"decision" => "keep", "score" => score}, %{"score_before" => nil}),
+    do: "Kept as the first measured candidate. Observed score #{score}."
+
+  defp note_outcome(%{"decision" => decision, "score" => score, "retained_score" => retained}, _) do
+    action = if decision == "keep", do: "Kept", else: "Discarded"
+    "#{action}. Observed score #{score}. Retained score #{retained || "unmeasured"}."
   end
 
   defp invoice_message(order) do

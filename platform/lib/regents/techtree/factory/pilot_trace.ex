@@ -20,7 +20,10 @@ defmodule Regents.Techtree.Factory.PilotTrace do
   @budget_optional ~w(session_seconds max_cents_per_hour max_lifetime_seconds)
 
   def availability(_, nil), do: :ok
-  def availability(nil, "complete_trace_exceeds_size_limit"), do: :ok
+
+  def availability(nil, reason)
+      when reason in ~w(complete_trace_exceeds_size_limit attempt_evidence_mismatch), do: :ok
+
   def availability(_, _), do: {:error, "Unrecognized or conflicting trace availability."}
 
   def validate(nil, _, _), do: {:ok, nil, nil}
@@ -29,6 +32,7 @@ defmodule Regents.Techtree.Factory.PilotTrace do
     with {:ok, %{"order_id" => id, "job_id" => ^job} = trace} <-
            Regents.Techtree.Projects.Manifest.decode_unique(text, "trace"),
          true <- id == order.id and trace_format?(trace, order.lane),
+         true <- Regents.Techtree.Factory.PilotAttemptNotes.valid?(trace, order, job),
          true <- budget?(trace["budget"]),
          true <- trace["budget"]["cap_cents"] == order.cogs_cap_cents do
       {:ok, text, Package.sha256(text)}
@@ -40,19 +44,30 @@ defmodule Regents.Techtree.Factory.PilotTrace do
   def validate(_, _, _), do: {:error, "The trace must be JSON text up to 2 MiB."}
 
   defp trace_format?(%{"schema" => "skills-run-trace/1"} = trace, :skills) do
-    exact_keys?(trace, @top) and
-      Enum.all?(@rows, fn {key, fields} -> rows?(trace[key], fields) end)
+    exact_keys?(Map.delete(trace, "attempt_notes"), @top) and
+      Enum.all?(@rows, fn {key, fields} ->
+        if(key == "rounds",
+          do: is_list(trace[key]) and Enum.all?(trace[key], &row?(without_plan(&1), fields)),
+          else: rows?(trace[key], fields)
+        )
+      end)
   end
 
   defp trace_format?(%{"schema" => "factory-run-trace/1", "line" => line} = trace, lane) do
     keys = Map.get(@measurements, lane)
 
-    keys && line == Atom.to_string(lane) && exact_keys?(trace, ["line" | @top]) &&
+    keys && line == Atom.to_string(lane) &&
+      exact_keys?(Map.delete(trace, "attempt_notes"), ["line" | @top]) &&
       rows?(trace["steps"], @rows["steps"]) && rows?(trace["attempts"], @rows["attempts"]) &&
-      is_list(trace["rounds"]) && Enum.all?(trace["rounds"], &metrics?(&1, keys))
+      is_list(trace["rounds"]) && Enum.all?(trace["rounds"], &metrics?(without_plan(&1), keys))
   end
 
   defp trace_format?(_, _), do: false
+
+  defp without_plan(round) when is_map(round),
+    do: Map.drop(round, ~w(family family_attempt variant score_before note))
+
+  defp without_plan(other), do: other
 
   defp metrics?(%{"observations" => observations} = round, keys) when is_list(observations) do
     row?(

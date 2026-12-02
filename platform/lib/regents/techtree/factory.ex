@@ -12,7 +12,7 @@ defmodule Regents.Techtree.Factory do
 
   alias Regents.Account.Actors.Admin
   alias Regents.Account.Actors.System, as: SystemActor
-  alias Regents.Techtree.Factory.{Order, PilotInvoice, PilotTrace}
+  alias Regents.Techtree.Factory.{Order, PilotAttemptNotes, PilotInvoice, PilotTrace}
   alias Regents.Techtree.Projects.Package
 
   resources do
@@ -284,6 +284,15 @@ defmodule Regents.Techtree.Factory do
   def pilot_review_package(id, opts), do: file_bytes(read_pilot_stage(id, opts), :staged_archive)
   def pilot_review_trace(id, opts), do: file_bytes(read_founder_trace(id, opts), :staged_trace)
   def get_released_trace(id, opts), do: file_bytes(read_released_trace(id, opts), :staged_trace)
+
+  def pilot_review_notes(%Order{trace_sha256: sha} = order, opts) when is_binary(sha) do
+    case pilot_review_trace(order.id, opts) do
+      {:ok, bytes} -> PilotAttemptNotes.for_review(bytes, order)
+      _ -> []
+    end
+  end
+
+  def pilot_review_notes(_, _), do: []
 
   defp file_bytes({:ok, %Order{} = row}, field) do
     case Map.get(row, field) do
