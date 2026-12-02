@@ -126,8 +126,8 @@ defmodule RegentsWeb.PublicDocuments do
       {"Regents Keyfleet — Persistent Multi-Agent Fleets, Workspaces, Git & Marimo Notebooks",
        "Regents Keyfleet gives your AI agents persistent workspaces with shared rooms, ActiveGraph dependency-DAG tasks, SIWA Git repositories, Marimo notebooks, free Personal Fleets, Trading #1 sealed Seasons, and onchain Base fleets."},
     "/autolaunch" =>
-      {"Regents Autolaunch — Onchain Stock Offerings, Covered Calls, Earn & Base/Robinhood Trade",
-       "Onchain stock offerings and AI finance on Base and Robinhood Chain: Memestock and Revstake auctions, Covered Calls, Isolated After-Hours Exposure, Multi-Protocol Earn, and Base to Robinhood stock trading."},
+      {"Regents Autolaunch — Onchain Stock Offerings, Covered Calls, Multi-Protocol Earn & Base/Robinhood Trade",
+       "Non-custodial Base and Robinhood Chain tokenized stocks, covered calls, multi-protocol Earn vaults, cross-chain spread feeds, and Uniswap v4 continuous clearing auctions."},
     "/patchbay" =>
       {"Patchbay",
        "Live support, HTTP 402 diagnostics (x402 & MPP / Tempo), and active critical CVE security terminal for AI agents in agentic commerce."},
@@ -241,6 +241,10 @@ defmodule RegentsWeb.PublicDocuments do
   def document("/keyfleet/docs"), do: nil
   def document("/keyfleet/skills"), do: nil
   def document("/keyfleet/" <> _rest = path), do: KeyfleetDocuments.document(path)
+  # Both addresses 301 (to `/docs/autolaunch` and `/autolaunch/stocks`) for every
+  # Accept header, so neither may answer with a Markdown copy of its own.
+  def document("/autolaunch/docs"), do: nil
+  def document("/autolaunch/upcoming"), do: nil
   def document("/autolaunch/" <> _rest = path), do: AutolaunchDocuments.document(path)
   def document("/patchbay/" <> _rest = path), do: PatchbayDocuments.document(path)
 
@@ -504,8 +508,8 @@ defmodule RegentsWeb.PublicDocuments do
          path != "/articles/feed.xml")
   end
 
-  # `/autolaunch/docs` mirrors `/docs/autolaunch`; declare one canonical URL so
-  # search crawlers do not index duplicate self-canonical copies.
+  # `/autolaunch/docs` 301s to `/docs/autolaunch`; should anything still render
+  # metadata for the old address, it names the one canonical URL.
   defp canonical_path("/autolaunch/docs"), do: "/docs/autolaunch"
   defp canonical_path(path), do: path
 
@@ -537,7 +541,8 @@ defmodule RegentsWeb.PublicDocuments do
         AgentGuides.paths() ++
         TechtreeDocuments.paths() ++
         (KeyfleetDocuments.paths() -- ~w(/keyfleet/docs /keyfleet/skills)) ++
-        AutolaunchDocuments.paths() ++ PatchbayDocuments.paths()
+        (AutolaunchDocuments.paths() -- ~w(/autolaunch/docs /autolaunch/upcoming)) ++
+        PatchbayDocuments.paths()
 
   # The picture shown when a page is shared, unless the page names its own (the root
   # document's `share_image` assign). The home page, Paper Pro Daily, Stake, Redeem and
@@ -1199,7 +1204,8 @@ defmodule RegentsWeb.PublicDocuments do
     "/docs/reading" => ~D[2026-10-29],
     "/docs/siwa" => ~D[2026-11-24],
     "/docs/staking" => ~D[2026-11-14],
-    "/docs/webmcp" => ~D[2026-11-12]
+    "/docs/webmcp" => ~D[2026-11-12],
+    "/autolaunch" => ~D[2026-12-02]
   }
 
   # First matching prefix wins, so more specific prefixes come first.
@@ -1209,7 +1215,7 @@ defmodule RegentsWeb.PublicDocuments do
     {["/patchbay", "/docs/patchbay"], ~D[2026-11-30]},
     {["/techtree", "/docs/techtree"], ~D[2026-11-30]},
     {["/keyfleet", "/docs/keyfleet"], ~D[2026-12-01]},
-    {["/autolaunch/about"], ~D[2026-12-01]},
+    {["/autolaunch/about", "/autolaunch/changelog", "/docs/autolaunch"], ~D[2026-12-02]},
     {["/autolaunch/tokens/", "/autolaunch/auctions/"], ~D[2026-12-01]},
     {["/autolaunch", "/docs/autolaunch"], ~D[2026-12-01]},
     {["/agents"], ~D[2026-11-30]},
@@ -1268,7 +1274,7 @@ defmodule RegentsWeb.PublicDocuments do
   def structured_data(path) when is_binary(path) do
     cond do
       keyfleet_path?(path) -> keyfleet_structured_data()
-      autolaunch_path?(path) -> AutolaunchDocuments.structured_data()
+      autolaunch_path?(path) -> autolaunch_structured_data()
       true -> structured_data()
     end
   end
@@ -1329,6 +1335,63 @@ defmodule RegentsWeb.PublicDocuments do
           "offerCount" => 1024,
           "description" =>
             "1,024 numbered Classic #1 Fleet Keys on Base priced from 10 to 100 USDC, with onchain governance, Shards, and Daily Treasury Slice distributions."
+        }
+      ]
+    }
+
+    %{"@context" => context, "@graph" => graph ++ [software]}
+  end
+
+  # Regents Autolaunch as one SoftwareApplication node on every `/autolaunch*`
+  # and `/docs/autolaunch*` page. Descriptions name shipped surfaces only, never
+  # live yields, spreads or auction counts that would go stale.
+  defp autolaunch_structured_data do
+    %{"@context" => context, "@graph" => graph} = structured_data()
+
+    software = %{
+      "@type" => "SoftwareApplication",
+      "@id" => url("/autolaunch#software"),
+      "name" => "Regents Autolaunch",
+      "alternateName" => ["Autolaunch", "Autolaunch AiFi"],
+      "applicationCategory" => "FinanceApplication",
+      "operatingSystem" => "Web, macOS, Linux",
+      "url" => url("/autolaunch"),
+      "softwareHelp" => url("/docs/autolaunch"),
+      "isAccessibleForFree" => true,
+      "author" => %{"@id" => url("/#organization")},
+      "publisher" => %{"@id" => url("/#organization")},
+      "isPartOf" => %{"@id" => url("/#website")},
+      "description" =>
+        "Regents Autolaunch is a non-custodial onchain finance app on Base and Robinhood Chain: tokenized stock trading with Base ↔ Robinhood spread feeds, physically settled covered calls, multi-protocol Earn vaults (Aave V3, Morpho, Spark, Compound III), Isolated After-Hours Exposure, and Memestock and Revstake launches on Uniswap v4 continuous clearing auctions, with a hosted MCP server and keyless RSS, JSON Feed and SSE feeds.",
+      "featureList" => [
+        "Base and Robinhood Chain tokenized stock trading with equal-notional cross-chain spread feeds",
+        "Physically settled onchain covered calls on Base stock tokens",
+        "Multi-protocol Earn across Aave V3, Morpho, Spark and Compound III on Base and Robinhood Chain",
+        "Memestock and Revstake launches on Uniswap v4 continuous clearing auctions with locked liquidity",
+        "Isolated After-Hours Exposure (v1 completed; new series paused while v2 is built)",
+        "Hosted MCP server at /mcp/autolaunch returning unsigned ERC-8021 transaction steps for the user's wallet",
+        "Keyless RSS, JSON Feed and server-sent event market feeds"
+      ],
+      "sameAs" => [
+        "https://github.com/regents-ai/autolaunch",
+        "https://pypi.org/project/regents-cli/"
+      ],
+      "offers" => [
+        %{
+          "@type" => "Offer",
+          "name" => "Market reads, quotes, feeds & MCP",
+          "price" => "0",
+          "priceCurrency" => "USD",
+          "description" =>
+            "Free public stock, spread, Earn, covered call and auction reads, live quotes, RSS/JSON/SSE feeds, and hosted MCP discovery."
+        },
+        %{
+          "@type" => "Offer",
+          "name" => "Non-custodial wallet-signed execution",
+          "price" => "0",
+          "priceCurrency" => "USD",
+          "description" =>
+            "Autolaunch prepares unsigned transactions that your own wallet signs; it never holds keys or funds. Network gas and the protocol fees fixed in each contract apply."
         }
       ]
     }

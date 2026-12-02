@@ -1,7 +1,6 @@
-# Agent staking, added to api-contract.openapiv3.yaml only while the site offers it
-# (AUTOLAUNCH_AGENT_STAKING=true; AutolaunchWeb.PublicDocuments.openapi/0). Off, /openapi.json is
-# api-contract.openapiv3.yaml exactly, or that and the other agent contracts that are on. Every
-# path and component here is new; none replaces one.
+# Agent staking (`Regents.Autolaunch.AgentStake`), offered only while the site switches it on
+# (AUTOLAUNCH_AGENT_STAKING=true). /autolaunch/openapi.json always lists these operations, marked with
+# `x-availability`; while the feature is off the route answers 404 like an unknown path.
 paths:
   /api/agent/v1/autolaunch/tokens/{token_id}/stake/steps:
     post:
@@ -48,7 +47,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AgentStakeError'
         '404':
-          description: No token is listed here with that id (token_not_found)
+          description: No token is listed here with that id (token_not_found), or agent staking is switched off (no code)
           content:
             application/json:
               schema:

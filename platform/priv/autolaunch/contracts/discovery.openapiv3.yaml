@@ -42,15 +42,15 @@ paths:
         - name: limit
           in: query
           required: false
-          description: Maximum stock records to return per page (1..200, default 50).
+          description: Return one page of at most this many stock records (1..100). Omit both limit and cursor to receive the full directory unpaginated.
           schema:
             type: integer
             minimum: 1
-            maximum: 200
+            maximum: 100
         - name: cursor
           in: query
           required: false
-          description: Opaque offset cursor from pagination.next_cursor for the next page.
+          description: Cursor from pagination.next_cursor for the next page (pages of 100 when limit is omitted).
           schema:
             type: string
       responses:
@@ -390,7 +390,7 @@ components:
         limit:
           type: integer
           minimum: 1
-          maximum: 200
+          maximum: 100
         cursor:
           type: string
         next_cursor:
@@ -403,10 +403,8 @@ components:
       type: object
       required:
         - count
-        - total_count
         - snapshot_date
         - stocks
-        - pagination
       properties:
         count:
           type: integer
@@ -414,6 +412,7 @@ components:
         total_count:
           type: integer
           minimum: 0
+          description: Matching records across all pages. Present only when limit or cursor is supplied.
         snapshot_date:
           type: string
           format: date
@@ -422,7 +421,9 @@ components:
           items:
             $ref: '#/components/schemas/OnchainStock'
         pagination:
-          $ref: '#/components/schemas/StockDirectoryPagination'
+          description: Present only when limit or cursor is supplied.
+          allOf:
+            - $ref: '#/components/schemas/StockDirectoryPagination'
     AgentToolCall:
       type: object
       required:

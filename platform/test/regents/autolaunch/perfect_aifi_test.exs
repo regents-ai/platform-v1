@@ -203,7 +203,12 @@ defmodule Regents.Autolaunch.PerfectAifiTest do
 
     {parsed, 0} = System.cmd("python3", ["-c", parser, rss])
     assert ["rss", "2.0", ^ids, dates] = Jason.decode!(parsed)
-    assert dates == List.duplicate("Mon, 30 Nov 2026 21:00:00 +0000", length(ids))
+    # Live observations carry the snapshot's time; the static catalog keeps its
+    # committed release date instead of looking fresh on every poll.
+    assert {live, catalog} = Enum.split(dates, 4)
+    assert live == List.duplicate("Mon, 30 Nov 2026 21:00:00 +0000", 4)
+    assert catalog != [] and Enum.uniq(catalog) == ["Mon, 30 Nov 2026 00:00:00 +0000"]
+    assert rss =~ "<lastBuildDate>Mon, 30 Nov 2026 21:00:00 +0000</lastBuildDate>"
 
     assert rss =~ "A &amp; B &lt;offer&gt;"
     assert rss =~ "<category>Spread</category><category>Stocks</category>"
