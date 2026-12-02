@@ -27,6 +27,17 @@ defmodule Regents.Techtree.Factory.Order do
   alias Regents.Techtree.Factory.Runbook
   alias Regents.Techtree.Projects.Project
 
+  defmodule Founder do
+    @moduledoc false
+    use Ash.Policy.SimpleCheck
+
+    @impl true
+    def describe(_), do: "the configured pilot founder"
+    @impl true
+    def match?(%Regents.Account.Actors.Admin{} = admin, _, _), do: Regents.pilot_founder?(admin)
+    def match?(_, _, _), do: false
+  end
+
   @pilot "skills-pilot-v2"
   @managed "skills-pilot-v3"
   @managed_offers ~w(skills-pilot-v3 evals-pilot-v3 environments-pilot-v3 models-pilot-v3 forecasting-pilot-v3)
