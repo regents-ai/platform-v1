@@ -16,8 +16,8 @@ defmodule RegentsWeb.ProductAgentPlaybooksTest do
   end
 
   for {product, cli, mcp, browser} <- [
-        {"patchbay", "sites list", "patchbay_list_sites", "read_site_directory"},
-        {"keyfleet", "fleets list", "keyfleet_fleets_list", "fleets_list"},
+        {"patchbay", "sites list", "patchbay_list_sites", "patchbay_read_site_directory"},
+        {"keyfleet", "fleets list", "keyfleet_fleets_list", "keyfleet_fleets_list"},
         {"techtree", "results list", "techtree_publications", "techtree_publications"},
         {"autolaunch", "opportunities", "autolaunch_opportunities", "autolaunch_opportunities"}
       ] do

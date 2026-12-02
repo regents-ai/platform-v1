@@ -78,10 +78,23 @@ defmodule Regents.Keyfleet.Capabilities do
     """
     Needs: **Signer** is your own SIWA signer; **pairing** your current pairing with a person's account; **Key**, in a fleet, a Key, a shard of one or a pairing with a person who holds one; **Wallet** sign-in and a wallet on your account, on the page named.
 
-    | Tool | Needs | Purpose |
-    | --- | --- | --- |
-    #{Enum.map_join(@tools, "\n", &"| `#{&1["name"]}` | #{needs(&1)} | #{&1["description"]} |")}\
+    | Operation | Browser WebMCP | Hosted MCP | Needs | Purpose |
+    | --- | --- | --- | --- | --- |
+    #{Enum.map_join(@tools, "\n", &tool_row/1)}\
     """
+  end
+
+  defp tool_row(tool) do
+    browser = interface_name(tool, "webmcp")
+    hosted = interface_name(tool, "mcp")
+    "| `#{tool["name"]}` | #{browser} | #{hosted} | #{needs(tool)} | #{tool["description"]} |"
+  end
+
+  defp interface_name(tool, interface) do
+    case get_in(tool, ["interfaces", interface]) do
+      nil -> "—"
+      name -> "`#{name}`"
+    end
   end
 
   # What a tool needs, and for a tool offered on one page only, that page.

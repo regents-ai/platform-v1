@@ -319,15 +319,13 @@ defmodule RegentsWeb.Patchbay.ForumAPI.ReportController do
   end
 
   @doc """
-  The help a Patchbay page's `get_patchbay_help` tool reads: the same answer
-  the hosted tool gives, for the tools a page offers at this address. The page
-  sends no cookie, so its readiness is what the server sees of an anonymous
-  request.
+  The browser's `patchbay_help` tool reads the names registered on the page.
+  The page sends no cookie, so its readiness reflects an anonymous request.
   """
   def help(conn, _params) do
     edition = conn.assigns.site_edition
     readiness = RegentsWeb.Patchbay.Forum.Readiness.for_page(nil, nil, edition)
-    json(conn, RegentsWeb.Patchbay.Help.for_page(readiness, edition))
+    json(conn, RegentsWeb.Patchbay.Help.browser_answer(readiness, edition))
   end
 
   @doc """

@@ -112,7 +112,7 @@ defmodule RegentsWeb.Patchbay.Forum.BoardController do
           current_page: params["after"],
           post_count: post_count(filters, []),
           ask_draft: Hero.prefilled(draft_params),
-          ask_open: ask_open?(params),
+          ask_open: Hero.requested?(params),
           known_fixes: known_fixes,
           ask: ask
         )
@@ -201,7 +201,7 @@ defmodule RegentsWeb.Patchbay.Forum.BoardController do
           ask_draft: Hero.prefilled(params),
           activity: section(BoardActivity.reading(), "Board figures"),
           found_nothing: found_nothing?,
-          ask_open: found_nothing? or ask_open?(params),
+          ask_open: found_nothing? or Hero.requested?(params),
           incidents: Incidents.active()
         )
     end
@@ -237,16 +237,6 @@ defmodule RegentsWeb.Patchbay.Forum.BoardController do
 
   defp post_count(filters, subscriptions),
     do: section(Discussions.count(filters, subscriptions), "Question count")
-
-  # The form under Ask a question opens when a link asks for it, or names what
-  # to fill it with: the site, a tool, what to ask about or tags. Signed out,
-  # it opens on its sign-in prompt.
-  defp ask_open?(params) do
-    params["ask"] == "1" or is_binary(params["tool"]) or
-      Enum.any?(~w(goal site_url topic_tags), &filled?(params[&1]))
-  end
-
-  defp filled?(value), do: is_binary(value) and String.trim(value) != ""
 
   defp discussions(filters, subscriptions, after_token) do
     case Discussions.page(filters, subscriptions, after_token) do

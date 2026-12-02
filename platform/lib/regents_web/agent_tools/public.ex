@@ -11,6 +11,7 @@ defmodule RegentsWeb.AgentTools.Public do
 
   alias Regents.Account.Formation
   alias Regents.{Blog, Health, PaperProDaily, Products, SiteTools}
+  alias RegentsWeb.BrowserTools
   alias RegentsWeb.{Literature, ProductDirectory, PublicDocuments, PublicPagesController}
   alias RegentsWeb.PaperProDaily.Reading
 
@@ -389,7 +390,7 @@ defmodule RegentsWeb.AgentTools.Public do
     action :site_tools_all, :map do
       run fn _input, _context ->
         {read, unreachable} =
-          Enum.split_with(SiteTools.every_site(), &match?({_site, {:ok, _}}, &1))
+          Enum.split_with(BrowserTools.every_site(), &match?({_site, {:ok, _}}, &1))
 
         {:ok,
          %{
@@ -434,7 +435,7 @@ defmodule RegentsWeb.AgentTools.Public do
   end
 
   defp site_tools(site) do
-    case SiteTools.tools(site) do
+    case BrowserTools.tools(site) do
       {:ok, tools} ->
         {:ok, %{site: SiteTools.name(site), tools: tools}}
 

@@ -1076,13 +1076,13 @@ defmodule RegentsWeb.PublicDocuments do
 
   @recurring_reads %{
     "patchbay" =>
-      {"sites list", "patchbay_list_sites", "read_site_directory",
+      {"sites list", "patchbay_list_sites", "patchbay_read_site_directory",
        "Compare the sites and tool versions you depend on with yesterday’s report."},
     "techtree" =>
       {"results list", "techtree_publications", "techtree_publications",
        "Record newly published benchmark results and link the evidence for each change."},
     "keyfleet" =>
-      {"fleets list", "keyfleet_fleets_list", "fleets_list",
+      {"fleets list", "keyfleet_fleets_list", "keyfleet_fleets_list",
        "Record newly listed fleets and changes to the fleets you follow."},
     "autolaunch" =>
       {"opportunities", "autolaunch_opportunities", "autolaunch_opportunities",

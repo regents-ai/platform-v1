@@ -77,6 +77,7 @@ defmodule RegentsWeb.Keyfleet.Layouts do
 
   attr :id, :string, required: true
   attr :current_path, :string, required: true
+  attr :sidebar_section, :string, default: nil
   attr :account_control, Regents.Account.AccessContext.AccountControl, default: nil
   slot :inner_block, required: true
 
@@ -88,6 +89,7 @@ defmodule RegentsWeb.Keyfleet.Layouts do
         product="keyfleet"
         account_control={@account_control}
         current_path={@current_path}
+        sidebar_section={@sidebar_section}
       />
       {render_slot(@inner_block)}
       <Regent.Structure.row rail={false}><.product_links /></Regent.Structure.row>

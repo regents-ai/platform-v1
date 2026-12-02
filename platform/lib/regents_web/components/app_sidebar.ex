@@ -220,7 +220,7 @@ defmodule RegentsWeb.Components.AppSidebar do
       assign(
         assigns,
         :selected,
-        current_link(assigns.links, assigns.path) || assigns.section_path
+        assigns.section_path || current_link(assigns.links, assigns.path)
       )
 
     ~H"""
@@ -345,8 +345,9 @@ defmodule RegentsWeb.Components.AppSidebar do
     |> Enum.max_by(&byte_size/1, fn -> nil end)
   end
 
-  defp current_state(path, path), do: "page"
-  defp current_state(_href, _path), do: "location"
+  defp current_state(href, path) do
+    if URI.parse(href).path == path, do: "page", else: "location"
+  end
 
   defp under?(path, root), do: path == root or String.starts_with?(path, root <> "/")
 end

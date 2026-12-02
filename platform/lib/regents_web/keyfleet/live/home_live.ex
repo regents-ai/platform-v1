@@ -316,6 +316,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
     <RegentsWeb.Keyfleet.Layouts.page_frame
       id="public-home"
       current_path="/keyfleet/app"
+      sidebar_section={if @buy_open, do: ~p"/keyfleet/app?buy=1"}
       account_control={@account_control}
     >
       <main>

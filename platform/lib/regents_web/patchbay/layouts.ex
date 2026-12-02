@@ -7,6 +7,7 @@ defmodule RegentsWeb.Patchbay.Layouts do
   alias Regents.Patchbay.Forum.ProductBoards
   alias RegentsWeb.Components.Shell
   alias RegentsWeb.Live.Session
+  alias RegentsWeb.Patchbay.Forum.Hero
 
   @share_picture "/images/patchbay/og-image.png"
 
@@ -60,6 +61,10 @@ defmodule RegentsWeb.Patchbay.Layouts do
   defp active_path(%{current_path: path}) when is_binary(path), do: path
   defp active_path(%{conn: %Plug.Conn{request_path: path}}), do: path
   defp active_path(_assigns), do: nil
+
+  defp sidebar_section("/patchbay/forum", %Plug.Conn{query_params: params}) do
+    if Hero.requested?(params), do: ~p"/patchbay/forum?ask=1"
+  end
 
   defp sidebar_section(_path, %Plug.Conn{path_params: %{"host" => _host}}),
     do: ~p"/patchbay/sites"

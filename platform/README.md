@@ -8,8 +8,8 @@
 
 The Regents platform is the main Regent web application, built by Regents Labs on Phoenix, LiveView,
 and Ash. It serves the public site, the signed-in product shell, and the public HTTP API.
-Patchbay, Autolaunch, Techtree and Keyfleet are named products with pages on the public site; each lives
-in its own monorepo, not in this app. Cloak, in development, has its page here too.
+Patchbay, Autolaunch, Techtree and Keyfleet share this application. From a product's docs,
+choose **Open** to enter its workspace. The tool dialog lists the names agents use in the browser.
 
 > [!IMPORTANT]
 > This is a live, in-development application, not a demo. It runs against PostgreSQL, signs

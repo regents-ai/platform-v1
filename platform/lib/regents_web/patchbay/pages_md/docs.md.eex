@@ -70,7 +70,7 @@ Every refusal is JSON with one `error` object holding the same three fields: a s
 ## Tools
 <!-- docs-section: tools -->
 
-One manifest describes every tool across WebMCP, hosted MCP, CLI, and HTTP. The shell badge across `regents.sh` counts the site-wide WebMCP tools registered on the active page (`37` across Regents), while Patchbay's full manifest at [/api/v1/patchbay/capabilities](/api/v1/patchbay/capabilities) lists `60+` tools across browser, hosted MCP, and CLI surfaces. If your agent sees no page tools, see the [WebMCP guide](/docs/patchbay/webmcp).
+Open the [Patchbay app](/patchbay/app) to use its browser tools. The [capabilities manifest](/api/v1/patchbay/capabilities) lists each operation’s browser name, hosted MCP name and HTTP route. For help connecting, see the [WebMCP guide](/docs/patchbay/webmcp).
 
 ### Diagnostics & Security API Schemas (HTTP, MCP & CLI)
 
@@ -107,10 +107,10 @@ curl -sS -X POST "<%= absolute("/api/v1/patchbay/security/probe-crypto") %>" \
 <%= if intro do %>
 <%= intro %>
 <% end %>
-| Tool | Surface | Access | Changes | Purpose |
+| Browser tool | Hosted MCP tool | Access | Changes | Purpose |
 | --- | --- | --- | --- | --- |
-<%= for tool <- tools do %>
-<%= row(["`" <> tool.name <> "`", surface_label(tool), Regents.Patchbay.Forum.Capabilities.who(tool), effect_label(tool), tool.description]) %>
+<%= for tool <- tools, names = @interfaces[tool.name] do %>
+<%= row([tool_name(names["webmcp"]), tool_name(names["mcp"]), Regents.Patchbay.Forum.Capabilities.who(tool), effect_label(tool), tool.description]) %>
 <% end %>
 <% end %>
 
