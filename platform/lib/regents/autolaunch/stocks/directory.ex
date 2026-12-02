@@ -12,13 +12,28 @@ defmodule Regents.Autolaunch.Stocks.Directory do
   alias Regents.Autolaunch.Stocks.UpcomingCatalog
   alias Regents.Autolaunch.Trade.Catalog
 
-  @default_limit 50
-  @max_limit 200
+  @max_limit 100
 
-  @doc "List stocks by chain, launch availability, optional multi-word search, and pagination (`limit`, `cursor`)."
+  @doc """
+  List stocks by chain, launch availability and an optional multi-word search.
+
+  Without `limit` or `cursor` the whole matching directory is returned exactly
+  as before (`stocks`, `count`, `snapshot_date`). Passing `limit` (1..100)
+  and/or the `cursor` from a previous page's `pagination.next_cursor` returns
+  one page plus `total_count` and `pagination`. A cursor without a limit reads
+  pages of #{@max_limit}.
+  """
   def list(params \\ %{}) do
-    with {:ok, %{stocks: all, snapshot_date: snapshot_date}} <- list_all(params),
-         {:ok, limit} <- parse_limit(param(params, :limit)),
+    with {:ok, %{stocks: all} = directory} <- list_all(params) do
+      if paginated?(params), do: page(directory, all, params), else: {:ok, directory}
+    end
+  end
+
+  defp paginated?(params),
+    do: param(params, :limit) not in [nil, ""] or param(params, :cursor) not in [nil, ""]
+
+  defp page(%{snapshot_date: snapshot_date}, all, params) do
+    with {:ok, limit} <- parse_limit(param(params, :limit)),
          {:ok, offset} <- parse_cursor(param(params, :cursor)) do
       total = length(all)
       page = all |> Enum.drop(offset) |> Enum.take(limit)
@@ -97,8 +112,8 @@ defmodule Regents.Autolaunch.Stocks.Directory do
     )
   end
 
-  defp parse_limit(nil), do: {:ok, @default_limit}
-  defp parse_limit(""), do: {:ok, @default_limit}
+  defp parse_limit(nil), do: {:ok, @max_limit}
+  defp parse_limit(""), do: {:ok, @max_limit}
 
   defp parse_limit(value) when is_integer(value) and value >= 1 and value <= @max_limit,
     do: {:ok, value}

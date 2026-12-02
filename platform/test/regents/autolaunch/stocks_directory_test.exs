@@ -136,15 +136,24 @@ defmodule Regents.Autolaunch.Stocks.DirectoryTest do
     assert Enum.uniq_by(rows, &{&1.chain, &1.symbol}) == rows
   end
 
-  test "list paginates with default limit 50 and cursor traversal recovers every record once" do
-    {:ok, first_page} = Directory.list(%{"chain" => "all", "availability" => "all"})
+  test "list without limit or cursor returns the full unpaginated directory unchanged" do
+    params = %{"chain" => "all", "availability" => "all"}
+    assert {:ok, full} = Directory.list(params)
+    assert {:ok, ^full} = Directory.list_all(params)
+    assert Map.keys(full) |> Enum.sort() == [:count, :snapshot_date, :stocks]
+    assert full.count == length(UpcomingCatalog.stocks())
+  end
+
+  test "limit and cursor page through every record exactly once" do
     expected_total = length(UpcomingCatalog.stocks())
 
-    assert first_page.count == 50
+    {:ok, first_page} = Directory.list(%{"limit" => "40"})
+    assert first_page.count == 40
     assert first_page.total_count == expected_total
-    assert first_page.pagination.limit == 50
-    assert first_page.pagination.has_more == true
-    assert first_page.pagination.next_cursor == "50"
+    assert first_page.pagination == %{limit: 40, cursor: "0", next_cursor: "40", has_more: true}
+
+    {:ok, cursor_only} = Directory.list(%{"cursor" => "0"})
+    assert cursor_only.pagination.limit == 100
 
     all_pages =
       Stream.unfold("0", fn
@@ -198,7 +207,7 @@ defmodule Regents.Autolaunch.Stocks.DirectoryTest do
     assert {:error, :invalid_query} = Directory.list(%{"q" => %{"like" => "AAPL"}})
     assert {:error, :invalid_query} = Directory.list(%{"bogus" => "1"})
     assert {:error, :invalid_query} = Directory.list(%{"limit" => "0"})
-    assert {:error, :invalid_query} = Directory.list(%{"limit" => "201"})
+    assert {:error, :invalid_query} = Directory.list(%{"limit" => "101"})
     assert {:error, :invalid_query} = Directory.list(%{"limit" => "abc"})
     assert {:error, :invalid_query} = Directory.list(%{"cursor" => "-1"})
     assert {:error, :invalid_query} = Directory.list(%{"cursor" => "not-a-cursor"})

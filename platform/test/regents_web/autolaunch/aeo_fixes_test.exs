@@ -138,6 +138,32 @@ defmodule RegentsWeb.Autolaunch.AeoFixesTest do
         assert {:ok, _dt, 0} = DateTime.from_iso8601(item["date_published"])
       end
     end
+
+    test "static catalog items carry the committed catalog date, never the request time" do
+      catalog_date = RegentsWeb.Autolaunch.SyndicationController.catalog_published_at()
+      payload = call_get("/api/v1/autolaunch/feed.json").resp_body |> Jason.decode!()
+
+      static =
+        Enum.filter(payload["items"], fn item ->
+          Enum.any?(item["tags"], &(&1 in ["Stock", "Earn", "Automation"]))
+        end)
+
+      assert static != []
+      assert Enum.all?(static, &(&1["date_published"] == catalog_date))
+
+      rss = call_get("/autolaunch/feed.xml").resp_body
+
+      static_rss_dates =
+        ~r/<item>.*?<pubDate>([^<]+)<\/pubDate>(.*?)<\/item>/s
+        |> Regex.scan(rss, capture: :all_but_first)
+        |> Enum.filter(fn [_date, categories] ->
+          categories =~ ~r/<category>(Stock|Earn|Automation)<\/category>/
+        end)
+        |> Enum.map(&hd/1)
+
+      assert static_rss_dates != []
+      assert Enum.uniq(static_rss_dates) == ["Mon, 30 Nov 2026 00:00:00 +0000"]
+    end
   end
 
   describe "P0 #3: SoftwareApplication JSON-LD, clean titles, and full landing coverage" do
@@ -157,8 +183,14 @@ defmodule RegentsWeb.Autolaunch.AeoFixesTest do
         assert "Autolaunch" in app["alternateName"]
         assert "https://github.com/regents-ai/autolaunch" in app["sameAs"]
         assert "https://pypi.org/project/regents-cli/" in app["sameAs"]
-        assert app["offers"]["price"] == "0"
-        assert app["offers"]["priceCurrency"] == "USD"
+        assert app["@id"] == Endpoint.url() <> "/autolaunch#software"
+        assert app["applicationCategory"] == "FinanceApplication"
+        assert app["operatingSystem"] == "Web, macOS, Linux"
+        assert app["isAccessibleForFree"] == true
+        assert app["softwareHelp"] == Endpoint.url() <> "/docs/autolaunch"
+        assert Enum.all?(app["offers"], &(&1["price"] == "0" and &1["priceCurrency"] == "USD"))
+
+        assert Enum.count(graph, &(&1["@type"] == "SoftwareApplication")) == 1
       end
     end
 
@@ -166,8 +198,11 @@ defmodule RegentsWeb.Autolaunch.AeoFixesTest do
       home = call_get("/autolaunch", [{"accept", "text/html"}])
       assert home.status == 200
 
+      vary = home |> get_resp_header("vary") |> Enum.join(", ") |> String.downcase()
+      assert vary =~ "accept" and vary =~ "accept-encoding"
+
       assert home.resp_body =~
-               ~s(<title data-suffix="">Regents Autolaunch — Onchain Stock Offerings, Covered Calls, Earn &amp; Base/Robinhood Trade</title>)
+               ~s(<title data-suffix="">Regents Autolaunch — Onchain Stock Offerings, Covered Calls, Multi-Protocol Earn &amp; Base/Robinhood Trade</title>)
 
       assert home.resp_body =~ ~s("@type":"SoftwareApplication")
       assert home.resp_body =~ "Isolated After-Hours"
@@ -185,6 +220,29 @@ defmodule RegentsWeb.Autolaunch.AeoFixesTest do
         )
 
       assert app_meta.title == "Autolaunch Markets & Launches · Regents Autolaunch"
+
+      surfaces =
+        home.resp_body
+        |> Floki.parse_document!()
+        |> Floki.find("#surfaces a.go")
+        |> Floki.attribute("href")
+
+      for href <- [
+            "/autolaunch/trade",
+            "/autolaunch/stocks",
+            "/autolaunch/stock/covered-call",
+            "/autolaunch/earn",
+            "/autolaunch/auctions",
+            "/autolaunch/stock/isolated-afters",
+            "/docs/autolaunch",
+            "/autolaunch/feed.xml",
+            "/api/v1/autolaunch/stream"
+          ] do
+        assert href in surfaces, "Missing #{href} in the /autolaunch surfaces section"
+      end
+
+      assert home.resp_body =~ "new v1 series are paused while v2 is built"
+      refute home.resp_body =~ ~s(href="/autolaunch/docs")
 
       about = AutolaunchDocuments.document("/autolaunch/about").markdown
       assert about =~ "Isolated After-Hours"
@@ -305,6 +363,58 @@ defmodule RegentsWeb.Autolaunch.AeoFixesTest do
         call_get("/autolaunch/contracts/abi/not-a-real-abi.json", [{"accept", "application/json"}])
 
       assert missing.status == 404
+
+      for traversal <- [
+            "/autolaunch/contracts/abi/..%2F..%2Fdeployment%2Fbase.json",
+            "/autolaunch/contracts/abi/%2E%2E%2Fcapabilities.json",
+            "/autolaunch/contracts/abi/..%5Ccapabilities"
+          ] do
+        assert call_get(traversal).status == 404, traversal
+      end
+
+      by_name = Map.new(index["abis"], &{&1["filename"], &1})
+
+      assert [%{"contract_id" => "permit2", "address" => "0x000000000022D473030F116dDEE9F6B43aC78BA3"}] =
+               by_name["permit2.json"]["contracts"]
+
+      assert Enum.any?(
+               by_name["continuous-clearing-auction.json"]["contracts"],
+               &(&1["target"] == "stored_auction_address" and not Map.has_key?(&1, "address"))
+             )
+
+      assert Enum.all?(index["abis"], &is_list(&1["contracts"]))
+    end
+  end
+
+  describe "feature-gated agent prepare routes" do
+    test "finish and stake steps are not found while their features are off, like swaps and payments" do
+      for {key, path, spec_path} <- [
+            {:agent_finish, "/api/agent/v1/autolaunch/auctions/some-auction/finish/steps",
+             "/api/agent/v1/autolaunch/auctions/{auction_id}/finish/steps"},
+            {:agent_staking, "/api/agent/v1/autolaunch/tokens/some-token/stake/steps",
+             "/api/agent/v1/autolaunch/tokens/{token_id}/stake/steps"}
+          ] do
+        previous = Application.fetch_env(:regents, key)
+        Application.put_env(:regents, key, :off)
+
+        try do
+          conn =
+            conn(:post, path, "{}")
+            |> put_req_header("content-type", "application/json")
+            |> Endpoint.call(Endpoint.init([]))
+
+          assert conn.status == 404
+
+          operation = RegentsWeb.Autolaunch.OpenApi.document()["paths"][spec_path]["post"]
+          assert operation["x-availability"] == "unavailable"
+        after
+          case previous do
+            {:ok, value} -> Application.put_env(:regents, key, value)
+            :error -> Application.delete_env(:regents, key)
+          end
+        end
+      end
+
     end
   end
 
@@ -315,10 +425,19 @@ defmodule RegentsWeb.Autolaunch.AeoFixesTest do
       assert get_resp_header(conn, "location") == ["/autolaunch/stocks?chain=base"]
     end
 
-    test "/autolaunch/docs 301s to /docs/autolaunch for browsers and curl" do
-      conn = call_get("/autolaunch/docs", [{"accept", "text/html"}])
-      assert conn.status == 301
-      assert get_resp_header(conn, "location") == ["/docs/autolaunch"]
+    test "/autolaunch/docs and /autolaunch/upcoming 301 for HTML, Markdown and curl alike" do
+      for {path, target} <- [
+            {"/autolaunch/docs", "/docs/autolaunch"},
+            {"/autolaunch/upcoming", "/autolaunch/stocks"}
+          ],
+          accept <- ["text/html", "text/markdown", "*/*"] do
+        conn = call_get(path, [{"accept", accept}])
+        assert conn.status == 301, "#{path} (#{accept}) answered #{conn.status}"
+        assert get_resp_header(conn, "location") == [target]
+      end
+
+      assert PublicDocuments.document("/autolaunch/docs") == nil
+      assert PublicDocuments.document("/autolaunch/upcoming") == nil
     end
 
     test "legacy host autolaunch.sh 301s /docs and /upcoming to canonical regents.sh destinations" do
@@ -339,25 +458,37 @@ defmodule RegentsWeb.Autolaunch.AeoFixesTest do
       end
     end
 
-    test "GET /api/v1/autolaunch/stocks paginates by default and traverses cursors cleanly" do
-      page1_conn = call_get("/api/v1/autolaunch/stocks", [{"accept", "application/json"}])
-      assert page1_conn.status == 200
-      page1 = Jason.decode!(page1_conn.resp_body)
+    test "GET /api/v1/autolaunch/stocks stays unpaginated by default and pages only on request" do
+      full_conn = call_get("/api/v1/autolaunch/stocks", [{"accept", "application/json"}])
+      assert full_conn.status == 200
+      full = Jason.decode!(full_conn.resp_body)
 
-      assert page1["count"] == 50
-      assert page1["total_count"] > 50
-      assert page1["pagination"]["limit"] == 50
-      assert page1["pagination"]["has_more"] == true
-      assert page1["pagination"]["next_cursor"] == "50"
+      assert Map.keys(full) |> Enum.sort() == ["count", "snapshot_date", "stocks"]
+      assert full["count"] == length(full["stocks"])
+      assert full["count"] > 100
+
+      page1_conn =
+        call_get("/api/v1/autolaunch/stocks?limit=25", [{"accept", "application/json"}])
+
+      page1 = Jason.decode!(page1_conn.resp_body)
+      assert page1["count"] == 25
+      assert page1["total_count"] == full["count"]
+      assert page1["stocks"] == Enum.take(full["stocks"], 25)
+      assert page1["pagination"]["next_cursor"] == "25"
 
       page2_conn =
-        call_get("/api/v1/autolaunch/stocks?limit=25&cursor=50", [{"accept", "application/json"}])
+        call_get("/api/v1/autolaunch/stocks?limit=25&cursor=25", [{"accept", "application/json"}])
 
       assert page2_conn.status == 200
       page2 = Jason.decode!(page2_conn.resp_body)
       assert page2["count"] == 25
-      assert page2["pagination"]["cursor"] == "50"
-      assert page2["pagination"]["next_cursor"] == "75"
+      assert page2["stocks"] == full["stocks"] |> Enum.drop(25) |> Enum.take(25)
+      assert page2["pagination"]["cursor"] == "25"
+      assert page2["pagination"]["next_cursor"] == "50"
+
+      for bad <- ["0", "101", "abc"] do
+        assert call_get("/api/v1/autolaunch/stocks?limit=" <> bad).status == 400
+      end
     end
   end
 end

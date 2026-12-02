@@ -417,6 +417,14 @@ defmodule RegentsWeb.Router do
     plug :admit_autolaunch_feature, Regents.Autolaunch.AgentPayment
   end
 
+  pipeline :autolaunch_agent_finish do
+    plug :admit_autolaunch_feature, Regents.Autolaunch.AgentFinish
+  end
+
+  pipeline :autolaunch_agent_staking do
+    plug :admit_autolaunch_feature, Regents.Autolaunch.AgentStake
+  end
+
   defp admit_autolaunch_feature(conn, feature) do
     if feature.enabled?() do
       conn
@@ -1529,7 +1537,17 @@ defmodule RegentsWeb.Router do
     post "/robinhood/bids/steps", AgentRobinhoodBidController, :prepare
     post "/robinhood/bids/:bid/steps", AgentRobinhoodBidController, :settle
     post "/launches/:draft/steps", AgentLaunchController, :prepare
+  end
+
+  # Like their MCP tools, these answer only while the site switches them on
+  # (AUTOLAUNCH_AGENT_FINISH / AUTOLAUNCH_AGENT_STAKING); off, they are not found.
+  scope "/api/agent/v1/autolaunch", RegentsWeb.Autolaunch do
+    pipe_through [:autolaunch_agent_finish, :api, :autolaunch_prelaunch, :paired_agent]
     post "/auctions/:auction_id/finish/steps", AgentFinishController, :prepare
+  end
+
+  scope "/api/agent/v1/autolaunch", RegentsWeb.Autolaunch do
+    pipe_through [:autolaunch_agent_staking, :api, :autolaunch_prelaunch, :paired_agent]
     post "/tokens/:token_id/stake/steps", AgentStakeController, :prepare
   end
 
@@ -1563,6 +1581,9 @@ defmodule RegentsWeb.Router do
 
     get "/contracts/abi", Autolaunch.ContractAbiController, :index
     get "/contracts/abi/:name", Autolaunch.ContractAbiController, :show
+    # Outside the browser pipeline so every Accept header, Markdown included, gets the 301.
+    get "/docs", Autolaunch.OldLinkController, :docs
+    get "/upcoming", Autolaunch.OldLinkController, :upcoming
     get "/llms.txt", ProductAgentDocsController, :llms, private: %{product: "autolaunch"}
     get "/agents.md", ProductAgentDocsController, :agents, private: %{product: "autolaunch"}
     get "/skill.md", ProductAgentDocsController, :skill, private: %{product: "autolaunch"}
@@ -1573,8 +1594,6 @@ defmodule RegentsWeb.Router do
 
     get "/about", PublicPagesController, :show
     get "/changelog", PublicPagesController, :show
-    get "/docs", OldLinkController, :docs
-    get "/upcoming", OldLinkController, :upcoming
     get "/agents", PublicPagesController, :show
     get "/agents/:agent", PublicPagesController, :show
     get "/privacy", PublicPagesController, :show

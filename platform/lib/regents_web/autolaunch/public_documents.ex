@@ -97,54 +97,8 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
   @doc "Whether `path` has a public Markdown representation."
   def markdown?(path), do: path in paths()
 
-  @doc "Autolaunch schema.org structured data including SoftwareApplication(Regents Autolaunch)."
-  def structured_data do
-    %{"@context" => context, "@graph" => base_graph} =
-      RegentsWeb.PublicDocuments.structured_data()
-
-    origin = RegentsWeb.Endpoint.url()
-    app_url = origin <> "/autolaunch"
-
-    autolaunch_app = %{
-      "@type" => "SoftwareApplication",
-      "@id" => app_url <> "/#application",
-      "name" => "Regents Autolaunch",
-      "alternateName" => ["Autolaunch", "Autolaunch AiFi"],
-      "url" => app_url,
-      "description" =>
-        "Onchain stock offerings and AI finance on Base and Robinhood Chain: Memestock and Revstake continuous clearing auctions, permanently locked Uniswap v4 liquidity, Base stock covered calls, isolated after-hours stock exposure, multi-protocol Earn vaults, Base-to-Robinhood tokenized stock trading and live spreads, and hosted MCP tools.",
-      "applicationCategory" => "FinanceApplication",
-      "operatingSystem" => "Web",
-      "softwareHelp" => origin <> "/docs/autolaunch",
-      "sameAs" => [
-        "https://github.com/regents-ai/autolaunch",
-        "https://pypi.org/project/regents-cli/"
-      ],
-      "featureList" => [
-        "Memestock & Revstake Uniswap Continuous Clearing Auctions (CCA)",
-        "Permanently locked Uniswap v4 liquidity with onchain fee staking",
-        "Base and Robinhood Chain tokenized stock trading & live cross-chain spreads",
-        "Onchain Covered Calls on Base tokenized US stocks (CoveredCallsV2)",
-        "Isolated After-Hours Exposure splitting Base stocks into After-Hours and Market-Hours tokens",
-        "Multi-protocol Earn across Aave V3, Morpho, Spark, and Compound III on Base and Robinhood Chain",
-        "Non-custodial unsigned transaction preparation with ERC-8021 Builder Codes via hosted MCP (/mcp/autolaunch), WebMCP, REST, and CLI"
-      ],
-      "offers" => %{
-        "@type" => "Offer",
-        "price" => "0",
-        "priceCurrency" => "USD",
-        "description" =>
-          "Free public market reads, live quotes, feeds, and MCP discovery; non-custodial wallet-signed DeFi transactions with protocol fees fixed onchain."
-      },
-      "publisher" => %{"@id" => origin <> "/#organization"},
-      "isPartOf" => %{"@id" => origin <> "/#website"}
-    }
-
-    %{
-      "@context" => context,
-      "@graph" => base_graph ++ [autolaunch_app]
-    }
-  end
+  @doc "Autolaunch schema.org structured data: the site graph plus SoftwareApplication(Regents Autolaunch)."
+  def structured_data, do: RegentsWeb.PublicDocuments.structured_data("/autolaunch")
 
   @doc "The skill guide markdown for Autolaunch agents."
   def skill_guide, do: RegentsWeb.PublicDocuments.skill()

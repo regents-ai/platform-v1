@@ -4,6 +4,13 @@ defmodule RegentsWeb.Autolaunch.ContractAbiController do
   at `/autolaunch/contracts/abi` (JSON index) and `/autolaunch/contracts/abi/:name`
   (individual ABI document). Every served filename is strictly allowlisted at compile
   time from the committed directory.
+
+  Each index entry also lists the contracts that use the ABI, read from the
+  reviewed chain manifest (`priv/autolaunch/contracts/chain-contracts.yaml`):
+  the contract's name, how its address is found (`target`), the fixed address
+  when the manifest pins one, and the manifest entry's deployment status. An
+  ABI that is read from a per-launch address (an auction, a splitter) names
+  that `target` instead of an address.
   """
 
   use RegentsWeb, :controller
@@ -25,6 +32,34 @@ defmodule RegentsWeb.Autolaunch.ContractAbiController do
 
   @filenames @abis |> Map.keys() |> Enum.sort()
 
+  @manifest_path Application.app_dir(:regents, "priv/autolaunch/contracts/chain-contracts.yaml")
+  @external_resource @manifest_path
+
+  @contracts @manifest_path
+             |> YamlElixir.read_from_file!()
+             |> Map.fetch!("contracts")
+             |> Enum.flat_map(fn entry ->
+               status =
+                 entry["deployment_status"] ||
+                   get_in(entry, ["autolaunch_consumer_freeze", "deployment_status"])
+
+               for evidence <- entry["reviewed_action_evidence"] || [],
+                   path = evidence["abi_path"],
+                   is_binary(path) do
+                 {Path.basename(path),
+                  %{
+                    contract_id: evidence["contract_id"],
+                    contract_name: evidence["contract_name"],
+                    chain: entry["chain_target"],
+                    target: evidence["target"],
+                    address: evidence["address"],
+                    deployment_status: status
+                  }
+                  |> Map.reject(fn {_key, value} -> is_nil(value) end)}
+               end
+             end)
+             |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
   @doc "Lists all committed Autolaunch ABI filenames."
   def filenames, do: @filenames
 
@@ -39,7 +74,8 @@ defmodule RegentsWeb.Autolaunch.ContractAbiController do
           name: entry.name,
           filename: entry.filename,
           url: "#{origin}/autolaunch/contracts/abi/#{entry.filename}",
-          sha256: entry.sha256
+          sha256: entry.sha256,
+          contracts: Map.get(@contracts, filename, [])
         }
       end)
 

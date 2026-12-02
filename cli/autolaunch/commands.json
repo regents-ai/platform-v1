@@ -1644,14 +1644,14 @@
         {
           "name": "limit",
           "type": "integer",
-          "description": "Maximum stock records to return per page (1..200, default 50).",
+          "description": "Return one page of at most this many stock records (1..100). Omit both limit and cursor to receive the full directory unpaginated.",
           "in": "query",
           "field": "limit"
         },
         {
           "name": "cursor",
           "type": "string",
-          "description": "Opaque offset cursor from pagination.next_cursor for the next page.",
+          "description": "Cursor from pagination.next_cursor for the next page (pages of 100 when limit is omitted).",
           "in": "query",
           "field": "cursor"
         }

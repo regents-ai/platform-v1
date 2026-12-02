@@ -41,7 +41,7 @@ defmodule RegentsWeb.MarketingProductLive do
   end
 
   defp maybe_assign_product_structured_data(socket, :autolaunch, _checksums),
-    do: assign(socket, :structured_data, RegentsWeb.Autolaunch.PublicDocuments.structured_data())
+    do: assign(socket, :structured_data, PublicDocuments.structured_data("/autolaunch"))
 
   defp maybe_assign_product_structured_data(socket, _product, nil), do: socket
 
@@ -1641,55 +1641,96 @@ defmodule RegentsWeb.MarketingProductLive do
             </ul>
           </section>
 
-          <section class="section" id="markets" aria-labelledby="markets-title">
+          <section class="section" id="surfaces" aria-labelledby="surfaces-title">
             <div class="shead">
-              <h2 class="shead__title" id="markets-title">Markets &amp; AiFi products</h2>
+              <h2 class="shead__title" id="surfaces-title">What you can do</h2>
               <p class="shead__lede">
-                Beyond CCA launches, Autolaunch brings Base and Robinhood tokenized US stocks, options, after-hours exposure, and multi-protocol DeFi yield into one non-custodial terminal and hosted MCP server.
+                Every Autolaunch product, on one page. All of them are non-custodial: Autolaunch prepares, your wallet signs.
               </p>
             </div>
-            <ul class="launches">
-              <li class="launch">
-                <p class="eyebrow">Trade &amp; Spreads · Base &amp; Robinhood Chain</p>
-                <h3 class="launch__title">Aggregate DEX routes and live stock spreads.</h3>
+            <ul class="results" id="autolaunch-surfaces">
+              <li class="launch" data-surface="trade">
+                <p class="eyebrow">Base &amp; Robinhood Chain</p>
+                <h3 class="result__name">Tokenized stocks &amp; trade</h3>
                 <p>
-                  Compare live quotes in a single block across Base DEXs (Uniswap V3, Aerodrome Slipstream CL, Slipstream MetaDEX, Aerodrome V2) and 24/7 tokenized stocks on Robinhood Chain, with equal-notional Base ↔ Robinhood spread rankings and ERC-8021 unsigned swap preparation.
+                  Look up each stock token by issuer, chain and address, quote it across Base DEXs and Robinhood Chain, and compare equal-notional Base ↔ Robinhood prices. A spread trade is two single-chain swaps, not a bridge.
                 </p>
-                <a class="go" href="/autolaunch/trade">
-                  Open Trade <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
-                </a>
+                <div class="result__links">
+                  <a class="go" href="/autolaunch/trade">
+                    Open Trade <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                  </a>
+                  <a class="go" href="/autolaunch/stocks">
+                    Browse stocks <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                  </a>
+                </div>
               </li>
-              <li class="launch">
-                <p class="eyebrow">Multi-Protocol Earn · Base &amp; Robinhood Chain</p>
-                <h3 class="launch__title">Compare live lending &amp; ERC-4626 vaults.</h3>
+              <li class="launch" data-surface="covered-calls">
+                <p class="eyebrow">Base</p>
+                <h3 class="result__name">Onchain Covered Calls</h3>
                 <p>
-                  Rank live yields side by side across Aave V3 (USDC, WETH, EURC, cbBTC), Morpho curated vaults (Gauntlet, Steakhouse, Clearstar, Moonwell), Spark Savings sUSDC, and Compound III Comet on Base plus Morpho USDG vaults (Steakhouse, Yearn, Galaxy) on Robinhood Chain — 0% Autolaunch fee.
+                  Lock a Base stock token to write a weekly call, sell it into standing USDC bids, or buy one. Calls settle physically in the stock on Base.
                 </p>
-                <a class="go" href="/autolaunch/earn">
-                  Open Earn <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
-                </a>
+                <div class="result__links">
+                  <a class="go" href="/autolaunch/stock/covered-call">
+                    Open Covered Calls
+                    <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                  </a>
+                </div>
               </li>
-              <li class="launch">
-                <p class="eyebrow">Covered Calls · On Base</p>
-                <h3 class="launch__title">Sell or buy weekly calls on tokenized stocks.</h3>
+              <li class="launch" data-surface="earn">
+                <p class="eyebrow">Base &amp; Robinhood Chain</p>
+                <h3 class="result__name">Multi-Protocol Earn</h3>
                 <p>
-                  Lock Base stock tokens in CoveredCallsV2 to write weekly Friday 21:00 UTC covered calls, sell immediately into escrowed USDC standing bids, or buy calls with a 24-hour post-expiry exercise window and a fixed 1% premium fee.
+                  Compare live yield, withdrawal liquidity and supply caps across Aave V3, Morpho, Spark and Compound III vaults on Base and Robinhood Chain. Autolaunch takes no fee.
                 </p>
-                <a class="go" href="/autolaunch/stock/covered-call">
-                  Open Covered Calls
-                  <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
-                </a>
+                <div class="result__links">
+                  <a class="go" href="/autolaunch/earn">
+                    Open Earn <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                  </a>
+                </div>
               </li>
-              <li class="launch">
-                <p class="eyebrow">Isolated After-Hours Exposure · On Base</p>
-                <h3 class="launch__title">Separate overnight moves from market hours.</h3>
+              <li class="launch" data-surface="auctions">
+                <p class="eyebrow">Uniswap v4 · CCA</p>
+                <h3 class="result__name">Revstake &amp; Memestock launches</h3>
                 <p>
-                  Split a Base stock token into fully collateralized After-Hours (16:00 ET close to 09:30 ET open) and Market-Hours (09:30 ET open to 16:00 ET close) exposure tokens settled on Chainlink rounds with bounded knock-out and zero margin calls.
+                  Launches sell on Uniswap's continuous clearing auction: every winning bid pays one clearing price, and a successful launch locks its liquidity in a Uniswap v4 pool for good.
                 </p>
-                <a class="go" href="/autolaunch/stock/isolated-afters">
-                  Open Isolated After-Hours
-                  <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
-                </a>
+                <div class="result__links">
+                  <a class="go" href="/autolaunch/auctions">
+                    See auctions <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                  </a>
+                </div>
+              </li>
+              <li class="launch" data-surface="isolated-afters">
+                <p class="eyebrow">Base · v2 in progress</p>
+                <h3 class="result__name">Isolated After-Hours Exposure</h3>
+                <p>
+                  Split a Base stock token into After-Hours and Market-Hours tokens settled on the 09:30 and 16:00 New York Chainlink readings. Version 1 ran to completion; new v1 series are paused while v2 is built.
+                </p>
+                <div class="result__links">
+                  <a class="go" href="/autolaunch/stock/isolated-afters">
+                    Read how it works
+                    <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                  </a>
+                </div>
+              </li>
+              <li class="launch" data-surface="agents">
+                <p class="eyebrow">MCP · RSS · JSON Feed · SSE</p>
+                <h3 class="result__name">Hosted MCP &amp; live feeds</h3>
+                <p>
+                  Agents read markets and prepare unsigned transactions through the hosted MCP server; your wallet signs every one. Spreads, yields and auctions also stream keyless over RSS, JSON Feed and server-sent events.
+                </p>
+                <div class="result__links">
+                  <a class="go" href="/docs/autolaunch">
+                    Read the docs <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                  </a>
+                  <a class="go" href="/autolaunch/feed.xml">
+                    RSS feed <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                  </a>
+                  <a class="go" href="/api/v1/autolaunch/stream">
+                    Live stream <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                  </a>
+                </div>
               </li>
             </ul>
           </section>

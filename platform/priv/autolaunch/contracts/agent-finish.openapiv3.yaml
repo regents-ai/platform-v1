@@ -1,7 +1,6 @@
-# Agent finishes, added to api-contract.openapiv3.yaml only while the site offers them
-# (AUTOLAUNCH_AGENT_FINISH=true; AutolaunchWeb.PublicDocuments.openapi/0). Off, /openapi.json is
-# api-contract.openapiv3.yaml exactly, or that and the other agent contracts that are on. Every
-# path and component here is new; none replaces one.
+# Agent finishes (`Regents.Autolaunch.AgentFinish`), offered only while the site switches them on
+# (AUTOLAUNCH_AGENT_FINISH=true). /autolaunch/openapi.json always lists these operations, marked with
+# `x-availability`; while the feature is off the route answers 404 like an unknown path.
 paths:
   /api/agent/v1/autolaunch/auctions/{auction_id}/finish/steps:
     post:
@@ -48,7 +47,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AgentFinishError'
         '404':
-          description: No auction is listed here with that id (auction_not_found)
+          description: No auction is listed here with that id (auction_not_found), or agent finishes are switched off (no code)
           content:
             application/json:
               schema:

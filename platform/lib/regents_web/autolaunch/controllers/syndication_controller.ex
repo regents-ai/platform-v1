@@ -6,6 +6,17 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
   alias RegentsWeb.Autolaunch.MarketAnswer
   alias RegentsWeb.PublicResponse
 
+  # Stock, Earn vault and automation entries are a committed catalog, not live
+  # observations. They carry the day that catalog shipped (the multi-venue
+  # Trade router, multi-protocol Earn aggregator and automations playbooks all
+  # landed on 30 November 2026) so every item has an honest, stable date and
+  # never looks fresher on each 30-second poll. Live spreads, yields, calls and
+  # auctions carry their own observation times and so sort ahead of these.
+  @catalog_published_at "2026-11-30T00:00:00Z"
+
+  @doc false
+  def catalog_published_at, do: @catalog_published_at
+
   def bundle(conn, %{"slug" => filename}) do
     case Automations.bundle(filename) do
       {:ok, markdown} ->
@@ -34,10 +45,9 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
 
   def feed_xml(conn, _params) do
     origin = RegentsWeb.Endpoint.url()
-    observed_at = fallback_timestamp()
-    feed_items = items(origin, observed_at)
-    entries = Enum.map_join(feed_items, &rss_item(&1, observed_at))
-    build_date = MarketIntelligence.rfc2822(observed_at)
+    feed_items = items(origin)
+    entries = Enum.map_join(feed_items, &rss_item/1)
+    build_date = MarketIntelligence.rfc2822(last_build_date(feed_items))
 
     rss = """
     <?xml version="1.0" encoding="UTF-8"?>
@@ -57,37 +67,52 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
     |> PublicResponse.send_cached(media, body)
   end
 
-  defp items(origin, fallback_at \\ nil) do
+  defp items(origin) do
     {:ok, %{automations: skills}} = Automations.list()
 
     # The public market cache is supervised on serving nodes. Offline readers
     # can still supply observations through the dedicated intelligence cache.
     fallback = if Process.whereis(Regents.Autolaunch.Supervisor), do: MarketAnswer.cache()
     snapshot = MarketIntelligence.snapshot(fallback_cache: fallback)
-    published_at = snapshot[:observed_at] || fallback_at || fallback_timestamp()
 
-    MarketIntelligence.feed_items(origin, snapshot) ++
-      auction_items(origin, published_at) ++
-      stock_items(origin, published_at) ++
-      vault_items(origin, published_at) ++
-      Enum.map(skills, fn skill ->
-        item(
-          origin <> skill.bundle_url,
-          skill.title,
-          skill.instructions,
-          "Automation",
-          published_at
-        )
-      end)
+    (MarketIntelligence.feed_items(origin, snapshot) ++
+       auction_items(origin) ++
+       stock_items(origin, @catalog_published_at) ++
+       vault_items(origin, @catalog_published_at) ++
+       Enum.map(skills, fn skill ->
+         item(
+           origin <> skill.bundle_url,
+           skill.title,
+           skill.instructions,
+           "Automation",
+           @catalog_published_at
+         )
+       end))
+    # A live reading without an observation time cannot say when it was true.
+    |> Enum.filter(&MarketIntelligence.rfc2822(&1[:date_published]))
   end
 
-  defp fallback_timestamp,
-    do: DateTime.utc_now() |> DateTime.truncate(:second) |> DateTime.to_iso8601()
+  # The channel last changed when its newest item did.
+  defp last_build_date(items) do
+    items
+    |> Enum.map(&parse_date(&1.date_published))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.max(DateTime, fn -> parse_date(@catalog_published_at) end)
+  end
 
-  defp auction_items(origin, fallback_at) do
+  defp parse_date(value) when is_binary(value) do
+    case DateTime.from_iso8601(value) do
+      {:ok, parsed, _offset} -> parsed
+      _invalid -> nil
+    end
+  end
+
+  defp parse_date(_value), do: nil
+
+  defp auction_items(origin) do
     case recent_auctions() do
       {:ok, %{data: auctions}} ->
-        Enum.map(auctions, &auction_item(origin, &1, fallback_at))
+        Enum.map(auctions, &auction_item(origin, &1))
 
       _unavailable ->
         [
@@ -96,7 +121,7 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
             "Auction markets",
             "Latest auction data is unavailable.",
             "Auction",
-            fallback_at
+            @catalog_published_at
           )
         ]
     end
@@ -129,14 +154,16 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
     end
   end
 
-  defp auction_item(origin, auction, fallback_at) do
+  # An auction is dated by when it opened; one not open yet by when its record
+  # last changed (it is created then, and only the chain readers touch it).
+  defp auction_item(origin, auction) do
     published_at =
-      with date when is_binary(date) <- auction[:opened_at],
-           {:ok, parsed, _offset} <- DateTime.from_iso8601(date) do
-        DateTime.to_iso8601(parsed)
-      else
-        _undated -> fallback_at
-      end
+      [auction[:opened_at], auction[:record_updated_at]]
+      |> Enum.find_value(@catalog_published_at, &parse_date/1)
+      |> then(fn
+        %DateTime{} = date -> DateTime.to_iso8601(date)
+        fallback -> fallback
+      end)
 
     item(
       origin <>
@@ -197,9 +224,8 @@ defmodule RegentsWeb.Autolaunch.SyndicationController do
       date_published: date_published
     }
 
-  defp rss_item(item, fallback_at) do
-    date = MarketIntelligence.rfc2822(item[:date_published] || fallback_at)
-    pub_date = if date, do: "<pubDate>#{xml(date)}</pubDate>", else: ""
+  defp rss_item(item) do
+    pub_date = "<pubDate>#{xml(MarketIntelligence.rfc2822(item.date_published))}</pubDate>"
     categories = Enum.map_join(item.tags, &("<category>" <> xml(&1) <> "</category>"))
 
     """
