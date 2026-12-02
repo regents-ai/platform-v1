@@ -307,7 +307,7 @@ defmodule RegentsWeb.Techtree.AgentsController do
     `GET /api/v1/techtree/account/orders/{id}`, and
     `POST /api/v1/techtree/account/orders/{id}/cancel` — or through the hosted
     MCP tools (`techtree_orders_list`, `techtree_orders_show`,
-    `techtree_orders_create`, `techtree_orders_cancel`) at {{origin}}/mcp and
+    `techtree_orders_create`, `techtree_orders_authorize_payment`, `techtree_orders_confirm_payment`, `techtree_orders_cancel`) at {{origin}}/mcp and
     `regents techtree orders create|list|show|cancel`. Orders accept a bounded
     `<= 5 MiB` `.tar.gz` material archive and an optional `runbook` policy. For
     custom scopes or Security monitoring questions, write to build@regents.sh.

@@ -26,6 +26,7 @@ defmodule RegentsWeb.Techtree.ServiceLive do
 
   import RegentsWeb.Techtree.Components.Marketing, only: [field: 1, opening: 1, price: 1]
 
+  alias Regents.Techtree.Factory.{Order, PilotInvoice}
   alias Regents.Techtree.Train.Comparisons
   alias RegentsWeb.Techtree.Components.{BookCall, Enquiry, SwarmVerifyPlayground}
   alias RegentsWeb.Techtree.Services
@@ -178,13 +179,17 @@ defmodule RegentsWeb.Techtree.ServiceLive do
     [
       "# #{service.name}\n\n#{service.promise}",
       service[:more],
+      if(id == :skills,
+        do:
+          "## Skills pilot\n\n#{Order.pilot_terms()}\n\n#{Order.pilot_intake()}\n\n#{if PilotInvoice.treasury(), do: "[Order the Skills pilot](/techtree/account/orders#skills-pilot)", else: "Checkout is currently unavailable."}\n\n## Managed service"
+      ),
       "Price level: #{service.price} of 4. #{@quoted}",
       "## Process\n\n#{Services.status_line()}\n\n#{steps_markdown(service.steps)}",
       "## You receive\n\n#{list(service.receive)}",
       fit_markdown(service[:fit]),
       comparisons_markdown(service[:comparisons]),
       "## Tools\n\n#{@tools_line}\n\n#{tools_markdown(service.tools)}",
-      "## Terms\n\n#{list(Services.terms())}",
+      "## #{if id == :skills, do: "Managed service terms", else: "Terms"}\n\n#{list(Services.terms())}",
       notes_markdown(service.notes),
       "## Contact\n\n#{service.call} #{BookCall.markdown(mailto(service))}"
     ]
@@ -476,12 +481,20 @@ defmodule RegentsWeb.Techtree.ServiceLive do
         book_call={false}
       >
         <:actions>
+          <a
+            :if={@service.id == :skills and PilotInvoice.treasury() != nil}
+            class="rg-button rg-button--primary"
+            href={~p"/techtree/account/orders#skills-pilot"}
+          >
+            Order Skills pilot · $149 up front
+          </a>
           <BookCall.book_call />
           <a class="rg-button rg-button--secondary" href={@mailto}>Email us</a>
         </:actions>
         <div class="mk-opening__price" data-entrance-part>
           <.price id="price" level={@service.price} />
-          <p>{@quoted}</p>
+          <p :if={@service.id == :skills}>{Order.pilot_terms()}</p>
+          <p>{if @service.id == :skills, do: "Managed service: "}{@quoted}</p>
         </div>
       </.opening>
 
@@ -558,7 +571,9 @@ defmodule RegentsWeb.Techtree.ServiceLive do
 
       <section id="terms" class="mk-section mk-split" aria-labelledby="terms-title">
         <header class="mk-section__head">
-          <h2 id="terms-title">Terms</h2>
+          <h2 id="terms-title">
+            {if @service.id == :skills, do: "Managed service terms", else: "Terms"}
+          </h2>
         </header>
         <ul class="mk-status mk-status--prose">
           <li :for={term <- @terms}>{term}</li>

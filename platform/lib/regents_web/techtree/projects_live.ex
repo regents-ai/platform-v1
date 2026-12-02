@@ -222,6 +222,8 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
         manifest: manifest,
         summary: summary,
         rerun_test: rerun_test,
+        baseline_diagnostic?:
+          assigns.project.line == :skills and rerun_test["kind"] == "skills_baseline",
         serve_files: serve_files,
         prompt_mode: prompt_mode(rerun_test),
         original: is_map(summary) && summary["original"],
@@ -243,7 +245,14 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
         <h2 id="project-verdict-title">Verdict</h2>
         <.verdict verdict={@project.verdict} />
       </div>
-      <p>{verdict_line(@project.line, @project.verdict)}</p>
+      <p :if={@baseline_diagnostic?}>
+        Your original Skill answered {@rerun_test["qualification"]["solved"]} of {@rerun_test[
+          "qualification"
+        ]["attempts"]} qualification attempts correctly.
+        At 90% or higher the pilot ends after the baseline check. Keep your original Skill.
+        The download includes the cases and instructions to repeat this score.
+      </p>
+      <p :if={!@baseline_diagnostic?}>{verdict_line(@project.line, @project.verdict)}</p>
       <dl class="project-facts">
         <div>
           <dt>Goal</dt>

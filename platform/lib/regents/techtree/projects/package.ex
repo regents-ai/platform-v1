@@ -89,7 +89,8 @@ defmodule Regents.Techtree.Projects.Package do
          :ok <- listed(manifest["files"], Map.delete(files, "manifest.json")),
          {:ok, report} <- report(files["report.md"]),
          {:ok, rerun_test} <- rerun_test(manifest, files),
-         :ok <- check_receipt(line, rerun_test) do
+         :ok <- check_receipt(line, rerun_test),
+         :ok <- check_qualification(manifest, rerun_test, files, opts) do
       {:ok,
        %Verified{
          manifest: manifest,
@@ -106,22 +107,70 @@ defmodule Regents.Techtree.Projects.Package do
   @doc "Validates a customer material archive uploaded with a Factory order (<= 5 MiB)."
   @spec check_intake_archive(binary()) ::
           {:ok, %{sha256: String.t(), size: pos_integer()}} | {:error, String.t()}
-  def check_intake_archive(bytes) when not is_binary(bytes) or byte_size(bytes) == 0,
+  def check_intake_archive(bytes, mode \\ :intake)
+
+  def check_intake_archive(bytes, _mode) when not is_binary(bytes) or byte_size(bytes) == 0,
     do: {:error, "The material archive is empty."}
 
-  def check_intake_archive(bytes) when byte_size(bytes) > @max_intake_bytes,
+  def check_intake_archive(bytes, _mode) when byte_size(bytes) > @max_intake_bytes,
     do: {:error, "The material archive is over 5 MB."}
 
-  def check_intake_archive(bytes) do
+  def check_intake_archive(bytes, mode) when mode in [:intake, :skills_pilot] do
     with {:ok, tar} <- gunzip(bytes, @max_intake_unpacked),
-         {:ok, %{entries: entries}} <- walk_tar(tar, :intake),
-         true <- Enum.any?(entries, fn {_path, kind} -> kind == :file end) do
+         {:ok, %{entries: entries, files: files}} <- walk_tar(tar, mode),
+         true <- Enum.any?(entries, fn {_path, kind} -> kind == :file end),
+         :ok <- check_pilot_files(mode, files) do
       {:ok, %{sha256: sha256(bytes), size: byte_size(bytes)}}
     else
       false -> {:error, "The material archive holds no files."}
       {:error, _reason} = error -> error
     end
   end
+
+  defp check_pilot_files(:intake, _files), do: :ok
+
+  defp check_pilot_files(:skills_pilot, files) do
+    skills = for {path, _bytes} <- files, Path.basename(path) == "SKILL.md", do: path
+
+    with [skill] <- skills,
+         [_] <- Path.split(Path.dirname(skill)),
+         true <- String.valid?(files[skill]) and String.trim(files[skill]) != "",
+         root = if(Path.dirname(skill) == ".", do: "", else: Path.dirname(skill) <> "/"),
+         true <- Enum.all?(Map.keys(files), &String.starts_with?(&1, root)),
+         cases =
+           for(
+             {path, bytes} <- files,
+             Path.dirname(path) == root <> "cases" and Path.extname(path) == ".json" and
+               not String.starts_with?(Path.basename(path), "."),
+             do: bytes
+           ),
+         [_, _, _ | _] <- cases,
+         prompts = Enum.map(cases, &pilot_prompt/1),
+         false <- nil in prompts,
+         true <- Enum.uniq(prompts) == prompts do
+      :ok
+    else
+      _ ->
+        {:error,
+         "Include SKILL.md and at least three cases/<id>.json files. Each must contain only prompt, answer and wrong text. Use distinct prompts, a nonempty answer without surrounding whitespace, and a different wrong answer."}
+    end
+  end
+
+  defp pilot_prompt(bytes) do
+    with {:ok, %{"prompt" => prompt, "answer" => answer, "wrong" => wrong} = data} <-
+           Jason.decode(bytes),
+         true <- map_size(data) == 3,
+         true <- is_binary(prompt) and String.trim(prompt) != "",
+         true <- is_binary(answer) and answer != "" and scorer_trim(answer) == answer,
+         true <- is_binary(wrong) and scorer_trim(wrong) not in ["", answer] do
+      String.trim(prompt)
+    else
+      _ -> nil
+    end
+  end
+
+  # Python's str.strip in the factory also strips the four ASCII information separators.
+  defp scorer_trim(text), do: String.replace(text, ~r/\A[\s\x1C-\x1F]+|[\s\x1C-\x1F]+\z/u, "")
 
   @doc "The sha256 of `bytes`, in lowercase hex."
   @spec sha256(binary()) :: String.t()
@@ -393,7 +442,7 @@ defmodule Regents.Techtree.Projects.Package do
       next_entries = Map.put(entries, path, :file)
 
       next_files =
-        if mode == :extract,
+        if mode in [:extract, :skills_pilot],
           do: Map.put(files, path, binary_part(tar, data_offset, size)),
           else: files
 
@@ -438,7 +487,7 @@ defmodule Regents.Techtree.Projects.Package do
       ".." in parts ->
         {:error, "The package holds #{path}, a path that leaves the package."}
 
-      mode == :intake and Enum.any?(parts, &disallowed_intake_part?/1) ->
+      mode in [:intake, :skills_pilot] and Enum.any?(parts, &disallowed_intake_part?/1) ->
         {:error,
          "The material archive contains a sensitive or disallowed entry (#{path}); remove secrets, private keys, .git, and macOS metadata before uploading."}
 
@@ -597,6 +646,8 @@ defmodule Regents.Techtree.Projects.Package do
 
   defp check_receipt(:skills, nil), do: :ok
 
+  defp check_receipt(:skills, %{"kind" => "skills_baseline"}), do: :ok
+
   defp check_receipt(:skills, %{"scoring" => %{"rule" => rule}}) when rule in ["brier", "crps"],
     do: :ok
 
@@ -604,6 +655,65 @@ defmodule Regents.Techtree.Projects.Package do
     do: {:error, "Continuous Skills packages must use Brier or CRPS scoring."}
 
   defp check_receipt(_, _), do: :ok
+
+  # The diagnostic stops before any rewrite. A finished comparison must instead
+  # document a starting score below the cutoff before it can determine a fee.
+  defp check_qualification(
+         %{"line" => "skills", "verdict" => verdict},
+         %{"kind" => "skills_baseline"} = test,
+         files,
+         _opts
+       ) do
+    with {:ok, solved, attempts, ids} <- qualification_counts(test["qualification"]),
+         true <- verdict == "not_improved" and 10 * solved >= 9 * attempts,
+         true <-
+           Map.has_key?(files, "original/SKILL.md") and
+             Map.has_key?(files, "rerun/customer_test.py"),
+         true <- Enum.all?(ids, &Map.has_key?(files, "rerun/qualification/#{&1}.json")) do
+      :ok
+    else
+      _ ->
+        {:error,
+         "The baseline diagnostic must include a rerunnable original score of at least 90% on the qualification cases."}
+    end
+  end
+
+  defp check_qualification(manifest, _test, files, opts) do
+    if Keyword.get(opts, :skills_pilot?, false) do
+      with %{"schema" => "uplift-package/1", "line" => "skills"} <- manifest,
+           {:ok, json} <- Map.fetch(files, "rerun/qualification.json"),
+           true <- byte_size(json) <= @max_rerun_test,
+           {:ok, evidence} <- Manifest.decode_unique(json, "rerun/qualification.json"),
+           {:ok, solved, attempts, _ids} <- qualification_counts(evidence),
+           true <- 10 * solved < 9 * attempts do
+        :ok
+      else
+        _ ->
+          {:error,
+           "A pilot comparison requires a recorded starting score below 90% on the qualification cases."}
+      end
+    else
+      :ok
+    end
+  end
+
+  defp qualification_counts(%{
+         "scope" => "working",
+         "solved" => solved,
+         "attempts" => attempts,
+         "threshold_percent" => 90,
+         "case_ids" => [_ | _] = ids
+       })
+       when is_integer(solved) and is_integer(attempts) and solved >= 0 and solved <= attempts do
+    if attempts == 3 * length(ids) and length(ids) == MapSet.size(MapSet.new(ids)) and
+         Enum.all?(ids, &(is_binary(&1) and &1 != "")) do
+      {:ok, solved, attempts, ids}
+    else
+      :error
+    end
+  end
+
+  defp qualification_counts(_), do: :error
 
   defp rerun_test(%{"schema" => "uplift-package/2", "line" => line}, files) do
     case Map.get(files, "rerun/test.json") do

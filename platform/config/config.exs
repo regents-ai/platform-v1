@@ -7,6 +7,13 @@
 # General application configuration
 import Config
 
+config :phoenix, :filter_parameters, [
+  "password",
+  "signature",
+  "material_archive_base64",
+  "archive_base64"
+]
+
 config :elixir, :time_zone_database, Tz.TimeZoneDatabase
 
 config :regent_identity, repo: Regents.Repo, ash_domains: [RegentIdentity]

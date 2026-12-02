@@ -7,7 +7,8 @@ defmodule Regents.Techtree.Factory.Order do
   material archive (`<= 5 MiB` `.tar.gz`) and optional `Runbook` policy.
 
   State transitions are enforced by `AshStateMachine`:
-  - `requested` -> `checking` -> `quoted` -> `paid` | `expired`
+  - Prepaid pilot: `awaiting_payment` -> `paid` on a verified receipt, or `cancelled`
+  - Managed: `requested` -> `checking` -> `quoted` -> `paid` | `expired`
   - `requested` | `checking` -> `refused`
   - `requested` | `checking` | `quoted` -> `cancelled`
   - `paid` -> `running` (claimed atomically by `OrderBridge`) -> `delivered` | `failed`
@@ -32,6 +33,9 @@ defmodule Regents.Techtree.Factory.Order do
   alias Regents.Techtree.Factory.Runbook
   alias Regents.Techtree.Projects.Project
 
+  @pilot "skills-pilot-v2"
+  @pilot_cents 14_900
+
   @quote_fields "quote_amount, quote_scope, quote_expires_at, payment_reference"
 
   @public_fields [
@@ -41,6 +45,18 @@ defmodule Regents.Techtree.Factory.Order do
     :success,
     :project_name,
     :state,
+    :offer,
+    :request_id,
+    :payer_wallet,
+    :treasury_wallet,
+    :payment_log_index,
+    :refund_cents,
+    :refund_transaction_hash,
+    :refund_log_index,
+    :refunded_at,
+    :accepted_max_cents,
+    :amount_due_cents,
+    :payment_transaction_hash,
     :quote_amount,
     :quote_scope,
     :quote_expires_at,
@@ -56,6 +72,7 @@ defmodule Regents.Techtree.Factory.Order do
     :checking_at,
     :quoted_at,
     :paid_at,
+    :payment_authorized_at,
     :claimed_at,
     :delivered_at,
     :refused_at,
@@ -88,15 +105,21 @@ defmodule Regents.Techtree.Factory.Order do
   end
 
   state_machine do
-    initial_states([:requested])
+    initial_states([:requested, :awaiting_payment])
     default_initial_state(:requested)
-    extra_states([:awaiting_decision])
+    extra_states([:awaiting_decision, :accepted])
 
     transitions do
       transition(:check, from: :requested, to: :checking)
       transition(:set_quote, from: [:requested, :checking], to: :quoted)
       transition(:refuse, from: [:requested, :checking], to: :refused)
-      transition(:cancel, from: [:requested, :checking, :quoted], to: :cancelled)
+
+      transition(:cancel,
+        from: [:requested, :checking, :quoted, :accepted, :awaiting_payment],
+        to: :cancelled
+      )
+
+      transition(:record_pilot_receipt, from: :awaiting_payment, to: :paid)
       transition(:mark_paid, from: :quoted, to: :paid)
       transition(:expire, from: :quoted, to: :expired)
       transition(:claim, from: :paid, to: :running)
@@ -118,6 +141,10 @@ defmodule Regents.Techtree.Factory.Order do
         :runbook
       ]
 
+      argument :request_id, :uuid
+      argument :payer_wallet, :string
+      argument :offer, :string
+      argument :accepted_max_cents, :integer
       argument :material_archive_base64, :string, allow_nil?: true, sensitive?: true
 
       change {RegentAgents.RequirePairing, repo: Regents.Repo}
@@ -133,6 +160,18 @@ defmodule Regents.Techtree.Factory.Order do
       prepare build(select: @public_fields)
     end
 
+    read :pilot_by_request do
+      get? true
+      argument :request_id, :uuid, allow_nil?: false
+      filter expr(request_id == ^arg(:request_id))
+      prepare build(select: [:request_digest | @public_fields])
+    end
+
+    read :refunds_due do
+      filter expr(offer == ^@pilot and refund_cents > 0 and is_nil(refunded_at))
+      prepare build(select: @public_fields, sort: [requested_at: :asc])
+    end
+
     read :bridge_list do
       argument :state, :atom,
         allow_nil?: false,
@@ -141,6 +180,8 @@ defmodule Regents.Techtree.Factory.Order do
           one_of: [
             :requested,
             :checking,
+            :accepted,
+            :awaiting_payment,
             :quoted,
             :paid,
             :running,
@@ -171,6 +212,19 @@ defmodule Regents.Techtree.Factory.Order do
     read :bridge_lock do
       get? true
       prepare build(select: @public_fields, lock: "FOR UPDATE")
+    end
+
+    read :bridge_authorization do
+      get? true
+      prepare build(select: [:payment_authorization | @public_fields])
+    end
+
+    update :authorize_payment do
+      accept [:payment_authorization]
+      require_attributes [:payment_authorization]
+      validate attribute_equals(:offer, @pilot)
+      validate attribute_equals(:state, :awaiting_payment)
+      change atomic_update(:payment_authorized_at, expr(now()))
     end
 
     read :bridge_materials do
@@ -207,6 +261,36 @@ defmodule Regents.Techtree.Factory.Order do
       change atomic_update(:paid_at, expr(now()))
     end
 
+    update :record_pilot_receipt do
+      accept [:payment_transaction_hash, :payment_log_index]
+      require_attributes [:payment_transaction_hash, :payment_log_index]
+      validate attribute_equals(:offer, @pilot)
+      validate absent(:paid_at)
+      change transition_state(:paid)
+      change atomic_update(:paid_at, expr(now()))
+    end
+
+    update :record_cancelled_payment do
+      accept [:payment_transaction_hash, :payment_log_index]
+      require_attributes [:payment_transaction_hash, :payment_log_index]
+      validate attribute_equals(:offer, @pilot)
+      validate attribute_equals(:state, :cancelled)
+      validate absent(:paid_at)
+      change atomic_update(:paid_at, expr(now()))
+      change atomic_update(:refund_cents, expr(accepted_max_cents))
+      change atomic_update(:amount_due_cents, expr(0))
+    end
+
+    update :record_pilot_refund do
+      accept [:refund_transaction_hash, :refund_log_index]
+      require_attributes [:refund_transaction_hash, :refund_log_index]
+      validate attribute_equals(:offer, @pilot)
+      validate numericality(:refund_cents, greater_than: 0)
+      validate present(:paid_at)
+      validate absent(:refunded_at)
+      change atomic_update(:refunded_at, expr(now()))
+    end
+
     update :expire do
       accept []
       change transition_state(:expired)
@@ -228,7 +312,8 @@ defmodule Regents.Techtree.Factory.Order do
       change fn changeset, _context ->
         Ash.Changeset.before_action(changeset, fn changeset ->
           case lock_for_update!(changeset.domain, changeset.data.id) do
-            %{state: state} when state in [:requested, :checking, :quoted] ->
+            %{state: state}
+            when state in [:requested, :checking, :quoted, :accepted, :awaiting_payment] ->
               changeset
 
             %{state: state} ->
@@ -272,6 +357,40 @@ defmodule Regents.Techtree.Factory.Order do
 
     update :fail do
       accept []
+      argument :external_job_id, :string, constraints: [max_length: 120]
+
+      change filter(
+               expr(
+                 is_nil(external_job_id) or is_nil(^arg(:external_job_id)) or
+                   external_job_id == ^arg(:external_job_id)
+               )
+             )
+
+      change atomic_update(
+               :external_job_id,
+               expr(
+                 if(is_nil(^arg(:external_job_id)),
+                   do: external_job_id,
+                   else: ^arg(:external_job_id)
+                 )
+               )
+             )
+
+      change atomic_update(
+               :amount_due_cents,
+               expr(if(offer == ^@pilot and not is_nil(paid_at), do: 0, else: amount_due_cents))
+             )
+
+      change atomic_update(
+               :refund_cents,
+               expr(
+                 if(offer == ^@pilot and not is_nil(paid_at),
+                   do: accepted_max_cents,
+                   else: refund_cents
+                 )
+               )
+             )
+
       change transition_state(:failed)
     end
   end
@@ -280,11 +399,17 @@ defmodule Regents.Techtree.Factory.Order do
     policy action([
              :bridge_list,
              :bridge_get,
+             :bridge_authorization,
+             :authorize_payment,
              :bridge_lock,
              :bridge_materials,
              :check,
              :set_quote,
              :mark_paid,
+             :record_pilot_receipt,
+             :record_cancelled_payment,
+             :record_pilot_refund,
+             :refunds_due,
              :expire,
              :refuse,
              :claim,
@@ -299,12 +424,12 @@ defmodule Regents.Techtree.Factory.Order do
       authorize_if {RegentAgents.Checks.Paired, repo: Regents.Repo}
     end
 
-    policy action([:mine, :own, :cancel]) do
+    policy action([:mine, :own, :cancel, :pilot_by_request]) do
       authorize_if actor_attribute_equals(:role, :human)
       authorize_if {RegentAgents.Checks.Paired, repo: Regents.Repo}
     end
 
-    policy action([:mine, :own, :cancel]) do
+    policy action([:mine, :own, :cancel, :pilot_by_request]) do
       authorize_if expr(human_account_id == ^actor(:human_account_id))
     end
   end
@@ -312,7 +437,7 @@ defmodule Regents.Techtree.Factory.Order do
   field_policies do
     private_fields :include
 
-    field_policy :material_archive do
+    field_policy [:material_archive, :payment_authorization] do
       authorize_if actor_attribute_equals(:role, :system)
     end
 
@@ -332,6 +457,22 @@ defmodule Regents.Techtree.Factory.Order do
     attribute :title, :string, allow_nil?: false, public?: true, constraints: [max_length: 200]
     attribute :success, :string, allow_nil?: false, public?: true, constraints: [max_length: 2000]
     attribute :project_name, :string, public?: true, constraints: [max_length: 63]
+
+    attribute :request_id, :uuid, public?: true
+    attribute :request_digest, :string
+    attribute :payment_authorization, :string, select_by_default?: false, sensitive?: true
+    attribute :payment_authorized_at, :utc_datetime_usec, public?: true
+    attribute :payer_wallet, :string, public?: true
+    attribute :treasury_wallet, :string, public?: true
+    attribute :payment_log_index, :integer, public?: true
+    attribute :refund_cents, :integer, public?: true
+    attribute :refund_transaction_hash, :string, public?: true
+    attribute :refund_log_index, :integer, public?: true
+    attribute :refunded_at, :utc_datetime_usec, public?: true
+    attribute :offer, :string, public?: true
+    attribute :accepted_max_cents, :integer, public?: true
+    attribute :amount_due_cents, :integer, public?: true
+    attribute :payment_transaction_hash, :string, public?: true
 
     attribute :quote_amount, :integer, public?: true
     attribute :quote_scope, :string, public?: true, constraints: [max_length: 1000]
@@ -379,8 +520,28 @@ defmodule Regents.Techtree.Factory.Order do
   end
 
   identities do
+    identity :unique_pilot_request, [:human_account_id, :request_id]
+    identity :unique_pilot_payment_log, [:payment_transaction_hash, :payment_log_index]
+    identity :unique_pilot_refund_log, [:refund_transaction_hash, :refund_log_index]
     identity :unique_payment_reference, [:payment_reference]
   end
+
+  @doc "The fixed Skills pilot terms the customer explicitly accepts."
+  def pilot_offer, do: @pilot
+  def pilot_cents, do: @pilot_cents
+
+  def pilot_terms do
+    "Submit a Skill scoring below 90% on the agreed benchmark. Pay $149 up front in USDC. That is your maximum, including compute, retries and transaction fees. If the held-out comparison shows an improvement, the final price is $149. " <>
+      "If the starting Skill scores at least 90%, we skip rewriting and deliver a rerunnable baseline report. For that result, no improvement, or an inconclusive result, we refund $129 and retain $20 for the diagnostic. A failure before a valid report earns a full $149 refund. " <>
+      "We test the original Skill on our local Nemotron 3 Nano 4B using exact answers and three tries per case. About half the cases measure the starting score and guide revisions, a quarter select the revision, and a quarter are held out for the final comparison, with a 75% pass bar."
+  end
+
+  def pilot_intake do
+    ~S(Upload a .tar.gz up to 5 MiB containing SKILL.md beside cases/. Include at least three JSON files with distinct prompts, each with exactly these fields: {"prompt":"What is 2+2?","answer":"4","wrong":"5"}. Use a correct answer without surrounding whitespace and a different wrong answer. The files may share one enclosing folder.)
+  end
+
+  def skills_pilot?(%{offer: @pilot}), do: true
+  def skills_pilot?(_), do: false
 
   @doc "Maps plural Techtree lane atoms to singular `OrderBridge` kind strings."
   @spec bridge_kind(atom()) :: String.t()
@@ -433,5 +594,7 @@ defmodule Regents.Techtree.Factory.Order do
     end
   end
 
+  def format_error(%{message: message}, _fallback) when is_binary(message), do: message
+  def format_error(message, _fallback) when is_binary(message), do: message
   def format_error(_error, fallback), do: fallback
 end

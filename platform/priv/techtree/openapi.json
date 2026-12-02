@@ -835,8 +835,32 @@
                   "runbook": {
                     "type": "object"
                   },
+                  "offer": {
+                    "type": "string",
+                    "enum": [
+                      "skills-pilot-v2"
+                    ],
+                    "description": "Prepaid Skills pilot. $149 up front, $129 returned for no improvement, inconclusive or a measured starting score of at least 90%. Full refund on failure before a valid report."
+                  },
+                  "request_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Required for pilot. Keep this UUID for retries of the same order."
+                  },
+                  "payer_wallet": {
+                    "type": "string",
+                    "description": "Paying wallet. A paired agent can pay only from its own wallet."
+                  },
+                  "accepted_max_cents": {
+                    "type": "integer",
+                    "enum": [
+                      14900
+                    ],
+                    "description": "Explicit acceptance of the Skills pilot maximum, in US cents. Includes compute and retries. Send only with the pilot offer."
+                  },
                   "material_archive_base64": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Pilot archive requires SKILL.md and at least three cases/<id>.json files. Each has exactly prompt, answer and wrong strings. Use distinct prompts, a trimmed correct answer and a different wrong answer."
                   }
                 }
               }
@@ -882,6 +906,101 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/techtree/account/orders/{id}/authorize-payment": {
+      "post": {
+        "operationId": "authorizeTechtreePilotPayment",
+        "summary": "Record a signed Skills pilot payment authorization for sponsored relay",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "signature",
+                  "valid_before"
+                ],
+                "properties": {
+                  "signature": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{130}$"
+                  },
+                  "valid_before": {
+                    "type": "string",
+                    "pattern": "^[0-9]+$",
+                    "description": "validBefore from the signed invoice message"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved authorization"
+          },
+          "422": {
+            "description": "Signature does not match the order"
+          }
+        }
+      }
+    },
+    "/api/v1/techtree/account/orders/{id}/confirm-payment": {
+      "post": {
+        "operationId": "confirmTechtreePilotPayment",
+        "summary": "Verify an existing sponsored Base payment for a prepaid Skills pilot",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "transaction_hash"
+                ],
+                "properties": {
+                  "transaction_hash": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$",
+                    "description": "Hash of the already submitted sponsored transaction."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verified paid invoice"
+          },
+          "422": {
+            "description": "No matching verified payment"
           }
         }
       }

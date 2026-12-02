@@ -113,8 +113,122 @@
       "webmcp": "techtree_orders_show"
     },
     {
+      "command": "orders create",
+      "operation_id": "createTechtreeOrder",
+      "method": "POST",
+      "path": "/api/v1/techtree/account/orders",
+      "description": "Request a factory order. For the Skills pilot the maximum is 149 USDC up front. A starting score of at least 90%, no improvement or an inconclusive result earns a 129 USDC refund. Failure before a valid report earns a full refund.",
+      "authority": "paired_agent",
+      "effect": "write",
+      "webmcp": "techtree_orders_create",
+      "stdin_fields": [
+        {
+          "field": "lane",
+          "type": "string",
+          "description": "Factory service. Use skills for the pilot.",
+          "required": true
+        },
+        {
+          "field": "title",
+          "type": "string",
+          "description": "Customer order title.",
+          "required": true
+        },
+        {
+          "field": "success",
+          "type": "string",
+          "description": "What a successful result should achieve.",
+          "required": true
+        },
+        {
+          "field": "offer",
+          "type": "string",
+          "description": "Supply skills-pilot-v2 for the prepaid pilot.",
+          "required": false
+        },
+        {
+          "field": "request_id",
+          "type": "uuid",
+          "description": "Pilot order UUID supplied by the client. Reuse on retries.",
+          "required": false
+        },
+        {
+          "field": "accepted_max_cents",
+          "type": "integer",
+          "description": "Explicitly accept the pilot maximum of 14900 cents.",
+          "required": false
+        },
+        {
+          "field": "material_archive_base64",
+          "type": "string",
+          "description": "Base64 of the Skill and its benchmark archive, required for the pilot.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "command": "orders authorize-payment <id>",
+      "operation_id": "authorizeTechtreePilotPayment",
+      "method": "POST",
+      "path": "/api/v1/techtree/account/orders/{id}/authorize-payment",
+      "description": "Submit the paying wallet’s signed 149 USDC authorization for this order.",
+      "authority": "paired_agent",
+      "effect": "write",
+      "webmcp": "techtree_orders_authorize_payment",
+      "arguments": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "in": "path",
+          "field": "id",
+          "description": "The order UUID from orders list."
+        }
+      ],
+      "stdin_fields": [
+        {
+          "field": "signature",
+          "type": "string",
+          "description": "Wallet signature for the payment terms on this order.",
+          "required": true
+        },
+        {
+          "field": "valid_before",
+          "type": "string",
+          "description": "The validBefore timestamp from the signed terms.",
+          "required": true
+        }
+      ]
+    },
+    {
+      "command": "orders confirm-payment <id>",
+      "operation_id": "confirmTechtreePilotPayment",
+      "method": "POST",
+      "path": "/api/v1/techtree/account/orders/{id}/confirm-payment",
+      "description": "Confirm the sponsored payment for this order using its transaction receipt.",
+      "authority": "paired_agent",
+      "effect": "write",
+      "webmcp": "techtree_orders_confirm_payment",
+      "arguments": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "in": "path",
+          "field": "id",
+          "description": "The order UUID from orders list."
+        }
+      ],
+      "stdin_fields": [
+        {
+          "field": "transaction_hash",
+          "type": "string",
+          "description": "Hash of the confirmed USDC payment.",
+          "required": true
+        }
+      ]
+    },
+    {
       "command": "orders cancel <id>",
-      "description": "Cancel an unpaid Techtree Uplift Factory order in state requested, checking, or quoted.",
+      "description": "Cancel an unpaid factory order, including a Skills pilot awaiting payment.",
       "operation_id": "cancelTechtreeOrder",
       "method": "POST",
       "path": "/api/v1/techtree/account/orders/{id}/cancel",

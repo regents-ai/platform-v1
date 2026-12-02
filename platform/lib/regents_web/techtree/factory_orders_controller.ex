@@ -6,6 +6,12 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
   - `GET  /api/v1/techtree/factory/orders?state=paid`
   - `POST /api/v1/techtree/factory/orders/:id/claim`
   - `POST /api/v1/techtree/factory/orders/:id/deliver`
+  - `POST /api/v1/techtree/factory/orders/:id/fail` (terminal pilot failures)
+  - `GET  /api/v1/techtree/factory/orders/:id/charge`
+  - `POST /api/v1/techtree/factory/orders/:id/charge/confirm`
+  - `GET  /api/v1/techtree/factory/orders?state=refund_due`
+  - `GET  /api/v1/techtree/factory/orders/:id/refund`
+  - `POST /api/v1/techtree/factory/orders/:id/refund/confirm`
 
   Authenticated via constant-time `Authorization: Bearer <token>` comparison
   against `config :regents, :techtree_factory_operator_token`. Stays completely
@@ -21,9 +27,21 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
 
   plug :authorize_operator
 
-  @allowed_states ~w(requested checking quoted paid running awaiting_decision delivered failed refused expired cancelled)
+  @allowed_states ~w(requested checking quoted awaiting_payment paid running awaiting_decision delivered failed refused expired cancelled)
   @email_pattern ~r/\A[^@\s]+@[^@\s]+\.[^@\s]+\z/
   @sha256_pattern ~r/\A[0-9a-f]{64}\z/
+
+  def index(conn, %{"state" => "refund_due"}) do
+    case Outage.read(fn -> Factory.list_pilot_refunds!(actor: %SystemActor{}) end) do
+      {:ok, orders} ->
+        private_json(conn, %{
+          orders: Enum.map(orders, &%{id: &1.id, refund: Factory.pilot_refund(&1)})
+        })
+
+      :database_down ->
+        unavailable(conn)
+    end
+  end
 
   def index(conn, params) do
     raw_state = Map.get(params, "state", "paid")
@@ -49,13 +67,118 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
     end
   end
 
+  def charge(conn, %{"id" => id}) do
+    with {:ok, uuid} <- cast_uuid(id),
+         {:ok, {:ok, charge}} <-
+           Outage.read(fn ->
+             Factory.pilot_charge_authorization(uuid, actor: %SystemActor{})
+           end) do
+      private_json(conn, charge)
+    else
+      :database_down -> unavailable(conn)
+      _ -> order_not_found(conn)
+    end
+  end
+
+  def confirm_charge(conn, %{"id" => id, "transaction_hash" => hash}) when is_binary(hash) do
+    with {:ok, uuid} <- cast_uuid(id),
+         {:ok, {:ok, order}} <-
+           Outage.read(fn ->
+             Factory.confirm_pilot_payment(uuid, hash, actor: %SystemActor{})
+           end) do
+      private_json(conn, %{order_id: order.id, state: order.state, paid_at: order.paid_at})
+    else
+      :not_found ->
+        order_not_found(conn)
+
+      :database_down ->
+        unavailable(conn)
+
+      _ ->
+        ExactResponse.send_error(
+          conn,
+          422,
+          :payment_unconfirmed,
+          "Payment has not been confirmed.",
+          "Use the transaction hash for this order's sponsored payment."
+        )
+    end
+  end
+
+  def confirm_charge(conn, _params),
+    do:
+      ExactResponse.send_error(
+        conn,
+        422,
+        :missing_payment_transaction,
+        "The payment transaction hash is required.",
+        "Send transaction_hash for the customer-authorized payment."
+      )
+
+  def refund(conn, %{"id" => id}) do
+    with {:ok, uuid} <- cast_uuid(id),
+         {:ok, order} <- fetch_order(uuid),
+         %{} = refund <- Factory.pilot_refund(order) do
+      private_json(conn, %{order_id: uuid, refund: refund})
+    else
+      :database_down ->
+        unavailable(conn)
+
+      :not_found ->
+        order_not_found(conn)
+
+      _ ->
+        ExactResponse.send_error(
+          conn,
+          409,
+          :no_refund,
+          "This order has no refund.",
+          "Read the order status before preparing a refund."
+        )
+    end
+  end
+
+  def confirm_refund(conn, %{"id" => id, "transaction_hash" => hash}) when is_binary(hash) do
+    with {:ok, uuid} <- cast_uuid(id),
+         {:ok, {:ok, order}} <-
+           Outage.read(fn ->
+             Factory.confirm_pilot_refund(uuid, hash, actor: %SystemActor{})
+           end) do
+      private_json(conn, %{order_id: uuid, refund: Factory.pilot_refund(order)})
+    else
+      :not_found ->
+        order_not_found(conn)
+
+      :database_down ->
+        unavailable(conn)
+
+      _ ->
+        ExactResponse.send_error(
+          conn,
+          422,
+          :refund_unconfirmed,
+          "Refund has not been confirmed.",
+          "Check the transfer to the original payer and retry with its transaction hash."
+        )
+    end
+  end
+
+  def confirm_refund(conn, _params),
+    do:
+      ExactResponse.send_error(
+        conn,
+        422,
+        :missing_refund_transaction,
+        "The refund transaction hash is required.",
+        "Send transaction_hash for the operator-signed refund."
+      )
+
   # Serves raw `.tar.gz` bytes as `application/octet-stream` so HTTP clients
   # such as Elixir Req never auto-decompress the archive before tar extraction.
   # sobelow_skip ["XSS.SendResp"]
   def claim(conn, %{"id" => id}) do
     with {:ok, uuid} <- cast_uuid(id),
          {:ok, order} <- fetch_order(uuid),
-         :ok <- require_claimable(order),
          {:ok, claimed} <- do_claim(order) do
       conn
       |> put_resp_content_type("application/octet-stream", nil)
@@ -106,6 +229,55 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
         unavailable(conn)
     end
   end
+
+  def fail(conn, %{"id" => id, "job_id" => job_id})
+      when is_binary(job_id) and byte_size(job_id) in 1..120 do
+    with {:ok, uuid} <- cast_uuid(id),
+         {:ok, order} <- fetch_order(uuid),
+         true <- Order.skills_pilot?(order),
+         :ok <- record_failure(order, job_id) do
+      private_json(conn, %{order_id: uuid, status: "failed"})
+    else
+      :not_found ->
+        order_not_found(conn)
+
+      :database_down ->
+        unavailable(conn)
+
+      _ ->
+        ExactResponse.send_error(
+          conn,
+          409,
+          :order_not_failable,
+          "Order cannot record this failure.",
+          "Only a running, paid pilot can record a terminal failure."
+        )
+    end
+  end
+
+  def fail(conn, _params),
+    do:
+      ExactResponse.send_error(
+        conn,
+        422,
+        :invalid_job_id,
+        "A factory job ID is required.",
+        "Send the job_id of the failed run."
+      )
+
+  defp record_failure(%{state: :failed, external_job_id: job_id}, job_id), do: :ok
+
+  defp record_failure(%{state: :running, paid_at: %DateTime{}} = order, job_id) do
+    case Outage.read(fn ->
+           Factory.fail_order(order, %{external_job_id: job_id}, actor: %SystemActor{})
+         end) do
+      {:ok, {:ok, _order}} -> :ok
+      :database_down -> :database_down
+      _error -> :conflict
+    end
+  end
+
+  defp record_failure(_, _), do: :conflict
 
   defp deliver_or_idempotent(
          conn,
@@ -228,37 +400,44 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
     end
   end
 
-  defp require_claimable(%{state: state}) when state != :paid,
-    do: {:conflict, "Order is in state #{state} and cannot be claimed."}
-
-  defp require_claimable(%{material_sha256: nil}),
+  defp do_claim(%{material_sha256: nil}),
     do: {:unprocessable, "Order has no uploaded material archive."}
 
-  defp require_claimable(_order), do: :ok
-
   defp do_claim(order) do
-    case Outage.read(fn -> claim_and_load_materials(order) end) do
-      {:ok, {:ok, %{material_archive: bytes} = claimed}} when is_binary(bytes) ->
+    case Outage.read(fn -> claim_and_load_materials(order, %SystemActor{}) end) do
+      {:ok, {:ok, %{state: :running, material_archive: bytes} = claimed}} when is_binary(bytes) ->
         {:ok, claimed}
 
-      {:ok, {:ok, _empty}} ->
+      {:ok, {:ok, %{state: :running}}} ->
         {:unprocessable, "Order material archive bytes are missing."}
-
-      {:ok, {:error, _error}} ->
-        {:conflict, "Order could not be claimed; it may already have been claimed."}
 
       :database_down ->
         :database_down
+
+      {:ok, _not_claimable} ->
+        {:conflict, "Order could not be claimed in its current state."}
     end
   end
 
-  defp claim_and_load_materials(order) do
-    actor = %SystemActor{}
+  # Only this authenticated factory can claim work. If its response was lost,
+  # return the same pilot upload while the order is still running.
+  defp claim_and_load_materials(%{state: :running, paid_at: %DateTime{}} = order, actor) do
+    if Order.skills_pilot?(order), do: Factory.get_bridge_materials(order.id, actor: actor)
+  end
 
-    with {:ok, _claimed} <- Factory.claim_order(order, actor: actor) do
-      Factory.get_bridge_materials(order.id, actor: actor)
+  defp claim_and_load_materials(%{state: :paid} = order, actor) do
+    case Factory.claim_order(order, actor: actor) do
+      {:ok, _claimed} ->
+        Factory.get_bridge_materials(order.id, actor: actor)
+
+      {:error, _reason} = error ->
+        if Order.skills_pilot?(order),
+          do: Factory.get_bridge_materials(order.id, actor: actor),
+          else: error
     end
   end
+
+  defp claim_and_load_materials(_order, _actor), do: :not_claimable
 
   defp parse_delivery_payload(%{
          "job_id" => job_id,
@@ -306,6 +485,19 @@ defmodule RegentsWeb.Techtree.FactoryOrdersController do
       "quote_cents" => Order.quote_cents(order.quote_amount),
       "runbook" => Runbook.to_bridge_map(order.runbook)
     }
+    |> add_pilot_terms(order)
+  end
+
+  defp add_pilot_terms(details, order) do
+    if Order.skills_pilot?(order) do
+      Map.merge(details, %{
+        "offer" => order.offer,
+        "success" => order.success,
+        "quote_cents" => order.accepted_max_cents
+      })
+    else
+      details
+    end
   end
 
   defp fallback_project_name(order) do

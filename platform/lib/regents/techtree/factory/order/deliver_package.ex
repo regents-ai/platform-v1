@@ -26,7 +26,12 @@ defmodule Regents.Techtree.Factory.Order.DeliverPackage do
 
     with :ok <- require_owner(order),
          {:ok, verified} <-
-           Package.read(bytes, expected_sha256: expected_sha, expected_line: order.lane) do
+           Package.read(bytes,
+             expected_sha256: expected_sha,
+             expected_line: order.lane,
+             skills_pilot?: Order.skills_pilot?(order)
+           ),
+         :ok <- check_job(order, verified, job_id) do
       Ash.Changeset.before_action(changeset, fn changeset ->
         deliver_locked(changeset, verified, job_id)
       end)
@@ -36,11 +41,18 @@ defmodule Regents.Techtree.Factory.Order.DeliverPackage do
     end
   end
 
+  defp check_job(order, verified, job_id) do
+    if Order.skills_pilot?(order) and verified.manifest["job_id"] != job_id,
+      do: {:error, "The report belongs to a different factory job."},
+      else: :ok
+  end
+
   defp deliver_locked(changeset, verified, job_id) do
     with {:ok, locked} <-
            lock_deliverable_order(changeset.domain, changeset.data.id, verified.line),
          {:ok, project} <- deliver_project(locked, verified) do
       changeset
+      |> record_pilot_amount(locked, project)
       |> Ash.Changeset.force_change_attribute(:delivered_at, DateTime.utc_now())
       |> Ash.Changeset.force_change_attribute(:external_job_id, job_id)
       |> Ash.Changeset.force_change_attribute(:delivered_project_id, project.id)
@@ -53,6 +65,21 @@ defmodule Regents.Techtree.Factory.Order.DeliverPackage do
           field: :package_bytes,
           message: Order.format_error(error, "Package could not be verified and saved.")
         )
+    end
+  end
+
+  defp record_pilot_amount(changeset, order, project) do
+    if Order.skills_pilot?(order) do
+      refund = if project.verdict == :improved, do: 0, else: 12_900
+
+      changeset
+      |> Ash.Changeset.force_change_attribute(
+        :amount_due_cents,
+        order.accepted_max_cents - refund
+      )
+      |> Ash.Changeset.force_change_attribute(:refund_cents, refund)
+    else
+      changeset
     end
   end
 

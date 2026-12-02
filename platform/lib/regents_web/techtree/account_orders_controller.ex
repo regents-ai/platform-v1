@@ -12,7 +12,7 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
   use RegentsWeb, :controller
 
   alias Regents.Techtree.Factory
-  alias Regents.Techtree.Factory.{Order, Runbook}
+  alias Regents.Techtree.Factory.{Order, PilotInvoice, Runbook}
   alias RegentsWeb.Techtree.{ExactResponse, Outage}
 
   @lanes %{
@@ -77,6 +77,52 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
     end
   end
 
+  def authorize_payment(conn, %{"id" => id} = params) do
+    case Outage.read(fn ->
+           Factory.authorize_pilot_payment(id, params["signature"], params["valid_before"],
+             actor: conn.assigns.actor
+           )
+         end) do
+      {:ok, {:ok, order}} ->
+        private_json(conn, serialize_order(order))
+
+      {:ok, {:error, message}} ->
+        ExactResponse.send_error(
+          conn,
+          422,
+          :invalid_authorization,
+          message,
+          "Sign the payment terms from your outstanding order."
+        )
+
+      :database_down ->
+        unavailable(conn)
+    end
+  end
+
+  def confirm_payment(conn, %{"id" => id} = params) do
+    case Outage.read(fn ->
+           Factory.confirm_pilot_payment(id, params["transaction_hash"],
+             actor: conn.assigns.actor
+           )
+         end) do
+      {:ok, {:ok, order}} ->
+        private_json(conn, serialize_order(order))
+
+      {:ok, {:error, message}} ->
+        ExactResponse.send_error(
+          conn,
+          422,
+          :unverified_payment,
+          validation_message(message, "Payment could not be recorded."),
+          "Check the sponsored transaction for this invoice."
+        )
+
+      :database_down ->
+        unavailable(conn)
+    end
+  end
+
   def cancel(conn, %{"id" => id}) do
     with {:ok, uuid} <- cast_uuid(id),
          {:ok, %Order{} = order} <-
@@ -93,7 +139,7 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
             409,
             :order_not_cancellable,
             "Order is in state #{order.state} and can no longer be cancelled.",
-            "Only requested, checking, or quoted orders can be cancelled."
+            "You can cancel a pilot while payment is pending, or managed work before payment."
           )
       end
     else
@@ -113,6 +159,19 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
       success: order.success,
       project_name: order.project_name,
       state: order.state,
+      invoice: PilotInvoice.details(order),
+      refund: PilotInvoice.refund(order),
+      refund_cents: order.refund_cents,
+      refunded_at: order.refunded_at,
+      refund_transaction_hash: order.refund_transaction_hash,
+      refund_log_index: order.refund_log_index,
+      payment_log_index: order.payment_log_index,
+      payment_authorized_at: order.payment_authorized_at,
+      request_id: order.request_id,
+      offer: order.offer,
+      accepted_max_cents: order.accepted_max_cents,
+      amount_due_cents: order.amount_due_cents,
+      payment_transaction_hash: order.payment_transaction_hash,
       quote:
         if order.quote_amount do
           %{
@@ -161,6 +220,10 @@ defmodule RegentsWeb.Techtree.AccountOrdersController do
           title: params["title"],
           success: params["success"]
         }
+        |> maybe_put(:offer, params["offer"])
+        |> maybe_put(:request_id, params["request_id"])
+        |> maybe_put(:payer_wallet, params["payer_wallet"])
+        |> maybe_put(:accepted_max_cents, params["accepted_max_cents"])
         |> maybe_put(:project_name, params["project_name"])
         |> maybe_put(:customer_company, params["customer_company"])
         |> maybe_put(:customer_contact_name, params["customer_contact_name"])

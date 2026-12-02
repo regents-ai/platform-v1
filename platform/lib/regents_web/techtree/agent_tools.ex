@@ -341,13 +341,43 @@ defmodule RegentsWeb.Techtree.AgentTools do
     tool :techtree_orders_create, RegentsWeb.Techtree.AgentTools.Account, :orders_create do
       title("Request a Techtree Uplift Factory order")
 
-      description "Submit a new Techtree Uplift Factory order in one of five lanes (skills, evals, environments, models, forecasting) with optional runbook and material archive (requires paired SIWA agent)."
+      description "Submit a new Techtree Uplift Factory order in one of five lanes (skills, evals, environments, models, forecasting) with optional runbook and material archive (requires paired SIWA agent). For the Skills pilot send skills-pilot-v2, request_id, the archive and accepted_max_cents of 14900. Include SKILL.md and at least three cases/<id>.json files with exactly prompt, answer and wrong strings. Use distinct prompts, a trimmed correct answer and a different wrong answer. Pay 149 USDC up front. No improvement, inconclusive, or starting score at least 90% returns 129 USDC. A failure before a valid report returns 149 USDC."
 
       annotations(
         read_only_hint: false,
         idempotent_hint: false,
         destructive_hint: false,
         open_world_hint: false
+      )
+    end
+
+    tool :techtree_orders_authorize_payment,
+         RegentsWeb.Techtree.AgentTools.Account,
+         :orders_authorize_payment do
+      title("Authorize a Skills pilot payment")
+
+      description "Give the operator your signed EIP-3009 authorization for the exact 149 USDC charge. The operator sponsors submission."
+
+      annotations(
+        read_only_hint: false,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      )
+    end
+
+    tool :techtree_orders_confirm_payment,
+         RegentsWeb.Techtree.AgentTools.Account,
+         :orders_confirm_payment do
+      title("Confirm a sponsored Skills pilot payment")
+
+      description "Check a sponsored Base transaction against your prepaid Skills invoice and record the receipt if it matches. This never sends money."
+
+      annotations(
+        read_only_hint: false,
+        idempotent_hint: true,
+        destructive_hint: false,
+        open_world_hint: true
       )
     end
 

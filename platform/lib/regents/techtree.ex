@@ -19,7 +19,7 @@ defmodule Regents.Techtree do
   """
   use Boundary,
     top_level?: true,
-    deps: [Regents],
+    deps: [Regents, Regents.Chain],
     exports: [
       Canonical,
       Capabilities,
@@ -33,6 +33,7 @@ defmodule Regents.Techtree do
       Experiments,
       Factory,
       Factory.Order,
+      Factory.PilotInvoice,
       Factory.Runbook,
       ModelClimb,
       ModelClimb.Proof,

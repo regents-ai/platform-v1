@@ -774,6 +774,8 @@ defmodule RegentsWeb.Router do
     post "/orders", AccountOrdersController, :create
     get "/orders/:id", AccountOrdersController, :show
     post "/orders/:id/cancel", AccountOrdersController, :cancel
+    post "/orders/:id/confirm-payment", AccountOrdersController, :confirm_payment
+    post "/orders/:id/authorize-payment", AccountOrdersController, :authorize_payment
   end
 
   scope "/api/v1/techtree/account", RegentsWeb.Techtree do
@@ -784,13 +786,18 @@ defmodule RegentsWeb.Router do
   # Operator-authenticated Uplift Factory OrderBridge endpoints
   # (`Authorization: Bearer <token>`, constant-time check inside controller).
   scope "/api/v1/techtree/factory", RegentsWeb.Techtree do
-    pipe_through :api
+    pipe_through [:api, :read_only]
     get "/orders", FactoryOrdersController, :index
     post "/orders/:id/deliver", FactoryOrdersController, :deliver
+    post "/orders/:id/fail", FactoryOrdersController, :fail
+    get "/orders/:id/charge", FactoryOrdersController, :charge
+    post "/orders/:id/charge/confirm", FactoryOrdersController, :confirm_charge
+    get "/orders/:id/refund", FactoryOrdersController, :refund
+    post "/orders/:id/refund/confirm", FactoryOrdersController, :confirm_refund
   end
 
   scope "/api/v1/techtree/factory", RegentsWeb.Techtree do
-    pipe_through :techtree_api_download
+    pipe_through [:techtree_api_download, :read_only]
     post "/orders/:id/claim", FactoryOrdersController, :claim
   end
 

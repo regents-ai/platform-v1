@@ -150,6 +150,9 @@ factory_operator_token =
       nil
   end
 
+# Public address of the refundable Skills pilot treasury.
+config :regents, :techtree_pilot_treasury, System.get_env("TECHTREE_SKILLS_PILOT_TREASURY")
+
 if is_binary(factory_operator_token) and factory_operator_token != "" do
   config :regents, :techtree_factory_operator_token, factory_operator_token
 end
