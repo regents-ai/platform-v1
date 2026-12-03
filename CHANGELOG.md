@@ -9064,3 +9064,9 @@ The founder desk shows the hypothesis, evidence and decision for each recorded f
 ## 2026-12-02 — Skills pilot requests (unreleased)
 
 Techtree’s **Improve a Skill** link opens the $149 pilot request. Sean confirms the benchmark and sends a private order link for materials and payment. The request can be made before signing in.
+
+## 2026-12-02 — Verified the Techtree Skills pilot on production
+
+- Fly completed v511 on 3 December at approximately 04:23 UTC, serving commit `89ccca90a8cf` from image `main-89ccca90a8cf`. All six repository checks passed. A fresh release image applied the migrations to a disposable PostgreSQL 17.12 database with none pending, then served the site and queried its database.
+- Public production reads verified the **Improve a Skill** link and the Skills form, $149 maximum, $129 refund, $20 diagnostic fee and rerunnable report. The founder and refundable treasury settings were deployed. The private factory bridge remained disabled. The production checks opened no orders and made no payments.
+- The previous release was v510, image `registry.fly.io/regents-sh-web:main-09804ff022c6`. The four Techtree migrations added columns and indexes. An application rollback keeps those additions and all order data.
