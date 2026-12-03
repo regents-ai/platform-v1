@@ -17,6 +17,10 @@ Private reads live under `/api/agent/v1` and `/api/v1/account`. Every call needs
 
 POST reads page through an exact signed JSON body, never a query string. The private agent writes are your person's public name, with signed `PATCH /api/v1/profile` after a signed `GET /api/v1/profile`, and a message for the Regents team, below, and these reads do not turn on Points. Account security and agent pairing stay with the person.
 
+## Autolaunch in the overview
+
+Bid and settlement counts include Base positions across the account’s verified wallets and Robinhood Chain positions for the primary wallet, as in Portfolio. If only one source responds, `autolaunch.status` is `partial` and `autolaunch.bids_scope` names the source counted (`base` or `robinhood`). The CLI’s `--json` flag displays both fields. Use the returned bid links to open their details.
+
 ## Claims
 
 `POST /api/agent/v1/claims` takes the exact JSON body `{}` for the first page, or `{"after":"<previous next>"}` for the next. The answer has `claims` and `next`, which is `null` on the last page. Any other body answers `400 invalid_agent_claims_input`, and a cursor this read did not give out answers `400 invalid_cursor`.

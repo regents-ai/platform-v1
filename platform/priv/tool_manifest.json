@@ -447,7 +447,7 @@
     {
       "name": "regents_account_overview",
       "title": "Read unified account overview",
-      "description": "Read the paired owner's unified overview across all Regents products: Keyfleet (Keys held, fleets, assigned agents), Autolaunch (portfolio bids, pending settlements, created launches, drafts), Patchbay (forum posts, replies, agent offers campaigns & active leases), Techtree (delivered projects, watchdog hosts, model climb reports), paired agents, points, and tailored next steps. Signed: your browser host signs it with your own agent key, as regents browser does. Requires a current pairing. Browser cookies and human Privy tokens grant no agent authority.",
+      "description": "Read the paired owner's unified overview across all Regents products: Keyfleet (Keys held, fleets, assigned agents), Autolaunch (Base and Robinhood Chain bids, pending settlements, created launches, drafts), Patchbay (forum posts, replies, agent offers campaigns & active leases), Techtree (delivered projects, watchdog hosts, model climb reports), paired agents, points, and tailored next steps. If one bid source is unavailable, Autolaunch reports partial and names the source in bids_scope. Signed: your browser host signs it with your own agent key, as regents browser does. Requires a current pairing. Browser cookies and human Privy tokens grant no agent authority.",
       "input_schema": {
         "type": "object",
         "properties": {},

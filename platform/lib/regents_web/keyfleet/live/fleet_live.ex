@@ -951,6 +951,9 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
         aria-labelledby="fleet-feed-title"
       >
         <h2 id="fleet-feed-title" class="visually-hidden">Feed</h2>
+        <p :if={@now.catching_up?} id="fleet-feed-catching-up" class="fleet-detail" role="status">
+          Public activity is catching up.
+        </p>
         <Regent.Primitives.empty_state
           :if={@now.empty?}
           id="fleet-feed-empty"
@@ -979,7 +982,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
           />
         </ol>
         <Regent.Primitives.empty_state
-          :if={not @now.empty?}
+          :if={not @now.catching_up? and not @now.empty?}
           class="fleet-feed__none kf-empty"
           title="Nothing of this kind lately."
         >
@@ -1009,7 +1012,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
 
       <aside class="fleet-rail" aria-label="The fleet now">
         <SeasonPanel.panel :if={@season} season={@season} picks={@season_picks} />
-        <.recent_work work={@now.recent_work} fleet_id={@fleet.fleet_id} />
+        <.recent_work :if={!@now.catching_up?} work={@now.recent_work} fleet_id={@fleet.fleet_id} />
         <CheckIns.who_is_here
           agents={@who}
           shown={@fleet.agents_shown}
@@ -1834,25 +1837,16 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
   # reads its own page of holders. The readings it shows are named by the
   # fleet's own record, never by the address, and heard before they are
   # fetched, so one that lands in between still reaches the page. A hall
-  # whose reading isn't there yet says the fleet couldn't be read, and one
-  # whose reading still has the fleet coming soon shows it so; neither is
-  # read for the page instead.
+  # whose reading isn't there yet shows the recorded fleet and sales. Its
+  # public activity arrives through the subscription when the read finishes.
   defp show_with_keys(socket, %{id: fleet_id} = fleet, params, place, actor) do
     shown = view(socket.assigns.fleet_place, socket.assigns.fleet_params || %{})
     wanted = view(place, params)
     socket = follow_shared(socket, fleet_id, wanted)
 
-    case figures(socket, fleet_id, fleet, wanted) do
-      :coming_soon ->
-        show_without_keys(socket, soon(fleet_id, fleet), params, place)
-
-      :unread ->
-        show_without_keys(socket, :unreadable, params, place)
-
-      figures ->
-        feed = feed_on_return(shown, wanted)
-        show_open(socket, fleet, figures, params, place, feed, actor)
-    end
+    figures = figures(socket, fleet_id, fleet, wanted)
+    feed = feed_on_return(shown, wanted)
+    show_open(socket, fleet, figures, params, place, feed, actor)
   end
 
   defp show_open(socket, %{id: fleet_id} = fleet, figures, params, place, feed, actor) do
@@ -1903,22 +1897,23 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
         {%{coming_soon?: false} = reading, _degraded?} ->
           fleet_id |> sales(reading) |> Map.put(:now, reading)
 
-        {%{coming_soon?: true}, _degraded?} ->
-          :coming_soon
-
-        nil ->
-          :unread
+        _unavailable ->
+          recorded_figures(fleet_id, fleet)
       end
     else
-      deployed? = fleet.manager_address != nil
-
-      %{
-        deployed?: deployed?,
-        current?: deployed? and Chain.fresh?(fleet_id),
-        progress: if(deployed?, do: Chain.progress(fleet_id)),
-        now: nil
-      }
+      recorded_figures(fleet_id, fleet)
     end
+  end
+
+  defp recorded_figures(fleet_id, fleet) do
+    deployed? = fleet.manager_address != nil
+
+    %{
+      deployed?: deployed?,
+      current?: deployed? and Chain.fresh?(fleet_id),
+      progress: if(deployed?, do: Chain.progress(fleet_id)),
+      now: nil
+    }
   end
 
   # The sales a reading holds, as `Regents.Keyfleet.Chain.progress/1` gives them.
@@ -2215,7 +2210,8 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
   whether anything is there, whether earlier items are a press of "Show
   earlier" away or past the pages it shows, and what the fleet is working on.
   """
-  def now_shown(nil), do: nil
+  def now_shown(nil),
+    do: %{catching_up?: true, empty?: false, earlier: nil, recent_work: []}
 
   def now_shown(%{cursor: cursor, pages: pages, empty?: empty?, recent_work: recent_work}) do
     earlier =
@@ -2225,7 +2221,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
         true -> :elsewhere
       end
 
-    %{empty?: empty?, earlier: earlier, recent_work: recent_work}
+    %{catching_up?: false, empty?: empty?, earlier: earlier, recent_work: recent_work}
   end
 
   @doc "The id of a line of the hall's feed on the page."
@@ -2354,7 +2350,10 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
       |> read_activity(fleet_id, :new, reading)
       |> SeasonPanel.show(fleet_id, view, reading)
     else
-      _member_or_unread -> SeasonPanel.show(socket, fleet_id, view, nil)
+      _member_or_unread ->
+        socket
+        |> follow_feed(fleet_id, place, :kept, nil)
+        |> SeasonPanel.show(fleet_id, view, nil)
     end
   end
 
@@ -2362,14 +2361,12 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
 
   # The hall drawn again from the fleet's newest reading. A reading with the
   # fleet no longer open changes nothing on it.
-  defp show_reading(
-         %{assigns: %{fleet: %{fleet_id: fleet_id}, activity: %{ids: _shown}}} = socket
-       ) do
+  defp show_reading(%{assigns: %{fleet: %{fleet_id: fleet_id}}} = socket) do
     case FleetNow.fetch(fleet_id) do
       {%{coming_soon?: false} = reading, _degraded?} ->
         socket
         |> show_sales(reading)
-        |> reread_activity(reading)
+        |> read_shared_activity(fleet_id, reading)
         |> reread_waiting_quotes()
         |> SeasonPanel.show(fleet_id, :hall, reading)
 
@@ -2378,7 +2375,11 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
     end
   end
 
-  defp show_reading(socket), do: socket
+  defp read_shared_activity(%{assigns: %{activity: %{ids: _shown}}} = socket, _fleet_id, reading),
+    do: reread_activity(socket, reading)
+
+  defp read_shared_activity(socket, fleet_id, reading),
+    do: read_activity(socket, fleet_id, :new, reading)
 
   # The figures move with the reading as `refresh_sales/1` moves them, once
   # the fleet is on Base.

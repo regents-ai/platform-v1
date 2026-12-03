@@ -75,9 +75,8 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
   @doc """
   The homepage for agents, in Markdown: the block every agent entry opens with
   (`RegentsWeb.Keyfleet.PublicDocuments.opening/0`), then Classic. It says whether
-  Classic is coming soon, from the homepage's own reading of it, so it costs a
-  visit no read. When it hasn't been read it says so rather than failing the
-  page.
+  Classic is coming soon from the homepage's own reading. Before that reading
+  arrives, it still links to Classic.
   """
   def agent_markdown do
     classic = state(@classic, "Sales open soon.")
@@ -112,7 +111,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
     case FleetNow.fetch(fleet_id) do
       {%{coming_soon?: true}, _failed?} -> soon
       {%{coming_soon?: false}, _failed?} -> links(fleet_id)
-      nil -> "Couldn’t read this fleet just now."
+      nil -> links(fleet_id)
     end
   end
 
@@ -129,7 +128,7 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
     account = Identity.current_account(socket.assigns.access_context)
 
     if connected?(socket) do
-      SharedReading.subscribe(FleetNow.key(@classic))
+      Enum.each(Fleets.catalog_ids(), &SharedReading.subscribe(FleetNow.key(&1)))
       SharedReading.subscribe(Here.fleet_key(@classic))
       Phoenix.PubSub.subscribe(Regents.PubSub, Fleets.influencer_topic())
 
@@ -279,6 +278,9 @@ defmodule RegentsWeb.Keyfleet.HomeLive do
   def handle_info({:shared_reading, {kind, @classic}}, socket)
       when kind in [:keyfleet_fleet_now, :keyfleet_fleet_agents],
       do: {:noreply, assign(socket, classic: fleet(@classic), fleets: fleet_directory())}
+
+  def handle_info({:shared_reading, {:keyfleet_fleet_now, _fleet_id}}, socket),
+    do: {:noreply, assign(socket, :fleets, fleet_directory())}
 
   # The session hook has already re-read the account when ENS lookup finishes.
   def handle_info({:ens_lookup_finished, _account_id}, socket), do: {:noreply, socket}

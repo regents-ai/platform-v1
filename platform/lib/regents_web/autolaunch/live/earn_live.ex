@@ -132,6 +132,7 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
 
     assigns =
       assign(assigns,
+        connected: connected?(assigns.socket),
         human_id: current_human_id(assigns.access_context),
         visible_products: visible
       )
@@ -234,9 +235,12 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
 
         <div class="earn__act">
           <nav class="earn__tabs" aria-label="Deposit or withdraw">
-            <.link patch={~p"/autolaunch/earn"} aria-current={@kind == :deposit && "page"}>Deposit</.link>
             <.link
-              patch={~p"/autolaunch/earn?tab=withdraw"}
+              {RegentsWeb.patch_link(@connected, ~p"/autolaunch/earn")}
+              aria-current={@kind == :deposit && "page"}
+            >Deposit</.link>
+            <.link
+              {RegentsWeb.patch_link(@connected, ~p"/autolaunch/earn?tab=withdraw")}
               aria-current={@kind == :withdraw && "page"}
             >
               Withdraw

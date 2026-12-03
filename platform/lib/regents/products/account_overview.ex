@@ -14,8 +14,15 @@ defmodule Regents.Products.AccountOverview do
   resources do
     resource Regents.Products.AccountOverview.Summary do
       define :read_summary, action: :summary
+      define :read_recorded_summary, action: :recorded_summary
     end
   end
+
+  @doc false
+  defdelegate read_robinhood_bids(actor, account), to: Regents.Products.AccountOverview.Summary
+
+  @doc false
+  defdelegate with_robinhood_bids(autolaunch, bids), to: Regents.Products.AccountOverview.Summary
 
   tools do
     tool :regents_account_overview, Regents.Products.AccountOverview.Summary, :summary do
@@ -27,7 +34,9 @@ defmodule Regents.Products.AccountOverview do
       settlements, created launches, saved drafts), Patchbay (forum posts, replies,
       agent offers campaigns & active leases), Techtree (delivered projects, watchdog
       hosts, model climb reports), paired agents, and Regents points, together with
-      explicit state flags and tailored next steps.
+      explicit state flags and tailored next steps. Autolaunch includes recorded Base
+      bids and the primary wallet's Robinhood Chain bids. When Robinhood Chain
+      cannot be read, Autolaunch reports a partial status and returns the Base totals.
       """)
 
       annotations(

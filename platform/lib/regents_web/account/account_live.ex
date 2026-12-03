@@ -92,6 +92,7 @@ defmodule RegentsWeb.Account.AccountLive do
   attr :signed_out_reason, :atom, default: :signed_out
   attr :account_control, :map, required: true
   attr :overview, RegentsWeb.Read, default: %RegentsWeb.Read{}
+  attr :robinhood_bids, RegentsWeb.Read, default: %RegentsWeb.Read{}
 
   def profile(assigns) do
     ~H"""
@@ -138,7 +139,7 @@ defmodule RegentsWeb.Account.AccountLive do
           </div>
         </:profile>
       </Regent.Account.layout>
-      <.overview_section overview={@overview} />
+      <.overview_section overview={@overview} robinhood_bids={@robinhood_bids} />
     </.settings_page>
     """
   end
@@ -476,9 +477,15 @@ defmodule RegentsWeb.Account.AccountLive do
   end
 
   attr :overview, RegentsWeb.Read, required: true
+  attr :robinhood_bids, RegentsWeb.Read, required: true
 
-  defp overview_section(%{overview: %RegentsWeb.Read{state: :ready, value: %{} = data}} = assigns) do
-    assigns = assign(assigns, :data, data)
+  defp overview_section(%{overview: %RegentsWeb.Read{state: state, value: %{} = data}} = assigns)
+       when state in [:ready, :stale] do
+    assigns =
+      assign(assigns,
+        data: data,
+        autolaunch: show_robinhood_bids(data.autolaunch, assigns.robinhood_bids)
+      )
 
     ~H"""
     <section
@@ -490,8 +497,11 @@ defmodule RegentsWeb.Account.AccountLive do
         <div>
           <h2 id="account-overview-title">Overview across Regents</h2>
           <p class="account-kicker">
-            Live state across Keyfleet, Autolaunch, Patchbay, and Techtree. Agents can read this
-            exact overview via <code>regents protocol account overview</code>, MCP <code>regents_account_overview</code>, or WebMCP.
+            Your account across Keyfleet, Autolaunch, Patchbay, and Techtree. Agents can read
+            the overview via <code>regents protocol account overview</code>, MCP <code>regents_account_overview</code>, or WebMCP.
+          </p>
+          <p :if={@overview.state == :stale} role="status" class="account-kicker">
+            Showing the last overview. The latest read failed.
           </p>
         </div>
       </div>
@@ -525,7 +535,7 @@ defmodule RegentsWeb.Account.AccountLive do
 
       <div class="account-overview__grid">
         <.keyfleet_card data={@data.keyfleet} />
-        <.autolaunch_card data={@data.autolaunch} />
+        <.autolaunch_card data={@autolaunch} robinhood_state={@robinhood_bids.state} />
         <.patchbay_card data={@data.patchbay} />
         <.techtree_card data={@data.techtree} />
       </div>
@@ -555,6 +565,43 @@ defmodule RegentsWeb.Account.AccountLive do
 
   defp overview_section(assigns) do
     ~H"""
+    """
+  end
+
+  defp show_robinhood_bids(data, %RegentsWeb.Read{value: %{} = value}),
+    do: Regents.Products.AccountOverview.with_robinhood_bids(data, {:ok, value})
+
+  defp show_robinhood_bids(data, %RegentsWeb.Read{state: state}) when state in [:loading, :error],
+    do: Regents.Products.AccountOverview.with_robinhood_bids(data, {:error, :unavailable})
+
+  defp show_robinhood_bids(data, _read), do: data
+
+  attr :id, :string, required: true
+  attr :title, :string, required: true
+  attr :action, :map, required: true
+
+  defp unavailable_product_card(assigns) do
+    ~H"""
+    <article id={@id} class="account-product-card">
+      <div class="account-product-card__head">
+        <h3>{@title}</h3>
+        <span class="account-pill">Unavailable</span>
+      </div>
+      <p class="account-product-card__summary">
+        This activity couldn’t be read. Refresh the page to try again.
+      </p>
+      <div class="account-product-card__actions">
+        <a class="rg-button rg-button--secondary" href={@action.path}>
+          {@action.label}
+        </a>
+      </div>
+    </article>
+    """
+  end
+
+  defp keyfleet_card(%{data: %{status: "unavailable"}} = assigns) do
+    ~H"""
+    <.unavailable_product_card id="account-keyfleet" title="Keyfleet" action={@data.primary_action} />
     """
   end
 
@@ -669,7 +716,27 @@ defmodule RegentsWeb.Account.AccountLive do
     }
   end
 
+  defp autolaunch_card(%{data: %{status: "unavailable"}} = assigns) do
+    ~H"""
+    <.unavailable_product_card
+      id="account-autolaunch"
+      title="Autolaunch"
+      action={@data.primary_action}
+    />
+    """
+  end
+
   defp autolaunch_card(assigns) do
+    badge =
+      cond do
+        assigns.data.has_portfolio -> "Active portfolio"
+        assigns.robinhood_state == :loading -> "Reading bids"
+        assigns.data.status == "partial" -> "Partial portfolio"
+        true -> "No portfolio"
+      end
+
+    assigns = assign(assigns, badge: badge, bids_scope: Map.get(assigns.data, :bids_scope))
+
     ~H"""
     <article id="account-autolaunch" class="account-product-card">
       <div class="account-product-card__head">
@@ -678,9 +745,24 @@ defmodule RegentsWeb.Account.AccountLive do
           "account-pill",
           @data.has_portfolio && "account-pill--active"
         ]}>
-          {if @data.has_portfolio, do: "Active portfolio", else: "No portfolio"}
+          {@badge}
         </span>
       </div>
+
+      <p :if={@data.status == "partial"} class="account-product-card__summary" role="status">
+        <%= case {@bids_scope, @robinhood_state} do %>
+          <% {"robinhood", _state} -> %>
+            Showing Robinhood Chain bids. Base bids, launches, and drafts couldn’t be read.
+          <% {"base", :loading} -> %>
+            Showing Base bids while Robinhood Chain loads.
+          <% {"base", _state} -> %>
+            Showing Base bids. Robinhood Chain couldn’t be read.
+        <% end %>
+      </p>
+
+      <p :if={@robinhood_state == :stale} class="account-product-card__summary" role="status">
+        Showing the last Robinhood Chain reading.
+      </p>
 
       <dl class="account-product-card__stats">
         <div>
@@ -695,11 +777,13 @@ defmodule RegentsWeb.Account.AccountLive do
         </div>
         <div>
           <dt>Launches</dt>
-          <dd>{@data.auctions_created_count}</dd>
+          <dd>
+            {if @bids_scope == "robinhood", do: "Unavailable", else: @data.auctions_created_count}
+          </dd>
         </div>
         <div>
           <dt>Drafts</dt>
-          <dd>{@data.drafts_count}</dd>
+          <dd>{if @bids_scope == "robinhood", do: "Unavailable", else: @data.drafts_count}</dd>
         </div>
       </dl>
 
@@ -721,7 +805,7 @@ defmodule RegentsWeb.Account.AccountLive do
         </li>
       </ul>
 
-      <p :if={!@data.has_portfolio} class="account-product-card__summary">
+      <p :if={!@data.has_portfolio and @data.status == "ready"} class="account-product-card__summary">
         <%= if @data.has_wallet do %>
           No bids, created launches, or saved drafts yet. Browse open auctions or start a new
           launch draft.
@@ -739,6 +823,12 @@ defmodule RegentsWeb.Account.AccountLive do
         </a>
       </div>
     </article>
+    """
+  end
+
+  defp patchbay_card(%{data: %{status: "unavailable"}} = assigns) do
+    ~H"""
+    <.unavailable_product_card id="account-patchbay" title="Patchbay" action={@data.primary_action} />
     """
   end
 
@@ -820,6 +910,12 @@ defmodule RegentsWeb.Account.AccountLive do
         </a>
       </div>
     </article>
+    """
+  end
+
+  defp techtree_card(%{data: %{status: "unavailable"}} = assigns) do
+    ~H"""
+    <.unavailable_product_card id="account-techtree" title="Techtree" action={@data.primary_action} />
     """
   end
 

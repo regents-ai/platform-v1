@@ -102,7 +102,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
        endpoints: Catalog.endpoints(%{}),
        filtered_cves: snap.cves,
        filtered_incidents: snap.incidents,
-       webmcp_page: load_webmcp_page("", ""),
+       webmcp_page: nil,
        tracked_webmcp: snap.webmcp_tracked,
        threads: [],
        known_fixes: KnownFixes.fixes(),
@@ -147,10 +147,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
        filtered_cves: filter_cves(socket.assigns.snap.cves, filters),
        filtered_incidents: filter_incidents(socket.assigns.snap.incidents, filters.q),
        webmcp_page:
-         if(mode == "webmcp" or tab == "webmcp_sites",
-           do: load_webmcp_page(filters.q, filters.webmcp_category),
-           else: socket.assigns.webmcp_page
-         ),
+         if(tab == "webmcp_sites", do: load_webmcp_page(filters.q, filters.webmcp_category)),
        tracked_webmcp: filter_tracked_webmcp(socket.assigns.snap.webmcp_tracked, filters.q),
        threads:
          if(tab == "threads",

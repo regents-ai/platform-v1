@@ -84,6 +84,10 @@ defmodule RegentsWeb do
     for path <- static_paths(), Path.extname(path) != "", do: Path.rootname(path) <> "-"
   end
 
+  @doc "Keep patch links usable before the LiveView has joined."
+  def patch_link(true, path), do: [patch: path]
+  def patch_link(false, path), do: [href: path]
+
   def router do
     quote do
       use Phoenix.Router, helpers: false

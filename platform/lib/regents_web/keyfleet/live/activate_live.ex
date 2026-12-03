@@ -238,6 +238,7 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
       assign(assigns,
         actor: actor,
         active_fleet: active_fleet,
+        schedule: schedule_status(active_fleet),
         prompt_fleet_id: prompt_fleet_id,
         prompt_fleet_name: prompt_fleet_name,
         prompt_text:
@@ -474,7 +475,7 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
             id="step-automate"
             class={[
               "kf-activate__card",
-              if(@activation.active_scheduled_agents_count > 0,
+              if(@schedule == :active,
                 do: "kf-activate__card--done",
                 else: "kf-activate__card--attention"
               )
@@ -485,12 +486,12 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
               <h2 id="step-automate-title">2. Automate check-ins</h2>
               <span class={[
                 "kf-activate__badge",
-                if(@activation.active_scheduled_agents_count > 0,
+                if(@schedule == :active,
                   do: "kf-activate__badge--done",
                   else: "kf-activate__badge--warn"
                 )
               ]}>
-                {schedule_badge(@activation)}
+                {schedule_badge(@schedule)}
               </span>
             </div>
 
@@ -661,13 +662,19 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
   defp first_key_id(%{keys: [%{token_id: first} | _]}), do: first
   defp first_key_id(_other), do: nil
 
-  defp schedule_badge(%{active_scheduled_agents_count: count}) when count > 0,
-    do: "Schedule active"
+  defp schedule_status(%{agents: agents}) do
+    cond do
+      Enum.any?(agents, & &1.scheduled?) -> :active
+      Enum.any?(agents, & &1.paused?) -> :paused
+      true -> :unscheduled
+    end
+  end
 
-  defp schedule_badge(%{paused_agents_count: count}) when count > 0,
-    do: "Paused"
+  defp schedule_status(nil), do: :unscheduled
 
-  defp schedule_badge(_other), do: "Not scheduled"
+  defp schedule_badge(:active), do: "Schedule active"
+  defp schedule_badge(:paused), do: "Paused"
+  defp schedule_badge(:unscheduled), do: "Not scheduled"
 
   defp key_presence_label(%{idle?: true}), do: "Idle"
   defp key_presence_label(%{expiring?: true}), do: "Expiring soon"

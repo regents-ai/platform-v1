@@ -27,7 +27,7 @@ defmodule RegentsWeb.Account.AgentsPanel do
   alias RegentAgents.{Harness, HumanBacking, PairedAgent, Person}
   alias Regents.Account.Actors.Human
   alias Regents.Account.Agents.ActivityReading
-  alias Regents.Keyfleet.Activation
+  alias Regents.Keyfleet.{Activation, Keys}
   alias Regents.Keyfleet.Agents.Upkeep
   alias RegentsWeb.Account.{AccountSite, AgentPictureController}
   alias RegentsWeb.Capabilities
@@ -740,6 +740,8 @@ defmodule RegentsWeb.Account.AgentsPanel do
     transport = chosen_transport || Activation.default_transport(agent.harness)
     existing_minutes = Map.get(schedule, :schedule_minutes)
     cadence = chosen_cadence || default_cadence(existing_minutes, has_keyfleet?, transport)
+    fleet_id = Map.get(schedule, :fleet_id) || activation.primary_fleet_id
+    fleet = Enum.find(activation.fleets, &(&1.fleet_id == fleet_id))
 
     %{
       agent: agent,
@@ -754,10 +756,19 @@ defmodule RegentsWeb.Account.AgentsPanel do
       current_label: current_label,
       existing_minutes: existing_minutes,
       has_keyfleet?: has_keyfleet?,
-      fleet_id: Map.get(schedule, :fleet_id) || activation.primary_fleet_id,
-      fleet_name: Map.get(schedule, :fleet_name) || activation.primary_fleet_name,
-      token_id: activation.primary_key_id
+      fleet_id: fleet_id,
+      fleet_name: Map.get(schedule, :fleet_name) || (fleet && fleet.fleet_name),
+      token_id: assigned_token_id(fleet, agent.wallet)
     }
+  end
+
+  defp assigned_token_id(nil, _wallet), do: nil
+
+  defp assigned_token_id(%{fleet_id: fleet_id}, wallet) do
+    case Keys.assigned_keys(fleet_id, [wallet]) do
+      {:ok, %{^wallet => %{token_id: token_id}}} -> token_id
+      _other -> nil
+    end
   end
 
   defp default_cadence(minutes, _has_keyfleet?, _transport) when minutes in [30, 60, 360, 1440],

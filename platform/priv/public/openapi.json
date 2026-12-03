@@ -2059,7 +2059,7 @@
       "get": {
         "operationId": "getAccountOverview",
         "summary": "Read the paired account's unified cross-product overview",
-        "description": "Requires fresh SIWA proof for audience regents and a current pairing. Returns account status, paired agents, points, and Keyfleet, Autolaunch, Patchbay, and Techtree summaries with tailored next_steps.",
+        "description": "Requires fresh SIWA proof for audience regents and a current pairing. Returns account status, paired agents, points, and Keyfleet, Autolaunch, Patchbay, and Techtree summaries with tailored next_steps. Partial Autolaunch bid and settlement counts name their source in bids_scope.",
         "security": [],
         "parameters": [
           {

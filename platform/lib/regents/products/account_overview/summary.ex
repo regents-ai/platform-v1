@@ -9,14 +9,17 @@ defmodule Regents.Products.AccountOverview.Summary do
     authorizers: [Ash.Policy.Authorizer]
 
   alias RegentAgents.{PairedAgent, Person}
+  alias RegentChain.Address
   alias Regents.Account.Accounts
   alias Regents.Account.Actors.{Agent, Human}
   alias Regents.Autolaunch
+  alias Regents.Autolaunch.Robinhood.Positions, as: RobinhoodPositions
   alias Regents.Keyfleet.{Activation, Fleets, Keys}
   alias Regents.Patchbay.{Forum, Members, Offers}
   alias Regents.Techtree.{ModelClimb, Projects, Watchdog}
 
   @preview_limit 6
+  @robinhood_read_ms 10_000
 
   actions do
     action :summary, :map do
@@ -25,7 +28,13 @@ defmodule Regents.Products.AccountOverview.Summary do
       Autolaunch, Patchbay, and Techtree.
       """)
 
-      run fn _input, %{actor: actor} -> build_summary(actor) end
+      run fn _input, %{actor: actor} -> build_summary(actor, :complete) end
+    end
+
+    action :recorded_summary, :map do
+      description("Reads the signed-in account overview from the site's records.")
+
+      run fn _input, %{actor: actor} -> build_summary(actor, :recorded) end
     end
   end
 
@@ -34,13 +43,22 @@ defmodule Regents.Products.AccountOverview.Summary do
       authorize_if actor_attribute_equals(:__struct__, Regents.Account.Actors.Human)
       authorize_if {RegentAgents.Checks.Paired, repo: Regents.Repo}
     end
+
+    policy action(:recorded_summary) do
+      authorize_if actor_attribute_equals(:__struct__, Regents.Account.Actors.Human)
+    end
   end
 
-  defp build_summary(actor) do
+  defp build_summary(actor, scope) do
     case resolve_account(actor) do
       {:ok, account, human_actor} ->
         keyfleet = read_keyfleet(human_actor)
-        autolaunch = read_autolaunch(actor, human_actor, account)
+
+        autolaunch =
+          actor
+          |> read_autolaunch(human_actor, account)
+          |> include_robinhood(scope, human_actor, account)
+
         patchbay = read_patchbay(account)
         techtree = read_techtree(actor, human_actor, account)
         paired_agents = read_paired_agents(account)
@@ -352,8 +370,116 @@ defmodule Regents.Products.AccountOverview.Summary do
       amount: to_string(bid.amount),
       token_symbol: Map.get(auction, :token_symbol),
       auction_title: Map.get(auction, :title),
-      path: "/autolaunch/portfolio/bids/#{bid.id}"
+      path: "/autolaunch/portfolio/bids/#{bid.bid_id}"
     }
+  end
+
+  defp include_robinhood(autolaunch, :recorded, _human, _account), do: autolaunch
+
+  defp include_robinhood(autolaunch, :complete, _human, %{wallet_address: wallet})
+       when wallet in [nil, ""],
+       do: autolaunch
+
+  defp include_robinhood(autolaunch, :complete, human, account),
+    do: with_robinhood_bids(autolaunch, read_robinhood_bids(human, account))
+
+  @doc false
+  def read_robinhood_bids(%Human{}, %{wallet_address: wallet}) when wallet in [nil, ""],
+    do: {:ok, %{count: 0, to_settle: 0, recent: []}}
+
+  def read_robinhood_bids(
+        %Human{wallet_addresses: wallets},
+        %{wallet_address: address}
+      ) do
+    with {:ok, wallet} <- Address.normalize(address),
+         true <- wallet in wallets,
+         {:ok, positions} <- read_robinhood_positions(wallet) do
+      {:ok,
+       %{
+         count: length(positions),
+         to_settle: Enum.count(positions, &robinhood_to_settle?/1),
+         recent: positions |> Enum.take(@preview_limit) |> Enum.map(&robinhood_bid_item/1)
+       }}
+    else
+      _unavailable -> {:error, :unavailable}
+    end
+  end
+
+  # The Portfolio and bid pages read the same verified primary wallet on
+  # Robinhood. Bound this read independently of the recorded Base figures.
+  defp read_robinhood_positions(wallet) do
+    Regents.Autolaunch.TaskSupervisor
+    |> Task.Supervisor.async_stream_nolink([wallet], &RobinhoodPositions.read_wallet/1,
+      timeout: @robinhood_read_ms,
+      on_timeout: :kill_task
+    )
+    |> Enum.at(0)
+    |> case do
+      {:ok, {:ok, positions}} -> {:ok, positions}
+      _unavailable -> {:error, :unavailable}
+    end
+  end
+
+  # These are the same listed positions for which Portfolio offers Withdraw
+  # or Claim. An open bid's optional early withdrawal is not a settlement.
+  defp robinhood_to_settle?(%{listing: %{}, standing: standing}),
+    do: standing in [:refundable, :graduated, :claimable]
+
+  defp robinhood_to_settle?(_position), do: false
+
+  defp robinhood_bid_item(position) do
+    bid_id = String.downcase("#{position.auction}:#{position.bid_id}")
+
+    %{
+      id: bid_id,
+      bid_id: bid_id,
+      status: to_string(position.standing),
+      amount: position.committed,
+      token_symbol: position.symbol,
+      auction_title: position.name,
+      path: "/autolaunch/portfolio/bids/#{bid_id}"
+    }
+  end
+
+  @doc false
+  def with_robinhood_bids(%{status: "ready"} = autolaunch, {:ok, bids}) do
+    has_portfolio = autolaunch.has_portfolio or bids.count > 0
+
+    %{
+      autolaunch
+      | has_portfolio: has_portfolio,
+        state: if(has_portfolio, do: "has_portfolio", else: "no_portfolio"),
+        bids_count: autolaunch.bids_count + bids.count,
+        bids_to_settle_count: autolaunch.bids_to_settle_count + bids.to_settle,
+        recent_bids: Enum.take(autolaunch.recent_bids ++ bids.recent, @preview_limit),
+        primary_action: autolaunch_primary_action(has_portfolio)
+    }
+  end
+
+  def with_robinhood_bids(%{status: "unavailable"} = autolaunch, {:ok, bids}) do
+    %{
+      autolaunch
+      | has_portfolio: bids.count > 0,
+        has_wallet: true,
+        bids_count: bids.count,
+        bids_to_settle_count: bids.to_settle,
+        recent_bids: bids.recent
+    }
+    |> partial_autolaunch("robinhood")
+  end
+
+  def with_robinhood_bids(%{status: "ready"} = autolaunch, {:error, :unavailable}),
+    do: partial_autolaunch(autolaunch, "base")
+
+  def with_robinhood_bids(autolaunch, _robinhood), do: autolaunch
+
+  defp partial_autolaunch(autolaunch, bids_scope) do
+    Map.merge(autolaunch, %{
+      status: "partial",
+      state: if(autolaunch.has_portfolio, do: "has_portfolio", else: "unavailable"),
+      bids_scope: bids_scope,
+      primary_action: autolaunch_primary_action(true)
+    })
   end
 
   defp autolaunch_auction_item(auction) do
@@ -582,9 +708,15 @@ defmodule Regents.Products.AccountOverview.Summary do
       "/account/agents"
     )
     |> maybe_step(
-      autolaunch.status == "ready" and autolaunch.bids_to_settle_count > 0,
+      autolaunch.status in ["ready", "partial"] and autolaunch.bids_to_settle_count > 0,
       "autolaunch",
-      "You have #{autolaunch.bids_to_settle_count} ended Autolaunch bid(s) ready to settle or claim.",
+      autolaunch_settlement_notice(autolaunch),
+      "/autolaunch/portfolio"
+    )
+    |> maybe_step(
+      autolaunch.status == "partial" and autolaunch.bids_to_settle_count == 0,
+      "autolaunch",
+      autolaunch_partial_notice(autolaunch),
       "/autolaunch/portfolio"
     )
     |> maybe_step(
@@ -607,6 +739,26 @@ defmodule Regents.Products.AccountOverview.Summary do
     )
     |> Enum.reverse()
   end
+
+  defp autolaunch_settlement_notice(%{bids_scope: "base", bids_to_settle_count: count}),
+    do:
+      "You have #{count} ended Base bid(s) ready to settle or claim. Robinhood Chain was unavailable."
+
+  defp autolaunch_settlement_notice(%{bids_scope: "robinhood", bids_to_settle_count: count}),
+    do:
+      "You have #{count} ended Robinhood Chain bid(s) ready to settle or claim. Base bids, launches, and drafts were unavailable."
+
+  defp autolaunch_settlement_notice(%{bids_to_settle_count: count}),
+    do: "You have #{count} ended Autolaunch bid(s) ready to settle or claim."
+
+  defp autolaunch_partial_notice(%{bids_scope: "base"}),
+    do: "Robinhood Chain couldn’t be read. The figures show Base bids only."
+
+  defp autolaunch_partial_notice(%{bids_scope: "robinhood"}),
+    do:
+      "Base bids, launches, and drafts couldn’t be read. The figures show Robinhood Chain bids only."
+
+  defp autolaunch_partial_notice(_autolaunch), do: nil
 
   defp add_keyfleet_next_steps(steps, %{status: "ready", has_keys: false}) do
     maybe_step(

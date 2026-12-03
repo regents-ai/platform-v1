@@ -1,5 +1,8 @@
 ## 2026-12-03
 
+- Account opens recent Autolaunch bids, includes Base and Robinhood Chain in bid and settlement counts, and shows which information is unavailable when a read fails.
+- Keyfleet shows check-in schedules for the selected fleet and uses that fleet’s Key in agent prompts. The public fleet page opens while workspace activity loads and recovers as data arrives.
+- Keyfleet Treasury and Trading, Autolaunch Earn, and Techtree Results follow the first click while the page connects. Patchbay reads the WebMCP directory only when that tab is open.
 - Account shows how many fleets hold your Keys and distinguishes running check-ins from paused ones. Classic keeps the selected tab underlined when tabs wrap and follows your first click after you return from a notebook.
 - [Classic Treasury]({{origin}}/keyfleet/classic/1/treasury) and [Proposals]({{origin}}/keyfleet/classic/1/proposals) open on the first visit after a restart. Autolaunch keeps the rewards panel and contract rows in place while token details load.
 - Invited iPhone testers can [install or update Regents]({{origin}}/docs/iphone) from Cloak. The [Keyfleet walkthrough]({{origin}}/keyfleet/personal) calculates the sample return and submits it to the task it just created.

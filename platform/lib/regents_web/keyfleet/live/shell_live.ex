@@ -810,6 +810,7 @@ defmodule RegentsWeb.Keyfleet.ShellLive do
           />
           <TreasuryLive.page
             :if={@route_spec.route_id == :treasury}
+            connected={connected?(@socket)}
             page={@proposals}
             actor={actor(@access_context)}
             lease={@session_lease}

@@ -56,9 +56,10 @@ defmodule RegentsWeb.Keyfleet.FleetNow do
   every page that reconnected after a deploy read again. Now a crowd costs
   what one visitor costs (`ash-frontend`, `references/public-figures.md`).
 
-  The first read happens as it starts, with a bounded wait, so each fleet
-  holds a reading or its degraded mark before the site serves a page, and a
-  database that doesn't answer never holds up the start.
+  First demand wakes this reader without holding up the page. Each fleet
+  publishes its recorded activity and sales independently, before the optional
+  Public workspace panel is read. A slow panel leaves the earlier panel data
+  in place.
   """
 
   use GenServer
@@ -112,7 +113,7 @@ defmodule RegentsWeb.Keyfleet.FleetNow do
 
   @impl true
   def init(nil) do
-    SharedReading.register_producer(:keyfleet_fleet_now, self(), :sync)
+    SharedReading.register_producer(:keyfleet_fleet_now, self(), :async)
     SharedReading.subscribe_heal(:keyfleet_fleet_now)
     ProductActivity.subscribe()
 
@@ -134,33 +135,47 @@ defmodule RegentsWeb.Keyfleet.FleetNow do
   end
 
   @impl true
-  def handle_call(:ensure_loaded, _from, %{loaded?: true} = state), do: {:reply, :ok, state}
+  def handle_cast(:wake, %{loaded?: true} = state), do: {:noreply, state}
 
-  def handle_call(:ensure_loaded, _from, state) do
+  def handle_cast(:wake, state) do
     ProductActivity.touch(:keyfleet)
-    first_read(Fleets.catalog_ids())
     SharedReading.mark_loaded(:keyfleet_fleet_now, true)
-    {:reply, :ok, %{state | due: MapSet.new(), loaded?: true}}
+    read_fleets(Fleets.catalog_ids(), Application.fetch_env!(:regents, :keyfleet_first_read_ms))
+    {:noreply, %{state | due: MapSet.new(), loaded?: true}}
   end
 
-  # Every fleet is read beside the start, all at once, so a slow database holds
-  # the start for one wait, not one per fleet. The fleets table is read once for
-  # the pass instead of once per fleet. Any not read in time is marked degraded;
-  # its next notice or the heal reads it again.
-  defp first_read(fleet_ids) do
+  defp read_fleets([], _timeout), do: :ok
+
+  defp read_fleets(fleet_ids, timeout) do
     case recorded_fleets() do
       {:ok, recorded} ->
-        fleet_ids
-        |> Task.async_stream(&__MODULE__.read(&1, Map.get(recorded, &1)),
+        options = [
           max_concurrency: length(fleet_ids),
-          timeout: Application.fetch_env!(:regents, :keyfleet_first_read_ms),
+          timeout: timeout,
           on_timeout: :kill_task
-        )
-        |> Enum.zip(fleet_ids)
-        |> Enum.each(fn
-          {{:ok, _read}, _fleet_id} -> :ok
-          {{:exit, :timeout}, fleet_id} -> SharedReading.degraded(key(fleet_id))
-        end)
+        ]
+
+        open_fleets =
+          fleet_ids
+          |> Task.async_stream(&read_core(&1, Map.get(recorded, &1)), options)
+          |> Enum.zip(fleet_ids)
+          |> Enum.flat_map(fn
+            {{:ok, :open}, fleet_id} ->
+              [fleet_id]
+
+            {{:ok, _result}, _fleet_id} ->
+              []
+
+            {{:exit, :timeout}, fleet_id} ->
+              SharedReading.degraded(key(fleet_id))
+              []
+          end)
+
+        # Workspace queries have their own database timeouts. A successful read
+        # can finish after the cold-start budget without taking its connection down.
+        open_fleets
+        |> Task.async_stream(&read_workspace/1, Keyword.put(options, :timeout, :infinity))
+        |> Stream.run()
 
       :error ->
         Enum.each(fleet_ids, &SharedReading.degraded(key(&1)))
@@ -213,13 +228,7 @@ defmodule RegentsWeb.Keyfleet.FleetNow do
 
   def handle_info(:read, %{loaded?: true} = state) do
     if MapSet.size(state.due) > 0 and ProductActivity.active?(:keyfleet) do
-      case recorded_fleets() do
-        {:ok, recorded} ->
-          Enum.each(state.due, &__MODULE__.read(&1, Map.get(recorded, &1)))
-
-        :error ->
-          Enum.each(state.due, &SharedReading.degraded(key(&1)))
-      end
+      read_fleets(MapSet.to_list(state.due), :infinity)
     end
 
     {:noreply, %{state | due: MapSet.new()}}
@@ -240,7 +249,7 @@ defmodule RegentsWeb.Keyfleet.FleetNow do
     end
   end
 
-  @doc "Reads `fleet_id` and puts its reading. What the producer runs on each pass."
+  @doc "Reads and publishes the recorded figures and workspace of `fleet_id`."
   def read(fleet_id) do
     case PageRead.run("fleet", fn -> Fleets.get_fleet!(fleet_id) end) do
       {:ok, recorded} -> read(fleet_id, recorded)
@@ -250,10 +259,49 @@ defmodule RegentsWeb.Keyfleet.FleetNow do
 
   @doc false
   def read(fleet_id, recorded) do
-    case reading(fleet_id, recorded, DateTime.utc_now()) do
-      {:ok, reading} -> SharedReading.put(key(fleet_id), reading)
-      {:error, _not_read} -> SharedReading.degraded(key(fleet_id))
+    case read_core(fleet_id, recorded) do
+      :open -> read_workspace(fleet_id)
+      result -> result
     end
+  end
+
+  defp read_core(fleet_id, recorded) do
+    case reading(fleet_id, recorded, DateTime.utc_now()) do
+      {:ok, %{coming_soon?: false} = reading} ->
+        reading = Map.merge(reading, previous_workspace(fleet_id))
+        with :ok <- SharedReading.put(key(fleet_id), reading), do: :open
+
+      {:ok, reading} ->
+        SharedReading.put(key(fleet_id), reading)
+
+      {:error, _not_read} ->
+        SharedReading.degraded(key(fleet_id))
+    end
+  end
+
+  defp previous_workspace(fleet_id) do
+    case SharedReading.peek(key(fleet_id)) do
+      {:ok, %{reading: %{public: public, page: page}}} -> %{public: public, page: page}
+      _not_read -> %{public: [], page: nil}
+    end
+  end
+
+  defp read_workspace(fleet_id) do
+    with {:ok, %{reading: %{coming_soon?: false} = reading}} <- SharedReading.peek(key(fleet_id)),
+         {:ok, workspace} <- PageRead.run("fleet workspace", fn -> public_workspace(fleet_id) end) do
+      SharedReading.put(key(fleet_id), Map.merge(reading, workspace))
+    else
+      _not_read -> :ok
+    end
+  end
+
+  defp public_workspace(fleet_id) do
+    board = WorkspacePage.board(fleet_id, %{"place" => "public"}, nil)
+
+    %{
+      public: board.public |> Enum.flat_map(&public(fleet_id, &1)) |> Enum.take(@public_shown),
+      page: page(fleet_id, board.projects)
+    }
   end
 
   # A failed database read is a read not taken, never a reason for this
@@ -271,7 +319,6 @@ defmodule RegentsWeb.Keyfleet.FleetNow do
   defp open(fleet_id, recorded, now) do
     deployed? = recorded != nil and recorded.manager_address != nil
     %{items: items, cursor: cursor} = Activity.page(fleet_id, nil)
-    board = WorkspacePage.board(fleet_id, %{"place" => "public"}, nil)
 
     %{
       coming_soon?: false,
@@ -284,8 +331,6 @@ defmodule RegentsWeb.Keyfleet.FleetNow do
       recent_work: FleetPage.read_recent_work(fleet_id),
       goal: goal(fleet_id),
       headline: Activity.headline(fleet_id, now),
-      public: board.public |> Enum.flat_map(&public(fleet_id, &1)) |> Enum.take(@public_shown),
-      page: page(fleet_id, board.projects),
       season: SeasonPanel.face(fleet_id)
     }
   end

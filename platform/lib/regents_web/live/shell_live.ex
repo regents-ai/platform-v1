@@ -232,6 +232,7 @@ defmodule RegentsWeb.ShellLive do
           account={current_account(@access_context)}
           account_control={@account_control}
           overview={@account_overview}
+          robinhood_bids={@account_robinhood_bids}
         />
 
         <AccountLive.agents

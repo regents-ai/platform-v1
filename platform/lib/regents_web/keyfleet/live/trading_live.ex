@@ -458,7 +458,10 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
           <nav class="kf-activate__fleets" aria-label="Trading fleets">
             <.link
               :for={tf <- @trading_fleets}
-              patch={filtered_board_path(board_path(tf.id), @horizon, @state_filter)}
+              {RegentsWeb.patch_link(
+                connected?(@socket),
+                filtered_board_path(board_path(tf.id), @horizon, @state_filter)
+              )}
               class="kf-activate__fleet-tab"
               aria-current={if tf.id == @fleet_id, do: "true", else: "false"}
             >

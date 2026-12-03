@@ -16,6 +16,7 @@ defmodule RegentsWeb.Keyfleet.TreasuryLive do
   alias RegentsWeb.Keyfleet.WalletPanel
 
   attr :page, :any, required: true, doc: "the Treasury page as read, or `:unreadable`"
+  attr :connected, :boolean, required: true
   attr :actor, :any, required: true, doc: "the signed-in person, or nil"
   attr :lease, :map, required: true, doc: "the page's `session_lease`, or nil"
   attr :client_tag, :string, required: true, doc: "the page's `client_tag`"
@@ -68,7 +69,7 @@ defmodule RegentsWeb.Keyfleet.TreasuryLive do
           <:action>
             <.link
               class="rg-button rg-button--secondary"
-              patch={Regents.Keyfleet.Fleets.path(@page.fleet_id)}
+              {RegentsWeb.patch_link(@connected, Regents.Keyfleet.Fleets.path(@page.fleet_id))}
             >
               <span class="rg-button__label">Back to the fleet</span>
             </.link>
@@ -94,7 +95,7 @@ defmodule RegentsWeb.Keyfleet.TreasuryLive do
           <:action>
             <.link
               class="rg-button rg-button--secondary"
-              patch={ProposalsPage.list_path(@page.fleet_id)}
+              {RegentsWeb.patch_link(@connected, ProposalsPage.list_path(@page.fleet_id))}
             >
               <span class="rg-button__label">See proposals</span>
             </.link>
@@ -102,7 +103,7 @@ defmodule RegentsWeb.Keyfleet.TreasuryLive do
         </Regent.Primitives.empty_state>
         <ol :if={@page.carried != []} id="treasury-carried-list" class="proposals-lines">
           <li :for={proposal <- @page.carried} data-proposal={proposal.number}>
-            <.link patch={ProposalsPage.detail_path(@page.fleet_id, proposal.number)}>
+            <.link {RegentsWeb.patch_link(@connected, ProposalsPage.detail_path(@page.fleet_id, proposal.number))}>
               Proposal {proposal.number}
             </.link>
             <span :if={proposal.text} class="proposals-words proposals-words--short">

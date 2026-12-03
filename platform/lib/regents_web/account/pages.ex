@@ -35,6 +35,7 @@ defmodule RegentsWeb.Account.Pages do
     socket
     |> assign(
       account_overview: %Read{},
+      account_robinhood_bids: %Read{},
       keyfleet_activation: %Read{},
       verified_connections: %Read{},
       verified_connections_notice: nil,
@@ -48,6 +49,7 @@ defmodule RegentsWeb.Account.Pages do
     socket
     |> refresh_ens(route_spec)
     |> load_account_overview(route_spec)
+    |> load_robinhood_bids(route_spec)
     |> load_keyfleet_activation(route_spec)
     |> load_verified_connections(route_spec)
   end
@@ -167,7 +169,7 @@ defmodule RegentsWeb.Account.Pages do
     case Identity.human_actor(socket) do
       %Human{} = actor ->
         Read.now(socket, :account_overview, actor.human_account_id, fn ->
-          AccountOverview.read_summary(actor: actor)
+          AccountOverview.read_recorded_summary(actor: actor)
         end)
 
       nil ->
@@ -177,6 +179,35 @@ defmodule RegentsWeb.Account.Pages do
 
   defp load_account_overview(socket, _route_spec),
     do: Read.clear(socket, :account_overview)
+
+  defp load_robinhood_bids(socket, %{route_id: :account}) do
+    account = Identity.current_account(socket.assigns.access_context)
+
+    case account do
+      %{id: id, wallet_address: wallet} when is_binary(wallet) and wallet != "" ->
+        read_robinhood_bids(socket, account, {id, wallet})
+
+      _no_wallet ->
+        Read.clear(socket, :account_robinhood_bids)
+    end
+  end
+
+  defp load_robinhood_bids(socket, _route_spec), do: Read.clear(socket, :account_robinhood_bids)
+
+  defp read_robinhood_bids(
+         %{assigns: %{account_robinhood_bids: %{owner: owner}}} = socket,
+         _account,
+         owner
+       ),
+       do: socket
+
+  defp read_robinhood_bids(socket, account, owner) do
+    actor = Human.for_account(account)
+
+    Read.start(socket, :account_robinhood_bids, owner, fn ->
+      AccountOverview.read_robinhood_bids(actor, account)
+    end)
+  end
 
   defp load_keyfleet_activation(socket, %{route_id: :app}) do
     case Identity.human_actor(socket) do

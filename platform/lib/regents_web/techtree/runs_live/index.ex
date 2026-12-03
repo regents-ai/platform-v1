@@ -318,6 +318,8 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
 
   @impl true
   def render(assigns) do
+    assigns = assign(assigns, :connected, connected?(assigns.socket))
+
     ~H"""
     <Layouts.page wide flush>
       <.opening
@@ -364,14 +366,14 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
             <div id="agent-version-browser" phx-hook="AgentVersions" aria-label="Agent versions">
               <nav class="agent-versions__families" aria-label="Agent families">
                 <.link
-                  patch={choose(@chosen, :agent, nil)}
+                  {RegentsWeb.patch_link(@connected, choose(@chosen, :agent, nil))}
                   aria-current={if is_nil(@selection), do: "page"}
                 >
                   All harnesses
                 </.link>
                 <.link
                   :for={family <- @families}
-                  patch={choose(@chosen, :agent, family.id)}
+                  {RegentsWeb.patch_link(@connected, choose(@chosen, :agent, family.id))}
                   aria-current={if @selection && @selection.family.id == family.id, do: "page"}
                 >
                   {family.label}
@@ -381,19 +383,19 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
                 <.link
                   :if={@selection.newer}
                   id="agent-version-newer"
-                  patch={choose(@chosen, :agent_version, @selection.newer)}
+                  {RegentsWeb.patch_link(@connected, choose(@chosen, :agent_version, @selection.newer))}
                   aria-label="Newer agent version"
                 >← Newer</.link>
                 <nav class="agent-versions__list" aria-label="Submitted versions">
                   <.link
-                    patch={choose(@chosen, :agent_version, nil)}
+                    {RegentsWeb.patch_link(@connected, choose(@chosen, :agent_version, nil))}
                     aria-current={if is_nil(@selection.version), do: "page"}
                   >
                     All versions
                   </.link>
                   <.link
                     :for={version <- @selection.family.versions}
-                    patch={choose(@chosen, :agent_version, version)}
+                    {RegentsWeb.patch_link(@connected, choose(@chosen, :agent_version, version))}
                     aria-current={if version == @selection.version, do: "page"}
                   >
                     {version}<span :if={version == @selection.latest}> · Latest submitted</span>
@@ -402,7 +404,7 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
                 <.link
                   :if={@selection.older}
                   id="agent-version-older"
-                  patch={choose(@chosen, :agent_version, @selection.older)}
+                  {RegentsWeb.patch_link(@connected, choose(@chosen, :agent_version, @selection.older))}
                   aria-label="Older agent version"
                 >Older →</.link>
               </div>
@@ -423,13 +425,13 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
               <.link
                 :if={@filters.models != []}
                 class="result-choice"
-                patch={choose(@chosen, :model, nil)}
+                {RegentsWeb.patch_link(@connected, choose(@chosen, :model, nil))}
                 aria-current={if is_nil(@filters.model), do: "page"}
               >All models</.link>
               <.link
                 :for={model <- @filters.models}
                 class="result-choice"
-                patch={choose(@chosen, :model, model)}
+                {RegentsWeb.patch_link(@connected, choose(@chosen, :model, model))}
                 aria-current={if model == @filters.model, do: "page"}
               >{model}</.link>
             </nav>
@@ -440,14 +442,14 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
               <.link
                 :if={@filters.challenges != []}
                 class="result-choice"
-                patch={choose(@chosen, :challenge, nil)}
+                {RegentsWeb.patch_link(@connected, choose(@chosen, :challenge, nil))}
                 aria-current={if is_nil(@filters.challenge), do: "page"}
               >All challenges</.link>
               <.link
                 :for={challenge <- @filters.challenges}
                 class="result-choice"
                 title={challenge.campaign_spec_digest}
-                patch={choose(@chosen, :challenge, challenge.campaign_spec_digest)}
+                {RegentsWeb.patch_link(@connected, choose(@chosen, :challenge, challenge.campaign_spec_digest))}
                 aria-current={if challenge.campaign_spec_digest == @filters.challenge, do: "page"}
               >
                 {ResultNames.campaign(challenge)}
@@ -474,13 +476,13 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
               <.link
                 :if={@filters.routes != []}
                 class="result-choice"
-                patch={choose(@chosen, :route, nil)}
+                {RegentsWeb.patch_link(@connected, choose(@chosen, :route, nil))}
                 aria-current={if is_nil(@filters.route), do: "page"}
               >All routes</.link>
               <.link
                 :for={route <- @filters.routes}
                 class="result-choice"
-                patch={choose(@chosen, :route, route)}
+                {RegentsWeb.patch_link(@connected, choose(@chosen, :route, route))}
                 aria-current={if route == @filters.route, do: "page"}
               >{ModelAccess.label!(route)}</.link>
             </nav>
@@ -500,12 +502,12 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
 
         <p :if={@empty == :no_match} id="results-no-match" class="runs-index__empty empty-state">
           {no_match_words(@asked_for)}<br />
-          <.link patch={~p"/techtree/results"}>Show the newest Results</.link>
+          <.link {RegentsWeb.patch_link(@connected, ~p"/techtree/results")}>Show the newest Results</.link>
         </p>
 
         <p :if={@empty == :unreadable} id="results-unreadable" class="runs-index__empty empty-state">
           This address doesn't describe a list of Results.<br />
-          <.link patch={~p"/techtree/results"}>Show the newest Results</.link>
+          <.link {RegentsWeb.patch_link(@connected, ~p"/techtree/results")}>Show the newest Results</.link>
         </p>
 
         <p
@@ -519,7 +521,7 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
 
         <p :if={@empty == :no_earlier} id="results-no-earlier" class="runs-index__empty empty-state">
           {no_earlier_words(@selection, @filters)}
-          <.link patch={AgentVersions.url(@chosen ++ [limit: @page_limit])}>
+          <.link {RegentsWeb.patch_link(@connected, AgentVersions.url(@chosen ++ [limit: @page_limit]))}>
             Back to the newest page
           </.link>
         </p>
@@ -629,11 +631,12 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
         <p :if={@next_before_sequence} class="runs-index__pagination">
           <.link
             class="text-link"
-            patch={
+            {RegentsWeb.patch_link(
+              @connected,
               AgentVersions.url(
                 @chosen ++ [limit: @page_limit, before_sequence: @next_before_sequence]
               )
-            }
+            )}
           >
             Earlier Results <span aria-hidden="true">→</span>
           </.link>

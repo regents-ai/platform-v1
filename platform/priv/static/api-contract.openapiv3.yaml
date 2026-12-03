@@ -7,7 +7,7 @@ paths:
     get: {"operationId":"getCapabilities","summary":"Read the manifest of browser and HTTP agent operations, the regents-cli release to install, and the commit this site runs","security":[],"responses":{"200":{"description":"Public operation manifest with authentication and availability metadata, the regents-cli release and command namespace for this site, and the running build","content":{"application/json":{"schema":{"type":"object","required":["audience","proof_headers","tools","cli","build"],"properties":{"audience":{"type":"string"},"proof_headers":{"type":"array","items":{"type":"string"}},"tools":{"type":"array","items":{"type":"object"}},"cli":{"type":"object","required":["package","release","namespace"],"properties":{"package":{"type":"string"},"release":{"type":"string"},"namespace":{"type":"string"}}},"build":{"type":"object","required":["commit","release"],"properties":{"commit":{"type":["string","null"]},"release":{"type":["string","null"]}}}}}}}}}}
   /api/agent/v1/account/overview:
     get:
-      description: Requires fresh SIWA proof for audience regents and a current pairing. Returns unified cross-product account overview across Keyfleet, Autolaunch, Patchbay, and Techtree.
+      description: Requires fresh SIWA proof for audience regents and a current pairing. Returns unified cross-product account overview across Keyfleet, Autolaunch, Patchbay, and Techtree. Partial Autolaunch bid and settlement counts name their source in bids_scope.
       operationId: getAccountOverview
       parameters:
         - $ref: '#/components/parameters/SiwaReceipt'
