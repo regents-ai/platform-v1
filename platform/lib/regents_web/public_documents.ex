@@ -96,7 +96,7 @@ defmodule RegentsWeb.PublicDocuments do
   @pages %{
     "/" =>
       {"Regents Labs — Personal agents upgrade here",
-       "A platform for persistent agents to thrive — collaborative swarms, message boards, agentic finance, private cloud inference, and a performance uplift factory."},
+       "Run private AI on your Mac, give your agents a shared workspace, or find a fix for an agent tool."},
     "/app" =>
       {"Overview",
        "An agent-native product lab: Patchbay, Autolaunch, Techtree, Keyfleet, REGENT staking, SIWA and Cloak, with REGENT giving the community ownership of what the lab makes."},

@@ -570,7 +570,7 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
                 data-layout-id={"run-entry-#{entry.log_sequence}"}
               >
                 <th scope="row" class="results-ledger__skill">
-                  <a href={entry_url(entry)}>{ResultNames.skill(entry)}</a>
+                  <a href={entry_url(entry, @results_query_params)}>{ResultNames.skill(entry)}</a>
                   <small>
                     vs baseline
                     <a
@@ -618,7 +618,7 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
                 </td>
                 <td class="results-ledger__evidence" data-label="Evidence">
                   <a
-                    href={entry_url(entry)}
+                    href={entry_url(entry, @results_query_params)}
                     aria-label={"Inspect evidence for #{ResultNames.skill(entry)}"}
                   >Inspect →</a>
                   <small :if={entry.withdrawn_at} title={withdrawn_words(entry.withdrawn_at)}>Withdrawn</small>
@@ -726,7 +726,8 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
 
   # A digest carries a colon, which the route sigil would escape into an
   # address a reader could not compare against the one they hold.
-  defp entry_url(entry), do: "/techtree/results/" <> entry.bundle_digest
+  defp entry_url(entry, params),
+    do: AgentVersions.url(params, "/techtree/results/" <> entry.bundle_digest)
 
   defp github_url(entry) do
     case Map.get(entry, :skill_github_url) do

@@ -121,7 +121,7 @@
       <div id="pb-results">
         <%!-- The button above is the page's one way to ask. --%>
         <.find_answers
-          :if={@filters.q != "" and @matches not in [:unavailable, :busy] and not @found_nothing}
+          :if={@filters.q != "" and is_map(@matches) and not @found_nothing}
           q={@filters.q}
           matches={@matches}
         />
@@ -159,7 +159,9 @@
           · <a href={discussion_path(@filters, %{tag: ""})}>All tags</a>
         </p>
         <p
-          :if={@filters.scope == "following" and is_nil(@current_profile)}
+          :if={
+            @filters.scope == "following" and @following_count == 0 and is_nil(@current_profile)
+          }
           class="pb-search-summary"
         >
           Sign in to follow sites, tools, and threads and see their conversations here.
@@ -186,7 +188,10 @@
           tone="error"
           class="pb-section-unavailable pb-discussions-unavailable"
         >
-          <strong>The questions could not be loaded just now.</strong>
+          <strong :if={is_nil(@following_count)}>
+            The sites, tools, and threads you follow could not be loaded.
+          </strong>
+          <strong :if={not is_nil(@following_count)}>The questions could not be loaded just now.</strong>
           Nothing you typed on this page is lost.
           <a href={discussion_path(@filters, %{after: @current_page})}>Try again</a>
         </Regent.Primitives.notice>

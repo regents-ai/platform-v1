@@ -63,17 +63,21 @@ defmodule Regents.Techtree.Network.AgentVersions do
 
   @doc """
   The address of the Results page for the coordinates given. A coordinate left
-  out, or given as nil, is every value of it.
+  out, or given as nil, is every value of it. A detail path can carry the same
+  coordinates for its return link. Request maps accept only string values.
   """
-  def url(coordinates) do
+  def url(coordinates, path \\ "/techtree/results") do
     params =
       for key <- @coordinates,
-          value = coordinates[key],
-          do: {Atom.to_string(key), to_string(value)}
+          name = Atom.to_string(key),
+          value = if(is_map(coordinates), do: Map.get(coordinates, name), else: coordinates[key]),
+          value,
+          not is_map(coordinates) or is_binary(value),
+          do: {name, to_string(value)}
 
     case params do
-      [] -> "/techtree/results"
-      params -> "/techtree/results?" <> URI.encode_query(params)
+      [] -> path
+      params -> path <> "?" <> URI.encode_query(params)
     end
   end
 

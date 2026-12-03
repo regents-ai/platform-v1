@@ -620,6 +620,9 @@ defmodule RegentsWeb.Account.AccountLive do
         "active" ->
           "Active"
 
+        "unavailable" ->
+          "Status unavailable"
+
         _ ->
           if(assigns.data.has_keys, do: "Keys held", else: "No Keys")
       end
@@ -645,8 +648,11 @@ defmodule RegentsWeb.Account.AccountLive do
         </div>
         <div>
           <dt>Idle</dt>
-          <dd class={@data.idle_keys_count > 0 && "account-stat--attention"}>
-            {@data.idle_keys_count}
+          <dd class={
+            is_integer(@data.idle_keys_count) && @data.idle_keys_count > 0 &&
+              "account-stat--attention"
+          }>
+            {@data.idle_keys_count || "Unavailable"}
           </dd>
         </div>
         <div>
@@ -654,7 +660,7 @@ defmodule RegentsWeb.Account.AccountLive do
           <dd class={
             (@data.has_keys and @data.active_scheduled_agents_count == 0) && "account-stat--attention"
           }>
-            {@data.active_scheduled_agents_count}
+            {@data.active_scheduled_agents_count || "Unavailable"}
           </dd>
         </div>
       </dl>

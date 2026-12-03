@@ -36,6 +36,8 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
   alias RegentsWeb.Autolaunch.EarnComponent
   alias RegentsWeb.NotFoundError
 
+  @chains [{"all", "All chains"}, {"base", "Base"}, {"robinhood", "Robinhood Chain"}]
+
   def mount(_params, _session, socket) do
     if Catalog.enabled?() do
       products = Catalog.available_products()
@@ -61,23 +63,23 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
     end
   end
 
-  def handle_params(params, _uri, socket),
-    do:
-      {:noreply,
-       assign(socket, kind: if(params["tab"] == "withdraw", do: :withdraw, else: :deposit))}
+  def handle_params(params, _uri, socket) do
+    chain = params["chain"]
+    asset = params["asset"]
+
+    {:noreply,
+     assign(socket,
+       kind: if(params["tab"] == "withdraw", do: :withdraw, else: :deposit),
+       chain_filter: if(List.keymember?(@chains, chain, 0), do: chain, else: "all"),
+       asset_filter: if(asset in socket.assigns.assets, do: asset, else: "all")
+     )}
+  end
 
   # A product whose reading is still under way is not read again.
   def handle_event("refresh", _params, socket) do
     idle = for %{id: id} <- socket.assigns.products, !socket.assigns.terms[id].loading, do: id
     {:noreply, read(socket, idle)}
   end
-
-  def handle_event("filter_chain", %{"chain" => chain}, socket)
-      when chain in ["all", "base", "robinhood"],
-      do: {:noreply, assign(socket, chain_filter: chain)}
-
-  def handle_event("filter_asset", %{"asset" => asset}, socket) when is_binary(asset),
-    do: {:noreply, assign(socket, asset_filter: asset)}
 
   def handle_event("sort_apy", _params, socket) do
     terms = socket.assigns.terms
@@ -123,6 +125,16 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
 
   defp put_terms(socket, id, result), do: update(socket, :terms, &Map.put(&1, id, result))
 
+  defp earn_path(:deposit, "all", "all"), do: ~p"/autolaunch/earn"
+
+  defp earn_path(kind, chain, asset) do
+    filters =
+      [tab: to_string(kind), chain: chain, asset: asset]
+      |> Enum.reject(fn {_key, value} -> value in ["deposit", "all"] end)
+
+    ~p"/autolaunch/earn?#{filters}"
+  end
+
   def render(assigns) do
     visible =
       Enum.filter(
@@ -133,6 +145,7 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
     assigns =
       assign(assigns,
         connected: connected?(assigns.socket),
+        chains: @chains,
         human_id: current_human_id(assigns.access_context),
         visible_products: visible
       )
@@ -158,43 +171,24 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
 
       <div class="earn__filters" role="region" aria-label="Filter and sort yield markets">
         <div class="earn__filter-group" role="group" aria-label="Network">
-          <button
-            :for={
-              {value, label} <- [
-                {"all", "All chains"},
-                {"base", "Base"},
-                {"robinhood", "Robinhood Chain"}
-              ]
-            }
-            type="button"
+          <.link
+            :for={{value, label} <- @chains}
+            {RegentsWeb.patch_link(@connected, earn_path(@kind, value, @asset_filter))}
             class="earn__pill"
-            aria-pressed={to_string(@chain_filter == value)}
-            phx-click="filter_chain"
-            phx-value-chain={value}
+            aria-current={@chain_filter == value && "true"}
           >
             {label}
-          </button>
+          </.link>
         </div>
         <div class="earn__filter-group" role="group" aria-label="Asset">
-          <button
-            type="button"
+          <.link
+            :for={asset <- ["all" | @assets]}
+            {RegentsWeb.patch_link(@connected, earn_path(@kind, @chain_filter, asset))}
             class="earn__pill"
-            aria-pressed={to_string(@asset_filter == "all")}
-            phx-click="filter_asset"
-            phx-value-asset="all"
+            aria-current={@asset_filter == asset && "true"}
           >
-            All assets
-          </button>
-          <button
-            :for={asset <- @assets}
-            type="button"
-            class="earn__pill"
-            aria-pressed={to_string(@asset_filter == asset)}
-            phx-click="filter_asset"
-            phx-value-asset={asset}
-          >
-            {asset}
-          </button>
+            {if asset == "all", do: "All assets", else: asset}
+          </.link>
         </div>
         <button type="button" class="earn__pill" phx-click="sort_apy">Sort by APY</button>
       </div>
@@ -236,11 +230,17 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
         <div class="earn__act">
           <nav class="earn__tabs" aria-label="Deposit or withdraw">
             <.link
-              {RegentsWeb.patch_link(@connected, ~p"/autolaunch/earn")}
+              {RegentsWeb.patch_link(
+                @connected,
+                earn_path(:deposit, @chain_filter, @asset_filter)
+              )}
               aria-current={@kind == :deposit && "page"}
             >Deposit</.link>
             <.link
-              {RegentsWeb.patch_link(@connected, ~p"/autolaunch/earn?tab=withdraw")}
+              {RegentsWeb.patch_link(
+                @connected,
+                earn_path(:withdraw, @chain_filter, @asset_filter)
+              )}
               aria-current={@kind == :withdraw && "page"}
             >
               Withdraw

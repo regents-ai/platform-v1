@@ -18,8 +18,8 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
   early return says when its unspent money can come back, as on the auction
   page.
 
-  The stored bids, the tokens, the Robinhood bids and the price books are
-  four reads, each with its own outcome: the page says while any is still
+  The stored bids, tokens, Robinhood bids, price books, launches and drafts
+  each have their own read outcome: the page says while any is still
   running, when the last complete set was read, and which part could not be
   read, keeping that part's previous result marked with its time. One set of
   reads runs at a time; a reason to read again while one runs reads once more
@@ -49,6 +49,7 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
   alias Regents.Autolaunch.{StoredImage, Token, TokenHoldings}
   alias RegentsWeb.Autolaunch.Components.AuctionBook, as: AuctionBookComponent
   alias RegentsWeb.Autolaunch.Components.ShareLaunch
+  alias RegentsWeb.Read
 
   alias RegentsWeb.Autolaunch.{
     BidSettlementComponent,
@@ -64,6 +65,7 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
   @history [:claimed, :returned]
   @robinhood_history [:returned, :claimed]
   @chain_reads [:token_holdings, :robinhood_positions, :books]
+  @launch_reads [:created_auctions, :agent_drafts, :stocks_draft]
 
   def mount(_params, _session, socket) do
     {:ok,
@@ -204,12 +206,10 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
     reads =
       [:bids, :token_holdings, :books] ++ if(robinhood?, do: [:robinhood_positions], else: [])
 
-    refreshing? = Enum.any?(reads, &assigns[&1].loading)
-    complete? = Enum.all?(reads, &read?(assigns[&1]))
-
     assigns =
       assigns
       |> assign_new(:earn_positions, fn -> %AsyncResult{} end)
+      |> assign_portfolio_reads(reads)
       |> assign(
         positions: positions,
         history: history,
@@ -217,12 +217,6 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
         robinhood_history: robinhood_history,
         robinhood_current: Enum.sort_by(robinhood_current, &(robinhood_action(&1) == nil)),
         robinhood?: robinhood?,
-        refreshing?: refreshing?,
-        incomplete?: Enum.any?(reads, &assigns[&1].failed),
-        updated_at:
-          if(complete?,
-            do: assigns.read_at |> Map.take(reads) |> Map.values() |> Enum.min(DateTime)
-          ),
         holdings: assigns.token_holdings.result || [],
         opens: opens(),
         signed_in?: assigns.account_control.kind == :signed_in,
@@ -279,14 +273,21 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
       <section
         :if={
           @account_control.kind != :sign_in and
-            (@created_auctions != [] or @launch_drafts != [])
+            (@launch_rows != [] or @launch_drafts != [] or @launches_unavailable? or
+               @launches_stale?)
         }
         id="autolaunch-launches"
         class="portfolio__section"
         aria-labelledby="portfolio-launches-title"
       >
         <h2 id="portfolio-launches-title" class="portfolio__title">Your launches &amp; drafts</h2>
-        <div :if={@created_auctions != []} class="market-list__scroll">
+        <p :if={@launches_unavailable?} class="portfolio__hint" role="alert">
+          Some saved launches or drafts are unavailable right now.
+        </p>
+        <p :if={@launches_stale?} class="portfolio__hint" role="alert">
+          Some launches or drafts could not be updated. The last successful reads are shown.
+        </p>
+        <div :if={@launch_rows != []} class="market-list__scroll">
           <table class="market-list__table portfolio__table portfolio__table--launches">
             <caption class="visually-hidden">Your launches</caption>
             <thead>
@@ -297,7 +298,7 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
               </tr>
             </thead>
             <tbody>
-              <tr :for={auction <- @created_auctions} class="market-list__row">
+              <tr :for={auction <- @launch_rows} class="market-list__row">
                 <.list_token
                   name={launch_name(auction)}
                   symbol={launch_symbol(auction)}
@@ -1039,6 +1040,34 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
 
   defp read?(read), do: read.ok? and is_nil(read.failed)
 
+  defp assign_portfolio_reads(assigns, reads) do
+    launch_reads = Enum.map(@launch_reads, &assigns[&1])
+    launches_unavailable? = Enum.any?(launch_reads, &(&1.state == :error))
+    launches_stale? = Enum.any?(launch_reads, &(&1.state == :stale))
+
+    complete? =
+      Enum.all?(reads, &read?(assigns[&1])) &&
+        Enum.all?(launch_reads, &(&1.state in [:ready, :empty]))
+
+    assign(assigns,
+      refreshing?: Enum.any?(reads, &assigns[&1].loading),
+      incomplete?:
+        Enum.any?(reads, &assigns[&1].failed) || launches_unavailable? || launches_stale?,
+      launch_rows: assigns.created_auctions.value || [],
+      launch_drafts: (assigns.agent_drafts.value || []) ++ (assigns.stocks_draft.value || []),
+      launches_unavailable?: launches_unavailable?,
+      launches_stale?: launches_stale?,
+      updated_at:
+        if(complete?,
+          do:
+            Enum.min(
+              Enum.map(launch_reads, & &1.read_at) ++ Map.values(Map.take(assigns.read_at, reads)),
+              DateTime
+            )
+        )
+    )
+  end
+
   # A read shown for the first time: its rows are still on their way.
   defp unread?(shown?, read), do: shown? and read.loading != nil and is_nil(read.result)
 
@@ -1053,8 +1082,9 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
       token_holdings: %AsyncResult{},
       robinhood_positions: %AsyncResult{},
       books: %AsyncResult{},
-      created_auctions: [],
-      launch_drafts: [],
+      created_auctions: %Read{},
+      agent_drafts: %Read{},
+      stocks_draft: %Read{},
       read_at: %{},
       queued?: false,
       dialog: nil
@@ -1137,25 +1167,21 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
   defp present_or_nil(_), do: nil
 
   defp read_launches(socket, actor) do
-    auctions =
-      case Regents.Autolaunch.list_my_auctions(actor: actor) do
-        {:ok, rows} -> rows
-        _ -> []
-      end
+    owner = actor.human_account_id
 
-    agent_drafts =
-      case Regents.Autolaunch.list_my_launch_drafts(actor: actor) do
-        {:ok, rows} -> rows
-        _ -> []
-      end
-
-    stocks_draft =
+    socket
+    |> Read.now(:created_auctions, owner, fn ->
+      Regents.Autolaunch.list_my_auctions(actor: actor)
+    end)
+    |> Read.now(:agent_drafts, owner, fn ->
+      Regents.Autolaunch.list_my_launch_drafts(actor: actor)
+    end)
+    |> Read.now(:stocks_draft, owner, fn ->
       case Regents.Autolaunch.get_my_stocks_launch_draft(actor: actor) do
-        {:ok, %{} = draft} -> [draft]
-        _ -> []
+        {:ok, draft} -> {:ok, List.wrap(draft)}
+        {:error, _} = error -> error
       end
-
-    assign(socket, created_auctions: auctions, launch_drafts: agent_drafts ++ stocks_draft)
+    end)
   end
 
   # A read of the lease that fails says nothing about it, so only a lease that

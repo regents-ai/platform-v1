@@ -363,7 +363,10 @@ defmodule RegentsWeb.Patchbay.AppLive do
 
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, :ecosystems, available_ecosystems(assigns.snap.cves))
+    assigns =
+      assigns
+      |> assign(:ecosystems, available_ecosystems(assigns.snap.cves))
+      |> assign(:directory_path, webmcp_directory_path(assigns.webmcp_page))
 
     ~H"""
     <div
@@ -371,7 +374,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
       class={["pbt-shell", "pbt-mode--" <> @mode]}
       phx-hook=".TerminalShortcuts"
     >
-      <AppDashboard.topbar mode={@mode} snap={@snap} />
+      <AppDashboard.topbar mode={@mode} snap={@snap} directory_path={@directory_path} />
       <AppDashboard.mode_switcher mode={@mode} kpis={@snap.kpis} />
       <AppDashboard.live_ticker mode={@mode} snap={@snap} />
       <AppDashboard.bento_hero
@@ -381,6 +384,7 @@ defmodule RegentsWeb.Patchbay.AppLive do
         snap={@snap}
         skill_url={@skill_url}
         mcp_url={@mcp_url}
+        directory_path={@directory_path}
       />
 
       <AppDashboard.directory_section
@@ -667,6 +671,11 @@ defmodule RegentsWeb.Patchbay.AppLive do
       _ -> SiteDirectory.search_listed(params)
     end
   end
+
+  defp webmcp_directory_path(%{q: q, category: category} = page) when q != "" or category != "",
+    do: SiteDirectory.page_url(page, 1)
+
+  defp webmcp_directory_path(_page), do: "/patchbay/sites"
 
   defp filter_tracked_webmcp(entries, ""), do: entries
 

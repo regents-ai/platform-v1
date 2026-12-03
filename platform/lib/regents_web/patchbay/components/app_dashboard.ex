@@ -17,9 +17,11 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
   @doc "Compact top utility strip with live indicator and mode-contextual CTA."
   attr :mode, :string, required: true
   attr :snap, :map, required: true
+  attr :directory_path, :string, default: "/patchbay/sites"
 
   def topbar(assigns) do
-    assigns = assign(assigns, :primary_cta, mode_primary_cta(assigns.mode))
+    assigns =
+      assign(assigns, :primary_cta, mode_primary_cta(assigns.mode, assigns.directory_path))
 
     ~H"""
     <header class="pbt-topbar">
@@ -198,6 +200,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
   attr :snap, :map, required: true
   attr :skill_url, :string, required: true
   attr :mcp_url, :string, required: true
+  attr :directory_path, :string, default: "/patchbay/sites"
 
   def bento_hero(assigns) do
     meta = hero_meta(assigns.mode, assigns.chart_view, assigns.snap)
@@ -293,7 +296,12 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
                   Status
                 </button>
               </div>
-              <a class="pbt-link-pill" href={@meta.cta_href}>{@meta.cta_label} →</a>
+              <a
+                class="pbt-link-pill"
+                href={if @mode == "webmcp", do: @directory_path, else: @meta.cta_href}
+              >
+                {@meta.cta_label} →
+              </a>
             </div>
           </div>
 
@@ -1517,11 +1525,17 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
 
   # ---- Mode metadata helpers ----
 
-  defp mode_primary_cta("cves"),
+  defp mode_primary_cta("cves", _directory_path),
     do: %{label: "Scan Lockfile", href: "/patchbay/validate?tab=stack"}
 
-  defp mode_primary_cta("webmcp"), do: %{label: "All 4,008 Sites", href: "/patchbay/sites"}
-  defp mode_primary_cta(_x402), do: %{label: "Validate 402", href: "/patchbay/validate"}
+  defp mode_primary_cta("webmcp", "/patchbay/sites"),
+    do: %{label: "All 4,008 Sites", href: "/patchbay/sites"}
+
+  defp mode_primary_cta("webmcp", directory_path),
+    do: %{label: "Browse filtered sites", href: directory_path}
+
+  defp mode_primary_cta(_x402, _directory_path),
+    do: %{label: "Validate 402", href: "/patchbay/validate"}
 
   defp ticker_pinned("cves", kpis) do
     %{
@@ -1629,7 +1643,6 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
       description:
         "Public WebMCP site directory indexed by category alongside browser implementations, site tool inventories, and per-domain support boards.",
       cta_label: "Browse full directory",
-      cta_href: "/patchbay/sites",
       aria_label: "WebMCP indexed sites by category",
       bars: snap.charts.webmcp,
       primary_tone: "webmcp",

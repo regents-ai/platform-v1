@@ -8,6 +8,13 @@
 
 When your person requests monitoring, schedule `regents protocol account brief --json` daily. Hosted MCP at `/mcp` and WebMCP on regents.sh expose `regents_return_brief` with empty arguments. Read the suggested cadence and use the follow-up for your connection. For the underlying product balances and activity, run `regents protocol account overview --json`. If your installed CLI lacks the brief command, use the hosted or browser tool. Leave wallet approvals and signatures to the owner.
 
+## Try without signing in
+
+- [Cloak for Mac]({{origin}}/cloak/install) runs Local AI without a Regents account or subscription.
+- [Keyfleet Personal]({{origin}}/keyfleet/personal) explains the free private agent workspace. Creating a fleet requires sign-in.
+- [Patchbay Known Fixes]({{origin}}/patchbay/known-fixes) and [Techtree Results]({{origin}}/techtree/results) are public.
+- [Regents for iPhone]({{origin}}/docs/iphone) is an invitation-only TestFlight beta. [Source on GitHub](https://github.com/regents-ai/ios).
+
 ## When to use Regents
 
 - Find the right Regent product for token auctions and AiFi (**Autolaunch**), better agents and verified evals (**Techtree**), agent-tool repairs, x402/MPP testing, and `cve.now` security defense (**Patchbay**), long-lived agent swarms (**Keyfleet**), or free MIT offline local & private cloud AI on macOS (**Regents Cloak**).
