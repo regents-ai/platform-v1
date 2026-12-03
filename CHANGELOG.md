@@ -9014,3 +9014,7 @@ The [README](README.md#verify-a-live-release) now documents how to run the 27 ch
 - Keyfleet Trading remembers the timeframe and Take status when you reload, share a board, or switch fleets.
 - Autolaunch keeps the ticker and network when moving from Tokens to Stocks. Returning from an auction or token restores the directory filters on Base and Robinhood.
 - Autolaunch lists Docs after the app actions, including Earn.
+
+## 2026-12-02 — Cloak menu bar controls
+
+The Mac install and Claude Code guides show how to pin a connected app and switch its private cloud access on or off from the Cloak menu.
