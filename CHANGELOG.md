@@ -9070,3 +9070,11 @@ Techtree’s **Improve a Skill** link opens the $149 pilot request. Sean confirm
 - Fly completed v511 on 3 December at approximately 04:23 UTC, serving commit `89ccca90a8cf` from image `main-89ccca90a8cf`. All six repository checks passed. A fresh release image applied the migrations to a disposable PostgreSQL 17.12 database with none pending, then served the site and queried its database.
 - Public production reads verified the **Improve a Skill** link and the Skills form, $149 maximum, $129 refund, $20 diagnostic fee and rerunnable report. The founder and refundable treasury settings were deployed. The private factory bridge remained disabled. The production checks opened no orders and made no payments.
 - The previous release was v510, image `registry.fly.io/regents-sh-web:main-09804ff022c6`. The four Techtree migrations added columns and indexes. An application rollback keeps those additions and all order data.
+
+## 2026-12-02 — Verified Autolaunch Tokens and Earn on production
+
+- Fly v513 serves `24bae8c0aeae` on regents.sh. All six repository checks passed. The release ran on PostgreSQL 17.12 with no pending migrations. All six products reported healthy after the switch.
+- At 390 × 844 and 1440 × 900, all five token prices changed from native amounts to dollars without moving the Price column. The column also stayed in place during network changes and in the app home’s Tokens list.
+- All 13 Earn markets kept their position and height as rates arrived, after Refresh, and after refreshing an explicitly sorted list. Sort by APY, network and asset filters, the Withdraw tab and a warm reload passed on both widths.
+- Both phone pages recorded zero layout shift on cold load. Desktop recorded 0.0003 on Tokens and 0.0004 on Earn as text changed inside fixed cells. No interactive control moved.
+- Rollback is Fly v512, commit `89ccca90a8cf`, image digest `sha256:318f4b4945e27fff3dd72539e3dac6acc95f0a9f445443b975eb158cac0f98bb`. This release added no migrations.
