@@ -1,5 +1,6 @@
 ## 2026-12-03
 
+- Invited iPhone testers can [install or update Regents]({{origin}}/docs/iphone) from the home page and Cloak. The [Keyfleet walkthrough]({{origin}}/keyfleet/personal) calculates the sample return and submits it to the task it just created.
 - Autolaunch keeps research controls, fee sections, auction history and token charts in place as data arrives. Portfolio keeps its positions readable while another network responds.
 - Keyfleet’s Personal and Influencer shortcuts open their fleet pages. Long account details wrap on phones, and quorum updates keep the rules in place.
 - Literature covers, Paper Pro Daily articles and Paper Map controls hold their positions when a page opens.
