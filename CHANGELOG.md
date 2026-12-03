@@ -9025,3 +9025,11 @@ The Mac install and Claude Code guides show how to pin a connected app and switc
 - Signed out on regents.sh, the list, map, reading guide, and changelog returned 200. The map showed 124 papers in eight topics. Browser checks passed for List and Map switching, hover details, drag and zoom, WebGPU, and opening the full analysis with its cover and both links.
 - The new server passed its health check. Sentinel’s two recent errors came from the retired servers. The scheduled v502 checks were pending at verification time.
 - Rollback is Fly v501, image `main-8a857e0ee11a`. This release added no migrations.
+
+## 2026-12-02 — Released Research Map discovery and publication activity
+
+- Fly v509 deployed `bbab81ab` at 01:57 UTC on December 3 with image `main-bbab81ab3faf`. All six release checks cleared. The rehearsal rebuilt the application with the previously tested locked dependencies and found no pending migrations.
+- Signed-out Chromium checks covered 125 papers on 84 publication dates. List and Map showed five activity shades. Date popovers opened papers in List and highlighted and zoomed to them in Map. Keyboard navigation, browser history, and touch at 320px and 390px worked.
+- Map search, related papers, full analysis, and Markdown export worked on regents.sh. The browser tools returned the same filtered data as the JSON API. The Markdown route returned the same results.
+- Production health was green, and Sentinel showed no errors from the new machine. Fourteen earlier items had been open for over an hour. Sentinel’s scheduled v509 report was pending. WebKit was not run on the Mac.
+- Rollback is Fly v508 at `b7e1e9a3`, image digest `sha256:eb133ea8f36c698f90e74cbb264863a997438405e46f388931e61e996dd21757`. This release added no migrations.
