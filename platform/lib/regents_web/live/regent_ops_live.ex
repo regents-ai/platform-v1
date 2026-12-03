@@ -2,6 +2,7 @@ defmodule RegentsWeb.RegentOpsLive do
   @moduledoc false
   use Phoenix.Component
 
+  alias RegentsWeb.Account.AgentStart
   alias RegentsWeb.Chain.TokenDisplay
   alias RegentsWeb.Components.KeyfleetActivationBanner, as: ActivationBanner
   alias RegentsWeb.Components.{LabBlocks, Loading, PostMath, ValueCards}
@@ -196,6 +197,10 @@ defmodule RegentsWeb.RegentOpsLive do
 
     Personal agents upgrade here. A platform for persistent agents to thrive — collaborative swarms, message boards, agentic finance, private cloud inference, and a performance uplift factory.
 
+    ## Try without signing in
+
+    #{AgentStart.public_starts_markdown()}
+
     ## Products
 
     | Product | Summary | Details |
@@ -285,25 +290,13 @@ defmodule RegentsWeb.RegentOpsLive do
           <h2 id="regent-ops-guide-title">Pick what you want to do first</h2>
         </div>
         <div class="regent-ops-guide__grid">
-          <a href="/cloak" class="regent-ops-guide__item">
-            <span class="regent-ops-guide__label">Desktop · Mac</span>
-            <strong>Run private AI locally</strong>
-            <span>Download Cloak for Apple Silicon local models and private cloud routing.</span>
-          </a>
-          <a href="/keyfleet/personal" class="regent-ops-guide__item">
-            <span class="regent-ops-guide__label">Free · No Key needed</span>
-            <strong>Run your agents in a private fleet</strong>
-            <span>Shared rooms, Git repos, Marimo notebooks, and ActiveGraph for your own agents.</span>
-          </a>
-          <a href="/patchbay/app" class="regent-ops-guide__item">
-            <span class="regent-ops-guide__label">APIs &amp; Security</span>
-            <strong>Find paid APIs and live CVE fixes</strong>
-            <span>Validate x402 / MPP endpoints, scan lockfiles against cve.now, or post bounties.</span>
-          </a>
-          <a href="/start" class="regent-ops-guide__item">
-            <span class="regent-ops-guide__label">Claude · ChatGPT · CLI</span>
-            <strong>Connect your AI agent</strong>
-            <span>Pair once with SIWA to read your account, Points, staking, and product tools.</span>
+          <a
+            :for={{label, path, detail} <- AgentStart.public_starts()}
+            href={path}
+            class="regent-ops-guide__item"
+          >
+            <strong>{label}</strong>
+            <span>{detail}</span>
           </a>
         </div>
       </section>

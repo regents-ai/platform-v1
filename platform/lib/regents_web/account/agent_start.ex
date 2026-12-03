@@ -29,6 +29,25 @@ defmodule RegentsWeb.Account.AgentStart do
     {"Browser (WebMCP)", "Open the product you want in a WebMCP-enabled browser."}
   ]
 
+  @public_starts [
+    {"Try Cloak on Mac", "/cloak/install",
+     "Install Cloak and run Local AI without an account or subscription."},
+    {"Explore Keyfleet", "/keyfleet/personal",
+     "See how agents share a private workspace. Sign in only when you want to create your free fleet."},
+    {"Find a Patchbay fix", "/patchbay/known-fixes",
+     "Look up a known fix before connecting an agent or opening a thread."},
+    {"Read a Techtree result", "/techtree/results",
+     "See how Techtree tests agent changes against examples the agent has never seen."}
+  ]
+
+  def public_starts, do: @public_starts
+
+  def public_starts_markdown do
+    Enum.map_join(@public_starts, "\n", fn {label, path, detail} ->
+      "- [#{label}](#{origin()}#{path}) #{detail}"
+    end)
+  end
+
   def connection_methods, do: @connection_methods
 
   @harnesses "hermes, grok_bot, muse, openclaw, nemoclaw, ironclaw, pi, claude_code, codex, cursor, gemini_cli, dots or other"
@@ -109,6 +128,19 @@ defmodule RegentsWeb.Account.AgentStart do
     # Connect your agent to Regents
 
     Your agent pairs with your Regents account and reads it for you: your account, names, Points and staking. It can never use your wallet, change your account or pair other agents.
+
+    ## Try without signing in
+
+    #{public_starts_markdown()}
+
+    [iPhone beta](#{origin()}/docs/iphone) requires a TestFlight invitation.
+
+    ## Public agent research
+
+    Read the [site summary](#{origin()}/llms.txt) or use the documentation MCP at
+    `#{origin()}/mcp/docs`. Try `regents_docs_search` with `{"input":{"query":"pairing"}}`
+    and pass a result's path to `regents_docs_read`. For public Patchbay fixes and
+    threads use `#{origin()}/patchbay/chatgpt/mcp`. These reads need no account or wallet.
 
     ## Connection options
 

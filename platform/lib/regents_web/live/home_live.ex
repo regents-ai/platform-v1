@@ -10,12 +10,13 @@ defmodule RegentsWeb.HomeLive do
   use RegentsWeb, :live_view
 
   alias Phoenix.LiveView.JS
+  alias RegentsWeb.Account.AgentStart
   alias RegentsWeb.Components.{AgentTools, Marketing, ValueCards}
   alias RegentsWeb.Live.Session
   alias RegentsWeb.{PublicDocuments, RegentOpsLive, RouteCatalog}
   alias RegentsWeb.Stake.TokenLinks
 
-  @mission "A platform for persistent agents to thrive — collaborative swarms, message boards, agentic finance, private cloud inference, and a performance uplift factory."
+  @mission "Run private AI on your Mac, give your agents a shared workspace, or find a fix for an agent tool."
   @mission_note "Personal agents upgrade here."
 
   @doc "A public text representation saying what the page says, in the page's order."
@@ -38,7 +39,13 @@ defmodule RegentsWeb.HomeLive do
 
     #{@mission}
 
-    [Enter App](#{PublicDocuments.url("/app")})
+    ## Try Regents
+
+    Start without a Regents account.
+
+    #{AgentStart.public_starts_markdown()}
+
+    [Explore the product map](#{PublicDocuments.url("/app")})
 
     [Start / Connect your agent](#{PublicDocuments.url("/start")}) · [Manage paired agents](#{PublicDocuments.url("/account/agents")}) · [Agent guides](#{PublicDocuments.url("/agents")})
 
@@ -81,12 +88,13 @@ defmodule RegentsWeb.HomeLive do
     """
   end
 
+  defp mission, do: @mission
+
   @doc "The words a person copies from the panel and pastes to their agent to get started."
   def agent_prompt do
-    "Read #{PublicDocuments.url("/llms.txt")}. Regents Labs builds platforms for persistent agents. " <>
-      "Help me get started: I sign in at #{PublicDocuments.url("/")}, then we pair you to my account " <>
-      "(#{PublicDocuments.url("/start")} shows how, from the command line too). " <>
-      "After that, help me use one of the apps: Patchbay, Autolaunch, Techtree, Keyfleet, or Cloak."
+    "Read #{PublicDocuments.url("/llms.txt")} and tell me what I can try first without signing in. " <>
+      "For public guides, use #{PublicDocuments.url("/mcp/docs")}. " <>
+      "If I ask you to connect to my account, show me #{PublicDocuments.url("/start")}."
   end
 
   @impl true
@@ -126,8 +134,8 @@ defmodule RegentsWeb.HomeLive do
       <Marketing.symbols />
       <a class="skip" href="#main">Skip to content</a>
 
-      <Marketing.bar current="regents" over_hero />
-      <Marketing.sheet />
+      <Marketing.bar current="regents" over_hero cta_label="Try Regents" cta_href="#try-regents" />
+      <Marketing.sheet cta_label="Try Regents" cta_href="#try-regents" />
 
       <main id="main">
         <section
@@ -203,10 +211,10 @@ defmodule RegentsWeb.HomeLive do
             <p class="hero__label label">Regents Labs</p>
             <h1 class="hero__title" id="hero-title">Personal agents upgrade here</h1>
             <p class="hero__sentence">
-              A platform for persistent agents to thrive — collaborative swarms, message boards, agentic finance, private cloud inference, and a performance uplift factory.
+              {mission()}
             </p>
             <div class="hero__actions actions">
-              <Marketing.cta_button label="Enter App" href="/app" />
+              <Marketing.cta_button label="Try without signing in" href="#try-regents" />
               <a class="btn btn--secondary" href="/start">Connect an Agent</a>
               <button
                 class="btn btn--secondary"
@@ -221,9 +229,9 @@ defmodule RegentsWeb.HomeLive do
           </div>
           <a
             id="hero-scroll-cue"
-            href="#products"
+            href="#try-regents"
             class="hero__scroll"
-            aria-label="Scroll to Products"
+            aria-label="Scroll to first steps"
             phx-hook="HeroChevron"
             phx-mounted={JS.ignore_attributes(["data-hero-chevron-ready"])}
           >
@@ -237,6 +245,22 @@ defmodule RegentsWeb.HomeLive do
         </section>
 
         <div class="frame">
+          <section class="section" id="try-regents" aria-labelledby="try-regents-title">
+            <div class="shead">
+              <h2 class="shead__title" id="try-regents-title">Try Regents</h2>
+              <p class="shead__lede">Start without a Regents account.</p>
+            </div>
+            <ul class="steps">
+              <li :for={{label, path, detail} <- AgentStart.public_starts()} class="step">
+                <h3 class="step__title"><a class="go" href={path}>{label}</a></h3>
+                <p class="step__line">{detail}</p>
+              </li>
+            </ul>
+            <div class="actions actions--after">
+              <a class="go" href="/app">Explore the product map</a>
+            </div>
+          </section>
+
           <section class="section" id="products" aria-labelledby="products-title">
             <div class="shead">
               <h2 class="shead__title" id="products-title">Products</h2>
@@ -416,7 +440,7 @@ defmodule RegentsWeb.HomeLive do
               We build platforms for persistent agents. All revenue is converted to USDC and split with $REGENT stakers.
             </p>
             <div class="actions">
-              <Marketing.cta_button label="Enter App" href="/app" />
+              <Marketing.cta_button label="Try Regents" href="#try-regents" />
               <button
                 class="btn btn--secondary"
                 type="button"

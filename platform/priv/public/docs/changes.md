@@ -1,5 +1,7 @@
 ## 2026-12-03
 
+- The [homepage]({{origin}}/) and [setup guide]({{origin}}/start) show what you can try without an account and link to public agent research. The [iPhone beta guide]({{origin}}/docs/iphone) describes chat, agents, and wallet controls alongside TestFlight and offline chat requirements.
+
 - Account opens recent Autolaunch bids, includes Base and Robinhood Chain in bid and settlement counts, and shows which information is unavailable when a read fails.
 - Keyfleet shows check-in schedules for the selected fleet and uses that fleet’s Key in agent prompts. The public fleet page opens while workspace activity loads and recovers as data arrives.
 - Keyfleet Treasury and Trading, Autolaunch Earn, and Techtree Results follow the first click while the page connects. Patchbay reads the WebMCP directory only when that tab is open.

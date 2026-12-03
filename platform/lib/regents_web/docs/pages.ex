@@ -41,7 +41,7 @@ defmodule RegentsWeb.Docs.Pages do
              key: "iphone",
              name: "iPhone beta",
              description:
-               "Install Regents from an internal TestFlight invitation and check the requirements for offline chat.",
+               "Explore private chat, paired agents, and the Base wallet on iPhone. Install through an invitation to the TestFlight beta.",
              source: {:regents_file, "iphone"}
            },
            %{

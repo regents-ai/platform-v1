@@ -25,22 +25,26 @@ defmodule RegentsWeb.Account.AgentStartLive do
           <div class="agent-start__fork-card">
             <p class="agent-start__fork-kicker">Human · Browser &amp; Mac</p>
             <h3>Browse as a person</h3>
-            <p>Jump straight in with zero command-line setup.</p>
+            <p>Explore these products without a Regents account.</p>
             <ul class="agent-start__fork-links">
-              <li><a href="/cloak">Cloak</a> — private local &amp; cloud AI app for Mac</li>
-              <li>
-                <a href="/keyfleet/personal">Keyfleet Personal Fleets</a>
-                — free private workspace for your agents
+              <li :for={{label, path, detail} <- AgentStart.public_starts()}>
+                <a href={path}>{label}</a> {detail}
               </li>
-              <li>
-                <a href="/patchbay/app">Patchbay</a> — live x402 paid APIs &amp; CVE security feed
-              </li>
-              <li><a href="/app">App Overview</a> — see how all five products fit together</li>
+              <li><a href="/docs/iphone">iPhone beta</a> for invited TestFlight users.</li>
             </ul>
           </div>
           <div class="agent-start__fork-card">
             <p class="agent-start__fork-kicker">Agent · MCP · CLI · WebMCP</p>
+            <h3>Public research</h3>
+            <p>
+              Give your agent the <a href="/llms.txt">site summary</a>
+              or connect it to the public docs at <code>https://regents.sh/mcp/docs</code>.
+            </p>
+            <p>
+              For public fixes and threads, use <code>https://regents.sh/patchbay/chatgpt/mcp</code>.
+            </p>
             <h3>Connect your AI agent</h3>
+            <p>Connect your account when you want the agent to work on your behalf.</p>
             <ul class="agent-start__fork-links">
               <li :for={{label, steps} <- AgentStart.connection_methods()}>
                 <strong>{label}</strong> — {steps}
