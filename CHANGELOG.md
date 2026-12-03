@@ -9130,3 +9130,11 @@ Fly served `f01c27f823bc9c8d42b76a49bc2590f172c9c165` on regents.sh. All six pro
 - **Public pages and documents.** All 542 page reads reached the expected destination with visible content. The 158 document checks returned 150 valid documents and eight expected redirects to the shared robots file and sitemap.
 
 Serving image digest `sha256:2c929597f8de4c567c2f9a36f903683d58b31e8d1e9f01f7cb57b13829fc748f`. The preceding v516 image was `main-ea3b13463668`, digest `sha256:dfa88253478bd5bf2f11b1ba77c0ae04a911816432958693c86888faee0c353a`.
+
+## 2026-12-03 — Regents v518 live verification
+
+Fly served `811b32f46b32eeaa296186a5700053497d072234` on regents.sh. The iPhone beta callout was absent from the signed-out HTML and Markdown home pages. The home page still contained its Cloak announcement and Enter App link. The iPhone guide answered HTTP 200.
+
+All six repository checks and the local release smoke check passed. The release introduced no migrations. The live health check passed and the latest 100 lines from the new server had zero error or fatal entries.
+
+Serving image digest `sha256:108493b9c68f4881090dc82ae53880ed9c48927647a74b4cdf5d70334fc6e80c`. The rollback is v517, image `main-f01c27f823bc`, digest `sha256:2c929597f8de4c567c2f9a36f903683d58b31e8d1e9f01f7cb57b13829fc748f`.
