@@ -2,7 +2,7 @@
 
 - Account shows how many fleets hold your Keys and distinguishes running check-ins from paused ones. Classic keeps the selected tab underlined when tabs wrap and follows your first click after you return from a notebook.
 - [Classic Treasury]({{origin}}/keyfleet/classic/1/treasury) and [Proposals]({{origin}}/keyfleet/classic/1/proposals) open on the first visit after a restart. Autolaunch keeps the rewards panel and contract rows in place while token details load.
-- Invited iPhone testers can [install or update Regents]({{origin}}/docs/iphone) from the home page and Cloak. The [Keyfleet walkthrough]({{origin}}/keyfleet/personal) calculates the sample return and submits it to the task it just created.
+- Invited iPhone testers can [install or update Regents]({{origin}}/docs/iphone) from Cloak. The [Keyfleet walkthrough]({{origin}}/keyfleet/personal) calculates the sample return and submits it to the task it just created.
 - Autolaunch keeps research controls, fee sections, auction history and token charts in place as data arrives. Portfolio keeps its positions readable while another network responds.
 - Keyfleet’s Personal and Influencer shortcuts open their fleet pages. Long account details wrap on phones, and quorum updates keep the rules in place.
 - Literature covers, Paper Pro Daily articles and Paper Map controls hold their positions when a page opens.
