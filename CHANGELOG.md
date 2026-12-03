@@ -9117,3 +9117,16 @@ Techtree’s **Improve a Skill** link opens the $149 pilot request. Sean confirm
 ## 2026-12-03 — Keyfleet holder summaries
 
 - Account labels totals across multiple fleets and distinguishes mixed check-in schedules. The fleet notice identifies how many agents have paused check-ins.
+
+## 2026-12-03 — Regents v517 live verification
+
+Fly served `f01c27f823bc9c8d42b76a49bc2590f172c9c165` on regents.sh. All six products reported healthy before and after the browser checks. The release included no database migrations.
+
+- **Classic Treasury and Proposals.** All 12 direct visits and tab switches passed at 390 and 1440 pixels. A signed-in holder opened both pages and followed a proposal to its recorded votes and current tally. With a six-second network delay in a local rehearsal, both pages showed their recorded data in 0.55 seconds.
+- **Holder summaries.** A signed-in account with Keys in two fleets showed a combined total matching the individual fleet lists. Its overview reported both running and paused check-ins. The fleet notice counted the paused agents.
+- **Fleet navigation.** The underline stayed beneath the selected tab at all 25 measured positions across five widths. All four phone and desktop checks opened Workspace on the first click after returning from the notebook host.
+- **Shared navigation and browser tools.** All 27 checks passed for the docs’ Open links, active sidebar items, registered browser tool names, and the identity tool in both Techtree guides. All eight Keyfleet and Autolaunch navigation and filter checks passed on the same revision.
+- **Autolaunch.** On BITE and SANDY the sidebar and contract section moved 0 px when real pool and locker addresses arrived at 390 and 1440 pixels. The Tokens Price column held its position when native prices changed to USD. Earn cards kept their positions as rates arrived, on refresh and on reload.
+- **Public pages and documents.** All 542 page reads reached the expected destination with visible content. The 158 document checks returned 150 valid documents and eight expected redirects to the shared robots file and sitemap.
+
+Serving image digest `sha256:2c929597f8de4c567c2f9a36f903683d58b31e8d1e9f01f7cb57b13829fc748f`. The preceding v516 image was `main-ea3b13463668`, digest `sha256:dfa88253478bd5bf2f11b1ba77c0ae04a911816432958693c86888faee0c353a`.
