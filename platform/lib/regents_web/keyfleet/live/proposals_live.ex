@@ -529,6 +529,9 @@ defmodule RegentsWeb.Keyfleet.ProposalsLive do
         </span>
       </p>
       <.yes_share :if={is_map(@on_chain)} id="proposal-share" votes={@on_chain} />
+      <p :if={@on_chain == :pending} id="proposal-reading" class="proposals-notice" role="status">
+        Reading the latest vote totals.
+      </p>
       <p :if={@on_chain == :unreadable} id="proposal-unread" class="proposals-notice" role="status">
         Can’t reach the network right now. Refresh to try again.
       </p>

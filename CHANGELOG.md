@@ -9105,3 +9105,7 @@ Techtree’s **Improve a Skill** link opens the $149 pilot request. Sean confirm
 ## 2026-12-03 — Keyfleet Treasury and Proposals on first visit
 
 - Read previously cached proposal details without starting the same load again. On a fresh server, both populated Classic tabs opened in under one second. Twelve local browser checks covered direct visits and tab switching at phone and desktop widths.
+
+## 2026-12-03 — Recorded proposals during a slow network read
+
+- Classic opens Treasury, the proposal list and recorded votes before fetching current network totals. A delayed reader no longer prevents the page from loading. If the network read fails, only the live tally shows the failure.

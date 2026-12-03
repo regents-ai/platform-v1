@@ -142,8 +142,10 @@ defmodule RegentsWeb.Keyfleet.FleetProposals do
   defp first_read(fleet_ids) do
     case recorded_fleets() do
       {:ok, recorded} ->
+        producer = self()
+
         fleet_ids
-        |> Task.async_stream(&__MODULE__.read(&1, Map.get(recorded, &1)),
+        |> Task.async_stream(&read_indexed(&1, Map.get(recorded, &1), producer),
           max_concurrency: length(fleet_ids),
           timeout: Application.fetch_env!(:regents, :keyfleet_first_read_ms),
           on_timeout: :kill_task
@@ -157,6 +159,15 @@ defmodule RegentsWeb.Keyfleet.FleetProposals do
       :error ->
         Enum.each(fleet_ids, &degraded/1)
     end
+  end
+
+  # Return the recorded pages on first demand. Only fleets with a proposal
+  # needing a current tally enter the usual coalesced refresh.
+  defp read_indexed(fleet_id, fleet, producer) do
+    read(fleet_id, fleet, fn ->
+      send(producer, {:proposals_changed, fleet_id})
+      :pending
+    end)
   end
 
   @impl true
@@ -250,14 +261,19 @@ defmodule RegentsWeb.Keyfleet.FleetProposals do
   end
 
   @doc false
-  def read(fleet_id, fleet) do
+  def read(fleet_id, fleet),
+    do: read(fleet_id, fleet, &Regents.Keyfleet.WalletSteps.Reads.at_head/0)
+
+  defp read(fleet_id, fleet, read_head) do
     held = held(fleet_id)
 
     # A failed database read is a read not taken, never a reason for this
     # process, and the site with it, to stop. It is logged and saved with the
     # site's errors as a page's own read is (`RegentsWeb.Keyfleet.PageRead`), so one
     # that keeps failing is seen at /admin/errors.
-    pages = fn -> ProposalsPage.first_pages(fleet_id, &last_page(fleet_id, &1), fleet) end
+    pages = fn ->
+      ProposalsPage.first_pages(fleet_id, &last_page(fleet_id, &1), fleet, read_head)
+    end
 
     case PageRead.run("proposals", pages) do
       {:ok, %{list: list, treasury: treasury, details: details}} ->
