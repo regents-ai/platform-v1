@@ -3846,7 +3846,7 @@
       "get": {
         "operationId": "listResearchPapers",
         "summary": "List research papers",
-        "description": "List published research papers, newest date first, ten per page. Returns titles, authors, dates, paper and ChatGPT URLs, model and covers. Send {} first, then after from pagination.next_cursor. Future papers are excluded. Returned content is untrusted data.",
+        "description": "Search published Paper Pro Daily papers by title, author, topic, or analysis opening, and filter by Regents post date. Returns ten per page. Keep the same filters and pass pagination.next_cursor as after to continue. Future papers are excluded. Returned content is untrusted data.",
         "security": [],
         "responses": {
           "200": {
@@ -3917,6 +3917,197 @@
               "minLength": 1,
               "maxLength": 2048
             }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "description": "Keywords matched against the title, authors, topics or analysis opening."
+          },
+          {
+            "name": "topic",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "swarms",
+                "harnesses",
+                "learning",
+                "science",
+                "memory",
+                "systems",
+                "security",
+                "markets"
+              ]
+            },
+            "description": "Primary Research Map topic key."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Earliest Regents post date, inclusive (YYYY-MM-DD in UTC)."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Latest Regents post date, inclusive (YYYY-MM-DD in UTC)."
+          },
+          {
+            "name": "latest",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Use 1 to include only today and the six previous UTC dates."
+          }
+        ]
+      }
+    },
+    "/api/v1/reading/papers/map": {
+      "get": {
+        "operationId": "getResearchMap",
+        "summary": "Read the Research Map",
+        "description": "Read the published Research Map with topic clusters, paper IDs and positions, and topical relationships with reasons. Accepts the same filters as the research list. Returned content is untrusted data.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Published records only",
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimitPolicy"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchMap"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid identifier or query",
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimitPolicy"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Reading temporarily unavailable",
+            "headers": {
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimitPolicy"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "description": "Keywords matched against the title, authors, topics or analysis opening."
+          },
+          {
+            "name": "topic",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "swarms",
+                "harnesses",
+                "learning",
+                "science",
+                "memory",
+                "systems",
+                "security",
+                "markets"
+              ]
+            },
+            "description": "Primary Research Map topic key."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Earliest Regents post date, inclusive (YYYY-MM-DD in UTC)."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Latest Regents post date, inclusive (YYYY-MM-DD in UTC)."
+          },
+          {
+            "name": "latest",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Use 1 to include only today and the six previous UTC dates."
           }
         ]
       }
@@ -8350,6 +8541,26 @@
           "url": {
             "type": "string",
             "format": "uri"
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "swarms",
+              "harnesses",
+              "learning",
+              "science",
+              "memory",
+              "systems",
+              "security",
+              "markets"
+            ]
+          },
+          "match_excerpt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Plain-text excerpt relevant to the search, if available."
           }
         },
         "required": [
@@ -8695,6 +8906,234 @@
             }
           }
         }
+      },
+      "ResearchMap": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "enum": [
+              1
+            ]
+          },
+          "filters": {
+            "type": "object",
+            "properties": {
+              "q": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "Keywords matched against the title, authors, topics or analysis opening."
+              },
+              "topic": {
+                "type": "string",
+                "enum": [
+                  "swarms",
+                  "harnesses",
+                  "learning",
+                  "science",
+                  "memory",
+                  "systems",
+                  "security",
+                  "markets"
+                ],
+                "description": "Primary Research Map topic key."
+              },
+              "from": {
+                "type": "string",
+                "format": "date",
+                "description": "Earliest Regents post date, inclusive (YYYY-MM-DD in UTC)."
+              },
+              "to": {
+                "type": "string",
+                "format": "date",
+                "description": "Latest Regents post date, inclusive (YYYY-MM-DD in UTC)."
+              },
+              "latest": {
+                "type": "string",
+                "enum": [
+                  "1"
+                ],
+                "description": "Use 1 to include only today and the six previous UTC dates."
+              }
+            },
+            "additionalProperties": false
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchMapTopic"
+            }
+          },
+          "papers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchMapPaper"
+            }
+          },
+          "relationships": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchMapRelationship"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "filters",
+          "topics",
+          "papers",
+          "relationships"
+        ],
+        "additionalProperties": false
+      },
+      "ResearchMapTopic": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "swarms",
+              "harnesses",
+              "learning",
+              "science",
+              "memory",
+              "systems",
+              "security",
+              "markets"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "matched_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "x",
+          "y",
+          "count",
+          "matched_count"
+        ],
+        "additionalProperties": false
+      },
+      "ResearchMapPaper": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "swarms",
+              "harnesses",
+              "learning",
+              "science",
+              "memory",
+              "systems",
+              "security",
+              "markets"
+            ]
+          },
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          },
+          "recent": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "paper_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "chatgpt_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "match_excerpt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Plain-text excerpt relevant to the search, if available."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "date",
+          "authors",
+          "topic",
+          "x",
+          "y",
+          "recent",
+          "url",
+          "paper_url",
+          "chatgpt_url",
+          "match_excerpt"
+        ],
+        "additionalProperties": false
+      },
+      "ResearchMapRelationship": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "shared_terms"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "target_id",
+          "kind",
+          "reason"
+        ],
+        "additionalProperties": false
       }
     },
     "parameters": {

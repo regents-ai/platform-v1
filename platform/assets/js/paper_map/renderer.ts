@@ -6,6 +6,7 @@ import {pageDevice} from "../value_cards/page_device"
 
 export type PaperMapRenderer = IslandRenderer & {
   setView(x: number, y: number, zoom: number): void
+  setFocus(point?: {x: number; y: number}): void
 }
 
 const mapWgsl = /* wgsl */ `
@@ -13,6 +14,8 @@ struct View {
   size: vec2f,
   offset: vec2f,
   zoom: f32,
+  focus: vec2f,
+  focused: f32,
 }
 
 @group(0) @binding(0) var<uniform> view: View;
@@ -37,6 +40,9 @@ fn hairline(distance: f32, pixel: f32) -> f32 {
   color += vec3f(0.052, 0.056, 0.139) * halo(point, vec2f(156.0, -142.0), vec2f(285.0, 168.0));
   color += vec3f(0.012, 0.068, 0.076) * halo(point, vec2f(-165.0, 154.0), vec2f(247.0, 188.0));
   color += vec3f(0.025, 0.043, 0.085) * halo(point, vec2f(0.0), vec2f(105.0));
+
+  color += view.focused * vec3f(0.065, 0.108, 0.168) *
+    halo(point, view.focus, vec2f(65.0));
 
   let ring = abs(fract(radius / 72.0 + 0.5) - 0.5) * 72.0;
   let ring_weight = smoothstep(34.0, 70.0, radius) * (1.0 - smoothstep(349.0, 387.0, radius));
@@ -88,11 +94,17 @@ export async function loadPaperMapRenderer(
 
     let offset: [number, number] = [0, 0]
     let zoom = 1
+    let focus: [number, number] = [0, 0]
+    let focused = 0
 
     return {
       setView(x, y, scale) {
         offset = [x, y]
         zoom = scale
+      },
+      setFocus(point) {
+        focused = Number(Boolean(point))
+        if (point) focus = [point.x, point.y]
       },
       resize(width, height) {
         target.resize([width, height])
@@ -102,7 +114,7 @@ export async function loadPaperMapRenderer(
       },
       present() {
         const [width, height] = target.size
-        pass.set({view: {size: [width, height], offset, zoom}})
+        pass.set({view: {size: [width, height], offset, zoom, focus, focused}})
         frame(gpu, current => current.pass(target, pass))
       },
       settled() {

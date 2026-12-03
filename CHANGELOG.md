@@ -8943,6 +8943,112 @@ seasons), on the shared Points library regents.sh was already on.
 - The live API catalog linked 11 endpoints and preserved the existing service descriptions. The headline agent guides exposed document metadata, and browser checks confirmed that an explicit HTML request received HTML. A production client searched and read the public guides, and called Keyfleet’s public skills tool.
 - Ora scan 746066 completed at 20:21 UTC with 91/100, grade A. Four additional checks passed on this release. Of the original 45 findings, 34 now pass, six are warnings and five fail. Agent setup and exact-message search also passed in production.
 
+## 2026-12-02 — Techtree browser identity tool
+
+The Techtree skill and browser-agent guide now name the identity tool registered in the browser, `regents_agent_whoami`.
+
+## 2026-12-02 — Techtree guide correction verified on regents.sh
+
+- Fly v506 serves commit `ad90ae71`. At 21:15 UTC the skill and both the HTML and Markdown versions of the browser-agent guide named `regents_agent_whoami`. Chrome listed it on `/techtree` and `/techtree/app`.
+- All six products reported healthy. This release adds no migrations. The rollback is Fly v505, image `main-d59e3c425642`.
+- The 14 existing Sentinel items were present before deployment. The new machine passed its health check.
+
+## 2026-12-02 — Fly v506 live verification across Regents apps
+
+All 27 checks passed on regents.sh in a single signed-out Chrome 158 run ending at 21:30:33 UTC. Fly served commit `ad90ae71` throughout the run. All six products reported healthy.
+
+### Docs Open links
+
+Clicking **Open** from each of 31 docs pages landed directly in the corresponding app.
+
+| Check | Product | Docs pages checked | Destination |
+| --- | --- | ---: | --- |
+| 1 | Patchbay | 6 | `/patchbay/app` |
+| 2 | Keyfleet | 6 | `/keyfleet/app` |
+| 3 | Autolaunch | 3 | `/autolaunch/app` |
+| 4 | Techtree | 16 | `/techtree/app` |
+
+### Active sidebar item
+
+Exactly one item was marked current in the active product's sidebar at each step.
+
+| Check | Action or address | Selected item |
+| --- | --- | --- |
+| 5 | In Patchbay, open Threads, choose Ask, then return to Threads | Threads → Ask with the question form open → Threads with the form closed |
+| 6 | From Keyfleet Home, open Buy Classic Keys, then press Escape | Home → Buy Classic Keys with the dialog open → Home after it closed |
+| 7 | `/patchbay/forum?ask=1&q=wallet` | Ask |
+| 8 | `/patchbay/forum?q=wallet` | Threads |
+| 9 | `/patchbay/forum?goal=docs` | Ask |
+| 10 | `/patchbay/forum?site_url=regents.sh&tool=lookup` | Ask |
+| 11 | `/patchbay/forum?topic_tags=help` | Ask |
+| 12 | `/patchbay/forum?goal=%20%20` | Threads |
+| 13 | `/patchbay/cloak` | Threads |
+| 14 | `/keyfleet/app?buy=1` | Buy Classic Keys |
+| 15 | `/keyfleet/app?buy=0` | Home |
+
+### Browser tool names
+
+Across five dialogs, all 325 displayed entries matched the names in the public catalogs and the dialogs' copy text. Chrome registered every displayed name.
+
+| Check | Surface | Verified result |
+| --- | --- | --- |
+| 16 | Patchbay tool dialog | 63 entries matched. |
+| 17 | Patchbay guides | Chrome registered the skill's first-call example, all 63 tool-table names, and the examples checked in the WebMCP guide and five agent setup guides. The HTML and Markdown tool tables agreed. |
+| 18 | Patchbay first call | `patchbay_read_site_directory` returned HTTP 200 and a site listing. |
+| 19 | Keyfleet tool dialog | 154 entries matched. |
+| 20 | Keyfleet guides | Chrome registered the skill's first-call example and all 154 browser names in the reference. The HTML and Markdown tool tables agreed. |
+| 21 | Keyfleet first call | `keyfleet_fleets_list` returned HTTP 200 and a fleet listing. |
+| 22 | Autolaunch tool dialog | 43 entries matched. |
+| 23 | Autolaunch guides | Chrome registered all 43 names checked in the skill and all 27 checked in the agent guide. |
+| 24 | Techtree tool dialog | 26 entries matched. |
+| 25 | Techtree guides | Chrome registered all 22 names checked in the skill and all 20 checked in the browser-agent guide. |
+| 26 | Regents tool dialog | 39 entries matched. |
+| 27 | Techtree identity tool | The skill named `regents_agent_whoami` once. The browser-agent guide named it twice in both HTML and Markdown. Chrome registered it on both `/techtree` and `/techtree/app`. |
+
+## 2026-12-02 — Rerun the live browser checks
+
+The [README](README.md#verify-a-live-release) now documents how to run the 27 checks against the current regents.sh release and find the JSON report from each run.
+
+## 2026-12-02 — Keyfleet and Autolaunch navigation
+
+- Keyfleet Trading remembers the timeframe and Take status when you reload, share a board, or switch fleets.
+- Autolaunch keeps the ticker and network when moving from Tokens to Stocks. Returning from an auction or token restores the directory filters on Base and Robinhood.
+- Autolaunch lists Docs after the app actions, including Earn.
+
+## 2026-12-02 — Cloak menu bar controls
+
+The Mac install and Claude Code guides show how to pin a connected app and switch its private cloud access on or off from the Cloak menu.
+
+## 2026-12-02 — Released the Paper Pro Daily Research Map
+
+- Fly v502 deployed commit `ffc3c547` at 18:58 UTC with image `main-ffc3c547d396`. All six release checks passed. The rehearsal booted the release on PostgreSQL 17.12 with zero pending migrations.
+- Signed out on regents.sh, the list, map, reading guide, and changelog returned 200. The map showed 124 papers in eight topics. Browser checks passed for List and Map switching, hover details, drag and zoom, WebGPU, and opening the full analysis with its cover and both links.
+- The new server passed its health check. Sentinel’s two recent errors came from the retired servers. The scheduled v502 checks were pending at verification time.
+- Rollback is Fly v501, image `main-8a857e0ee11a`. This release added no migrations.
+
+## 2026-12-02 — Released Research Map discovery and publication activity
+
+- Fly v509 deployed `bbab81ab` at 01:57 UTC on December 3 with image `main-bbab81ab3faf`. All six release checks cleared. The rehearsal rebuilt the application with the previously tested locked dependencies and found no pending migrations.
+- Signed-out Chromium checks covered 125 papers on 84 publication dates. List and Map showed five activity shades. Date popovers opened papers in List and highlighted and zoomed to them in Map. Keyboard navigation, browser history, and touch at 320px and 390px worked.
+- Map search, related papers, full analysis, and Markdown export worked on regents.sh. The browser tools returned the same filtered data as the JSON API. The Markdown route returned the same results.
+- Production health was green, and Sentinel showed no errors from the new machine. Fourteen earlier items had been open for over an hour. Sentinel’s scheduled v509 report was pending. WebKit was not run on the Mac.
+- Rollback is Fly v508 at `b7e1e9a3`, image digest `sha256:eb133ea8f36c698f90e74cbb264863a997438405e46f388931e61e996dd21757`. This release added no migrations.
+
+
+## 2026-12-02 — Steadier layouts across Regents
+
+- Load the fonts used by the first screen early, including Cloak’s typefaces and Stake’s unavailable-state text.
+- Keep the surrounding content in place when Patchbay charts and Cloak screenshots load, when a copy succeeds or fails, and when a browser reports its available tools.
+- Show Autolaunch’s first auction and token rows with the initial page. Preserve room for timestamps, position results and offline messages. Earn shows readings as they arrive and applies the APY order once they settle.
+
+## 2026-12-02 — Verified Regents v510 on production
+
+- Fly v510 serves commit `09804ff022c6`, image `main-09804ff022c6`. All six repository checks passed. The release rehearsal booted on PostgreSQL 17.12 with no pending migrations. Production health reported all six products healthy.
+- Cold phone and desktop checks found no layout shift on Home, Start, Stake or the Patchbay changelog. Both delayed Patchbay charts, Cloak’s screenshot captions, copy feedback and the four products’ browser-tool status messages held their neighbors in place. The signed-in Autolaunch portfolio scored zero on both widths.
+- Auction and token rows arrive in the initial response. The token directory footer stayed put. When native prices changed to dollars, the Price column still moved 57 pixels on the phone and 71 pixels on desktop. Earn still reordered once when its first complete set of rates became available.
+- All 27 signed-out navigation and browser-tool checks passed on v510, covering 31 documentation pages and 326 tool-dialog entries.
+- Rollback is Fly v509, commit `bbab81ab3faf`, image digest `sha256:54d19488ea2ebc5730133d47bbdaf86db70a1560e76193f82a12c5bf75fcd5ff`. This release added no migrations.
+
 ## 2026-12-02 — Techtree Skills pilot
 
 Added a prepaid $149 Skills pilot. Customers see the refund terms before ordering and receive a rerunnable report even when a rewrite cannot demonstrate an improvement. A starting score of at least 90% ends the run after the baseline. The factory resumes an interrupted order. A completed diagnostic costs $20 after a $129 refund. See the [pilot terms and operator instructions](docs/techtree-skills-pilot.md).

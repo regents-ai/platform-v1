@@ -184,7 +184,7 @@ defmodule RegentsWeb.Autolaunch.RobinhoodAuctionLive do
       class="autolaunch-page auction-page auction-next"
     >
       <header class="autolaunch-heading">
-        <.link navigate="/autolaunch/auctions" class="market-back">← Auctions</.link>
+        <.link navigate={@list_path} class="market-back">← Auctions</.link>
         <Regent.Structure.section_bar>
           <h1 class="rg-section-bar__label">
             {@launch.title}<span :if={!same_name?(@launch.title, @launch.token_symbol)}> · {@launch.token_symbol}</span>
@@ -532,18 +532,16 @@ defmodule RegentsWeb.Autolaunch.RobinhoodAuctionLive do
     socket = socket |> assign(:launch, nil) |> reload_launch() |> load_history(true)
     launch = socket.assigns.launch
 
+    connections =
+      case LiveListings.initial_read(fn ->
+             {:ok, launch && connections_for(launch, creator_connections_for([launch]))}
+           end) do
+        {:ok, result} -> AsyncResult.ok(result)
+        {:error, reason} -> AsyncResult.failed(AsyncResult.loading(), {:error, reason})
+      end
+
     socket
-    |> assign_async(
-      :creator_connections,
-      fn ->
-        {:ok,
-         %{
-           creator_connections:
-             launch && connections_for(launch, creator_connections_for([launch]))
-         }}
-      end,
-      reset: true
-    )
+    |> assign(:creator_connections, connections)
     |> load_book(true)
   end
 

@@ -59,6 +59,12 @@ You do **not** need to switch your global Security Profile to `Local Mac only` j
 
 **Smart Private Cloud Failover guarantee:** Cloak's opt-in Smart Failover **only** activates when an app's primary route is a cloud rail (`primary.isCloud == true`). **Smart Failover can never jump off `Local ($0)` to a cloud rail.** An app bound to `Local ($0)` stays 100% on-device unless you explicitly check a cloud route inside that app's **Rules… → Allowed fallback routes**.
 
+### Switch one connected app between local and cloud
+
+In **Settings → Connected Apps**, click **Pin** beside Claude Code or another connected app. Open the Cloak menu in the macOS menu bar and find the app under **Private cloud through Cloak**. If prompted, choose a cloud provider for that app.
+
+Switch private cloud **off** to keep that app’s new requests on this Mac. Switch it **on** to restore its saved cloud rules. Your other apps keep their own settings. To stop requests from every connected app, click **Pause apps**.
+
 ## 4. Auth Environment Variables (`ANTHROPIC_API_KEY` vs `ANTHROPIC_AUTH_TOKEN`)
 
 CloakDoor accepts your `cloak-<64 hex>` key in **either** header:

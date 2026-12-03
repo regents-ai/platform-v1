@@ -3,6 +3,8 @@ defmodule RegentsWeb.PaperProDailyLive do
   use Phoenix.Component
 
   alias Phoenix.LiveView.JS
+  alias RegentsWeb.Components.PaperActivityCalendar
+  alias RegentsWeb.PaperProDaily.{Discovery, Reading}
 
   @analysis_prompt """
   Please read and analyze this paper in full: [paper link]
@@ -18,12 +20,12 @@ defmodule RegentsWeb.PaperProDailyLive do
   Be honest in all responses.
   """
 
-  attr :paper, :map, default: nil
-  attr :research_list, :list, required: true
-  attr :research_list_expanded?, :boolean, required: true
-  attr :streams, :map, required: true
-  attr :more?, :boolean, required: true
-  attr :shown, :integer, required: true
+  attr(:paper, :map, default: nil)
+  attr(:research_list, :list, required: true)
+  attr(:research_list_expanded?, :boolean, required: true)
+  attr(:streams, :map, required: true)
+  attr(:more?, :boolean, required: true)
+  attr(:shown, :integer, required: true)
 
   def page(assigns) do
     assigns = assign(assigns, :analysis_prompt, @analysis_prompt)
@@ -74,6 +76,12 @@ defmodule RegentsWeb.PaperProDailyLive do
           </div>
         </header>
 
+        <PaperActivityCalendar.render
+          id="paper-list-activity"
+          papers={@research_list}
+          mode={:list}
+        />
+
         <nav
           :if={@research_list != []}
           id="paper-daily-research"
@@ -93,7 +101,7 @@ defmodule RegentsWeb.PaperProDailyLive do
               :for={{paper, index} <- Enum.with_index(@research_list)}
               hidden={!@research_list_expanded? && index >= 5}
             >
-              <.link patch={"/paper-pro-daily/#{paper.target}"} data-paper-link>{paper.title}</.link>
+              <.link patch={"/paper-pro-daily/#{paper.anchor}"} data-paper-link>{paper.title}</.link>
             </li>
           </ol>
           <p
@@ -176,6 +184,14 @@ defmodule RegentsWeb.PaperProDailyLive do
         mounted() {
           this.reading = this.el.dataset.paper
           this.scroller = this.el.closest("#app-shell-scroller")
+          this.rememberDay = event => {
+            const link = event.target instanceof Element && event.target.closest("[data-paper-link]")
+            if (link) this.activityOrigin = {
+              href: link.getAttribute("href"),
+              day: link.dataset.activityDay
+            }
+          }
+          this.el.addEventListener("click", this.rememberDay, true)
           this.remember = () => {
             if (this.el.dataset.paper) return
             this.scroll = {
@@ -197,8 +213,16 @@ defmodule RegentsWeb.PaperProDailyLive do
             document.getElementById("paper-reading-title")?.focus({preventScroll: true})
             this.el.scrollIntoView({block: "start", behavior: "instant"})
           } else if (this.scroll) {
-            const link = this.el.querySelector(`[data-paper-link][href="/paper-pro-daily/${previous}"]`)
-            link?.focus({preventScroll: true})
+            const href = `/paper-pro-daily/${previous}`
+            const day = this.activityOrigin?.href === href && this.activityOrigin.day
+            const trigger = day && this.el.querySelector(
+              `[data-activity-cell][data-activity-day="${CSS.escape(day)}"]`
+            )
+            const listLink = this.el.querySelector(
+              `#paper-daily-research-list [data-paper-link][href="${href}"]`
+            )
+            const returnFocus = trigger || listLink
+            returnFocus?.focus({preventScroll: true})
             const list = document.getElementById("paper-daily-research-list")
             if (list) list.scrollTop = this.scroll.list
             this.scroller.scrollTop = this.scroll.shell
@@ -207,6 +231,7 @@ defmodule RegentsWeb.PaperProDailyLive do
         },
         destroyed() {
           window.removeEventListener("phx:before-navigate", this.remember)
+          this.el.removeEventListener("click", this.rememberDay, true)
         }
       }
     </script>
@@ -242,125 +267,268 @@ defmodule RegentsWeb.PaperProDailyLive do
     """
   end
 
-  attr :graph, :map, required: true
-  attr :selected, :map, default: nil
+  attr(:exploration, :map, required: true)
+  attr(:selected, :map, default: nil)
+  attr(:preview, :map, default: nil)
+  attr(:focus?, :boolean, default: false)
+  attr(:filter_error?, :boolean, default: false)
 
   def map(assigns) do
+    %{graph: graph, results: results, filters: filters} = assigns.exploration
+    nodes = Map.new(graph.nodes, &{&1.id, &1})
+    matches = MapSet.new(results, & &1.id)
+    preview_id = if assigns.preview, do: assigns.preview.id
+
+    connections =
+      if assigns.focus?, do: connections(graph.relationships, nodes, preview_id), else: []
+
+    pattern = highlight_pattern(filters.q)
+
+    assigns =
+      assign(assigns,
+        graph: graph,
+        results: results,
+        filters: filters,
+        pattern: pattern,
+        matches: matches,
+        counts: Enum.frequencies_by(results, & &1.topic),
+        filtering?: map_size(Discovery.params(filters)) > 0,
+        connections: connections,
+        connected_ids: MapSet.new(connections, & &1.node.id)
+      )
+
     ~H"""
     <section class="paper-map rg-sheet" aria-labelledby="paper-map-title">
       <header class="paper-map__intro">
         <div>
           <p class="paper-map__collection">Paper Pro Daily</p>
           <h1 id="paper-map-title">Research Map</h1>
-          <p>Explore the archive by topic. Each point opens a paper and its analysis.</p>
+          <p>Find a paper or explore the archive by topic.</p>
         </div>
         <.view_switch active={:map} />
       </header>
 
-      <p :if={@graph.nodes == []}>No papers yet.</p>
-      <figure :if={@graph.nodes != []} class="paper-map__figure">
-        <div
-          id="paper-map"
-          class="paper-map__board"
-          phx-hook="PaperMap"
-          phx-mounted={JS.ignore_attributes(["data-map-ready"])}
+      <div
+        id="paper-map-explore"
+        class="paper-map__figure"
+        phx-hook="PaperMap"
+        phx-mounted={JS.ignore_attributes(["data-map-ui-ready", "data-map-sheet-open"])}
+        data-map-query={@filters.q}
+        data-map-filtering={to_string(@filtering?)}
+        data-map-focused={to_string(@focus?)}
+      >
+        <PaperActivityCalendar.render
+          id="paper-map-activity"
+          papers={@graph.nodes}
+          mode={:map}
+        />
+
+        <.map_filters
+          filters={@filters}
+          graph={@graph}
+          counts={@counts}
+          filtering?={@filtering?}
+          error?={@filter_error?}
+        />
+
+        <Regent.Primitives.button
+          id="paper-map-browse"
+          class="paper-map__sheet-open"
+          variant="secondary"
+          arrow={false}
+          data-map-sheet="open"
+          aria-controls="paper-map-browser"
+          aria-expanded="false"
+          phx-mounted={JS.ignore_attributes(["aria-expanded", "hidden"])}
+          hidden
         >
-          <canvas id="paper-map-canvas" data-map-canvas phx-update="ignore" aria-hidden="true"></canvas>
+          <Regent.Icons.icon name="list" /> Browse {paper_count(length(@results))}
+        </Regent.Primitives.button>
 
-          <p id="paper-map-help" class="paper-map__help">
-            Drag to move. Scroll or pinch to zoom.
-          </p>
-
-          <div class="paper-map__controls" aria-label="Map controls" role="group">
-            <button type="button" data-map-control="out" aria-label="Zoom out">
-              <Regent.Icons.icon name="minus" />
-            </button>
-            <output id="paper-map-zoom" phx-update="ignore" data-map-zoom aria-label="Zoom">100%</output>
-            <button type="button" data-map-control="in" aria-label="Zoom in">
-              <Regent.Icons.icon name="plus" />
-            </button>
-            <button type="button" data-map-control="reset" aria-label="Reset view">
-              <Regent.Icons.icon name="scan" />
-            </button>
-          </div>
-
+        <div class="paper-map__layout">
           <div
-            class="paper-map__viewport"
-            data-map-viewport
-            tabindex="0"
-            role="region"
-            aria-label="Paper network"
-            aria-describedby="paper-map-help"
+            id="paper-map"
+            class="paper-map__board"
+            data-map-board
+            phx-mounted={JS.ignore_attributes(["data-map-ready"])}
           >
-            <svg
-              class="paper-map__svg"
-              data-map-svg
-              viewBox="-420 -420 840 840"
-              xmlns="http://www.w3.org/2000/svg"
+            <canvas id="paper-map-canvas" data-map-canvas phx-update="ignore" aria-hidden="true"></canvas>
+
+            <p :if={@graph.nodes != []} id="paper-map-help" class="paper-map__help">
+              Drag to move. Scroll or pinch to zoom.
+            </p>
+            <p :if={@graph.nodes == []} id="paper-map-help" class="paper-map__help">
+              No published papers yet.
+            </p>
+
+            <div class="paper-map__controls" aria-label="Map controls" role="group">
+              <button type="button" data-map-control="out" aria-label="Zoom out">
+                <Regent.Icons.icon name="minus" />
+              </button>
+              <output id="paper-map-zoom" phx-update="ignore" data-map-zoom aria-label="Zoom">
+                100%
+              </output>
+              <button type="button" data-map-control="in" aria-label="Zoom in">
+                <Regent.Icons.icon name="plus" />
+              </button>
+              <button type="button" data-map-control="reset" aria-label="Reset view">
+                <Regent.Icons.icon name="scan" />
+              </button>
+            </div>
+
+            <div
+              class="paper-map__viewport"
+              data-map-viewport
+              tabindex="0"
+              role="region"
+              aria-label="Paper network"
+              aria-describedby="paper-map-help"
             >
-              <g
-                id="paper-map-world"
-                data-map-world
-                phx-mounted={JS.ignore_attributes(["transform"])}
+              <svg
+                class="paper-map__svg"
+                data-map-svg
+                viewBox="-420 -420 840 840"
+                xmlns="http://www.w3.org/2000/svg"
               >
-                <g class="paper-map__rings" aria-hidden="true">
-                  <circle :for={r <- [72, 144, 216, 288, 360]} r={r} />
-                  <path d="M-378 0h756M0-378v756" />
-                  <circle r="4" class="paper-map__center" />
-                </g>
-                <g class="paper-map__edges" aria-hidden="true">
-                  <line
-                    :for={edge <- @graph.edges}
-                    x1={edge.x1}
-                    y1={edge.y1}
-                    x2={edge.x2}
-                    y2={edge.y2}
-                    data-kind={edge.kind}
-                    data-topic={edge.topic}
-                  />
-                </g>
-                <g :for={topic <- @graph.clusters} data-topic={topic.key} aria-hidden="true">
-                  <circle class="paper-map__hub" cx={topic.x} cy={topic.y} r="15" />
-                  <circle class="paper-map__hub-core" cx={topic.x} cy={topic.y} r="4" />
-                  <text class="paper-map__topic-label" x={topic.label_x} y={topic.label_y}>
-                    {topic.label}
-                  </text>
-                </g>
-                <a
-                  :for={node <- @graph.nodes}
-                  id={"map-node-#{node.id}"}
-                  class="paper-map__node"
-                  href={"/paper-pro-daily/#{node.anchor}"}
-                  data-map-paper={node.id}
-                  data-topic={node.topic}
-                  data-title={node.title}
-                  data-byline={node.byline}
-                  data-date={Calendar.strftime(node.date, "%b %-d, %Y")}
-                  aria-label={node.title}
-                  aria-haspopup="dialog"
+                <g
+                  id="paper-map-world"
+                  data-map-world
+                  phx-mounted={JS.ignore_attributes(["transform"])}
                 >
-                  <circle class="paper-map__hit" cx={node.x} cy={node.y} r="13" />
-                  <circle class="paper-map__point" cx={node.x} cy={node.y} r="5" />
-                </a>
-              </g>
-            </svg>
+                  <g class="paper-map__rings" aria-hidden="true">
+                    <circle :for={r <- [72, 144, 216, 288, 360]} r={r} />
+                    <path d="M-378 0h756M0-378v756" />
+                    <circle r="4" class="paper-map__center" />
+                  </g>
+                  <g class="paper-map__edges" aria-hidden="true">
+                    <line
+                      :for={edge <- @graph.edges}
+                      x1={edge.x1}
+                      y1={edge.y1}
+                      x2={edge.x2}
+                      y2={edge.y2}
+                      data-kind={edge.kind}
+                      data-topic={edge.topic}
+                    />
+                  </g>
+                  <g :for={topic <- @graph.clusters} data-topic={topic.key} aria-hidden="true">
+                    <circle class="paper-map__hub" cx={topic.x} cy={topic.y} r="15" />
+                    <circle class="paper-map__hub-core" cx={topic.x} cy={topic.y} r="4" />
+                    <text class="paper-map__topic-label" x={topic.label_x} y={topic.label_y}>
+                      {topic.label}
+                    </text>
+                  </g>
+                  <g class="paper-map__related-lines" aria-hidden="true">
+                    <line
+                      :for={connection <- @connections}
+                      x1={connection.origin.x}
+                      y1={connection.origin.y}
+                      x2={connection.node.x}
+                      y2={connection.node.y}
+                    />
+                  </g>
+                  <a
+                    :for={node <- @graph.nodes}
+                    id={"map-node-#{node.id}"}
+                    class={[
+                      "paper-map__node",
+                      @filtering? && MapSet.member?(@matches, node.id) && "is-match",
+                      !MapSet.member?(@matches, node.id) && "is-muted",
+                      MapSet.member?(@connected_ids, node.id) && "is-related",
+                      @preview && @preview.id == node.id && "is-previewed"
+                    ]}
+                    href={"/paper-pro-daily/#{node.anchor}"}
+                    data-map-paper={node.id}
+                    data-topic={node.topic}
+                    data-title={node.title}
+                    data-byline={node.byline}
+                    data-date={Calendar.strftime(node.date, "%b %-d, %Y")}
+                    data-recent={node.recent?}
+                    aria-label={node.title}
+                    aria-haspopup="dialog"
+                    tabindex={if MapSet.member?(@matches, node.id), do: "0", else: "-1"}
+                  >
+                    <circle
+                      :if={node.recent?}
+                      class="paper-map__recent"
+                      cx={node.x}
+                      cy={node.y}
+                      r="8"
+                    />
+                    <circle class="paper-map__hit" cx={node.x} cy={node.y} r="13" />
+                    <circle class="paper-map__point" cx={node.x} cy={node.y} r="5" />
+                  </a>
+                </g>
+              </svg>
+            </div>
+
+            <div id="paper-map-tip" class="paper-map__tip" phx-update="ignore" data-map-tip hidden>
+              <strong data-map-tip-title></strong>
+              <span data-map-tip-meta></span>
+            </div>
           </div>
 
-          <div id="paper-map-tip" class="paper-map__tip" phx-update="ignore" data-map-tip hidden>
-            <strong data-map-tip-title></strong>
-            <span data-map-tip-meta></span>
-          </div>
+          <aside
+            id="paper-map-browser"
+            class="paper-map__browser"
+            aria-labelledby="paper-map-results-title"
+            tabindex="-1"
+          >
+            <header class="paper-map__browser-heading">
+              <div>
+                <h2 id="paper-map-results-title">Papers</h2>
+                <p id="paper-map-count" role="status">
+                  {paper_count(length(@results))}
+                  <span :if={@filtering?}>of {length(@graph.nodes)}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                class="paper-map__sheet-close"
+                data-map-sheet="close"
+                aria-label="Close papers panel"
+              >
+                <Regent.Icons.icon name="x" />
+              </button>
+            </header>
+            <div class="paper-map__browser-scroll" tabindex="0" aria-label="Paper results">
+              <.map_preview
+                :if={@preview}
+                paper={@preview}
+                focus?={@focus?}
+                connections={@connections}
+              />
+              <p :if={@filtering? and @results == []} class="paper-map__empty">
+                No papers match these filters.
+                <.link patch="/paper-pro-daily/map" data-map-filter="clear">Clear filters</.link>
+              </p>
+              <ol class="paper-map__results" id="paper-map-results">
+                <.map_result
+                  :for={result <- @results}
+                  paper={result}
+                  pattern={@pattern}
+                  current?={@focus? && @preview && @preview.id == result.id}
+                />
+              </ol>
+            </div>
+          </aside>
         </div>
 
-        <figcaption class="paper-map__caption">
-          <p><strong>{length(@graph.nodes)} papers</strong> · Lines show topical links.</p>
-          <ul class="paper-map__legend" aria-label="Topics">
-            <li :for={topic <- @graph.clusters} data-topic={topic.key}>
-              <span aria-hidden="true"></span>{topic.label}<small>{topic.count}</small>
-            </li>
-          </ul>
-        </figcaption>
-      </figure>
+        <div class="paper-map__caption">
+          <p :if={@graph.nodes != []} class="paper-map__caption-key">
+            <span class="paper-map__recent-key" aria-hidden="true"></span> Posted in the last 7 days
+          </p>
+          <nav class="paper-map__export" aria-label="Map data">
+            <Regent.Primitives.copy_button
+              id="paper-map-export"
+              url={map_url(@filters, "/paper-pro-daily/map.md")}
+            >
+              Copy Results as Markdown
+            </Regent.Primitives.copy_button>
+            <a href={map_url(@filters, "/api/v1/reading/papers/map")}>Map JSON</a>
+          </nav>
+        </div>
+      </div>
 
       <Regent.Structure.dialog
         :if={@selected}
@@ -382,7 +550,298 @@ defmodule RegentsWeb.PaperProDailyLive do
     """
   end
 
-  attr :active, :atom, required: true
+  attr(:filters, :map, required: true)
+  attr(:graph, :map, required: true)
+  attr(:counts, :map, required: true)
+  attr(:filtering?, :boolean, required: true)
+  attr(:error?, :boolean, required: true)
+
+  defp map_filters(assigns) do
+    ~H"""
+    <form
+      id="paper-map-search-form"
+      class="paper-map__filters"
+      action="/paper-pro-daily/map"
+      method="get"
+      phx-submit="map_filters"
+    >
+      <label class="paper-map__search">
+        <Regent.Icons.icon name="search" />
+        <span class="visually-hidden">Search papers</span>
+        <input
+          id="paper-map-search"
+          type="search"
+          name="q"
+          value={@filters.q}
+          maxlength="120"
+          autocomplete="off"
+          placeholder="Search titles, authors, or analysis"
+          aria-describedby="paper-map-search-help"
+          phx-debounce="180"
+          phx-change="map_filter_field"
+          aria-controls="paper-map-results"
+        />
+      </label>
+      <span id="paper-map-search-help" class="visually-hidden">
+        Search titles, authors, topics, and analysis openings.
+      </span>
+      <input :if={@filters.topic} type="hidden" name="topic" value={@filters.topic} />
+      <input :if={@filters.latest} type="hidden" name="latest" value="1" />
+
+      <details
+        id="paper-map-dates"
+        class="paper-map__dates"
+        phx-mounted={JS.ignore_attributes(["open"])}
+      >
+        <summary>
+          <Regent.Icons.icon name="calendar" />
+          {if @filters.from || @filters.to, do: "Date range set", else: "Date range"}
+        </summary>
+        <div class="paper-map__date-inputs">
+          <label>From
+          <input
+            name="from"
+            type="date"
+            phx-debounce="blur"
+            phx-change="map_filter_field"
+            value={@filters.from}
+          /></label>
+          <label>To
+          <input
+            name="to"
+            type="date"
+            phx-debounce="blur"
+            phx-change="map_filter_field"
+            value={@filters.to}
+          /></label>
+          <Regent.Primitives.button type="submit" variant="secondary" arrow={false}>
+            Apply
+          </Regent.Primitives.button>
+        </div>
+      </details>
+
+      <.link
+        :if={@filtering?}
+        patch="/paper-pro-daily/map"
+        class="paper-map__clear"
+        data-map-filter="clear"
+      >
+        Clear filters
+      </.link>
+    </form>
+
+    <p :if={@error?} class="paper-map__filter-error" role="alert">
+      Enter a valid search and date range. The end date must be on or after the start date.
+    </p>
+
+    <nav aria-label="Filter papers">
+      <ul class="paper-map__legend">
+        <li>
+          <.link
+            data-map-filter="latest"
+            patch={map_url(%{@filters | latest: !@filters.latest})}
+            aria-current={if @filters.latest, do: "true"}
+            title="Papers posted in the last seven UTC days"
+          >
+            <Regent.Icons.icon name="calendar" /> Latest
+          </.link>
+        </li>
+        <li :for={topic <- @graph.clusters} data-topic={topic.key}>
+          <.link
+            data-map-filter={topic.key}
+            patch={map_url(%{@filters | topic: if(@filters.topic != topic.key, do: topic.key)})}
+            aria-current={if @filters.topic == topic.key, do: "true"}
+          >
+            <span aria-hidden="true"></span>{topic.label}
+            <small aria-label={paper_count(Map.get(@counts, topic.key, 0))}>
+              {Map.get(@counts, topic.key, 0)}
+            </small>
+          </.link>
+        </li>
+      </ul>
+    </nav>
+    """
+  end
+
+  attr(:paper, :map, required: true)
+  attr(:pattern, :any, default: nil)
+  attr(:current?, :boolean, default: false)
+
+  defp map_result(assigns) do
+    ~H"""
+    <li
+      id={"map-result-#{@paper.id}"}
+      class="paper-map__result"
+      data-map-current={to_string(@current?)}
+    >
+      <div>
+        <p class="paper-map__result-meta">
+          <time datetime={Date.to_iso8601(@paper.date)}>
+            {Calendar.strftime(@paper.date, "%b %-d, %Y")}
+          </time>
+          <span :if={@paper.authors != []}>{Reading.byline(@paper)}</span>
+        </p>
+        <a href={@paper.url} data-map-open={@paper.id} aria-haspopup="dialog">
+          <.highlighted text={@paper.title} pattern={@pattern} />
+        </a>
+        <p
+          :if={@pattern && @paper.match_excerpt && @paper.match_excerpt != @paper.title}
+          class="paper-map__result-excerpt"
+        >
+          <.highlighted text={@paper.match_excerpt} pattern={@pattern} />
+        </p>
+      </div>
+      <button
+        type="button"
+        data-map-locate={@paper.id}
+        aria-label={"Locate #{@paper.title} on map"}
+        title="Locate on map"
+      >
+        <Regent.Icons.icon name="scan" />
+      </button>
+    </li>
+    """
+  end
+
+  attr(:paper, :map, required: true)
+  attr(:connections, :list, required: true)
+  attr(:focus?, :boolean, required: true)
+
+  defp map_preview(assigns) do
+    ~H"""
+    <article
+      id="paper-map-preview"
+      class="paper-map__preview"
+      data-map-preview={@paper.id}
+      aria-labelledby="paper-map-preview-title"
+      tabindex="-1"
+    >
+      <div class="paper-map__preview-heading">
+        <img src={@paper.cover_path} alt={@paper.cover_alt || ""} />
+        <div>
+          <p class="paper-map__result-meta">
+            <time datetime={Date.to_iso8601(@paper.date)}>
+              {Calendar.strftime(@paper.date, "%b %-d, %Y")}
+            </time>
+            <span :if={@paper.authors != []}>{Reading.byline(@paper)}</span>
+          </p>
+          <h3 id="paper-map-preview-title">{@paper.title}</h3>
+        </div>
+        <button
+          :if={@focus?}
+          type="button"
+          class="paper-map__preview-clear"
+          data-map-clear-focus
+          phx-click="clear_map_focus"
+          aria-label="Clear selected paper"
+        >
+          <Regent.Icons.icon name="x" />
+        </button>
+      </div>
+      <p :if={@paper.preview} class="paper-map__takeaway">
+        <span>From the analysis</span>
+        {@paper.preview}
+      </p>
+      <a
+        href={@paper.url}
+        data-map-open={@paper.id}
+        aria-haspopup="dialog"
+        class="rg-button rg-button--primary rg-button--no-arrow"
+      >
+        Open Analysis <Regent.Icons.icon name="arrow-up-right" />
+      </a>
+      <div :if={@connections != []} class="paper-map__connections">
+        <h4>Related papers</h4>
+        <ul>
+          <li :for={connection <- @connections}>
+            <a
+              href={"/paper-pro-daily/#{connection.node.anchor}"}
+              data-map-locate={connection.node.id}
+            >
+              {connection.node.title}
+            </a>
+            <p>{connection.reason}</p>
+          </li>
+        </ul>
+      </div>
+    </article>
+    """
+  end
+
+  attr(:text, :string, required: true)
+  attr(:pattern, :any, default: nil)
+
+  defp highlighted(assigns) do
+    fragments =
+      for {text, match?} <- highlighted_parts(assigns.text, assigns.pattern) do
+        {:safe, escaped} = Phoenix.HTML.html_escape(text)
+        if match?, do: ["<mark>", escaped, "</mark>"], else: escaped
+      end
+
+    assigns = assign(assigns, :marked_text, {:safe, fragments})
+
+    ~H"""
+    {@marked_text}
+    """
+  end
+
+  defp highlighted_parts(text, nil), do: [{text, false}]
+
+  defp highlighted_parts(text, pattern) do
+    pattern
+    |> Regex.split(String.normalize(text, :nfc), include_captures: true)
+    |> Enum.with_index(fn part, index -> {part, rem(index, 2) == 1} end)
+  end
+
+  defp highlight_pattern(nil), do: nil
+
+  defp highlight_pattern(query) do
+    words =
+      Regex.scan(~r/[\p{L}\p{N}]+/u, String.normalize(query, :nfc))
+      |> List.flatten()
+      |> Enum.uniq()
+      |> Enum.sort_by(&String.length/1, :desc)
+
+    case words do
+      [] -> nil
+      _ -> Regex.compile!("(" <> Enum.map_join(words, "|", &Regex.escape/1) <> ")", "iu")
+    end
+  end
+
+  defp connections(_links, _nodes, nil), do: []
+
+  defp connections(links, nodes, id) do
+    origin = Map.get(nodes, id)
+
+    links
+    |> Enum.flat_map(fn
+      %{source_id: ^id, target_id: target, reason: reason} ->
+        connect(origin, nodes[target], reason)
+
+      %{target_id: ^id, source_id: source, reason: reason} ->
+        connect(origin, nodes[source], reason)
+
+      _ ->
+        []
+    end)
+    |> Enum.take(5)
+  end
+
+  defp connect(nil, _target, _reason), do: []
+  defp connect(_origin, nil, _reason), do: []
+  defp connect(origin, target, reason), do: [%{origin: origin, node: target, reason: reason}]
+
+  defp map_url(filters, path \\ "/paper-pro-daily/map") do
+    case filters |> Discovery.params() |> URI.encode_query() do
+      "" -> path
+      query -> path <> "?" <> query
+    end
+  end
+
+  defp paper_count(1), do: "1 paper"
+  defp paper_count(count), do: "#{count} papers"
+
+  attr(:active, :atom, required: true)
 
   defp view_switch(assigns) do
     ~H"""
@@ -397,8 +856,8 @@ defmodule RegentsWeb.PaperProDailyLive do
     """
   end
 
-  attr :id, :string, required: true
-  attr :papers, :list, required: true
+  attr(:id, :string, required: true)
+  attr(:papers, :list, required: true)
 
   # A day with several papers opens with a choice of them above the first one;
   # choosing another shows it in the first one's place, at once in the page and
@@ -467,10 +926,10 @@ defmodule RegentsWeb.PaperProDailyLive do
       else: title
   end
 
-  attr :id, :string, required: true
-  attr :paper, :map, required: true
-  attr :standalone, :boolean, default: false
-  attr :full?, :boolean, default: false
+  attr(:id, :string, required: true)
+  attr(:paper, :map, required: true)
+  attr(:standalone, :boolean, default: false)
+  attr(:full?, :boolean, default: false)
 
   defp paper(assigns) do
     assigns = assign(assigns, :full?, assigns.full? || assigns.standalone)
@@ -557,10 +1016,10 @@ defmodule RegentsWeb.PaperProDailyLive do
     """
   end
 
-  attr :id, :string, required: true
-  attr :text, :string, required: true
-  attr :icon, :string, required: true
-  slot :inner_block, required: true
+  attr(:id, :string, required: true)
+  attr(:text, :string, required: true)
+  attr(:icon, :string, required: true)
+  slot(:inner_block, required: true)
 
   defp icon_copy(assigns) do
     ~H"""

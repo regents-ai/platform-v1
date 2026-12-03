@@ -550,6 +550,8 @@ defmodule RegentsWeb.PublicDocuments do
 
   def markdown_twin(path), do: path <> ".md"
 
+  defp markdown_available?("/paper-pro-daily/map"), do: true
+
   defp markdown_available?("/articles/" <> slug), do: valid_article_slug?(slug)
 
   defp markdown_available?(path), do: not private_route?(path) and path in documents()
@@ -1281,17 +1283,17 @@ defmodule RegentsWeb.PublicDocuments do
     "/redeem" => ~D[2026-11-14],
     "/redeem/gallery" => ~D[2026-11-14],
     "/siwa" => ~D[2026-11-24],
-    "/cloak" => ~D[2026-12-01],
-    "/cloak/download/mac" => ~D[2026-12-01],
-    "/cloak/install" => ~D[2026-12-01],
+    "/cloak" => ~D[2026-12-02],
+    "/cloak/download/mac" => ~D[2026-12-02],
+    "/cloak/install" => ~D[2026-12-02],
     "/docs" => ~D[2026-11-30],
     "/docs/agent-reads" => ~D[2026-11-25],
     "/docs/claims" => ~D[2026-10-29],
     "/docs/cli" => ~D[2026-11-30],
     "/docs/cloak" => ~D[2026-12-01],
     "/docs/cloak/reference" => ~D[2026-12-01],
-    "/docs/cloak/claude-code" => ~D[2026-12-01],
-    "/docs/cloak/install" => ~D[2026-12-01],
+    "/docs/cloak/claude-code" => ~D[2026-12-02],
+    "/docs/cloak/install" => ~D[2026-12-02],
     "/docs/cloak/wallets" => ~D[2026-12-01],
     "/docs/contracts" => ~D[2026-11-23],
     "/docs/cutover" => ~D[2026-11-24],

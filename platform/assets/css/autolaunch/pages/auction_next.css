@@ -3,6 +3,11 @@
    recorded prices over the schedule, the price ladder and bid receipts. */
 
 .auction-next-overview { display: grid; gap: 16px; margin-block-end: 28px; min-width: 0; }
+/* The Robinhood stage rail and three figures replace this region together. */
+#autolaunch-robinhood-auction .auction-next-overview { min-block-size: 16rem; align-content: start; }
+@media (max-width: 48rem) {
+  #autolaunch-robinhood-auction .auction-next-overview { min-block-size: 35.5rem; }
+}
 .auction-next-source { margin: 0; color: var(--color-fg-muted); font-size: .75rem; line-height: 1.5; }
 .auction-next-lead { margin: 0; color: var(--color-fg-muted); font-size: .875rem; line-height: 1.5; }
 .auction-next-note { margin: 0; padding: 12px 14px; border-radius: var(--radius-md); background: var(--color-success-tint); font-size: .875rem; line-height: 1.5; }

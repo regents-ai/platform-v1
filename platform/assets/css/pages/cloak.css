@@ -1725,6 +1725,9 @@
 
 .cloak-copy-btn,
 .cloak-copy-icon {
+  /* Keep the command and its button still through all clipboard feedback labels. */
+  min-inline-size: 8.5em;
+  white-space: nowrap;
   padding: 4px 10px;
   border: 1px solid rgb(255 255 255 / 0.14);
   border-radius: 6px;

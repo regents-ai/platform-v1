@@ -15,6 +15,18 @@ defmodule Regents.PaperProDaily.Paper do
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
+  @summary_fields [
+    :id,
+    :date,
+    :title,
+    :authors,
+    :arxiv_url,
+    :chatgpt_url,
+    :author,
+    :picture_alt,
+    :updated_at
+  ]
+
   @fields [
     :date,
     :title,
@@ -68,17 +80,7 @@ defmodule Regents.PaperProDaily.Paper do
     read :feed do
       prepare build(
                 sort: [date: :desc, inserted_at: :asc, id: :asc],
-                select: [
-                  :id,
-                  :date,
-                  :title,
-                  :authors,
-                  :arxiv_url,
-                  :chatgpt_url,
-                  :author,
-                  :picture_alt,
-                  :updated_at
-                ]
+                select: @summary_fields
               )
 
       pagination do
@@ -87,6 +89,14 @@ defmodule Regents.PaperProDaily.Paper do
         default_limit 10
         max_page_size 50
       end
+    end
+
+    read :discovery do
+      prepare build(
+                sort: [date: :desc, inserted_at: :asc, id: :asc],
+                select: @summary_fields,
+                load: [:discovery_opening]
+              )
     end
 
     read :details do
@@ -155,6 +165,10 @@ defmodule Regents.PaperProDaily.Paper do
     attribute :picture_type, :string, allow_nil?: false
     attribute :picture_alt, :string, allow_nil?: false, public?: true
     timestamps()
+  end
+
+  calculations do
+    calculate :discovery_opening, :string, expr(fragment("left(?, 4400)", answer))
   end
 
   postgres do

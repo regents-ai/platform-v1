@@ -25,6 +25,15 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
   def board_path(@default_fleet), do: "/keyfleet/trading"
   def board_path(fleet_id), do: "/keyfleet/fleets/#{fleet_id}/trading"
 
+  defp filtered_board_path(path, horizon, state) do
+    query =
+      for {name, value} <- [horizon: horizon != "3h" && horizon, state: state],
+          value,
+          do: {name, value}
+
+    if query == [], do: path, else: path <> "?" <> URI.encode_query(query)
+  end
+
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
@@ -92,19 +101,13 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
 
   @impl true
   def handle_event("select_horizon", %{"horizon" => raw}, socket) do
-    horizon = parse_horizon(raw)
-
-    {:noreply,
-     socket
-     |> assign(:horizon, horizon)
-     |> load_board(ShellLive.human_actor(socket))}
+    %{current_path: path, state_filter: state} = socket.assigns
+    {:noreply, push_patch(socket, to: filtered_board_path(path, parse_horizon(raw), state))}
   end
 
   def handle_event("select_state", %{"state" => raw}, socket) do
-    {:noreply,
-     socket
-     |> assign(:state_filter, parse_state(raw))
-     |> load_board(ShellLive.human_actor(socket))}
+    %{current_path: path, horizon: horizon} = socket.assigns
+    {:noreply, push_patch(socket, to: filtered_board_path(path, horizon, parse_state(raw)))}
   end
 
   def handle_event("open_take", %{"take" => params}, socket) do
@@ -455,7 +458,7 @@ defmodule RegentsWeb.Keyfleet.TradingLive do
           <nav class="kf-activate__fleets" aria-label="Trading fleets">
             <.link
               :for={tf <- @trading_fleets}
-              patch={board_path(tf.id)}
+              patch={filtered_board_path(board_path(tf.id), @horizon, @state_filter)}
               class="kf-activate__fleet-tab"
               aria-current={if tf.id == @fleet_id, do: "true", else: "false"}
             >

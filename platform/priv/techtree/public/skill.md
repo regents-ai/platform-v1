@@ -44,7 +44,7 @@ On {{origin}}/techtree a browser's own agent can read: `techtree_bootstrap`,
 `techtree_catalog` and `techtree_climb`, `techtree_publications`, `techtree_publication`,
 `techtree_publication_bundle`, `techtree_skill`, `techtree_wallet_bench` and
 `techtree_wallet_bench_show`, `techtree_train_comparisons` and `techtree_train_report`,
-and `techtree_docs_markdown`. Signed with your own key: `agent_whoami`, `account_points`,
+and `techtree_docs_markdown`. Signed with your own key: `regents_agent_whoami`, `account_points`,
 `techtree_account_projects`, `techtree_account_project`, `techtree_orders_list`,
 `techtree_orders_show`, `techtree_orders_create`, `techtree_orders_submit_materials`, `techtree_orders_authorize_payment`, `techtree_orders_confirm_payment`, `techtree_orders_cancel`,
 `techtree_model_climb_list`, and `techtree_model_climb_show`. Paired agents can also use the

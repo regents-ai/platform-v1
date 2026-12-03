@@ -68,6 +68,16 @@ defmodule RegentsWeb.Autolaunch.LiveListings do
     end
   end
 
+  @doc "Waits for a public local read needed for first paint; a crashed read fails its panel."
+  def initial_read(read) do
+    task = Task.Supervisor.async_nolink(Regents.Autolaunch.TaskSupervisor, read)
+
+    case Task.yield(task, :infinity) do
+      {:ok, result} -> result
+      {:exit, reason} -> {:error, reason}
+    end
+  end
+
   @doc "A list page's records, empty until its first `filtered/3`."
   def paged(socket) do
     socket
@@ -93,18 +103,22 @@ defmodule RegentsWeb.Autolaunch.LiveListings do
   def filtered(socket, options, reads \\ [])
   def filtered(%{assigns: %{options: options}} = socket, options, _reads), do: socket
 
-  def filtered(%{assigns: %{options: nil}} = socket, options, reads),
-    do:
-      socket
-      |> assign(:options, options)
-      |> listing(false, [{:rates, fn -> {:ok, UsdRates.rates()} end} | reads])
+  def filtered(%{assigns: %{options: nil}} = socket, options, reads) do
+    socket = assign(socket, :options, options)
+    reads = [{:rates, fn -> {:ok, UsdRates.rates()} end} | reads]
+
+    # As on the home page, render the first page of local records in the HTML.
+    # Live prices and totals can then arrive without replacing the table.
+    case spend(socket, reads) do
+      {:ok, socket} -> put_page(socket, initial_read(fn -> read(options, nil) end))
+      {:limited, socket} -> assign(socket, loading: false, failed: true)
+    end
+  end
 
   def filtered(socket, options, _reads), do: socket |> assign(:options, options) |> load(false)
 
   @doc "Reads the list from its start, or its next page with `append?`."
-  def load(socket, append?), do: listing(socket, append?, [])
-
-  defp listing(socket, append?, reads) do
+  def load(socket, append?) do
     %{options: options, next_cursor: next_cursor} = socket.assigns
     cursor = if append?, do: next_cursor
 
@@ -113,13 +127,13 @@ defmodule RegentsWeb.Autolaunch.LiveListings do
 
     socket = assign(socket, :append, append?)
 
-    case spend(socket, reads) do
-      {:ok, socket} ->
+    case admit(socket) do
+      :ok ->
         socket
         |> assign(loading: true, failed: false)
         |> start_async(:listings, fn -> read(options, cursor) end)
 
-      {:limited, socket} ->
+      :limited ->
         assign(socket, loading: false, failed: true)
     end
   end
@@ -136,25 +150,27 @@ defmodule RegentsWeb.Autolaunch.LiveListings do
   # the page now names, so that read's late answer is dropped.
   defp answered(:listings, _answer, %{assigns: %{loading: false}} = socket), do: {:halt, socket}
 
-  defp answered(:listings, {:ok, {:ok, page}}, socket) do
-    %{append: append, records: records, creators: creators} = socket.assigns
-
-    {:halt,
-     assign(socket,
-       records:
-         if(append, do: Enum.uniq_by(records ++ page.records, & &1.id), else: page.records),
-       creators: if(append, do: Map.merge(creators, page.creators), else: page.creators),
-       next_cursor: page.next_cursor,
-       has_more: page.has_more,
-       loading: false,
-       failed: false
-     )}
-  end
+  defp answered(:listings, {:ok, result}, socket), do: {:halt, put_page(socket, result)}
 
   defp answered(:listings, _failure, socket),
     do: {:halt, assign(socket, loading: false, failed: true)}
 
   defp answered(_name, _answer, socket), do: {:cont, socket}
+
+  defp put_page(socket, {:ok, page}) do
+    %{append: append, records: records, creators: creators} = socket.assigns
+
+    assign(socket,
+      records: if(append, do: Enum.uniq_by(records ++ page.records, & &1.id), else: page.records),
+      creators: if(append, do: Map.merge(creators, page.creators), else: page.creators),
+      next_cursor: page.next_cursor,
+      has_more: page.has_more,
+      loading: false,
+      failed: false
+    )
+  end
+
+  defp put_page(socket, _failure), do: assign(socket, loading: false, failed: true)
 
   @doc "Subscribes a connected socket to live listing changes."
   def subscribe(socket) do

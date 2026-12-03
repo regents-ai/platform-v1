@@ -26,13 +26,13 @@ defmodule RegentsWeb.Autolaunch.AuctionLive do
   # the auction's one reading of it (`Regents.Autolaunch.AuctionReading`) and its
   # chain's newest block (`Regents.Autolaunch.ChainHead`): the page reads the chain
   # itself only for the signed-in bidder's own bids.
-  def mount(%{"auction_id" => id, "kind" => kind}, _session, socket) do
+  def mount(%{"auction_id" => id, "kind" => kind} = params, _session, socket) do
     feed = LabMarket.feed(kind)
     {reading, page} = LabMarket.reading(id)
 
     {:ok,
      socket
-     |> assign(market_feed: feed)
+     |> assign(market_feed: feed, initial_auction: params["resolved_auction"])
      |> LabMarket.subscribe_auction(id, feed)
      |> assign(clock: ChainHead.block(feed), reading: reading, page_reading: page)
      |> assign_snapshot()
@@ -56,7 +56,7 @@ defmodule RegentsWeb.Autolaunch.AuctionLive do
      socket
      |> assign(:record_id, id)
      |> assign_positions()
-     |> load_page(reset: true)
+     |> load_initial_page()
      |> load_receipts()
      |> load_history(reset: true)
      |> load_usd_rate()}
@@ -222,7 +222,7 @@ defmodule RegentsWeb.Autolaunch.AuctionLive do
       class="autolaunch-page auction-page auction-next"
     >
       <header class="autolaunch-heading">
-        <.link navigate="/autolaunch/auctions" class="market-back">← Auctions</.link>
+        <.link navigate={@list_path} class="market-back">← Auctions</.link>
         <Regent.Structure.section_bar>
           <h1 class="rg-section-bar__label">{@page_record.title}</h1>
         </Regent.Structure.section_bar>
@@ -748,6 +748,22 @@ defmodule RegentsWeb.Autolaunch.AuctionLive do
     end
   end
 
+  # The route already resolved the listed auction, including its FDV. Use it
+  # for the first render; retries and listing notifications reread by ID.
+  defp load_initial_page(
+         %{assigns: %{initial_auction: %{id: id} = auction, record_id: id}} = socket
+       ) do
+    page =
+      case LiveListings.initial_read(fn -> load_auction_page_with_token(auction) end) do
+        {:ok, %{page: page}} -> AsyncResult.ok(page)
+        {:error, reason} -> AsyncResult.failed(AsyncResult.loading(), {:error, reason})
+      end
+
+    assign(socket, initial_auction: nil, page: page)
+  end
+
+  defp load_initial_page(socket), do: load_page(socket, reset: true)
+
   defp load_page(socket, reset: reset) do
     id = socket.assigns.record_id
     assign_async(socket, :page, fn -> load_auction_page_with_token(id) end, reset: reset)
@@ -854,8 +870,8 @@ defmodule RegentsWeb.Autolaunch.AuctionLive do
   # The auction with its FDV for the headline, and a graduated auction's token
   # row, when it exists, so the page can point at the pool that auction
   # graduated into.
-  defp load_auction_page_with_token(id) do
-    with {:ok, %{page: page}} <- load_auction_page(id),
+  defp load_auction_page_with_token(auction_or_id) do
+    with {:ok, %{page: page}} <- load_auction_page(auction_or_id),
          {:ok, record} <- with_fdv(page.record) do
       {:ok, %{page: %{page | record: record} |> Map.put(:token, graduated_token(record))}}
     end

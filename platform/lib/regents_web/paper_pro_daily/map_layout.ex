@@ -39,6 +39,9 @@ defmodule RegentsWeb.PaperProDaily.MapLayout do
   @cluster_radius 79
   @golden_angle :math.pi() * (3 - :math.sqrt(5))
 
+  @doc "The public topic keys accepted by the archive's search."
+  def topic_keys, do: Enum.map(@topics, &elem(&1, 0))
+
   @doc "Returns graph coordinates in a square world centred on the origin."
   def build(papers) do
     grouped = Enum.group_by(papers, &topic(&1.title))

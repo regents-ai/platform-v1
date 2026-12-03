@@ -470,7 +470,9 @@ defmodule RegentsWeb.Cloak do
     {"Choose",
      "Pick an Allowed connections Security Profile (Local Mac only, zkAPI only, or Cloud allowed) and start with Local AI (10.21 GB MLX or 8.4–9.1 GB Ora vision GGUF on 16 GB+ Macs, or an existing local server) or NEAR AI Gateway (0 GB download on 8 GB+ Macs). Tor modes download the 5.69 GB Qwen 3.5 9B rewriter."},
     {"Start",
-     "Local AI, direct NEAR AI Gateway, direct Venice HTTPS (Tor off), and Local ($0) CloakDoor work immediately. Press Start in the menu bar for Tor, zkAPI, cloud Connected Apps, or the Pi agent."}
+     "Local AI, direct NEAR AI Gateway, direct Venice HTTPS and the Local ($0) CloakDoor route work with Tor off. Press Start in the menu bar for Tor, zkAPI, the Pi agent or a connected app whose route requires Tor."},
+    {"Pin an app",
+     "Open Settings → Connected Apps and click Pin beside a connected app. Open the Cloak menu to switch private cloud on or off for that app. Choose a provider there the first time if prompted."}
   ]
   @updates "Signed Sparkle updates are available on demand or automatically when enabled in Settings."
 
@@ -479,22 +481,22 @@ defmodule RegentsWeb.Cloak do
   # Releases and pinned atomically to one immutable release tag so the DMG URL,
   # SHA256SUMS.txt URL, release page URL, and displayed SHA-256 can never drift.
   @release_checksums %{
-    release: "0.6.2",
-    tag: "0.6.2-351",
-    dmg_filename: "Regents-Cloak-0.6.2-351.dmg",
+    release: "0.6.5",
+    tag: "0.6.5-364",
+    dmg_filename: "Regents-Cloak-0.6.5-364.dmg",
     dmg_url:
-      "https://github.com/regents-ai/cloak/releases/download/0.6.2-351/Regents-Cloak-0.6.2-351.dmg",
-    dmg_sha256: "4b007fc63f4b1d9468d52d2645d122be5f60ac03e15757df3763558f61278a64",
+      "https://github.com/regents-ai/cloak/releases/download/0.6.5-364/Regents-Cloak-0.6.5-364.dmg",
+    dmg_sha256: "086abbbcda0b2c653d5728dea97d6ff1bbc9c3a205d6eba6c8ea962d8af67129",
     extra_hashes: [
       {"Installed app binary SHA-256 (Cloak.app/Contents/MacOS/RegentsCloak)",
-       "cf0ddefd9ed69fdcbad71a481dcaaf438c504e1a05529c49a82f16fd03cf86a1"},
-      {"Apple Code Signature CDHash", "3c5917346cbd3eee11eaed1bbcd8e8e26f51c1fc"}
+       "612f8d853c191ac7b5bfc6f26a343ccbd3b3abeb6a81d984f2dee23b93bc1d33"},
+      {"Apple Code Signature CDHash", "d687fd50d836720b78719f04299ebe3642f2f572"}
     ],
     team_id: "367G3Z7G3J",
-    release_url: "https://github.com/regents-ai/cloak/releases/tag/0.6.2-351",
-    sums_url: "https://github.com/regents-ai/cloak/releases/download/0.6.2-351/SHA256SUMS.txt",
+    release_url: "https://github.com/regents-ai/cloak/releases/tag/0.6.5-364",
+    sums_url: "https://github.com/regents-ai/cloak/releases/download/0.6.5-364/SHA256SUMS.txt",
     commands: [
-      {"Verify DMG SHA-256", "shasum -a 256 ~/Downloads/Regents-Cloak-0.6.2-351.dmg"},
+      {"Verify DMG SHA-256", "shasum -a 256 ~/Downloads/Regents-Cloak-0.6.5-364.dmg"},
       {"Verify app binary SHA-256",
        "shasum -a 256 \"/Applications/Cloak.app/Contents/MacOS/RegentsCloak\""},
       {"Verify Apple signature (Team 367G3Z7G3J)",

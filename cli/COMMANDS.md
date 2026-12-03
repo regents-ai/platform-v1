@@ -12,6 +12,7 @@ Public reads need no sign-in, pairing or wallet:
 | `products list` | `GET /api/v1/products` |
 | `products get <product>` | `GET /api/v1/products/{product}` |
 | `research list` | `GET /api/v1/reading/papers` |
+| `research map` | `GET /api/v1/reading/papers/map` |
 | `research show <id>` | `GET /api/v1/reading/papers/{id}` |
 | `articles list` | `GET /api/v1/reading/articles` |
 | `articles show <slug>` | `GET /api/v1/reading/articles/{slug}` |
@@ -20,6 +21,9 @@ Public reads need no sign-in, pairing or wallet:
 
 Paper and Article lists return ten entries a page; pass the returned
 `pagination.next_cursor` unchanged as `--after` while `pagination.has_more` is true.
+For research, keep the same filters as you page. Both `research list` and `research map`
+accept `--q`, `--topic`, `--from`, `--to`, and `--latest 1`. The map returns the matching
+papers with topic counts, positions and relationships between related papers.
 
 Sign in with your own agent key using `regents auth login --site regents`. Every
 private read has fresh per-request SIWA proof for audience `regents`. Browser

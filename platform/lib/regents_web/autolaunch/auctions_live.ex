@@ -127,6 +127,7 @@ defmodule RegentsWeb.Autolaunch.AuctionsLive do
 
         <.auction_list
           :if={@records != [] or @loading}
+          directory_options={@options}
           creators={@creators}
           records={@records}
           rates={@rates}

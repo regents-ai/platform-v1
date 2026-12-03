@@ -18,6 +18,7 @@ defmodule RegentsWeb.Autolaunch.TokensLive do
 
   import RegentsWeb.Autolaunch.Components.MarketCard, only: [token_list: 1, list_tools: 1]
 
+  alias Regents.Autolaunch.Stocks.UpcomingCatalog
   alias RegentsWeb.Autolaunch.{HomeMarket, LiveListings, PublicDocuments}
 
   def mount(_params, session, socket) do
@@ -62,6 +63,11 @@ defmodule RegentsWeb.Autolaunch.TokensLive do
 
   defp list_path(options, changes), do: HomeMarket.path(options, changes, "/autolaunch/tokens")
 
+  defp stocks_path(options) do
+    filters = UpcomingCatalog.filters(%{"q" => options.q, "chain" => options.chain})
+    ~p"/autolaunch/stocks?#{filters}"
+  end
+
   defp filtered?(options),
     do: options.q != "" or options.chain != "all" or options.x or options.ens or options.github
 
@@ -70,7 +76,7 @@ defmodule RegentsWeb.Autolaunch.TokensLive do
     <div class="autolaunch-page market-list-page" id="tokens-list">
       <header class="market-list__header">
         <h1 id="tokens-list-title">Launched tokens</h1>
-        <.link navigate={~p"/autolaunch/stocks"} class="standalone-link">Looking for stock tokens?</.link>
+        <.link navigate={stocks_path(@options)} class="standalone-link">Looking for stock tokens?</.link>
       </header>
 
       <.list_tools kind="tokens" options={@options} />
@@ -85,6 +91,7 @@ defmodule RegentsWeb.Autolaunch.TokensLive do
 
         <.token_list
           :if={@records != [] or @loading}
+          directory_options={@options}
           creators={@creators}
           records={@records}
           rates={@rates}

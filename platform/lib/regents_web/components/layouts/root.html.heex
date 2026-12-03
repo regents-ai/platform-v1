@@ -154,6 +154,29 @@
       media="(prefers-color-scheme: dark)"
       content={theme_dark}
     />
+    <%!-- Match the first screen's fonts to the exact URLs in the digested stylesheet. --%>
+    <% fonts =
+      if marketing_page == "product" and @site_product == "cloak" do
+        [~p"/fonts/cloak/Geist-Regular.woff2", ~p"/fonts/cloak/Geist-SemiBold.woff2"]
+      else
+        [
+          ~p"/fonts/regent-ui/Geist-Variable.woff2",
+          ~p"/fonts/regent-ui/GeistSerif-Regular.woff2",
+          ~p"/fonts/regent-ui/GeistMono-Regular.woff2"
+        ] ++
+          if(@conn.request_path == "/stake",
+            do: [~p"/fonts/regent-ui/Geist-Italic-Variable.woff2"],
+            else: []
+          )
+      end %>
+    <link
+      :for={font <- fonts}
+      rel="preload"
+      href={font}
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
     <link phx-track-static rel="stylesheet" href={~p"/assets/js/app.css"} />
     <script defer phx-track-static type="module" src={~p"/assets/js/app.js"}>
     </script>

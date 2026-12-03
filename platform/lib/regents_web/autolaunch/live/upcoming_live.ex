@@ -105,7 +105,7 @@ defmodule RegentsWeb.Autolaunch.UpcomingLive do
         </label>
         <noscript><button class="rg-button" type="submit">Search</button></noscript>
         <.link
-          :if={@filters.q != "" or @filters.chain != "" or @filters.availability != ""}
+          inert={@filters.q == "" and @filters.chain == "" and @filters.availability == ""}
           patch={~p"/autolaunch/stocks"}
         >Reset</.link>
       </form>

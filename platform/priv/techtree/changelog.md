@@ -1,5 +1,9 @@
 # Changelog
 
+## Website (2026-12-02)
+
+- **Improve a Skill.** Request the $149 Skills pilot before signing in. Sean confirms the benchmark and sends a private link for materials and payment. You receive a rerunnable report. If the completed diagnostic shows no verified gain, Sean refunds $129 and retains $20. If the run fails before a valid report, he refunds the full $149.
+
 ## Website (2026-11-30)
 
 ### Added

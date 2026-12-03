@@ -10,6 +10,40 @@ defmodule RegentsWeb.PaperProDaily.Reading do
   @doc "The full address that opens this paper on its page."
   def url(paper), do: RegentsWeb.PublicDocuments.url("/paper-pro-daily/#{anchor(paper)}")
 
+  @doc "The cover's address changes when the paper is updated."
+  def cover_path(paper),
+    do:
+      "/paper-pro-daily/pictures/#{paper.id}?v=#{DateTime.to_unix(paper.updated_at, :microsecond)}"
+
+  @doc "Public metadata shared by the JSON, agent and browser discovery reads."
+  def summary(paper) do
+    %{
+      id: paper.id,
+      title: paper.title,
+      date: paper.date,
+      authors: paper.authors,
+      paper_url: paper.arxiv_url,
+      chatgpt_url: paper.chatgpt_url,
+      chatgpt_model: paper.author,
+      cover_url: RegentsWeb.PublicDocuments.url(cover_path(paper)),
+      cover_alt: paper.picture_alt,
+      url: url(paper)
+    }
+  end
+
+  @doc "Plain-text opening of the analysis, without the paper's header and citation."
+  def discovery_text(answer) do
+    document = MDEx.parse_document!(answer, extension: @extension)
+    {_opening, analysis} = split_opening(document.nodes)
+
+    %{document | nodes: analysis}
+    |> MDEx.to_html!(extension: @extension, render: [unsafe: false])
+    |> Floki.parse_fragment!()
+    |> Floki.text(sep: " ")
+    |> String.split()
+    |> Enum.join(" ")
+  end
+
   @doc "A paper's authors for a shared link: all of up to three, or the first three."
   def byline(%{authors: [first, second, third, _fourth | _rest]}),
     do: Enum.join([first, second, third], ", ") <> " et al."

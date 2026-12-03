@@ -21,6 +21,14 @@
 .market-list__scroll { position: relative; overflow-x: auto; }
 .market-list__table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: .875rem; text-align: right; font-variant-numeric: tabular-nums; }
 .market-list__table--tokens { min-width: 560px; }
+/* Fresh dollar prices replace native amounts without redistributing the other columns. */
+@media (min-width: 72rem) {
+  .market-list__table--auctions { table-layout: fixed; }
+  .market-list__table--auctions thead th:first-child { width: 33%; }
+  .market-list__table--auctions thead th:nth-child(2) { width: 6rem; }
+  .market-list__table--auctions thead th:nth-child(6) { width: 9.5rem; }
+  .market-list__table--auctions td { overflow-wrap: anywhere; }
+}
 .market-list__table thead th { padding: 12px 16px; border-bottom: 1px solid var(--hairline); color: var(--color-fg-muted); font-size: .75rem; white-space: nowrap; }
 .market-list__table :is(th, td) { padding: 12px 16px; vertical-align: middle; }
 .market-list__table :is(thead th, tbody th):first-child { text-align: left; }

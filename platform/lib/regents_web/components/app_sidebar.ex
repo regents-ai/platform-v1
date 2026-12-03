@@ -303,7 +303,8 @@ defmodule RegentsWeb.Components.AppSidebar do
          ] ++
          stock_product_links() ++
          create_links() ++
-         [{"Docs", "/docs/autolaunch"}] ++ earn_links()}
+         earn_links() ++
+         [{"Docs", "/docs/autolaunch"}]}
     ]
   end
 

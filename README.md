@@ -36,12 +36,36 @@ repositories, and [platform setup](platform/README.md#shared-dependencies) expla
 each is used. The platform's OTP application and release are both named
 `regents`.
 
+## Verify a live release
+
+Install the platform’s development dependencies from the repository root.
+
+```sh
+npm ci --include=dev --prefix platform
+```
+
+Use Google Chrome with WebMCP support and a signed-in Fly CLI (`fly`) with read access to
+`regents-sh-web`. Run the 27 signed-out browser checks against regents.sh from the repository root.
+
+```sh
+node platform/scripts/verify-live.cjs
+```
+
+The checks cover docs Open links, the active sidebar item, and browser tool names in guides
+and dialogs. The script prints the path to a timestamped JSON report under
+`platform/tmp/live-verification/`. It exits with a nonzero status if a check fails,
+the run cannot finish, or the live release changes during the run.
+
 ## Current boundaries
 
 The Formation code still backs public Regent profiles and has no routes of its own.
-Autolaunch lives in its own repository: this site shows its product page at `/autolaunch`,
-and `contracts/src/autolaunch` keeps the source of its first (V1) contracts. Techtree
-registry source belongs to `techtree/contracts`.
+The Keyfleet and Autolaunch web apps live in `platform/`. Keyfleet Trading includes
+the timeframe and Take status in the board URL. Autolaunch keeps directory filters
+when returning from an auction or token, and carries the ticker and network from
+Tokens into Stocks.
+
+`contracts/src/autolaunch` keeps the source of Autolaunch’s first (V1) contracts.
+Techtree registry source belongs to `techtree/contracts`.
 
 Shared profile and historical-claim restoration work must pass its own migration and
 ownership checks before it is described as released. A CLI build, API schema or UI
