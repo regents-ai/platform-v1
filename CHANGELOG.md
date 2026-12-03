@@ -9109,3 +9109,7 @@ Techtree’s **Improve a Skill** link opens the $149 pilot request. Sean confirm
 ## 2026-12-03 — Recorded proposals during a slow network read
 
 - Classic opens Treasury, the proposal list and recorded votes before fetching current network totals. A delayed reader no longer prevents the page from loading. If the network read fails, only the live tally shows the failure.
+
+## 2026-12-03 — Classic fleet tabs
+
+- Keep the underline beneath the selected tab when the tab strip wraps. Opening a tab immediately after returning from a notebook now works on the first click.

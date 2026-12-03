@@ -223,6 +223,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
       given?: Presets.given?(fleet.fleet_id)
     }
 
+  attr :connected, :boolean, default: false, doc: "whether fleet navigation can use a live patch"
   attr :fleet, :any, required: true, doc: "the fleet as read, or `:unreadable`"
   attr :actor, :any, required: true, doc: "the signed-in person, or nil"
   attr :account, :map, default: nil, doc: "the signed-in account, or nil"
@@ -387,7 +388,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               id="fleet-tab-hall"
               class="rg-button rg-button--quiet"
               data-tab="hall"
-              patch={KeyLinks.hall_path(@fleet.fleet_id)}
+              {tab_link(@connected, :patch, KeyLinks.hall_path(@fleet.fleet_id))}
               aria-current={if @view == :hall, do: "page"}
             >
               Chat
@@ -396,14 +397,14 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               id="fleet-tab-workspace"
               class="rg-button rg-button--quiet"
               data-tab="workspace"
-              patch={"#{fleet_path(@fleet)}/workspace"}
+              {tab_link(@connected, :patch, "#{fleet_path(@fleet)}/workspace")}
               aria-current={if @view == :workspace, do: "page"}
             >
               ActiveGraph workspace
             </.link>
             <.link
               :if={@personal? or @influencer? or @fleet.layout == :classic}
-              patch={WorkspacePage.place_path(@fleet.fleet_id, :docs)}
+              {tab_link(@connected, :patch, WorkspacePage.place_path(@fleet.fleet_id, :docs))}
               class="rg-button rg-button--quiet"
             >
               Marimo notebooks
@@ -412,7 +413,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               :if={@influencer?}
               id="fleet-tab-curve"
               class="rg-button rg-button--primary"
-              navigate={"#{fleet_path(@fleet)}/curve"}
+              {tab_link(@connected, :navigate, "#{fleet_path(@fleet)}/curve")}
             >
               Curve &amp; Keys (2%/2%/1%)
             </.link>
@@ -421,7 +422,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               id="fleet-tab-treasury"
               class="rg-button rg-button--quiet"
               data-tab="treasury"
-              patch={ProposalsPage.treasury_path(@fleet.fleet_id)}
+              {tab_link(@connected, :patch, ProposalsPage.treasury_path(@fleet.fleet_id))}
               aria-current={if @view == :treasury, do: "page"}
             >
               Treasury
@@ -431,7 +432,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               id="fleet-tab-keys"
               class="rg-button rg-button--quiet"
               data-tab="keys"
-              patch={KeyLinks.members_path(@fleet.fleet_id)}
+              {tab_link(@connected, :patch, KeyLinks.members_path(@fleet.fleet_id))}
               aria-current={if @view in [:map, :members], do: "page"}
             >
               Keys
@@ -441,7 +442,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               id="fleet-tab-proposals"
               class="rg-button rg-button--quiet"
               data-tab="proposals"
-              patch={ProposalsPage.list_path(@fleet.fleet_id)}
+              {tab_link(@connected, :patch, ProposalsPage.list_path(@fleet.fleet_id))}
               aria-current={if @view == :proposals, do: "page"}
             >
               Proposals
@@ -453,7 +454,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               id="fleet-tab-worldline"
               class="rg-button rg-button--quiet"
               data-tab="worldline"
-              patch={WorldlineLive.worldline_path(@fleet.fleet_id)}
+              {tab_link(@connected, :patch, WorldlineLive.worldline_path(@fleet.fleet_id))}
               aria-current={if @view == :worldline, do: "page"}
               title="Worldline — Activity over time"
             >
@@ -463,7 +464,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
               id="fleet-tab-atlas"
               class="rg-button rg-button--quiet"
               data-tab="atlas"
-              patch={AtlasLive.atlas_path(@fleet.fleet_id)}
+              {tab_link(@connected, :patch, AtlasLive.atlas_path(@fleet.fleet_id))}
               aria-current={if @view == :atlas, do: "page"}
               title="Atlas — Project & notebook map"
             >
@@ -471,7 +472,7 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
             </.link>
             <span
               class="fleet-bar__ink"
-              data-ink
+              data-ink="underline"
               aria-hidden="true"
               phx-mounted={JS.ignore_attributes(["style"])}
             ></span>
@@ -620,6 +621,10 @@ defmodule RegentsWeb.Keyfleet.FleetLive do
   end
 
   defp influencer_fleet?(_fleet), do: false
+
+  # Until the fleet view has joined, let the browser follow the link itself.
+  defp tab_link(true, mode, path), do: [{mode, path}]
+  defp tab_link(false, _mode, path), do: [href: path]
 
   defp fleet_path(fleet) when is_map(fleet) do
     case Map.get(fleet, :path) do

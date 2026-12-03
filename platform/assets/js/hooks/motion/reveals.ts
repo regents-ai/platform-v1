@@ -17,7 +17,7 @@ import {
 import {BASE, EASE_IN_OUT, EASE_OUT, FAST, SLOW, byPointer, play, still} from "./shared"
 import type {Hook} from "../../hook_composition"
 
-type Spot = {x: number; scaleX: number}
+type Spot = {x: number; y?: number; scaleX: number}
 
 // How the underline travels and how the new view arrives. `step` is 1 when
 // the chosen view comes after the last one and -1 when it comes before; `base`
@@ -79,10 +79,15 @@ export const tabsHook = (moves: Record<string, TabMove>): Hook => ({
     this.scope = scope.add(() => {
       const tabs = [...this.el.querySelectorAll<HTMLElement>("[data-tab]")]
       const tab = (name: string) => tabs.find(el => el.dataset.tab === name)
-      const spot = (name: string, base: number): Spot => ({
-        x: tab(name)?.offsetLeft ?? 0,
-        scaleX: (tab(name)?.offsetWidth ?? 0) / base,
-      })
+      const spot = (name: string, base: number): Spot => {
+        const target = tab(name)
+        const position: Spot = {x: target?.offsetLeft ?? 0, scaleX: (target?.offsetWidth ?? 0) / base}
+        // An underline starts below the last row. Follow the selected row when the tabs wrap.
+        if (target && ink?.dataset.ink === "underline") {
+          position.y = target.offsetTop - Math.max(...tabs.map(el => el.offsetTop))
+        }
+        return position
+      }
 
       scope.add("place", () => {
         if (ink) utils.set(ink, spot(this.el.dataset.active ?? "", ink.offsetWidth))

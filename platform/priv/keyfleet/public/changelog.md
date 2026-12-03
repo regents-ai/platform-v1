@@ -2,6 +2,10 @@
 
 Changes to Keyfleet, newest first.
 
+## 3 December 2026
+
+- Classic fleet tabs keep the underline beneath the selected tab when they wrap. You can open another tab as soon as you return from a notebook.
+
 ## 30 November 2026
 
 - **Personal Fleets.** Create private, single-owner multi-agent workspaces at

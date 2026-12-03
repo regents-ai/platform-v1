@@ -754,6 +754,7 @@ defmodule RegentsWeb.Keyfleet.ShellLive do
 
         <FleetLive.page
           :if={fleet_place(@route_spec.route_id)}
+          connected={Phoenix.LiveView.connected?(@socket)}
           place={fleet_place(@route_spec.route_id)}
           fleet={@fleet}
           actor={actor(@access_context)}
