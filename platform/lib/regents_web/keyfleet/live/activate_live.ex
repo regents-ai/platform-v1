@@ -23,7 +23,7 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
   alias Regents.Keyfleet.{Activation, Fleets, Keys}
   alias RegentsWeb.Account.{Identity, PairingBox}
   alias RegentsWeb.Keyfleet.{PublicDocuments, ShellLive, WalletPanel}
-  alias RegentsWeb.VisitLog
+  alias RegentsWeb.{Read, VisitLog}
 
   @impl true
   def mount(_params, %{"client_tag" => client_tag}, socket) do
@@ -40,9 +40,12 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
        client_tag: client_tag,
        account: account,
        selected_fleet_id: nil,
+       fleet_param: nil,
+       transport_param: nil,
        transport: :cli,
        transport_chosen?: false,
        activation: Activation.empty_status(),
+       activation_read: %Read{},
        subscribed_fleets: MapSet.new(),
        just_paired?: false,
        copied_notice: nil,
@@ -54,64 +57,22 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
   def handle_params(params, _uri, socket) do
     actor = ShellLive.human_actor(socket)
     fleet_param = valid_fleet_id(params["fleet"])
-    activation = Activation.status(actor, fleet_id: fleet_param)
+    transport_param = if params["transport"] in ~w(cli mcp webmcp), do: params["transport"]
+    initial? = is_nil(socket.assigns.selected_fleet_id)
+    fleet_changed? = socket.assigns.fleet_param != fleet_param
 
-    selected_fleet_id =
-      cond do
-        fleet_param && Enum.any?(activation.fleets, &(&1.fleet_id == fleet_param)) ->
-          fleet_param
+    socket =
+      socket
+      |> assign(fleet_param: fleet_param, transport_param: transport_param)
+      |> assign(:copied_notice, if(fleet_changed?, do: nil, else: socket.assigns.copied_notice))
+      |> reload_activation()
 
-        activation.primary_fleet_id != nil ->
-          activation.primary_fleet_id
+    if initial? && connected?(socket), do: record_arrival_step(actor, socket.assigns.activation)
 
-        true ->
-          fleet_param || "fleet_tech_classic"
-      end
-
-    transport =
-      if socket.assigns.transport_chosen? do
-        socket.assigns.transport
-      else
-        Activation.parse_transport(
-          params["transport"],
-          Activation.default_transport(activation.agents)
-        )
-      end
-
-    if connected?(socket) do
-      record_arrival_step(actor, activation)
-    end
-
-    {:noreply,
-     socket
-     |> assign(
-       account: Identity.current_account(socket.assigns.access_context),
-       activation: activation,
-       selected_fleet_id: selected_fleet_id,
-       transport: transport
-     )
-     |> subscribe_held_fleets(activation)}
+    {:noreply, socket}
   end
 
   @impl true
-  def handle_event("select_fleet", %{"fleet" => fleet_id}, socket) do
-    case valid_fleet_id(fleet_id) do
-      nil ->
-        {:noreply, socket}
-
-      valid ->
-        actor = ShellLive.human_actor(socket)
-        activation = Activation.status(actor, fleet_id: valid)
-
-        {:noreply,
-         assign(socket,
-           selected_fleet_id: valid,
-           activation: activation,
-           copied_notice: nil
-         )}
-    end
-  end
-
   def handle_event("select_transport", %{"transport" => raw}, socket) do
     transport = Activation.parse_transport(raw, socket.assigns.transport)
 
@@ -137,10 +98,9 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
   def handle_event("refresh_status", _params, socket) do
     VisitLog.step("activation_refreshed", Atom.to_string(socket.assigns.transport))
 
-    {:noreply,
-     socket
-     |> reload_activation()
-     |> assign(refreshed_at: DateTime.utc_now())}
+    socket = reload_activation(socket)
+    read = socket.assigns.activation_read
+    {:noreply, assign(socket, :refreshed_at, if(read.state == :ready, do: read.read_at))}
   end
 
   @impl true
@@ -172,21 +132,51 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
 
   defp reload_activation(socket) do
     actor = ShellLive.human_actor(socket)
-    activation = Activation.status(actor, fleet_id: socket.assigns.selected_fleet_id)
+    fleet_param = socket.assigns.fleet_param
+    socket = read_activation(socket, actor, fleet_param)
+    read = socket.assigns.activation_read
+
+    activation =
+      read.value ||
+        if(read.state == :error,
+          do: Activation.unavailable_status(),
+          else: Activation.empty_status()
+        )
+
+    fleet =
+      if Enum.any?(activation.fleets, &(&1.fleet_id == fleet_param)),
+        do: fleet_param,
+        else: activation.primary_fleet_id || fleet_param || "fleet_tech_classic"
 
     transport =
       if socket.assigns.transport_chosen?,
         do: socket.assigns.transport,
-        else: Activation.default_transport(activation.agents)
+        else:
+          Activation.parse_transport(
+            socket.assigns.transport_param,
+            Activation.default_transport(activation.agents)
+          )
 
     socket
     |> assign(
       account: Identity.current_account(socket.assigns.access_context),
       activation: activation,
+      selected_fleet_id: fleet,
       transport: transport
     )
     |> subscribe_held_fleets(activation)
   end
+
+  defp read_activation(socket, %Human{human_account_id: account_id} = actor, fleet_param) do
+    Read.now(socket, :activation_read, {account_id, fleet_param}, fn ->
+      case Activation.status(actor, fleet_id: fleet_param) do
+        %{state: :unavailable} -> {:error, :unavailable}
+        status -> {:ok, status}
+      end
+    end)
+  end
+
+  defp read_activation(socket, nil, _fleet_param), do: Read.clear(socket, :activation_read)
 
   defp subscribe_held_fleets(socket, activation) do
     if connected?(socket) do
@@ -237,6 +227,7 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
     assigns =
       assign(assigns,
         actor: actor,
+        connected: connected?(assigns.socket),
         active_fleet: active_fleet,
         schedule: schedule_status(active_fleet),
         prompt_fleet_id: prompt_fleet_id,
@@ -295,7 +286,7 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
         </section>
 
         <section
-          :if={@actor != nil and @activation.state == :no_keys}
+          :if={@actor != nil and @activation.state == :no_keys and @activation_read.state == :ready}
           id="activate-no-keys"
           class="kf-activate__card"
           aria-labelledby="activate-no-keys-title"
@@ -317,7 +308,24 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
           </div>
         </section>
 
-        <div :if={@actor != nil and @activation.state != :no_keys} class="kf-activate__body">
+        <section
+          :if={@activation_read.state in [:error, :stale]}
+          class="kf-activate__card"
+          id="activate-unavailable"
+          aria-labelledby="activate-unavailable-title"
+        >
+          <h2 id="activate-unavailable-title">Status unavailable</h2>
+          <p class="kf-activate__note" role="status">
+            {if @activation_read.state == :stale,
+              do: "Your Key status could not be updated. The last successful read is shown.",
+              else: "Your Key status could not be read. Try again to check your Keys."}
+          </p>
+          <button type="button" class="rg-button rg-button--secondary" phx-click="refresh_status">
+            Refresh status
+          </button>
+        </section>
+
+        <div :if={@actor != nil and @activation.keys_count > 0} class="kf-activate__body">
           <section
             :if={@activation.state == :active}
             id="activate-all-done"
@@ -372,16 +380,17 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
             class="kf-activate__fleets"
             aria-label="Your fleets"
           >
-            <button
+            <.link
               :for={fleet <- @activation.fleets}
-              type="button"
+              {RegentsWeb.patch_link(
+                @connected,
+                fleet_path(fleet.fleet_id, @transport_param)
+              )}
               class="kf-activate__fleet-tab"
               aria-current={if fleet.fleet_id == @prompt_fleet_id, do: "true", else: "false"}
-              phx-click="select_fleet"
-              phx-value-fleet={fleet.fleet_id}
             >
               {fleet.fleet_name} ({length(fleet.keys)})
-            </button>
+            </.link>
           </nav>
 
           <%!-- Step 1: Pair an agent --%>
@@ -657,6 +666,11 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
   defp selected_fleet(%{fleets: fleets}, fleet_id) do
     Enum.find(fleets, &(&1.fleet_id == fleet_id)) || List.first(fleets)
   end
+
+  defp fleet_path(fleet_id, nil), do: Activation.activate_path(:active, fleet_id)
+
+  defp fleet_path(fleet_id, transport),
+    do: ~p"/keyfleet/activate?#{%{fleet: fleet_id, transport: transport}}"
 
   defp first_key_id(%{idle_token_ids: [first | _]}), do: first
   defp first_key_id(%{keys: [%{token_id: first} | _]}), do: first

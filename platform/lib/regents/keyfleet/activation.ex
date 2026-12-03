@@ -8,6 +8,7 @@ defmodule Regents.Keyfleet.Activation do
   own Key pages, and `Regents.Products.AccountOverview`) from live Key ownership,
   presence (`idle` / `present` / `expiring`), paired agents, and check-in schedules:
 
+    * `:unavailable` — activation status could not be read
     * `:no_keys` — linked wallets hold no Keyfleet Keys
     * `:needs_agent` — holds >= 1 Key, 0 paired agents
     * `:needs_automation` — holds >= 1 Key and >= 1 paired agent, but none have
@@ -29,7 +30,8 @@ defmodule Regents.Keyfleet.Activation do
   @hosted_harnesses [:chatgpt, :claude]
   @transports [:cli, :mcp, :webmcp]
 
-  @type state :: :no_keys | :needs_agent | :needs_automation | :needs_presence | :active
+  @type state ::
+          :unavailable | :no_keys | :needs_agent | :needs_automation | :needs_presence | :active
   @type transport :: :cli | :mcp | :webmcp
 
   @doc "Supported automation transports for Keyfleet check-ins."
@@ -60,8 +62,8 @@ defmodule Regents.Keyfleet.Activation do
 
   @doc """
   Computes the live Keyfleet activation status for `actor`. Returns an empty
-  `:no_keys` status for `nil` or non-human actors, and falls back gracefully if
-  the database cannot be reached so callers never crash a page render.
+  `:no_keys` status for `nil` or non-human actors and `:unavailable` when the
+  read fails.
   """
   @spec status(Human.t() | nil, keyword()) :: map()
   def status(actor, opts \\ [])
@@ -76,10 +78,13 @@ defmodule Regents.Keyfleet.Activation do
     failure ->
       Logger.warning("Keyfleet activation status read failed: #{Exception.message(failure)}")
 
-      empty_status()
+      unavailable_status()
   end
 
   def status(_other, _opts), do: empty_status()
+
+  @doc "Unavailable activation status when the activation read fails."
+  def unavailable_status, do: %{empty_status() | state: :unavailable}
 
   @doc "Empty status when no human is signed in or no Keys are held."
   def empty_status do

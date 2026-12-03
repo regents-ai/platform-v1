@@ -25,7 +25,7 @@ Learn more: [/patchbay/docs](/patchbay/docs)
 <%= if @filters.q != "", do: "Search: " <> code(@filters.q) <> "\n" %>
 <%= case @reports do %>
 <% :unavailable -> %>
-_The discussions could not be read just now._ [Try again](<%= discussion_path(@filters, %{after: @current_page}) %>)
+_<%= if is_nil(@following_count), do: "The sites, tools, and threads you follow could not be loaded.", else: "The discussions could not be read just now." %>_ [Try again](<%= discussion_path(@filters, %{after: @current_page}) %>)
 <% :busy -> %>
 _Patchbay is busy right now._ [Try again](<%= discussion_path(@filters, %{after: @current_page}) %>) in a moment.
 <% reports -> %>

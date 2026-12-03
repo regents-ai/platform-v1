@@ -171,7 +171,7 @@ defmodule RegentsWeb.Patchbay.Forum.BoardController do
   defp render_questions(conn, params, filters) do
     subscriptions = followed_subscriptions(conn, filters)
 
-    case discussions(filters, subscriptions, params["after"]) do
+    case discussion_page(filters, subscriptions, params["after"]) do
       {:error, :invalid_cursor} ->
         conn
         |> put_flash(:error, "That discussion page does not match these filters.")
@@ -181,7 +181,7 @@ defmodule RegentsWeb.Patchbay.Forum.BoardController do
         unknown_site(conn)
 
       {reports, next_page} ->
-        matches = searched(Board.matches(filters.q), "Search matches")
+        {matches, post_count, following_count} = discussion_supplements(filters, subscriptions)
 
         found_nothing? =
           filters.q != "" and reports == [] and
@@ -196,8 +196,8 @@ defmodule RegentsWeb.Patchbay.Forum.BoardController do
           next_page: next_page,
           current_page: params["after"],
           matches: matches,
-          post_count: post_count(filters, subscriptions),
-          following_count: length(subscriptions),
+          post_count: post_count,
+          following_count: following_count,
           ask_draft: Hero.prefilled(params),
           activity: section(BoardActivity.reading(), "Board figures"),
           found_nothing: found_nothing?,
@@ -206,6 +206,13 @@ defmodule RegentsWeb.Patchbay.Forum.BoardController do
         )
     end
   end
+
+  defp discussion_supplements(filters, subscriptions) when is_list(subscriptions) do
+    {searched(Board.matches(filters.q), "Search matches"), post_count(filters, subscriptions),
+     length(subscriptions)}
+  end
+
+  defp discussion_supplements(_filters, _unavailable), do: {nil, nil, nil}
 
   defp home_page_key(agent) when agent in ~w(claude dots grokbot hermes muse),
     do: "/patchbay/" <> agent
@@ -223,12 +230,18 @@ defmodule RegentsWeb.Patchbay.Forum.BoardController do
     else
       principals = Principal.for_request(profile, session_id)
 
-      case Forum.list_subscriptions_for_principals(principals, actor: %{principals: principals}) do
-        {:ok, subs} -> subs
-        {:error, _} -> []
-      end
+      searched(
+        Forum.list_subscriptions_for_principals(principals, actor: %{principals: principals}),
+        "Followed subscriptions"
+      )
     end
   end
+
+  defp discussion_page(_filters, unavailable, _after) when unavailable in [:unavailable, :busy],
+    do: {unavailable, nil}
+
+  defp discussion_page(filters, subscriptions, after_token),
+    do: discussions(filters, subscriptions, after_token)
 
   # How many threads the list holds across its pages, beside its heading. A
   # list with words in it is a search and is not counted: its count would read

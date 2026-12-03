@@ -1,6 +1,9 @@
 ## 2026-12-03
 
 - The [homepage]({{origin}}/) and [setup guide]({{origin}}/start) show what you can try without an account and link to public agent research. The [iPhone beta guide]({{origin}}/docs/iphone) describes chat, agents, and wallet controls alongside TestFlight and offline chat requirements.
+- Keyfleet Activation and Autolaunch Earn keep your selections when you refresh. Techtree Results and Patchbay’s WebMCP directory preserve filters when you follow links.
+- Keyfleet Activation, Autolaunch Portfolio, Patchbay Following, and Techtree Watchdog say when information is unavailable. Watchdog still shows sites it could read when the route lookup fails.
+- Open Watchdog from the Techtree sidebar. Cloak’s Markdown overview links directly to the download verification instructions.
 
 - Account opens recent Autolaunch bids, includes Base and Robinhood Chain in bid and settlement counts, and shows which information is unavailable when a read fails.
 - Keyfleet shows check-in schedules for the selected fleet and uses that fleet’s Key in agent prompts. The public fleet page opens while workspace activity loads and recovers as data arrives.

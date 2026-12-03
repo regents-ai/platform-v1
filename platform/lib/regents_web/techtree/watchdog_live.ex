@@ -14,6 +14,7 @@ defmodule RegentsWeb.Techtree.WatchdogLive do
   alias Regents.Techtree.Watchdog
   alias Regents.Techtree.Watchdog.{Host, Limits, Ownership}
   alias RegentsWeb.Account.Identity
+  alias RegentsWeb.Read
   alias RegentsWeb.Techtree.Layouts
 
   # How long a removed site stays, hidden, before the list drops it: until the
@@ -32,8 +33,8 @@ defmodule RegentsWeb.Techtree.WatchdogLive do
        notice: nil,
        field_errors: %{},
        subscribed_topic: topic,
-       hosts: [],
-       routes: %{},
+       hosts_read: %Read{},
+       routes_read: %Read{},
        leaving: []
      )
      |> attach_hook(:watchdog_unheard, :after_render, &unheard/1)
@@ -41,6 +42,8 @@ defmodule RegentsWeb.Techtree.WatchdogLive do
   end
 
   @impl true
+  def handle_event("refresh_sites", _params, socket), do: {:noreply, load_list(socket)}
+
   def handle_event(event, params, socket) do
     if Regents.read_only?() do
       {:noreply,
@@ -157,27 +160,32 @@ defmodule RegentsWeb.Techtree.WatchdogLive do
 
   defp load_list(socket) do
     case Identity.human_actor(socket) do
-      %Human{} = actor ->
-        with {:ok, hosts} <- Watchdog.list_my_hosts(actor: actor),
-             {:ok, raw_routes} <- Watchdog.list_my_routes(%{}, actor: actor) do
-          routes =
-            raw_routes
-            |> Enum.reject(&(&1.state == :removed))
-            |> Enum.group_by(& &1.host_id)
+      %Human{human_account_id: id} = actor ->
+        socket =
+          socket
+          |> Read.now(:hosts_read, id, fn -> Watchdog.list_my_hosts(actor: actor) end)
+          |> Read.now(:routes_read, id, fn -> read_routes(actor) end)
 
-          assign(socket, hosts: hosts, routes: routes, leaving: [])
+        if socket.assigns.hosts_read.state in [:ready, :empty] do
+          assign(socket, :leaving, [])
         else
-          _error ->
-            socket
-            |> assign(hosts: [], routes: %{}, leaving: [])
-            |> inform(
-              :error,
-              "Your monitored sites couldn't be read right now. Try again shortly."
-            )
+          socket
         end
 
       nil ->
-        assign(socket, hosts: [], routes: %{}, leaving: [])
+        socket
+        |> Read.clear(:hosts_read)
+        |> Read.clear(:routes_read)
+        |> assign(:leaving, [])
+    end
+  end
+
+  defp read_routes(actor) do
+    with {:ok, routes} <- Watchdog.list_my_routes(%{}, actor: actor) do
+      {:ok,
+       routes
+       |> Enum.reject(&(&1.state == :removed))
+       |> Enum.group_by(& &1.host_id)}
     end
   end
 
@@ -201,16 +209,13 @@ defmodule RegentsWeb.Techtree.WatchdogLive do
       Phoenix.PubSub.unsubscribe(Regents.PubSub, assigns.subscribed_topic)
     end
 
-    if is_binary(assigns.subscribed_topic) or assigns.hosts != [] or assigns.routes != %{} or
+    if is_binary(assigns.subscribed_topic) or assigns.hosts_read.owner != nil or
+         assigns.routes_read.owner != nil or
          assigns.leaving != [] or not is_nil(assigns.notice) or assigns.field_errors != %{} do
-      assign(socket,
-        subscribed_topic: nil,
-        hosts: [],
-        routes: %{},
-        leaving: [],
-        notice: nil,
-        field_errors: %{}
-      )
+      socket
+      |> Read.clear(:hosts_read)
+      |> Read.clear(:routes_read)
+      |> assign(subscribed_topic: nil, leaving: [], notice: nil, field_errors: %{})
     else
       socket
     end
@@ -266,6 +271,13 @@ defmodule RegentsWeb.Techtree.WatchdogLive do
 
   @impl true
   def render(assigns) do
+    assigns =
+      assign(assigns,
+        hosts: assigns.hosts_read.value || [],
+        routes: assigns.routes_read.value || %{},
+        route_actions?: assigns.hosts_read.state == :ready and assigns.routes_read.state == :ready
+      )
+
     ~H"""
     <Layouts.page>
       <article class="watchdog" aria-labelledby="watchdog-title">
@@ -338,7 +350,33 @@ defmodule RegentsWeb.Techtree.WatchdogLive do
             </Regent.Primitives.notice>
           </Regent.Structure.panel>
 
-          <Regent.Primitives.empty_state :if={@hosts == []} title="No sites">
+          <Regent.Primitives.notice
+            :if={@hosts_read.state in [:error, :stale]}
+            id="watchdog-sites-unavailable"
+            tone="warning"
+          >
+            <p>Your monitored sites couldn't be read right now.</p>
+            <p :if={@hosts_read.state == :stale}>This is the last site list we could load.</p>
+            <Regent.Primitives.button type="button" variant="quiet" phx-click="refresh_sites">
+              Try again
+            </Regent.Primitives.button>
+          </Regent.Primitives.notice>
+
+          <Regent.Primitives.notice
+            :if={@hosts != [] and @routes_read.state in [:error, :stale]}
+            id="watchdog-addresses-unavailable"
+            tone="warning"
+          >
+            <p>Monitored addresses couldn't be read right now.</p>
+            <p :if={@routes_read.state == :stale}>
+              These addresses are from the last successful read.
+            </p>
+            <Regent.Primitives.button type="button" variant="quiet" phx-click="refresh_sites">
+              Try again
+            </Regent.Primitives.button>
+          </Regent.Primitives.notice>
+
+          <Regent.Primitives.empty_state :if={@hosts_read.state == :empty} title="No sites">
             Add a site above to get its proof and start.
           </Regent.Primitives.empty_state>
 
@@ -401,7 +439,7 @@ defmodule RegentsWeb.Techtree.WatchdogLive do
                   </dl>
                 </div>
 
-                <div class="watchdog-site__actions">
+                <div :if={@hosts_read.state == :ready} class="watchdog-site__actions">
                   <Regent.Primitives.button
                     type="button"
                     phx-click="check_site"
@@ -436,7 +474,7 @@ defmodule RegentsWeb.Techtree.WatchdogLive do
                         {route_label(route.state)}
                       </Regent.Primitives.status>
                       <Regent.Primitives.button
-                        :if={route.state == :active}
+                        :if={@route_actions? and route.state == :active}
                         type="button"
                         variant="quiet"
                         phx-click="pause_address"
@@ -445,7 +483,7 @@ defmodule RegentsWeb.Techtree.WatchdogLive do
                         Turn off
                       </Regent.Primitives.button>
                       <Regent.Primitives.button
-                        :if={route.state == :paused}
+                        :if={@route_actions? and route.state == :paused}
                         type="button"
                         variant="quiet"
                         phx-click="resume_address"
@@ -454,6 +492,7 @@ defmodule RegentsWeb.Techtree.WatchdogLive do
                         Turn on
                       </Regent.Primitives.button>
                       <Regent.Primitives.button
+                        :if={@route_actions?}
                         type="button"
                         variant="quiet"
                         phx-click="remove_address"
@@ -464,7 +503,11 @@ defmodule RegentsWeb.Techtree.WatchdogLive do
                     </li>
                   </ul>
 
-                  <form phx-submit="add_address" class="watchdog-form watchdog-form--inline">
+                  <form
+                    :if={@hosts_read.state == :ready}
+                    phx-submit="add_address"
+                    class="watchdog-form watchdog-form--inline"
+                  >
                     <input type="hidden" name="host_id" value={host.id} />
                     <Regent.Primitives.field
                       :let={f}

@@ -52,6 +52,7 @@ defmodule RegentsWeb.Techtree.RunsLive.Show do
   import RegentsWeb.Techtree.CoreComponents
 
   alias Regents.Techtree.Catalog.Query, as: Catalog
+  alias Regents.Techtree.Network.AgentVersions
   alias Regents.Techtree.Network.Query
   alias RegentsWeb.Motion
   alias RegentsWeb.Techtree.CampaignFacts
@@ -65,10 +66,11 @@ defmodule RegentsWeb.Techtree.RunsLive.Show do
   alias RegentsWeb.Techtree.ResultShareCard
 
   @impl true
-  def mount(%{"bundle_digest" => digest}, _session, socket) do
+  def mount(%{"bundle_digest" => digest} = params, _session, socket) do
     case Query.get_entry(digest) do
       {:ok, entry} ->
-        {:ok, assign(socket, assigns_for(entry))}
+        {:ok,
+         socket |> assign(assigns_for(entry)) |> assign(:results_path, AgentVersions.url(params))}
 
       :error ->
         raise RegentsWeb.NotFoundError, "no run is published under that fingerprint"
@@ -104,7 +106,7 @@ defmodule RegentsWeb.Techtree.RunsLive.Show do
           <a href="#offline-check" class="rg-button rg-button--primary">Check offline</a>
         </:actions>
         <p class="mk-links">
-          <a href={~p"/techtree/results"}>← Published Results</a>
+          <a href={@results_path}>← Published Results</a>
           <a
             :if={@github_url}
             id="run-github"

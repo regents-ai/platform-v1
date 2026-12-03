@@ -216,6 +216,7 @@ defmodule Regents.Products.AccountOverview.Summary do
     agents_by_key = Enum.group_by(agent_keys, &{&1.fleet_id, &1.token_id})
     fleet_ids = held_keys |> Enum.map(& &1.fleet_id) |> Enum.uniq()
     has_keys = held_keys != []
+    activation_available? = activation.state != :unavailable
 
     key_items =
       held_keys |> Enum.take(12) |> Enum.map(&keyfleet_item(&1, catalog_by_id, agents_by_key))
@@ -227,11 +228,13 @@ defmodule Regents.Products.AccountOverview.Summary do
       keys_count: length(held_keys),
       fleets_count: length(fleet_ids),
       assigned_agents_count: length(agent_keys),
-      idle_keys_count: activation.idle_keys_count,
-      present_keys_count: activation.present_keys_count,
-      active_scheduled_agents_count: activation.active_scheduled_agents_count,
-      paused_agents_count: activation.paused_agents_count,
-      unscheduled_agents_count: activation.unscheduled_agents_count,
+      idle_keys_count: if(activation_available?, do: activation.idle_keys_count),
+      present_keys_count: if(activation_available?, do: activation.present_keys_count),
+      active_scheduled_agents_count:
+        if(activation_available?, do: activation.active_scheduled_agents_count),
+      paused_agents_count: if(activation_available?, do: activation.paused_agents_count),
+      unscheduled_agents_count:
+        if(activation_available?, do: activation.unscheduled_agents_count),
       activation_state: Atom.to_string(activation.state),
       check_ins: fleet_check_ins(activation.fleets),
       needs_attention: activation.needs_attention?,

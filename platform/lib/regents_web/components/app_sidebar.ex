@@ -287,6 +287,7 @@ defmodule RegentsWeb.Components.AppSidebar do
          {"Results", "/techtree/results"},
          {"Orders", "/techtree/account/orders"},
          {"Projects", "/techtree/account/projects"},
+         {"Watchdog", "/techtree/watchdog"},
          {"Wallet Bench", "/techtree/wallet-bench"},
          {"Docs", "/docs/techtree"}
        ]},
