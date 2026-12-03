@@ -47,9 +47,8 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
        |> assign(RegentsWeb.Autolaunch.PublicDocuments.page("/autolaunch/earn"))
        |> assign(
          products: products,
+         assets: products |> Enum.map(& &1.asset) |> Enum.uniq(),
          terms: Map.new(ids, &{&1, AsyncResult.loading()}),
-         # Positions may use the last reading. Figures and actions always use the new one.
-         ranking: Map.new(ids, &{&1, SharedTerms.cached(&1)}),
          reads: Map.new(ids, &{&1, 0}),
          chain_filter: "all",
          asset_filter: "all",
@@ -79,6 +78,12 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
 
   def handle_event("filter_asset", %{"asset" => asset}, socket) when is_binary(asset),
     do: {:noreply, assign(socket, asset_filter: asset)}
+
+  def handle_event("sort_apy", _params, socket) do
+    terms = socket.assigns.terms
+    products = Enum.sort_by(socket.assigns.products, &rank_product(terms[&1.id].result))
+    {:noreply, assign(socket, :products, products)}
+  end
 
   def handle_event("dismiss_done", _params, socket), do: {:noreply, assign(socket, done: nil)}
 
@@ -116,34 +121,18 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
   defp failed(socket, id, reason),
     do: put_terms(socket, id, AsyncResult.failed(socket.assigns.terms[id], reason))
 
-  defp put_terms(socket, id, result) do
-    terms = Map.put(socket.assigns.terms, id, result)
-    socket = assign(socket, :terms, terms)
-
-    # Show each fresh result immediately, but compare markets only after every
-    # outstanding read has answered. A failed market ranks after readable ones.
-    if Enum.any?(terms, fn {_id, read} -> read.loading end) do
-      socket
-    else
-      assign(socket, :ranking, Map.new(terms, fn {id, read} -> {id, read.result} end))
-    end
-  end
+  defp put_terms(socket, id, result), do: update(socket, :terms, &Map.put(&1, id, result))
 
   def render(assigns) do
-    assets = assigns.products |> Enum.map(& &1.asset) |> Enum.uniq()
-
     visible =
-      visible_products(
+      Enum.filter(
         assigns.products,
-        assigns.ranking,
-        assigns.chain_filter,
-        assigns.asset_filter
+        &(matches_chain?(&1, assigns.chain_filter) and matches_asset?(&1, assigns.asset_filter))
       )
 
     assigns =
       assign(assigns,
         human_id: current_human_id(assigns.access_context),
-        assets: assets,
         visible_products: visible
       )
 
@@ -154,8 +143,8 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
         <div class="earn__intro">
           <h1>Earn</h1>
           <p>
-            Choose a network and asset to compare lending markets. Open markets appear first, ordered by
-            current APY. Check available liquidity before depositing or withdrawing.
+            Filter by network and asset, or sort by current APY to see open markets first.
+            Check available liquidity before depositing or withdrawing.
           </p>
         </div>
         <P.last_read
@@ -166,7 +155,7 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
         />
       </header>
 
-      <div class="earn__filters" role="region" aria-label="Filter yield markets">
+      <div class="earn__filters" role="region" aria-label="Filter and sort yield markets">
         <div class="earn__filter-group" role="group" aria-label="Network">
           <button
             :for={
@@ -206,6 +195,7 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
             {asset}
           </button>
         </div>
+        <button type="button" class="earn__pill" phx-click="sort_apy">Sort by APY</button>
       </div>
 
       <p :if={@visible_products == []} class="earn__note">
@@ -214,6 +204,7 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
 
       <section
         :for={product <- @visible_products}
+        :key={product.id}
         id={"earn-#{product.id}"}
         class="earn__product"
         aria-labelledby={"earn-#{product.id}-title"}
@@ -312,7 +303,7 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
       </div>
     </dl>
     <p :if={@read.failed} class="earn__block earn__note" role="alert">
-      The market couldn't be read just now. Try again in a moment.
+      Couldn't read this market. Try again.
     </p>
     <p :if={@read.loading} class="earn__block">Reading the market…</p>
     <p :if={@terms} class="earn__block">
@@ -336,14 +327,6 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
   defp status_word(:paused), do: "Paused"
   defp status_word(:inactive), do: "Closed"
 
-  defp visible_products(products, terms, chain_filter, asset_filter) do
-    products
-    |> Enum.filter(&(matches_chain?(&1, chain_filter) and matches_asset?(&1, asset_filter)))
-    |> Enum.with_index()
-    |> Enum.sort_by(fn {product, index} -> rank_product(terms[product.id], index) end)
-    |> Enum.map(&elem(&1, 0))
-  end
-
   defp matches_chain?(_product, "all"), do: true
   defp matches_chain?(%{chain_id: 4663}, "robinhood"), do: true
   defp matches_chain?(%{chain_id: id}, "base") when id != 4663, do: true
@@ -353,13 +336,9 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
   defp matches_asset?(%{asset: asset}, asset), do: true
   defp matches_asset?(_product, _asset), do: false
 
-  defp rank_product(%{status: :open, rate: rate}, index),
-    do: {0, -rate, index}
-
-  defp rank_product(%{rate: rate}, index),
-    do: {1, -rate, index}
-
-  defp rank_product(_loading_or_failed, index), do: {2, 0, index}
+  defp rank_product(%{status: :open, rate: rate}), do: {0, -rate}
+  defp rank_product(%{rate: rate}), do: {1, -rate}
+  defp rank_product(_loading_or_failed), do: {2, 0}
 
   defp protocol_line(%{protocol: "Morpho", asset: asset}),
     do: "Curated ERC-4626 vault on Morpho allocating #{asset} across isolated lending markets."

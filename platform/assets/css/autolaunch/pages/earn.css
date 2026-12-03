@@ -23,6 +23,7 @@
 @media (max-width: 47.99rem) { .earn__product { grid-template-columns: minmax(0, 1fr); } }
 
 .earn__card, .earn__act { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-4); border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); }
+.earn__card { container-type: inline-size; }
 .earn__card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
 .earn__card-head h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.02em; }
 .earn__market { color: var(--color-fg-muted); font-size: .9375rem; }
@@ -35,10 +36,18 @@
 
 /* The rate large, then one row a figure: its name on the left, the figure on the right. */
 .earn__terms { display: grid; margin: 0; }
-.earn__terms > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); min-width: 0; padding-block: .625rem; border-top: 1px solid var(--hairline); }
+.earn__terms > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: baseline; gap: var(--space-2); min-width: 0; padding-block: .625rem; border-top: 1px solid var(--hairline); }
 .earn__terms dt { color: var(--color-fg-muted); font-size: .875rem; }
 .earn__terms dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.earn__terms > .earn__rate { display: grid; gap: .125rem; padding-block: 0 var(--space-3); border-top: 0; }
+/* Give narrow cards the full line for an amount, including its currency. */
+@container (max-width: 27rem) {
+  .earn__terms > div:not(.earn__rate) { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .earn__terms dd { text-align: start; }
+}
+@container (max-width: 14rem) {
+  .earn__terms > div:not(.earn__rate) dd { min-block-size: 2lh; }
+}
+.earn__terms > .earn__rate { grid-template-columns: minmax(0, 1fr); gap: .125rem; padding-block: 0 var(--space-3); border-top: 0; }
 .earn__rate dd { text-align: start; }
 .earn__rate strong { display: block; font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.1; letter-spacing: -.03em; }
 .earn__rate small { color: var(--color-fg-muted); font-size: .875rem; }
@@ -46,7 +55,7 @@
 .earn__block { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
 .earn__note { color: var(--color-error); }
 /* Keep the date or read status in the same slot when a narrow card wraps it. */
-@media (max-width: 42rem) { .earn__block { min-block-size: 2lh; } }
+@container (max-width: 27rem) { .earn__block { min-block-size: 2lh; } }
 
 .earn__tabs { display: flex; border-bottom: 1px solid var(--hairline); }
 .earn__tabs a { display: inline-flex; align-items: center; justify-content: center; inline-size: 7rem; min-block-size: 2.75rem; color: var(--color-fg-muted); text-decoration: none; }
