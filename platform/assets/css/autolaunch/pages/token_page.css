@@ -134,6 +134,8 @@
 .token-facts .launch-trust__rows dt { font-size: .875rem; }
 .token-facts__list { margin: 0; padding: 0; list-style: none; }
 .token-facts__list > li { font-size: .9375rem; }
+.token-facts__addresses { display: grid; justify-items: start; gap: var(--space-1); }
+.token-facts__value { display: flex; align-items: center; min-block-size: 1.75rem; color: var(--color-fg-muted); }
 .token-facts__label { color: var(--color-fg-muted); font-size: .875rem; }
 @container (max-width: 30rem) {
   .token-facts .launch-trust__rows > div { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-block: 10px; }
@@ -292,6 +294,11 @@
 .token-claim__amount { min-width: 0; font-variant-numeric: tabular-nums; text-align: end; overflow-wrap: anywhere; }
 .token-claim__amount--missing { color: var(--color-fg-muted); }
 .token-claim__note { margin: 0; color: var(--color-fg-muted); font-size: .8125rem; line-height: 1.5; }
+/* The account note may wrap before the wallet read finishes. */
+.token-claim__note[data-reserve] { display: grid; }
+.token-claim__note[data-reserve]::before,
+.token-claim__note[data-reserve] > span { grid-area: 1 / 1; }
+.token-claim__note[data-reserve]::before { content: attr(data-reserve); visibility: hidden; }
 .token-claim__more { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-1); }
 .token-claim__more > .rg-button { width: 100%; }
 .token-claim__settle { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
@@ -302,10 +309,7 @@
 .token-claim__copy .rg-copy__idle { text-wrap: balance; }
 .token-claim__copy-icon { margin-inline-end: var(--space-1); }
 .token-claim__copy-icon svg { width: 1rem; height: 1rem; }
-/* Claim Rewards' place while the pool is first read, the card's own size. */
-.token-claim--reading { gap: var(--space-2); }
-.token-claim--reading > .token-claim__card { display: block; min-height: 14rem; border-radius: var(--radius-lg); }
-.token-claim--reading > .token-claim__copy { display: block; min-height: 2.5rem; border-radius: var(--radius-md); }
+.token-claim__copy[aria-disabled=true] { opacity: .65; }
 
 .token-page__quote-swap { display: inline-flex; align-items: center; justify-self: start; min-height: 2.75rem; padding-inline: .5rem; font-size: .875rem; text-underline-offset: .2em; }
 .token-page__quote-swap:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }

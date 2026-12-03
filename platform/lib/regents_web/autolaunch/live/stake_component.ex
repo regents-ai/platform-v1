@@ -41,7 +41,7 @@ defmodule RegentsWeb.Autolaunch.StakeComponent do
   alias RegentChain.{Presses, Review}
   alias Regents.Autolaunch.Chain.Client
   alias Regents.Autolaunch.Stocks.StakeActions
-  alias RegentsWeb.Autolaunch.Components.{ShareDialog, SwapForm}
+  alias RegentsWeb.Autolaunch.Components.{ShareDialog, SwapForm, TokenTrade}
   alias RegentsWeb.Autolaunch.{OnchainCalls, OnchainSteps, TokenDetails, TokenDisplay}
   alias RegentsWeb.Autolaunch.ShareVideo
   alias RegentsWeb.Live.Session
@@ -338,26 +338,11 @@ defmodule RegentsWeb.Autolaunch.StakeComponent do
       <section class="token-claim__card" aria-labelledby={@id <> "-title"}>
         <div class="token-swap__stack">
           <div class="token-claim__body" inert={!is_nil(@review)}>
-            <h2 id={@id <> "-title"} class="token-claim__title">Claim Rewards</h2>
-            <ul
-              id={@id <> "-rows"}
-              class="token-claim__rows"
-              phx-hook="MotionCount"
-              data-variant={RegentsWeb.Motion.standard("count")}
-            >
-              <li :for={row <- @rows}>
-                <span class="token-claim__what">{row.label}</span>
-                <span :if={row.amount} class="token-claim__amount">
-                  <TokenDisplay.tokens amount={row.amount} unit={row.symbol} />
-                </span>
-                <span :if={!row.amount} class="token-claim__amount token-claim__amount--missing">
-                  {row.symbol}
-                </span>
-              </li>
-            </ul>
-            <p :if={!is_map(@position)} class="token-claim__note">
-              {missing(@position, @authenticated)}
-            </p>
+            <TokenTrade.claim_figures
+              id={@id}
+              rows={@rows}
+              note={unless is_map(@position), do: missing(@position, @authenticated)}
+            />
 
             <Regent.Primitives.button
               :if={action(assigns) == :act}
@@ -409,15 +394,11 @@ defmodule RegentsWeb.Autolaunch.StakeComponent do
         </div>
       </section>
 
-      <Regent.Primitives.copy_button
+      <TokenTrade.claim_copy
         :if={@details}
         id={@id <> "-copy"}
         text={TokenDetails.text(@details, @wallet, @position)}
-        variant="quiet"
-        class="token-claim__copy"
-      >
-        <span class="token-claim__copy-icon" aria-hidden="true"><Regent.Icons.icon name="copy" /></span>Copy Full Token Details to Agent
-      </Regent.Primitives.copy_button>
+      />
     </div>
     """
   end
@@ -795,7 +776,7 @@ defmodule RegentsWeb.Autolaunch.StakeComponent do
   defp nothing_to_stake?(_position), do: false
 
   defp missing(:unread, _authenticated), do: "Your rewards can't be read right now."
-  defp missing(_no_wallet, true), do: "Link a wallet on your account to see your rewards."
+  defp missing(_no_wallet, true), do: TokenTrade.wallet_note()
   defp missing(_signed_out, _authenticated), do: "Sign in to see your rewards."
 
   # One row for each asset this launch's staking pays, and for any other

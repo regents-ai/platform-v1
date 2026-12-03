@@ -130,19 +130,109 @@ defmodule RegentsWeb.Autolaunch.Components.TokenTrade do
     """
   end
 
-  attr :pool, :map, required: true, doc: "the page's pool read"
+  attr :id, :string, required: true
+  attr :rows, :list, required: true
+  attr :note, :string, default: nil
+  attr :wallet_note, :boolean, default: false
 
-  @doc """
-  Claim Rewards' place under the widget while the pool is first read, so the
-  card arrives without pushing the token's card down. Its look is
-  `.token-claim--reading` in `assets/css/autolaunch/pages/token_page.css`.
-  """
-  def claim_reading(assigns) do
+  def claim_figures(assigns) do
     ~H"""
-    <div :if={!@pool.ok? && @pool.loading} class="token-claim token-claim--reading" role="status">
-      <span class="visually-hidden">Reading Claim Rewards</span>
-      <span class="loading-block token-claim__card" aria-hidden="true"></span>
-      <span class="loading-block token-claim__copy" aria-hidden="true"></span>
+    <h2 id={@id <> "-title"} class="token-claim__title">Claim Rewards</h2>
+    <ul
+      id={@id <> "-rows"}
+      class="token-claim__rows"
+      phx-hook="MotionCount"
+      data-variant={RegentsWeb.Motion.standard("count")}
+    >
+      <li :for={row <- @rows}>
+        <span class="token-claim__what">{row.label}</span>
+        <span :if={row.amount} class="token-claim__amount">
+          <RegentsWeb.Autolaunch.TokenDisplay.tokens amount={row.amount} unit={row.symbol} />
+        </span>
+        <span :if={!row.amount} class="token-claim__amount token-claim__amount--missing">
+          {row.symbol}
+        </span>
+      </li>
+    </ul>
+    <p
+      :if={@note}
+      class="token-claim__note"
+      data-reserve={@wallet_note && wallet_note()}
+    >
+      <span>{@note}</span>
+    </p>
+    """
+  end
+
+  def wallet_note, do: "Link a wallet on your account to see your rewards."
+
+  attr :id, :string, required: true
+  attr :text, :string, default: nil
+
+  def claim_copy(assigns) do
+    ~H"""
+    <Regent.Primitives.copy_button
+      id={@id}
+      text={@text || ""}
+      inert={is_nil(@text)}
+      aria-disabled={is_nil(@text) && "true"}
+      variant="quiet"
+      class="token-claim__copy"
+    >
+      <span class="token-claim__copy-icon" aria-hidden="true"><Regent.Icons.icon name="copy" /></span>Copy Full Token Details to Agent
+    </Regent.Primitives.copy_button>
+    """
+  end
+
+  attr :pool, :map, required: true
+  attr :auction, :map, required: true
+  attr :symbol, :string, required: true
+  attr :currency, :string, required: true
+  attr :authenticated, :boolean, required: true
+
+  def claim_reading(assigns) do
+    rows =
+      for {key, label, symbol} <- [
+            {:token, "Token rewards", assigns.symbol},
+            {:stock, "Trading fees", assigns.currency},
+            {:dollar, "Revenue", "—"}
+          ],
+          key in RegentsWeb.Autolaunch.TokenDetails.paid_assets(assigns.auction),
+          do: %{label: label, symbol: symbol, amount: nil}
+
+    assigns =
+      assign(assigns,
+        rows: rows,
+        actions?: assigns.authenticated && !Regents.Autolaunch.Prelaunch.read_only?()
+      )
+
+    ~H"""
+    <div
+      :if={@auction.state == :graduated && !@pool.ok? && (@pool.loading || unreadable?(@pool))}
+      class="token-claim"
+    >
+      <section class="token-claim__card token-claim__body" aria-labelledby="token-claim-pending-title">
+        <.claim_figures
+          id="token-claim-pending"
+          rows={@rows}
+          note={if @pool.loading, do: "Reading the pool…", else: "The pool could not be read."}
+          wallet_note={@authenticated}
+        />
+        <Regent.Primitives.button
+          type="button"
+          class="token-swap__submit"
+          disabled={!!@pool.loading}
+          phx-click="reload_pool"
+        >
+          {if @pool.loading, do: "Claim rewards", else: "Read again"}
+        </Regent.Primitives.button>
+        <div :if={@actions? && @pool.loading} class="token-claim__more" inert>
+          <Regent.Primitives.button type="button" variant="secondary" disabled>
+            Settle contract
+          </Regent.Primitives.button>
+        </div>
+      </section>
+      <.claim_copy id="token-claim-pending-copy" />
     </div>
     """
   end

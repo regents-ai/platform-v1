@@ -111,7 +111,7 @@ defmodule RegentsWeb.Autolaunch.Components.LaunchTrust do
 
   attr :auction, :map, required: true, doc: "the launch's auction record"
   attr :connections, :map, default: nil
-  attr :pool, :map, default: nil, doc: "the launched pool as read from the chain, once read"
+  attr :pool, :map, required: true, doc: "the token page’s pool read"
 
   @doc """
   A launched token's facts on its own page: who launched it, then its
@@ -120,11 +120,17 @@ defmodule RegentsWeb.Autolaunch.Components.LaunchTrust do
   """
   def token_facts(assigns) do
     auction = assigns.auction
+    read = assigns.pool
+    pool = if read.ok?, do: read.result
 
     assigns =
       assign(assigns,
         address_chain: address_chain(auction),
-        contracts: contracts(auction, assigns.pool)
+        contracts: contracts(auction, nil),
+        lockers: lockers(pool),
+        pool_id: pool && pool.pool_id,
+        show_pool?: auction.state == :graduated && !!(read.loading || read.failed || read.ok?),
+        missing_value: if(read.loading, do: "Reading…", else: "Unavailable")
       )
 
     ~H"""
@@ -142,6 +148,20 @@ defmodule RegentsWeb.Autolaunch.Components.LaunchTrust do
               chain={@address_chain}
             />
           </li>
+          <li :if={@show_pool?}>
+            <span class="token-facts__label">Locker</span>
+            <div :if={@lockers != []} class="token-facts__addresses">
+              <Regent.Primitives.address
+                :for={{{_label, address}, index} <- Enum.with_index(@lockers, length(@contracts))}
+                id={"token-facts-contract-#{index}"}
+                address={address}
+                chain={@address_chain}
+              />
+            </div>
+            <span :if={@lockers == []} class="token-facts__value">
+              {if @pool.ok?, do: "No locked position", else: @missing_value}
+            </span>
+          </li>
           <li :if={paired_stock?(@auction)}>
             <span class="token-facts__label">Paired stock</span>
             <span>
@@ -154,11 +174,13 @@ defmodule RegentsWeb.Autolaunch.Components.LaunchTrust do
               />
             </span>
           </li>
-          <li :if={@pool}>
+          <li :if={@show_pool?}>
             <span class="token-facts__label">Pool</span>
+            <span :if={!@pool_id} class="token-facts__value">{@missing_value}</span>
             <Regent.Primitives.address
+              :if={@pool_id}
               id="token-facts-pool"
-              address={@pool.pool_id}
+              address={@pool_id}
               kind="id"
               chain={@address_chain}
             />
@@ -353,11 +375,6 @@ defmodule RegentsWeb.Autolaunch.Components.LaunchTrust do
   defp contracts(auction, pool) do
     treasury = if auction.kind == :agent, do: auction.treasury_address
 
-    lockers =
-      for %{locked?: true, owner: owner} <- (pool && pool.positions) || [],
-          uniq: true,
-          do: {"Locker", owner}
-
     Enum.filter(
       [
         {"Token", auction.token_address},
@@ -365,7 +382,13 @@ defmodule RegentsWeb.Autolaunch.Components.LaunchTrust do
         {"Treasury", treasury}
       ],
       fn {_label, address} -> is_binary(address) end
-    ) ++ lockers
+    ) ++ lockers(pool)
+  end
+
+  defp lockers(pool) do
+    for %{locked?: true, owner: owner} <- (pool && pool.positions) || [],
+        uniq: true,
+        do: {"Locker", owner}
   end
 
   # Each launch type's fixed split, as the How Autolaunch works page states it.

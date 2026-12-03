@@ -221,7 +221,13 @@ defmodule RegentsWeb.Autolaunch.TokenLive do
             </:pane>
           </.trade_widget>
           <.quote_swap auction={@page_record.auction} />
-          <.claim_reading pool={@pool} />
+          <.claim_reading
+            pool={@pool}
+            auction={@page_record.auction}
+            symbol={@presentation.symbol}
+            currency={SwapComponent.entry_symbol(@page_record.auction)}
+            authenticated={@account_control.kind == :signed_in}
+          />
           <.live_component
             :if={@pool.ok?}
             module={RegentsWeb.Autolaunch.StakeComponent}
@@ -265,7 +271,7 @@ defmodule RegentsWeb.Autolaunch.TokenLive do
           <.token_facts
             auction={@page_record.auction}
             connections={@creator_connections}
-            pool={if(@pool.ok?, do: @pool.result)}
+            pool={@pool}
           />
         </div>
       </div>

@@ -1,5 +1,9 @@
 # Changelog
 
+## 3 December 2026: Token details
+
+- Claim Rewards and the contract addresses keep their places while the pool loads. If a pool read fails, you can retry from the rewards card.
+
 ## 2 December 2026: Pages for agents
 
 - The Markdown an agent receives for each market page now covers that page's rules and its API, MCP and CLI calls in one place, and points to the developer guide for each tool's inputs.
