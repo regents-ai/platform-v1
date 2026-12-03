@@ -9153,3 +9153,9 @@ Fly deployed `eb674922b58b00e37d9777f3817fa26d4120ac09` at 22:00 UTC. All six re
 - **Patchbay and shared checks.** Services, Threads, Tracked Surfaces and filtered WebMCP opened at both widths. A local rehearsal found zero directory reads on the other tabs and one when opening filtered WebMCP. All 27 shared checks passed for docs links, sidebar selection and browser tool names.
 
 Serving image digest `sha256:91a8d47652889f159da2247b53c282522c6d81871a15b8e21414f528e05ae9b9`. The preceding v518 image was `main-811b32f46b32`, digest `sha256:108493b9c68f4881090dc82ae53880ed9c48927647a74b4cdf5d70334fc6e80c`.
+
+## 2026-12-03 — Regents release 520 live verification
+
+- Fly release 520 runs `0712dd41748e531bd47552a32a45c5df9acdf911`. Rollback is release 519 at `main-eb674922b58b`. No migrations were added.
+- All six checks passed. The release served its health check and compiled stylesheet from an isolated database, with no pending migrations.
+- The live Mac download and install pages displayed the new installer image at phone and desktop widths. The automatic and direct downloads selected the same notarized Cloak 0.6.7 build and its published SHA-256. The site returned healthy with migrations applied. Sentinel reported one connection error on the outgoing machine during the switch.
