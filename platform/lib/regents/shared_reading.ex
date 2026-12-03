@@ -244,18 +244,30 @@ defmodule Regents.SharedReading do
   @spec fetch(key()) :: {:ok, entry()} | :error
   def fetch({kind, id} = key)
       when is_map_key(@kinds, kind) and (is_integer(id) or is_binary(id)) do
-    case :ets.lookup(@table, key) do
-      [{^key, entry}] ->
-        {:ok, entry}
+    case peek(key) do
+      {:ok, _entry} = hit ->
+        hit
 
-      [] ->
+      :error ->
         case maybe_load(key) do
-          :loaded -> lookup(key)
+          :loaded -> peek(key)
           :miss -> :error
         end
     end
   rescue
     # No table for the instant its owner restarts: the same as no reading.
+    ArgumentError -> :error
+  end
+
+  @doc "The current entry without waking its producer. Used by producers reading their previous value."
+  @spec peek(key()) :: {:ok, entry()} | :error
+  def peek({kind, id} = key)
+      when is_map_key(@kinds, kind) and (is_integer(id) or is_binary(id)) do
+    case :ets.lookup(@table, key) do
+      [{^key, entry}] -> {:ok, entry}
+      [] -> :error
+    end
+  rescue
     ArgumentError -> :error
   end
 
@@ -456,15 +468,6 @@ defmodule Regents.SharedReading do
   defp plain?([head | tail]), do: plain?(head) and plain?(tail)
   defp plain?(tuple) when is_tuple(tuple), do: tuple |> Tuple.to_list() |> plain?()
   defp plain?(term), do: is_number(term) or is_binary(term) or is_atom(term)
-
-  defp lookup(key) do
-    case :ets.lookup(@table, key) do
-      [{^key, entry}] -> {:ok, entry}
-      [] -> :error
-    end
-  rescue
-    ArgumentError -> :error
-  end
 
   defp maybe_load({kind, _id} = key) do
     case lookup_producer(key, kind) do

@@ -9101,3 +9101,7 @@ Techtree’s **Improve a Skill** link opens the $149 pilot request. Sean confirm
 ## 2026-12-03 — Autolaunch token detail panels
 
 - Preserve the Claim Rewards and contract row layout while a token pool loads. Show unavailable values and a read-only retry when the pool cannot be read.
+
+## 2026-12-03 — Keyfleet Treasury and Proposals on first visit
+
+- Read previously cached proposal details without starting the same load again. On a fresh server, both populated Classic tabs opened in under one second. Twelve local browser checks covered direct visits and tab switching at phone and desktop widths.

@@ -335,9 +335,10 @@ defmodule RegentsWeb.Keyfleet.FleetProposals do
 
   # The proposal's page from the last pass, if one is held.
   defp last_page(fleet_id, number) do
-    case fetch(proposal_key(fleet_id, number)) do
-      {page, _degraded?} -> page
-      nil -> nil
+    # A cold reader runs beside the producer that is waiting for it to finish.
+    case SharedReading.peek(proposal_key(fleet_id, number)) do
+      {:ok, %{reading: %{} = page}} -> page
+      _not_held -> nil
     end
   end
 
