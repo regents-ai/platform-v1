@@ -9113,3 +9113,7 @@ Techtree’s **Improve a Skill** link opens the $149 pilot request. Sean confirm
 ## 2026-12-03 — Classic fleet tabs
 
 - Keep the underline beneath the selected tab when the tab strip wraps. Opening a tab immediately after returning from a notebook now works on the first click.
+
+## 2026-12-03 — Keyfleet holder summaries
+
+- Account labels totals across multiple fleets and distinguishes mixed check-in schedules. The fleet notice identifies how many agents have paused check-ins.
