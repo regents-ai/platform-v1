@@ -405,6 +405,8 @@ defmodule RegentsWeb.Cloak.CloakLive do
           <figure class="cloak-startup-shot">
             <img
               src={~p"/images/cloak/cloak-startup.png"}
+              width="774"
+              height="336"
               alt="Cloak 5-step verified startup checklist: checking Mac hardware and verified binaries, connecting to Tor, loading the local prompt rewriter, booting the isolated Linux VM, and verifying isolation"
               loading="lazy"
             />
@@ -843,8 +845,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
         <div class="cloak-closing__pill-row">
           <span class="cloak-closing__or">or via Homebrew</span>
           <span class="cloak-cmd-pill">
-            <code id="cloak-closing-brew-code"><span class="cloak-tok-cmd">brew</span>
-            install --cask regents-ai/tap/regents-cloak</code>
+            <code id="cloak-closing-brew-code"><span class="cloak-tok-cmd">brew</span>{" install --cask regents-ai/tap/regents-cloak"}</code>
             <button
               id="cloak-copy-brew"
               type="button"
@@ -862,8 +863,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
         <div class="cloak-closing__pill-row">
           <span class="cloak-closing__or">verify</span>
           <span class="cloak-cmd-pill">
-            <code id="cloak-closing-shasum-code"><span class="cloak-tok-cmd">shasum</span>
-            -a 256 ~/Downloads/{@checksums.dmg_filename}</code>
+            <code id="cloak-closing-shasum-code"><span class="cloak-tok-cmd">shasum</span>{" -a 256 ~/Downloads/#{@checksums.dmg_filename}"}</code>
             <button
               id="cloak-copy-shasum"
               type="button"
@@ -1121,6 +1121,8 @@ defmodule RegentsWeb.Cloak.CloakLive do
           <figure class="cloak-dl__shot">
             <img
               src={~p"/images/cloak/cloak-hero.jpg"}
+              width="1024"
+              height="669"
               alt="Cloak macOS app running Local mode with Inkling 2 Mini, rendered LaTeX math, Local Access, and Active Guarantees"
               loading="lazy"
             />
@@ -1128,6 +1130,8 @@ defmodule RegentsWeb.Cloak.CloakLive do
           <figure class="cloak-dl__shot">
             <img
               src={~p"/images/cloak/cloak-ecosystem-banner.png"}
+              width="2400"
+              height="800"
               alt="Cloak powered by open infrastructure: Venice + Base, Boundless + Tempo, Ethereum + zkAPI, EigenLayer Darkbloom, NEAR AI, Tor Network, Apple MLX + llama.cpp, and Pi Agent + CloakDoor"
               loading="lazy"
             />
@@ -1147,8 +1151,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
           </div>
           <div class="cloak-dl__verify-actions">
             <span class="cloak-cmd-pill">
-              <code id="cloak-dl-shasum-code"><span class="cloak-tok-cmd">shasum</span>
-              -a 256 ~/Downloads/{@checksums.dmg_filename}</code>
+              <code id="cloak-dl-shasum-code"><span class="cloak-tok-cmd">shasum</span>{" -a 256 ~/Downloads/#{@checksums.dmg_filename}"}</code>
               <button
                 id="cloak-dl-copy-shasum"
                 type="button"
@@ -1236,8 +1239,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
         <div class="cloak-closing__pill-row">
           <span class="cloak-closing__or">Homebrew</span>
           <span class="cloak-cmd-pill">
-            <code id="cloak-install-brew-code"><span class="cloak-tok-cmd">brew</span>
-            install --cask regents-ai/tap/regents-cloak</code>
+            <code id="cloak-install-brew-code"><span class="cloak-tok-cmd">brew</span>{" install --cask regents-ai/tap/regents-cloak"}</code>
             <button
               id="cloak-install-copy-brew"
               type="button"

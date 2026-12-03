@@ -1,3 +1,13 @@
+/* Keep the refresh button in place when the first timestamp replaces "Not read yet". */
+span.rg-last-read { display: inline-grid; grid-template-columns: auto auto; }
+.rg-last-read::before {
+  content: "Updated 00 May, 00:00 UTC" / "";
+  visibility: hidden;
+  grid-area: 1 / 1;
+}
+.rg-last-read > :first-child { grid-area: 1 / 1; }
+.rg-last-read__again { grid-area: 1 / 2; }
+
 /* Data placeholders preserve each region; they never stand in for a zero. */
 .loading-panel { display: grid; gap: 1rem; min-width: 0; }
 .loading-panel h3 { margin: 0; font-size: 1rem; }

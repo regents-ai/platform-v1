@@ -37,6 +37,17 @@ defmodule Regents.Autolaunch.Earn.SharedTerms do
   @doc "The cache the readings are kept in (`Regents.Autolaunch.Application`)."
   def cache, do: @cache
 
+  @doc "The current generation's unexpired terms, if another reader has already fetched them."
+  @spec cached(String.t()) :: Chain.terms() | nil
+  def cached(id) do
+    with {:ok, generation} <- landed(id),
+         {:ok, %{} = terms} <- Cachex.get(@cache, {id, generation}) do
+      terms
+    else
+      _ -> nil
+    end
+  end
+
   @doc "The shared reading of `product`'s market on `lab`."
   @spec read(map(), map()) :: {:ok, Chain.terms()} | {:error, atom()}
   def read(product, lab) do

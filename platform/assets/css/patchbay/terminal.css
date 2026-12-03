@@ -612,6 +612,7 @@
   .pbt-copy-pill {
     display: inline-flex;
     align-items: center;
+    max-inline-size: 100%;
     gap: 0.55rem;
     padding: 0.42rem 0.7rem;
     font-family: var(--pbt-mono);
@@ -630,12 +631,18 @@
 
   .pbt-copy-pill:active { transform: scale(var(--active-scale)); }
 
+  .pbt-copy-pill > :first-child { overflow-wrap: anywhere; }
+
   .pbt-copy-pill--accent {
     border-color: var(--pbt-amber);
     color: var(--pbt-amber);
   }
 
   .pbt-copy-pill__tag {
+    /* Reserve the longest monospace feedback label, “Couldn't copy”. */
+    box-sizing: content-box;
+    flex: none;
+    inline-size: 13ch;
     font-size: 0.68rem;
     padding: 0.08rem 0.4rem;
     border-radius: var(--radius-full);

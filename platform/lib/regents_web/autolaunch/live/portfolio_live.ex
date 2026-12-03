@@ -1345,7 +1345,7 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
         <.link navigate="/autolaunch/stocks">Stocks</.link>
       </nav>
     </section>
-    <p :if={@activate?} class="portfolio__activation">
+    <p inert={!@activate?} class="portfolio__activation">
       Put idle USDC or USDG to work in <.link navigate="/autolaunch/earn">Earn vaults</.link>
       or <.link navigate="/autolaunch/trade?chain=robinhood&sell=USDG&buy=SGOV&amount=100">SGOV T-bills</.link>.
     </p>

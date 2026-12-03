@@ -26,7 +26,10 @@
 .earn__card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
 .earn__card-head h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.02em; }
 .earn__market { color: var(--color-fg-muted); font-size: .9375rem; }
-.earn__status { margin-inline-start: auto; padding: .125rem .625rem; border-radius: var(--radius-full); background: var(--color-surface-sunken); font-size: .8125rem; }
+.earn__status, .earn__card-head:not(:has(.earn__status))::after { min-inline-size: calc(8ch + 1.25rem); min-block-size: calc(1lh + .25rem); margin-inline-start: auto; padding: .125rem .625rem; border-radius: var(--radius-full); font-size: .8125rem; text-align: center; }
+.earn__status { background: var(--color-surface-sunken); }
+/* Reserve the status line before the market can report whether it is open. */
+.earn__card-head:not(:has(.earn__status))::after { content: "\00a0"; }
 .earn__status[data-status="open"] { background: var(--color-success-tint); color: var(--color-success); }
 .earn__status:is([data-status="frozen"], [data-status="paused"], [data-status="inactive"]) { background: var(--color-error-tint); color: var(--color-error); }
 
@@ -42,7 +45,8 @@
 .earn__line, .earn__block, .earn__note { margin: 0; font-size: .875rem; line-height: 1.5; }
 .earn__block { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
 .earn__note { color: var(--color-error); }
-.earn__waiting { min-block-size: 9rem; }
+/* Keep the date or read status in the same slot when a narrow card wraps it. */
+@media (max-width: 42rem) { .earn__block { min-block-size: 2lh; } }
 
 .earn__tabs { display: flex; border-bottom: 1px solid var(--hairline); }
 .earn__tabs a { display: inline-flex; align-items: center; justify-content: center; inline-size: 7rem; min-block-size: 2.75rem; color: var(--color-fg-muted); text-decoration: none; }

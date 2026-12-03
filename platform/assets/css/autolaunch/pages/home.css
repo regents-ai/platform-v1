@@ -205,7 +205,10 @@
 }
 @media (max-width: 22rem) { #home-explore .home-coin-grid { grid-template-columns: minmax(0, 1fr); } }
 
-#home-explore .home-earn-rate {
+/* Keep the following links in place while the cached rate arrives or expires. */
+#home-explore .market-list__routes a[href="/autolaunch/earn"] { inline-size: min(100%, 18rem); justify-content: center; }
+#home-explore .market-list__routes a[href="/autolaunch/earn"] > span {
+  inline-size: 100%;
   display: inline-block;
   padding: 3px 9px;
   border: 1px solid var(--hairline-strong);

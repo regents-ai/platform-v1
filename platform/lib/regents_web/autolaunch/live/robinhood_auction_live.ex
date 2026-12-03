@@ -532,18 +532,16 @@ defmodule RegentsWeb.Autolaunch.RobinhoodAuctionLive do
     socket = socket |> assign(:launch, nil) |> reload_launch() |> load_history(true)
     launch = socket.assigns.launch
 
+    connections =
+      case LiveListings.initial_read(fn ->
+             {:ok, launch && connections_for(launch, creator_connections_for([launch]))}
+           end) do
+        {:ok, result} -> AsyncResult.ok(result)
+        {:error, reason} -> AsyncResult.failed(AsyncResult.loading(), {:error, reason})
+      end
+
     socket
-    |> assign_async(
-      :creator_connections,
-      fn ->
-        {:ok,
-         %{
-           creator_connections:
-             launch && connections_for(launch, creator_connections_for([launch]))
-         }}
-      end,
-      reset: true
-    )
+    |> assign(:creator_connections, connections)
     |> load_book(true)
   end
 

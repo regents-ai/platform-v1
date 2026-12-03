@@ -123,6 +123,9 @@ defmodule RegentsWeb.Autolaunch.Components.AutolaunchHelpers do
 
   def page_connections(_page), do: %{}
 
+  def load_auction_page(%Regents.Autolaunch.Auction{} = auction),
+    do: {:ok, %{page: ready_detail(auction)}}
+
   def load_auction_page(id), do: load_detail(id, &Regents.Autolaunch.get_public_auction/1)
 
   def load_token_page(id),

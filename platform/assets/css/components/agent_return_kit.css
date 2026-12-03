@@ -49,6 +49,10 @@
     color: var(--color-fg-muted);
   }
 
+  .agent-return__readiness { display: grid; }
+  .agent-return__readiness > * { grid-area: 1 / 1; }
+  .agent-return__readiness > [aria-hidden="true"] { visibility: hidden; }
+
   .agent-return code, .agent-return pre {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
