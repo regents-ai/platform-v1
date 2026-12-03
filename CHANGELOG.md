@@ -9159,3 +9159,9 @@ Serving image digest `sha256:91a8d47652889f159da2247b53c282522c6d81871a15b8e2141
 - Fly release 520 runs `0712dd41748e531bd47552a32a45c5df9acdf911`. Rollback is release 519 at `main-eb674922b58b`. No migrations were added.
 - All six checks passed. The release served its health check and compiled stylesheet from an isolated database, with no pending migrations.
 - The live Mac download and install pages displayed the new installer image at phone and desktop widths. The automatic and direct downloads selected the same notarized Cloak 0.6.7 build and its published SHA-256. The site returned healthy with migrations applied. Sentinel reported one connection error on the outgoing machine during the switch.
+
+## 2026-12-03 — Regents release 521 live verification
+
+- Fly release 521 runs `5b988ea8f67e369765a6b2ccd8c1977a04bfd795`. Rollback is release 520 at `main-0712dd41748e`. The release added no migrations.
+- All six release checks and the isolated database rehearsal passed. The new deployment answered its health checks.
+- Verified the homepage, product map, setup guide and iPhone beta on desktop, phone and with JavaScript disabled. All four links reached their intended public product pages. The public documentation connector found the iPhone beta guide.
