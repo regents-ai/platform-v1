@@ -1,5 +1,6 @@
 ## 2026-12-02
 
+- Autolaunch keeps the Tokens Price column in place as dollar quotes arrive. Earn updates rates in place and lets you choose **Sort by APY** to reorder markets.
 - Patchbay charts and Cloak screenshots keep their place as images load. Copy feedback and browser-tool counts keep neighboring controls in place. Autolaunch shows auction and token rows on the first page load and holds its portfolio panels steady while positions are read.
 - The List and Map views of [Paper Pro Daily]({{origin}}/paper-pro-daily) show publication activity by day. Open a day to jump to an analysis or locate its paper on the map.
 - Search the [Research Map]({{origin}}/paper-pro-daily/map) to highlight papers, filter by topic or date, and open previews and related papers. Share a filtered view or copy its results as Markdown. Agents can search the same archive and read its relationships through the [Reading API]({{origin}}/docs/reading).

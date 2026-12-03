@@ -20,7 +20,12 @@
 /* Positioned, so the words kept for screen readers stay inside it rather than widening the page. */
 .market-list__scroll { position: relative; overflow-x: auto; }
 .market-list__table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: .875rem; text-align: right; font-variant-numeric: tabular-nums; }
-.market-list__table--tokens { min-width: 560px; }
+/* Keep the token links and figures in place when dollar quotes replace native prices. */
+.market-list__table--tokens { min-width: 0; table-layout: fixed; }
+.market-list__table--tokens thead th:nth-child(2) { width: 30%; }
+.market-list__table--tokens thead th:nth-child(3) { width: 24%; }
+.market-list__table--tokens thead th:nth-child(4) { width: 5rem; }
+.market-list__table--tokens td { overflow-wrap: anywhere; }
 /* Fresh dollar prices replace native amounts without redistributing the other columns. */
 @media (min-width: 72rem) {
   .market-list__table--auctions { table-layout: fixed; }
@@ -85,6 +90,10 @@
   .market-list__table :is(th, td):last-child { padding-right: 12px; }
   .market-list__table thead th { white-space: normal; }
   .market-list__table td { white-space: nowrap; }
+  /* Give both visible headers their share even while a loading cell spans the hidden market cap. */
+  .market-list__table--tokens thead th:is(:first-child, :nth-child(2)) { width: 50%; }
+  .market-list__table--tokens td { white-space: normal; }
+  .market-list__table--tokens .market-list__name small { white-space: normal; overflow-wrap: anywhere; }
   /* A status such as "Waiting to finish" wraps so the name keeps its room. */
   .market-list__table .market-list__status { white-space: normal; min-width: 5.5rem; }
   .market-list__table .auction-outcome small { white-space: normal; }
