@@ -65,6 +65,7 @@ defmodule RegentsWeb.Autolaunch.ConvertLive do
         title={if Regents.Autolaunch.Lab.test_chain?(), do: "Base test network", else: "Base"}
         address_chain={if Regents.Autolaunch.Lab.test_chain?(), do: "test", else: "base"}
         rows={@base}
+        pending_names={@base_names}
         open?={StocksLab.configured?()}
         authenticated={@account_control.kind == :signed_in}
         current_human_id={current_human_id(@access_context)}
@@ -75,6 +76,7 @@ defmodule RegentsWeb.Autolaunch.ConvertLive do
         title={if RobinhoodLab.test_chain?(), do: "Robinhood test network", else: "Robinhood Chain"}
         address_chain={if RobinhoodLab.test_chain?(), do: "test", else: "robinhood"}
         rows={@robinhood}
+        pending_names={@robinhood_names}
         open?={RobinhoodLab.configured?()}
         authenticated={@account_control.kind == :signed_in}
         current_human_id={current_human_id(@access_context)}
@@ -88,6 +90,7 @@ defmodule RegentsWeb.Autolaunch.ConvertLive do
   attr :title, :string, required: true
   attr :address_chain, :string, required: true, doc: "the chain addresses open on"
   attr :rows, Phoenix.LiveView.AsyncResult, required: true
+  attr :pending_names, :list, required: true
   attr :open?, :boolean, required: true
   attr :authenticated, :boolean, required: true
   attr :current_human_id, :any, required: true
@@ -98,21 +101,39 @@ defmodule RegentsWeb.Autolaunch.ConvertLive do
     <section id={@id} class="autolaunch-convert" aria-label={@title}>
       <h2 class="autolaunch-convert__title">{@title}</h2>
       <p :if={!@open?}>Memestock launches are not open on this network yet.</p>
-      <RegentsWeb.Autolaunch.Components.Loading.placeholder
-        :if={@open? && @rows.loading && is_nil(@rows.result)}
-        label="Reading the launches"
-      />
-      <p :if={@open? && @rows.failed && is_nil(@rows.result)} role="alert">
+      <%= if @open? && @rows.loading && is_nil(@rows.result) && is_list(@pending_names) && @pending_names != [] do %>
+        <p class="autolaunch-convert__muted autolaunch-convert__wallet" role="status">
+          Reading converter wallet…
+        </p>
+        <div :for={name <- @pending_names} class="autolaunch-convert__row" aria-hidden="true">
+          <h3 class="autolaunch-convert__name">
+            <span class="autolaunch-convert__pending-name">{name}</span>
+          </h3>
+          <p class="autolaunch-convert__muted">Reading fees…</p>
+        </div>
+      <% end %>
+      <p :if={@open? && (@rows.failed || is_nil(@pending_names)) && is_nil(@rows.result)} role="alert">
         The launches could not be read just now.
       </p>
-      <p :if={@open? && @rows.result == []}>No Memestock token has graduated yet.</p>
-      <p :if={converter(@rows.result)} class="autolaunch-convert__muted">
+      <p :if={
+        @open? &&
+          (@rows.result == [] || (@rows.loading && @pending_names == [] && is_nil(@rows.result)))
+      }>
+        No Memestock token has graduated yet.
+      </p>
+      <p :if={converter(@rows.result)} class="autolaunch-convert__muted autolaunch-convert__wallet">
         Converter wallet
         <Regent.Primitives.address
           id={"#{@id}-converter"}
           address={converter(@rows.result)}
           chain={@address_chain}
         />
+      </p>
+      <p
+        :if={is_list(@rows.result) && @rows.result != [] && !converter(@rows.result)}
+        class="autolaunch-convert__muted autolaunch-convert__wallet"
+      >
+        Converter wallet unavailable.
       </p>
       <div :for={row <- @rows.result || []} id={"#{row.id}-row"} class="autolaunch-convert__row">
         <h3 class="autolaunch-convert__name">
@@ -121,7 +142,7 @@ defmodule RegentsWeb.Autolaunch.ConvertLive do
         <p :if={match?({:ok, _pool}, row.pool)} class="autolaunch-convert__muted">
           {waiting(row.pool)}
         </p>
-        <p :if={match?({:error, _reason}, row.pool)} role="alert">
+        <p :if={match?({:error, _reason}, row.pool)} class="autolaunch-convert__muted" role="alert">
           This launch's fees could not be read just now.
         </p>
         <.live_component
@@ -141,25 +162,37 @@ defmodule RegentsWeb.Autolaunch.ConvertLive do
   end
 
   defp load(socket, reset?) do
+    base = base_tokens()
+    robinhood = robinhood_tokens()
+
     socket
-    |> assign_async(:base, &base_rows/0, reset: reset?)
-    |> assign_async(:robinhood, &robinhood_rows/0, reset: reset?)
+    |> assign(base_names: names(base), robinhood_names: names(robinhood))
+    |> assign_async(:base, fn -> with {:ok, tokens} <- base, do: base_rows(tokens) end,
+      reset: reset?
+    )
+    |> assign_async(
+      :robinhood,
+      fn -> with {:ok, tokens} <- robinhood, do: robinhood_rows(tokens) end,
+      reset: reset?
+    )
   end
 
-  defp base_rows do
-    if StocksLab.configured?(),
-      do:
-        with(
-          {:ok, tokens} <- Regents.Autolaunch.list_tokens(actor: nil, query: @shown),
-          do: base_rows(tokens)
-        ),
-      else: {:ok, %{base: []}}
+  defp names({:ok, tokens}), do: Enum.map(tokens, &"#{&1.name} · #{&1.symbol}")
+  defp names({:error, _reason}), do: nil
+
+  defp base_tokens do
+    if StocksLab.configured?() do
+      with {:ok, tokens} <- Regents.Autolaunch.list_tokens(actor: nil, query: @shown) do
+        {:ok, Enum.filter(tokens, &match?(%{auction: %{kind: :stocks, state: :graduated}}, &1))}
+      end
+    else
+      {:ok, []}
+    end
   end
 
   defp base_rows(tokens) do
     rows =
       tokens
-      |> Enum.filter(&match?(%{auction: %{kind: :stocks, state: :graduated}}, &1))
       |> read_rows(&Regents.Autolaunch.Pool.read(&1.auction, history?: false), fn token, pool ->
         %{
           id: "convert-base-#{token.auction.id}",
@@ -174,20 +207,19 @@ defmodule RegentsWeb.Autolaunch.ConvertLive do
     {:ok, %{base: rows}}
   end
 
-  defp robinhood_rows do
-    if RobinhoodLab.configured?(),
-      do:
-        with(
-          {:ok, tokens} <- Regents.Autolaunch.list_listed_tokens(actor: nil, query: @shown),
-          do: robinhood_rows(tokens)
-        ),
-      else: {:ok, %{robinhood: []}}
+  defp robinhood_tokens do
+    if RobinhoodLab.configured?() do
+      with {:ok, tokens} <- Regents.Autolaunch.list_listed_tokens(actor: nil, query: @shown) do
+        {:ok, Enum.filter(tokens, &RobinhoodLab.chain?(&1.auction.chain_id))}
+      end
+    else
+      {:ok, []}
+    end
   end
 
   defp robinhood_rows(tokens) do
     rows =
       tokens
-      |> Enum.filter(&RobinhoodLab.chain?(&1.auction.chain_id))
       |> read_rows(&RobinhoodPool.read(&1.auction, history?: false), fn token, pool ->
         %{
           id: "convert-robinhood-#{token.auction.auction_address}",

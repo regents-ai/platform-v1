@@ -55,7 +55,8 @@
 .lit-frame {
   grid-area: frame;
   container-type: inline-size;
-  height: clamp(40rem, 82vh, 58rem);
+  --lit-frame-height: max(clamp(40rem, 82vh, 58rem), calc(var(--wide-rows) * 4.5rem + 4rem));
+  height: var(--lit-frame-height);
   padding: 2.25rem;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
@@ -184,17 +185,30 @@
   transform: translate(-50%, -50%);
 }
 
-/* Centred on its score until the script has placed it; after that its corner is
-   set directly, since a moved ancestor would pin the phone sheet to the book. */
+/* Covers occupy their final cells even before the chart script runs. */
+.lit-chart[data-mode="covers"] .lit-plot {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-rows: 2rem repeat(var(--wide-rows), minmax(0, 1fr)) 2rem;
+}
+.lit-chart[data-mode="covers"] .lit-book {
+  position: relative;
+  grid-area: var(--wide-cell);
+  place-self: center;
+}
+@media (max-width: 47.99rem) {
+  .lit-frame { min-height: calc(var(--compact-rows) * 3.25rem + 4rem); }
+  .lit-chart[data-mode="covers"] .lit-plot {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: 2.25rem repeat(var(--compact-rows), minmax(0, 1fr)) 2.25rem;
+  }
+  .lit-chart[data-mode="covers"] .lit-book { grid-area: var(--compact-cell); }
+}
+
 .lit-book {
   position: absolute;
   z-index: 1;
   width: max-content;
-  translate: -50% -50%;
-}
-
-.lit-chart.is-placed .lit-book {
-  translate: none;
 }
 
 .lit-chart.is-animated .lit-book {
@@ -210,6 +224,11 @@
   border-radius: var(--radius-xs);
   box-shadow: 0 1px 3px color-mix(in oklab, var(--palette-charcoal) 45%, transparent);
   transition: transform var(--duration-fast) var(--ease-out);
+}
+
+/* A short, wide chart still leaves a gap between neighboring covers. */
+.lit-chart[data-mode="covers"] .lit-cover {
+  max-width: calc((var(--lit-frame-height) - 11rem) / (var(--wide-rows) * 1.5));
 }
 
 .lit-label {
@@ -266,9 +285,12 @@
   left: 100%;
   width: 19rem;
   padding-left: 0.5rem;
-  visibility: hidden;
+  display: none;
   opacity: 0;
-  transition: opacity 120ms ease, visibility 0s linear 140ms;
+}
+
+.lit-chart.is-animated .lit-pop {
+  transition: opacity 120ms ease, display 120ms allow-discrete;
 }
 
 .lit-book[data-side-x="left"] .lit-pop {
@@ -299,16 +321,20 @@
   }
 
   .lit-book:hover .lit-pop {
-    visibility: visible;
+    display: block;
     opacity: 1;
     transition-delay: 60ms, 0s;
   }
 }
 
 .lit-book[data-open] .lit-pop {
-  visibility: visible;
+  display: block;
   opacity: 1;
   transition-delay: 0s;
+}
+
+@starting-style {
+  .lit-book:is(:hover, [data-open]) .lit-pop { opacity: 0; }
 }
 
 .lit-pop__card {
@@ -402,7 +428,7 @@
   /* A size container would hold the sheet inside the chart. */
   .lit-frame {
     container-type: normal;
-    height: 46rem;
+    height: calc(var(--compact-rows) * 3.75rem + 4.75rem);
     padding: 1.25rem;
   }
 
@@ -435,11 +461,15 @@
   }
 }
 
+@media (max-width: 22rem) {
+  .lit-chart[data-mode="titles"] .lit-frame { height: 84rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lit-chart.is-animated .lit-book,
   .lit-leaders,
   .lit-cover,
-  .lit-pop {
+  .lit-chart.is-animated .lit-pop {
     transition: none;
   }
 }

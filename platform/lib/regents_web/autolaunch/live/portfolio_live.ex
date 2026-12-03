@@ -381,19 +381,26 @@ defmodule RegentsWeb.Autolaunch.PortfolioLive do
               opens={@opens}
               account_control={@account_control}
             />
-            <tbody :if={unread?(@robinhood?, @robinhood_positions)}>
+            <tbody :if={@current == [] && unread?(@robinhood?, @robinhood_positions)}>
               <tr class="market-list__skeleton" aria-hidden="true">
                 <td colspan="5"><span class="loading-block"></span></td>
               </tr>
             </tbody>
           </table>
         </div>
-        <.read_note
-          :if={@robinhood?}
-          read={@robinhood_positions}
-          read_at={@read_at[:robinhood_positions]}
-          subject="Your Robinhood bids"
-        />
+        <div
+          :if={@robinhood? && (@current != [] || @robinhood_positions.failed)}
+          class={["portfolio__hint", @current != [] && "portfolio__additional-bids"]}
+        >
+          <span :if={@current != [] && unread?(true, @robinhood_positions)}>
+            Reading your Robinhood bids…
+          </span>
+          <.read_note
+            read={@robinhood_positions}
+            read_at={@read_at[:robinhood_positions]}
+            subject="Your Robinhood bids"
+          />
+        </div>
         <div
           :if={
             read?(@bids) && @current == [] &&

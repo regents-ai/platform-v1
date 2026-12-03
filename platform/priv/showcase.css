@@ -64,6 +64,7 @@ body:has(.sc) { margin: 0; background: var(--color-bg); color: var(--color-fg); 
 .sc-swatches input::-webkit-color-swatch-wrapper { padding: 0; }
 .sc-swatches input::-webkit-color-swatch { border: 0; border-radius: 0; }
 .sc-swatches output, .sc-mono { font: 11px var(--font-family-mono); }
+.sc-swatches output { min-block-size: 1lh; }
 .sc-shimmer-control { margin-top: 16px; }
 .sc-shimmer-control input[type="color"] { width: 48px; height: 44px; padding: 0; border: 1px solid currentColor; background: transparent; cursor: pointer; }
 .sc-shimmer-control output { font: 11px var(--font-family-ui); }

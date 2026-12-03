@@ -753,13 +753,9 @@ defmodule RegentsWeb.Autolaunch.AuctionLive do
   defp load_initial_page(
          %{assigns: %{initial_auction: %{id: id} = auction, record_id: id}} = socket
        ) do
-    page =
-      case LiveListings.initial_read(fn -> load_auction_page_with_token(auction) end) do
-        {:ok, %{page: page}} -> AsyncResult.ok(page)
-        {:error, reason} -> AsyncResult.failed(AsyncResult.loading(), {:error, reason})
-      end
-
-    assign(socket, initial_auction: nil, page: page)
+    socket
+    |> assign(:initial_auction, nil)
+    |> LiveListings.assign_initial(:page, fn -> load_auction_page_with_token(auction) end)
   end
 
   defp load_initial_page(socket), do: load_page(socket, reset: true)
@@ -769,21 +765,21 @@ defmodule RegentsWeb.Autolaunch.AuctionLive do
     assign_async(socket, :page, fn -> load_auction_page_with_token(id) end, reset: reset)
   end
 
-  # The auction's confirmed bids and clearing prices, read apart from the page.
+  # History comes from the recorded bids and prices. Render it with the auction
+  # on the first visit, then keep the current chart visible on later reads.
   defp load_history(socket, reset: reset) do
     id = socket.assigns.record_id
 
-    assign_async(
-      socket,
-      :history,
-      fn ->
-        with {:ok, bids} <- Regents.Autolaunch.auction_bids(id, actor: nil),
-             {:ok, points} <- Regents.Autolaunch.auction_price_points(id, actor: nil) do
-          {:ok, %{history: %{bids: bids, points: points}}}
-        end
-      end,
-      reset: reset
-    )
+    read = fn ->
+      with {:ok, bids} <- Regents.Autolaunch.auction_bids(id, actor: nil),
+           {:ok, points} <- Regents.Autolaunch.auction_price_points(id, actor: nil) do
+        {:ok, %{history: %{bids: bids, points: points}}}
+      end
+    end
+
+    if reset,
+      do: LiveListings.assign_initial(socket, :history, read),
+      else: assign_async(socket, :history, read)
   end
 
   defp bidding_open?(bidding_ended?),

@@ -9078,3 +9078,12 @@ Techtree’s **Improve a Skill** link opens the $149 pilot request. Sean confirm
 - All 13 Earn markets kept their position and height as rates arrived, after Refresh, and after refreshing an explicitly sorted list. Sort by APY, network and asset filters, the Withdraw tab and a warm reload passed on both widths.
 - Both phone pages recorded zero layout shift on cold load. Desktop recorded 0.0003 on Tokens and 0.0004 on Earn as text changed inside fixed cells. No interactive control moved.
 - Rollback is Fly v512, commit `89ccca90a8cf`, image digest `sha256:318f4b4945e27fff3dd72539e3dac6acc95f0a9f445443b975eb158cac0f98bb`. This release added no migrations.
+
+## 2026-12-03 — Route audit and fixes on main
+
+- Verified the router and its handlers for 1,005 registrations, including six development-only registrations. Checked all 390 browser-facing patterns at phone and desktop widths, with live public pages and local account, staff and record fixtures. The public baseline covered 551 distinct URLs. Checked 167 published HTTP operations against the router.
+- Stabilized the Autolaunch trade, convert, token, auction and portfolio pages while quotes, fees, pool history and account positions load. The token chart explains an unavailable or short history and keeps the following statistics in place.
+- Repaired the Personal and Influencer Keys and Messages shortcuts, the Keyfleet inactive-account staff query, long account strings, the quorum panel and the fleet holder prompt during wallet reads.
+- Fixed the first render of the Literature shelf, italic text in Paper Pro Daily, Paper Map controls and the development showcase palette. Staff pages give spare vertical space to the page content.
+- Corrected Patchbay's Techtree discussion and Wallet Bench result URLs. The public run renderer accepts escaped text beside copyable addresses. The Wallet Bench and Muse troubleshooting pages fit narrow screens.
+- Updated Ash from 3.38.1 to 3.39.0. This entry records source changes and verification before deployment.

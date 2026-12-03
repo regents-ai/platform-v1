@@ -78,6 +78,17 @@ defmodule RegentsWeb.Autolaunch.LiveListings do
     end
   end
 
+  @doc "Put a stored database result in the first render, using the same result shape as later asynchronous reads."
+  def assign_initial(socket, key, read) do
+    result =
+      case initial_read(read) do
+        {:ok, %{^key => value}} -> AsyncResult.ok(value)
+        {:error, reason} -> AsyncResult.failed(AsyncResult.loading(), {:error, reason})
+      end
+
+    assign(socket, key, result)
+  end
+
   @doc "A list page's records, empty until its first `filtered/3`."
   def paged(socket) do
     socket

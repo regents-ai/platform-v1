@@ -381,11 +381,17 @@ defmodule RegentsWeb.Autolaunch.TokenLive do
     id = socket.assigns.record_id
 
     socket
-    |> assign_async(:page, fn -> load_token_page(id) end, reset: true)
+    |> load_record(id)
     |> assign_async(:usd_rate, fn -> usd_rate(id) end, reset: true)
     |> load_revenue()
     |> load_pool(true)
   end
+
+  defp load_record(%{assigns: %{page: _previous}} = socket, id),
+    do: assign_async(socket, :page, fn -> load_token_page(id) end, reset: true)
+
+  defp load_record(socket, id),
+    do: LiveListings.assign_initial(socket, :page, fn -> load_token_page(id) end)
 
   # A Revstake token's revenue as the site recorded it from its splitter.
   defp load_revenue(socket) do

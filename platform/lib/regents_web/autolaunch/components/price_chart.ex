@@ -146,7 +146,7 @@ defmodule RegentsWeb.Autolaunch.Components.PriceChart do
   @doc """
   A token page's chart panel: its place while the pool is first read, then the
   line since the pool opened. A read again after a trade keeps the line as it
-  is until the new one arrives, and a pool with a single price shows no panel.
+  is until the new one arrives. An empty or unavailable history explains why there is no line.
   """
   def pool_chart(
         %{pool: %{ok?: true, result: %{prices: %{points: [_first, _second | _rest]}}}} = assigns
@@ -172,7 +172,21 @@ defmodule RegentsWeb.Autolaunch.Components.PriceChart do
     """
   end
 
-  def pool_chart(assigns), do: ~H""
+  def pool_chart(assigns) do
+    ~H"""
+    <Regent.Structure.panel class="token-page__chart">
+      <div class="price-chart" role="status">
+        <span class="price-chart__caption">Since the pool opened</span>
+        <span class="price-chart__line price-chart__empty">
+          {if @pool.failed,
+            do: "Price history is unavailable.",
+            else: "The chart needs two recorded prices."}
+        </span>
+        <span aria-hidden="true"></span>
+      </div>
+    </Regent.Structure.panel>
+    """
+  end
 
   # The chart's place while the pool is first read, so the card keeps its height when the line arrives.
   defp price_chart_reading(assigns) do

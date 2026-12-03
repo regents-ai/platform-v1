@@ -68,7 +68,7 @@ defmodule Regents.Patchbay.Techtree do
   end
 
   defp create_discussion(result) do
-    with {:ok, site} <- Forum.register_site("techtree.sh"),
+    with {:ok, site} <- Forum.register_site(URI.parse(result.entry_url).host),
          {:error, refused} <-
            Forum.open_techtree_discussion(%{
              site_id: site.id,

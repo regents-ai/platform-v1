@@ -65,6 +65,10 @@
 .trade__amount-row input { padding: .5rem .75rem; font: inherit; font-size: clamp(1.5rem, 3vw, 2rem); font-variant-numeric: tabular-nums; }
 .trade__slippage { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .trade__label { color: var(--color-fg-muted); font-size: .8125rem; }
+/* The number of venues varies by pair. Keep their results scrollable within
+   the quote panel so new quotes leave the research controls in place. */
+.trade__quote-results { block-size: clamp(18rem, 50dvh, 32rem); min-width: 0; overflow: auto; scrollbar-gutter: stable; }
+.trade__quote-results:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .trade__waiting { min-block-size: 8rem; }
 .trade__error { margin: 0; color: var(--color-error); font-size: .875rem; }
 

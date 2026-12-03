@@ -719,6 +719,8 @@
     }
   }
 
+  .pb-wb-pair { overflow-wrap: anywhere; }
+
   .pb-wb-pair-head {
     display: flex;
     flex-wrap: wrap;

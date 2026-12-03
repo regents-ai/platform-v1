@@ -2,6 +2,7 @@
 /* An agent's troubleshooting page: its links, first steps, list of problems,
    each problem and the closing ask. */
 .pb-trouble {
+  overflow-wrap: anywhere;
   padding: var(--space-4) 0 var(--space-6);
 }
 .pb-trouble > * {

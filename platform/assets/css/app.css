@@ -319,7 +319,8 @@ input:is([type="checkbox"], [type="radio"], [type="range"], [type="color"], [typ
    stretched, so wrap them in one element. Its one column is the screen's width, so a
    row that scrolls sideways on its own never widens it. */
 body:has(> .regent-footer) { display: flex; flex-direction: column; height: auto; min-height: 100dvh; }
-body:has(> .regent-footer) > :first-child { flex: 1 0 auto; }
+body:has(> .regent-footer) > :first-child:not(.workspace-bar),
+body:has(> .regent-footer):has(> .workspace-bar) > [data-phx-main] { flex: 1 0 auto; }
 body:has(> .regent-footer) > [data-phx-main] { display: grid; grid-template-rows: 1fr; grid-template-columns: minmax(0, 1fr); }
 body > .regent-footer {
   margin-inline: auto;

@@ -462,8 +462,10 @@ defmodule Regents.Keyfleet.Outreach do
           account.id AS id,
           account.privy_user_id AS privy_user_id,
           account.display_name AS display_name,
-          account.ens_name AS ens_name
+          identity.ens_name AS ens_name
         FROM regent_names.platform_human_users AS account
+        LEFT JOIN regents_app.account_ens_identities AS identity
+          ON identity.human_account_id = account.id AND identity.wallet_address = account.wallet_address
         CROSS JOIN LATERAL unnest(account.wallet_addresses || account.wallet_address) AS wallet
         WHERE wallet IS NOT NULL
         ORDER BY lower(wallet), account.id ASC

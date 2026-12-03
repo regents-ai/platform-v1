@@ -1,3 +1,10 @@
+## 2026-12-03
+
+- Autolaunch keeps research controls, fee sections, auction history and token charts in place as data arrives. Portfolio keeps its positions readable while another network responds.
+- Keyfleet’s Personal and Influencer shortcuts open their fleet pages. Long account details wrap on phones, and quorum updates keep the rules in place.
+- Literature covers, Paper Pro Daily articles and Paper Map controls hold their positions when a page opens.
+- Patchbay opens discussions for published Techtree results and shows both graded steps and readable addresses in Wallet Bench reports.
+
 ## 2026-12-02
 
 - Autolaunch keeps the Tokens Price column in place as dollar quotes arrive. Earn updates rates in place and lets you choose **Sort by APY** to reorder markets.

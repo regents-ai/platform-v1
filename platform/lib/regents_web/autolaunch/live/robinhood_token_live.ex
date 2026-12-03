@@ -154,9 +154,8 @@ defmodule RegentsWeb.Autolaunch.RobinhoodTokenLive do
               {LaunchTrust.launch_type(@token.auction)}
             </Regent.Primitives.status>
             <CreatorLabel.creator
-              :if={@creator_connections.ok?}
               auction={@token.auction}
-              connections={@creator_connections.result}
+              connections={@creator_connections}
             />
           </:tags>
           <:actions>
@@ -265,7 +264,7 @@ defmodule RegentsWeb.Autolaunch.RobinhoodTokenLive do
         <div class="token-page__details">
           <.token_facts
             auction={@token.auction}
-            connections={@creator_connections.result}
+            connections={@creator_connections}
             pool={if(@pool.ok?, do: @pool.result)}
           />
         </div>
@@ -367,13 +366,9 @@ defmodule RegentsWeb.Autolaunch.RobinhoodTokenLive do
     token = socket.assigns.token
 
     socket
-    |> assign_async(
+    |> assign(
       :creator_connections,
-      fn ->
-        {:ok,
-         %{creator_connections: token && connections_for(token, creator_connections_for([token]))}}
-      end,
-      reset: true
+      token && connections_for(token, creator_connections_for([token]))
     )
     |> assign_async(
       :usd_rate,

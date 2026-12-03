@@ -340,7 +340,6 @@ defmodule RegentsWeb.PaperProDailyLive do
           aria-controls="paper-map-browser"
           aria-expanded="false"
           phx-mounted={JS.ignore_attributes(["aria-expanded", "hidden"])}
-          hidden
         >
           <Regent.Icons.icon name="list" /> Browse {paper_count(length(@results))}
         </Regent.Primitives.button>

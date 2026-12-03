@@ -164,7 +164,9 @@
           ~p"/fonts/regent-ui/GeistSerif-Regular.woff2",
           ~p"/fonts/regent-ui/GeistMono-Regular.woff2"
         ] ++
-          if(@conn.request_path == "/stake",
+          if(
+            @conn.path_info == ["stake"] or
+              match?(["paper-pro-daily", paper] when paper != "map", @conn.path_info),
             do: [~p"/fonts/regent-ui/Geist-Italic-Variable.woff2"],
             else: []
           )

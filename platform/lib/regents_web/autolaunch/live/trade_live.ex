@@ -984,91 +984,93 @@ defmodule RegentsWeb.Autolaunch.TradeLive do
             <% end %>
           </div>
 
-          <div :if={@quote.loading && !@quote.ok?} class="trade__waiting" aria-busy="true">
-            <span class="loading-block"></span>
-          </div>
-
-          <p :if={@quote_error} class="trade__error" role="alert">
-            {@quote_error}
-          </p>
-
-          <div :if={@quote.ok?} class="trade__summary">
-            <div class="trade__best">
-              <span class="trade__label">Best estimated receive</span>
-              <strong>{@quote.result.best.formatted_out} {@quote.result.buy.symbol}</strong>
-              <small :if={value = usd_summary(@quote.result, @rate)}>{value}</small>
-              <div
-                :if={unit = unit_rate(@quote.result, @rate_flipped?, @rate)}
-                class="trade__unit-rate"
-              >
-                <b>{unit}</b>
-                <button
-                  type="button"
-                  class="trade__pill"
-                  phx-click="toggle_rate"
-                  aria-label="Flip unit price"
-                  aria-pressed={to_string(@rate_flipped?)}
-                >Flip rate</button>
-              </div>
-              <small>Min receive {@quote.result.formatted_min_out} {@quote.result.buy.symbol}</small>
+          <section class="trade__quote-results" aria-label="Quote results" tabindex="0">
+            <div :if={@quote.loading && !@quote.ok?} class="trade__waiting" aria-busy="true">
+              <span class="loading-block"></span>
             </div>
 
-            <aside
-              :if={better = best_chain(@quote, @counterpart, @amount, @slippage_bps)}
-              class="trade__cross-chain"
-            >
-              <strong>{better.chain} is {better.bps} bps cheaper for ${@amount} {better.ticker}</strong>
-              <.link patch={better.url}>Switch to {better.chain} →</.link>
-            </aside>
+            <p :if={@quote_error} class="trade__error" role="alert">
+              {@quote_error}
+            </p>
 
-            <p
-              :for={warning <- List.wrap(@quote.result[:warnings])}
-              class="trade__spread-warning"
-              role="status"
-            >
-              Quote warning · {warning}
-            </p>
-            <p :if={@slippage_bps > 200} class="trade__spread-warning">
-              High slippage tolerance · Check the minimum receive.
-            </p>
-            <div :if={saving = savings(@quote.result.quotes)} class="trade__comparison">
-              <strong :if={saving.bps > 0}>+{saving.bps} bps better than {saving.label}</strong>
-              <span :if={saving.bps == 0}>{if saving.tied?,
-                do: "Same output as",
-                else: "Less than 1 bp better than"} {saving.label}</span>
-              <span :if={saving.bps >= 100} class="trade__spread-warning">Wide venue spread · Review the minimum receive.</span>
-            </div>
-            <div class="trade__venues">
-              <div
-                :for={venue <- @quote.result.quotes}
-                class={[
-                  "trade__venue",
-                  venue.amount_out == @quote.result.best.amount_out && "trade__venue--best"
-                ]}
-              >
-                <div>
-                  <strong>{venue.label}</strong>
-                  <span :if={venue.kind == :robinhood_two_hop} class="trade__muted">
-                    via {venue.params.formatted_usdg_out} USDG
-                  </span>
+            <div :if={@quote.ok?} class="trade__summary">
+              <div class="trade__best">
+                <span class="trade__label">Best estimated receive</span>
+                <strong>{@quote.result.best.formatted_out} {@quote.result.buy.symbol}</strong>
+                <small :if={value = usd_summary(@quote.result, @rate)}>{value}</small>
+                <div
+                  :if={unit = unit_rate(@quote.result, @rate_flipped?, @rate)}
+                  class="trade__unit-rate"
+                >
+                  <b>{unit}</b>
+                  <button
+                    type="button"
+                    class="trade__pill"
+                    phx-click="toggle_rate"
+                    aria-label="Flip unit price"
+                    aria-pressed={to_string(@rate_flipped?)}
+                  >Flip rate</button>
                 </div>
-                <div class="trade__venue-out">
-                  <span>{venue.formatted_out} {@quote.result.buy.symbol}</span>
-                  <small>
-                    {if venue.amount_out == @quote.result.best.amount_out,
-                      do: "Best",
-                      else: "#{venue.bps_vs_best} bps"}
-                  </small>
+                <small>Min receive {@quote.result.formatted_min_out} {@quote.result.buy.symbol}</small>
+              </div>
+
+              <aside
+                :if={better = best_chain(@quote, @counterpart, @amount, @slippage_bps)}
+                class="trade__cross-chain"
+              >
+                <strong>{better.chain} is {better.bps} bps cheaper for ${@amount} {better.ticker}</strong>
+                <.link patch={better.url}>Switch to {better.chain} →</.link>
+              </aside>
+
+              <p
+                :for={warning <- List.wrap(@quote.result[:warnings])}
+                class="trade__spread-warning"
+                role="status"
+              >
+                Quote warning · {warning}
+              </p>
+              <p :if={@slippage_bps > 200} class="trade__spread-warning">
+                High slippage tolerance · Check the minimum receive.
+              </p>
+              <div :if={saving = savings(@quote.result.quotes)} class="trade__comparison">
+                <strong :if={saving.bps > 0}>+{saving.bps} bps better than {saving.label}</strong>
+                <span :if={saving.bps == 0}>{if saving.tied?,
+                  do: "Same output as",
+                  else: "Less than 1 bp better than"} {saving.label}</span>
+                <span :if={saving.bps >= 100} class="trade__spread-warning">Wide venue spread · Review the minimum receive.</span>
+              </div>
+              <div class="trade__venues">
+                <div
+                  :for={venue <- @quote.result.quotes}
+                  class={[
+                    "trade__venue",
+                    venue.amount_out == @quote.result.best.amount_out && "trade__venue--best"
+                  ]}
+                >
+                  <div>
+                    <strong>{venue.label}</strong>
+                    <span :if={venue.kind == :robinhood_two_hop} class="trade__muted">
+                      via {venue.params.formatted_usdg_out} USDG
+                    </span>
+                  </div>
+                  <div class="trade__venue-out">
+                    <span>{venue.formatted_out} {@quote.result.buy.symbol}</span>
+                    <small>
+                      {if venue.amount_out == @quote.result.best.amount_out,
+                        do: "Best",
+                        else: "#{venue.bps_vs_best} bps"}
+                    </small>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <p class="trade__block">
-              Quoted at block {Integer.to_string(@quote.result.block.number)}, <time datetime={
-                DateTime.to_iso8601(DateTime.from_unix!(@quote.result.block.timestamp))
-              }>{Calendar.strftime(DateTime.from_unix!(@quote.result.block.timestamp), "%-d %b %Y, %H:%M:%S UTC")}</time>.
-            </p>
-          </div>
+              <p class="trade__block">
+                Quoted at block {Integer.to_string(@quote.result.block.number)}, <time datetime={
+                  DateTime.to_iso8601(DateTime.from_unix!(@quote.result.block.timestamp))
+                }>{Calendar.strftime(DateTime.from_unix!(@quote.result.block.timestamp), "%-d %b %Y, %H:%M:%S UTC")}</time>.
+              </p>
+            </div>
+          </section>
         </div>
       </section>
 

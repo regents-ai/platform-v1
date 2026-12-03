@@ -1,6 +1,6 @@
 /**
- * The literature chart. Each book starts on its exact scores; this spreads the
- * books so none covers another or a quadrant name, draws a line from each moved
+ * The literature chart. CSS places the covers; title mode spreads the labels
+ * so none covers another or a quadrant name. Both modes draw a line from each moved
  * book back to its scores, switches between covers and titles, and opens a
  * book's details on a press as well as on hover.
  */
@@ -106,25 +106,21 @@ function layout(chart: HTMLElement, plot: HTMLElement, leaders: SVGSVGElement) {
     return {el, ax, ay, x: ax, y: ay, w: el.offsetWidth, h: el.offsetHeight}
   })
 
-  for (let step = 0; step < STEPS; step++) {
-    books.forEach((book, i) => books.slice(i + 1).forEach(other => separate(book, other)))
+  if (chart.dataset.mode === "covers") {
     books.forEach(book => {
-      if (step < STEPS - SETTLE_STEPS) {
-        book.x += (book.ax - book.x) * PULL
-        book.y += (book.ay - book.y) * PULL
-      }
-      book.x = clamp(book.x, book.w / 2 - margin, width + margin - book.w / 2)
-      book.y = clamp(book.y, book.h / 2 - margin, height + margin - book.h / 2)
-      obstacles.forEach(obstacle => evade(book, obstacle, width, height, margin))
+      book.el.style.removeProperty("left")
+      book.el.style.removeProperty("top")
+      book.x = book.el.offsetLeft + book.w / 2
+      book.y = book.el.offsetTop + book.h / 2
     })
+  } else {
+    placeTitles(books, obstacles, width, height, margin)
   }
 
   leaders.setAttribute("viewBox", `0 0 ${width} ${height}`)
   leaders.replaceChildren()
 
   books.forEach(book => {
-    book.el.style.left = `${((book.x - book.w / 2) / width) * 100}%`
-    book.el.style.top = `${((book.y - book.h / 2) / height) * 100}%`
     book.el.dataset.sideX = book.x > width / 2 ? "left" : "right"
     book.el.dataset.sideY = book.y > height / 2 ? "up" : "down"
 
@@ -139,8 +135,26 @@ function layout(chart: HTMLElement, plot: HTMLElement, leaders: SVGSVGElement) {
     line.setAttribute("y2", String(edgeY))
     leaders.append(line)
   })
+}
 
-  chart.classList.add("is-placed")
+function placeTitles(books: Book[], obstacles: Box[], width: number, height: number, margin: number) {
+  for (let step = 0; step < STEPS; step++) {
+    books.forEach((book, i) => books.slice(i + 1).forEach(other => separate(book, other)))
+    books.forEach(book => {
+      if (step < STEPS - SETTLE_STEPS) {
+        book.x += (book.ax - book.x) * PULL
+        book.y += (book.ay - book.y) * PULL
+      }
+      book.x = clamp(book.x, book.w / 2 - margin, width + margin - book.w / 2)
+      book.y = clamp(book.y, book.h / 2 - margin, height + margin - book.h / 2)
+      obstacles.forEach(obstacle => evade(book, obstacle, width, height, margin))
+    })
+  }
+
+  books.forEach(book => {
+    book.el.style.left = `${((book.x - book.w / 2) / width) * 100}%`
+    book.el.style.top = `${((book.y - book.h / 2) / height) * 100}%`
+  })
 }
 
 // Pushes two overlapping books apart along the shorter way out, half each.

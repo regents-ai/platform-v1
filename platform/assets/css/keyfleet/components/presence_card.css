@@ -11,6 +11,11 @@
   gap: 0.5rem;
 }
 
+/* A single Key shows a status line or a retry control when its read finishes. */
+.presence-card--key > .wallet-panel {
+  min-block-size: max(1lh, 3rem);
+}
+
 .presence-keys {
   display: grid;
   gap: 0.4rem;

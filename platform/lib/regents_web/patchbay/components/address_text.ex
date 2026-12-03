@@ -1,17 +1,20 @@
 defmodule RegentsWeb.Patchbay.AddressText do
   @moduledoc """
-  HTML rendered from Patchbay's own markdown, with each full `0x` address in it
+  Plain text or HTML rendered from Patchbay's own markdown, with each full `0x` address in it
   drawn by `Regent.Primitives.address` (`Regents.Patchbay.AddressText` cuts them out).
   """
 
   use Phoenix.Component
 
   @doc """
-  The pieces in order: HTML as it was rendered, and each address as the shared
+  The pieces in order: escaped plain text, HTML as rendered, and each address as the shared
   address piece, numbered after `id`.
   """
   attr :id, :string, required: true
-  attr :pieces, :list, required: true, doc: "`Regents.Patchbay.AddressText.html/1`."
+
+  attr :pieces, :list,
+    required: true,
+    doc: "Pieces from `Regents.Patchbay.AddressText.split/1` or `html/1`."
 
   def address_text(assigns) do
     assigns = assign(assigns, :numbered, Enum.with_index(assigns.pieces))
@@ -23,6 +26,14 @@ defmodule RegentsWeb.Patchbay.AddressText do
 
   attr :id, :string, required: true
   attr :piece, :any, required: true
+
+  defp piece(%{piece: {:text, text}} = assigns) do
+    assigns = assign(assigns, :text, text)
+
+    ~H"""
+    {@text}
+    """
+  end
 
   defp piece(%{piece: {:address, address}} = assigns) do
     assigns = assign(assigns, :address, address)

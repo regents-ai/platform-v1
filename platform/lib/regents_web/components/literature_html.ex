@@ -4,6 +4,17 @@ defmodule RegentsWeb.LiteratureHTML do
   use RegentsWeb, :html
 
   def show(assigns) do
+    compact_rows = max(11, ceil(length(assigns.books) / 4))
+    wide_rows = max(8, ceil(length(assigns.books) / 10))
+
+    assigns =
+      assign(assigns,
+        compact_rows: compact_rows,
+        wide_rows: wide_rows,
+        compact_cells: cover_cells(assigns.books, 4, compact_rows),
+        wide_cells: cover_cells(assigns.books, 10, wide_rows)
+      )
+
     ~H"""
     <div class="lit-page">
       <header class="lit-intro">
@@ -21,6 +32,7 @@ defmodule RegentsWeb.LiteratureHTML do
         class="lit-chart"
         data-literature-chart
         data-mode="covers"
+        style={"--compact-rows: #{@compact_rows}; --wide-rows: #{@wide_rows};"}
         phx-update="ignore"
       >
         <div class="lit-toolbar">
@@ -61,7 +73,7 @@ defmodule RegentsWeb.LiteratureHTML do
                 :for={book <- @books}
                 id={"book-#{book.slug}"}
                 class="lit-book"
-                style={anchor(book)}
+                style={"--compact-cell: #{@compact_cells[book.slug]}; --wide-cell: #{@wide_cells[book.slug]};"}
                 data-humanity={book.humanity}
                 data-ai={book.ai}
               >
@@ -145,6 +157,30 @@ defmodule RegentsWeb.LiteratureHTML do
     ]
 
   defp ticks, do: [-10, -5, 0, 5, 10]
+
+  # Place each cover in the nearest free cell before the chart is painted.
+  # The extra track at either end leaves the quadrant captions clear.
+  defp cover_cells(books, columns, rows) do
+    cells = for row <- 1..rows, column <- 1..columns, do: {row, column}
+
+    {positions, _free} =
+      Enum.map_reduce(books, cells, fn book, free ->
+        x = (book.humanity + 10) / 20
+        y = (10 - book.ai) / 20
+
+        cell =
+          Enum.min_by(free, fn {row, column} ->
+            dx = (column - 0.5) / columns - x
+            dy = (row - 0.5) / rows - y
+            dx * dx + dy * dy
+          end)
+
+        {row, column} = cell
+        {{book.slug, "#{row + 1} / #{column}"}, List.delete(free, cell)}
+      end)
+
+    Map.new(positions)
+  end
 
   defp anchor(book),
     do: "left: #{(book.humanity + 10) * 5}%; top: #{(10 - book.ai) * 5}%;"

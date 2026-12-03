@@ -46,10 +46,10 @@ defmodule RegentsWeb.Keyfleet.DirectoryController do
     do: open_fleet(conn, fleet_id, "?room=general")
 
   def keys_redirect(conn, _params),
-    do: redirect(conn, to: Fleets.path(conn.assigns.fleet_id) <> "?view=members")
+    do: redirect(conn, to: Path.dirname(conn.request_path) <> "?view=members")
 
   def messages_redirect(conn, _params),
-    do: redirect(conn, to: Fleets.path(conn.assigns.fleet_id))
+    do: redirect(conn, to: Path.dirname(conn.request_path))
 
   defp fleet_md(conn, fleet_id) do
     case read(fn -> Directory.fleet(fleet_id) end) do

@@ -23,7 +23,22 @@
 }
 
 .fleet-prompts__present {
+  flex: 1 1 22rem;
   width: auto;
+}
+
+/* Keep the controls in place while their wallet status arrives. */
+.fleet-prompts__present .wallet-panel-line {
+  min-block-size: 1lh;
+}
+
+.fleet-prompts__present .wallet-panel-line[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+@media (max-width: 42rem) {
+  .fleet-prompts__present .wallet-panel-line { min-block-size: 2lh; }
 }
 
 .fleet-prompts__idle {

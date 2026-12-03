@@ -37,7 +37,11 @@ defmodule RegentsWeb.Keyfleet.Components.PresenceCard do
 
   def card(assigns) do
     ~H"""
-    <section id={@id} class={@class} aria-labelledby={"#{@id}-title"}>
+    <section
+      id={@id}
+      class={[@class, @token_id && "presence-card--key"]}
+      aria-labelledby={"#{@id}-title"}
+    >
       <h2 id={"#{@id}-title"} class="presence-title">
         {if @token_id, do: "Quorum status", else: "Active quorum"}
       </h2>

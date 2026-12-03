@@ -578,7 +578,7 @@
     block-size: 16px;
   }
 
-  .paper-map__figure:not([data-map-ui-ready]) .paper-map__result button { display: none; }
+  .paper-map__figure:not([data-map-ui-ready]) .paper-map__result button { visibility: hidden; }
 
   .paper-map__preview {
     display: grid;
@@ -665,6 +665,8 @@
   @media (max-width: 60rem) {
     .paper-map__figure { --map-height: clamp(24rem, 62vh, 35rem); }
     .paper-map__layout { grid-template-columns: minmax(0, 1fr); }
+    .paper-map__sheet-open { display: inline-flex; margin-block-end: 12px; }
+    .paper-map__figure:not([data-map-ui-ready]) .paper-map__sheet-open { visibility: hidden; }
 
     .paper-map__figure[data-map-ui-ready] {
       & .paper-map__browser {
@@ -685,7 +687,6 @@
       }
 
       &:not([data-map-sheet-open]) .paper-map__browser { display: none; }
-      & .paper-map__sheet-open { display: inline-flex; margin-block-end: 12px; }
       & .paper-map__sheet-close { display: grid; }
     }
 
@@ -726,4 +727,9 @@
     .paper-map__legend a > span { border-color: CanvasText; }
     .paper-map__recent, .paper-map__related-lines { stroke: Highlight; }
   }
+}
+
+/* The shared button sets its display outside the product layer. */
+@media (width > 60rem) {
+  .paper-map .paper-map__sheet-open { display: none; }
 }

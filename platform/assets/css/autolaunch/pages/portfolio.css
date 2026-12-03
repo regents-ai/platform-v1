@@ -4,6 +4,7 @@
 .portfolio__header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-2) var(--space-4); }
 /* When the figures were read, with the icon that reads them again, and under it any read that failed; that line keeps its place while it is empty. */
 .portfolio__refresh { display: grid; justify-items: end; gap: var(--space-1); }
+.portfolio__additional-bids { min-block-size: 1lh; }
 .portfolio__updated { min-block-size: 1.5em; text-align: right; }
 .portfolio__intro { display: grid; gap: var(--space-1); min-width: 0; }
 .portfolio__header h1 { margin: 0; font-size: clamp(1.5rem, 2vw, 2rem); line-height: 1.2; letter-spacing: -.035em; }
@@ -28,7 +29,7 @@
 .portfolio__sign-in > * { margin: 0; }
 .portfolio__section { display: grid; gap: var(--space-2); min-width: 0; }
 /* Keep a panel's place while its first reading is pending or unavailable. */
-.portfolio__section:has(> [aria-busy="true"], .market-list__skeleton, > [role="alert"], > .portfolio__hint > [role="alert"]) {
+.portfolio__section:has(> .portfolio__additional-bids, > [aria-busy="true"], .market-list__skeleton, > [role="alert"], > .portfolio__hint > [role="alert"]) {
   min-block-size: var(--portfolio-panel-height, 17rem);
   align-content: start;
 }

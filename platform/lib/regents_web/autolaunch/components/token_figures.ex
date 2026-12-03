@@ -39,6 +39,7 @@ defmodule RegentsWeb.Autolaunch.Components.TokenFigures do
     <div
       id={@id}
       class="token-figures"
+      data-priced={to_string(not is_nil(@price))}
       phx-hook="MotionCascade"
       data-variant={Motion.standard("grid")}
     >
@@ -49,8 +50,8 @@ defmodule RegentsWeb.Autolaunch.Components.TokenFigures do
         </strong>
         <.move move={@move} />
       </p>
-      <p :if={@price && @rate} class="token-figures__unit">
-        <TokenDisplay.price amount={@price} unit={@unit} />
+      <p :if={@price} class="token-figures__unit">
+        <TokenDisplay.price :if={@rate} amount={@price} unit={@unit} />
       </p>
     </div>
     """

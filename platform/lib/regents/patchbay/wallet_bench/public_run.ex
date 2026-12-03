@@ -1,13 +1,13 @@
 defmodule Regents.Patchbay.WalletBench.PublicRun do
   @moduledoc """
   A bounded, anonymous read of a run's public results on Techtree
-  (`/wallet-bench/<id>/results.json`, the record its results download starts
+  (`/techtree/wallet-bench/<id>/results.json`, the record its results download starts
   with). The published pair result supplies the id; neither the browser nor the
   response chooses a host. No cookies, credentials or recorded file bodies are
   read.
   """
 
-  @origin "https://techtree.sh"
+  @origin "https://regents.sh/techtree"
   @max_bytes 2_000_000
   @steps ~w(T1a T1b T2 T2-signature T3 T4 T5 return)
 
