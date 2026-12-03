@@ -9165,3 +9165,10 @@ Serving image digest `sha256:91a8d47652889f159da2247b53c282522c6d81871a15b8e2141
 - Fly release 521 runs `5b988ea8f67e369765a6b2ccd8c1977a04bfd795`. Rollback is release 520 at `main-0712dd41748e`. The release added no migrations.
 - All six release checks and the isolated database rehearsal passed. The new deployment answered its health checks.
 - Verified the homepage, product map, setup guide and iPhone beta on desktop, phone and with JavaScript disabled. All four links reached their intended public product pages. The public documentation connector found the iPhone beta guide.
+
+## 2026-12-03 — Regents release 522 live verification
+
+- Fly release 522 runs `4ccbc106175e890c6678618059effa9bdf363a20` as `main-4ccbc106175e`. Its image digest is `sha256:970596ec8729aebb9c31a30613433fda19922fe8dba48e206742a74e5d1afbe0`. The deployment completed at 23:34 UTC. The rollback is v521 at `main-5b988ea8f67e`, digest `sha256:d879cc301c0e680944223dd303e8573865f9b4481c88af85d92002cb3c75ecb0`.
+- All six repository checks and the isolated release rehearsal passed. There were no pending migrations. All six live products reported healthy before and after verification.
+- At 390 and 1440 pixels, Keyfleet Activation kept the selected fleet on reload and browser Back. Autolaunch Earn kept its network and asset on reload and when switching between Deposit and Withdraw. Techtree Results kept its filter on return from a result. All three Patchbay directory links kept the selected category. Watchdog was current in the Techtree sidebar. The Cloak Markdown link reached the install verification section.
+- At both widths, the signed-in Activation, Account, Portfolio, Following and Watchdog pages read normally. Controlled local checks exercised failed reads and recovery for Activation, Portfolio, Following and Watchdog. The paired Keyfleet overview also read successfully. All 27 shared browser checks passed.
