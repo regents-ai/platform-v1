@@ -9087,3 +9087,7 @@ Techtree’s **Improve a Skill** link opens the $149 pilot request. Sean confirm
 - Fixed the first render of the Literature shelf, italic text in Paper Pro Daily, Paper Map controls and the development showcase palette. Staff pages give spare vertical space to the page content.
 - Corrected Patchbay's Techtree discussion and Wallet Bench result URLs. The public run renderer accepts escaped text beside copyable addresses. The Wallet Bench and Muse troubleshooting pages fit narrow screens.
 - Updated Ash from 3.38.1 to 3.39.0. This entry records source changes and verification before deployment.
+
+## 2026-12-03 — Update the WebSocket dependency
+
+- Update the platform's two installed versions of `ws` to 7.5.14 and 8.23.0, which include the upstream fix for GHSA-37g9-w4hg-h9qr.
