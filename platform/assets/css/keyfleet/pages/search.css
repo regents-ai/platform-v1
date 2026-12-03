@@ -47,6 +47,7 @@
   background: var(--color-surface);
   color: var(--color-fg);
   font: inherit;
+  font-size: max(1em, var(--field-text-floor));
 }
 
 .search-inline input::placeholder {

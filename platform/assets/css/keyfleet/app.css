@@ -22,19 +22,11 @@ body {
   line-height: 1.5;
 }
 
+/* Fields are left to the design system's base rule, which also keeps their text at
+   16px or more on a touch screen. */
 button,
-a,
-input,
-select,
-textarea {
+a {
   font: inherit;
-}
-
-/* A field that takes its text size from the page around it keeps the touch-screen floor. */
-input,
-select,
-textarea {
-  font-size: max(1em, var(--field-text-floor));
 }
 
 button, input, select, textarea {

@@ -35,7 +35,7 @@
 
 /* The dropdown: search, three sorts, then one row per stock, which scroll on their own. */
 .stock-gallery__body { display: grid; gap: 4px; min-width: 0; }
-.stock-gallery__search { width: 100%; min-height: 2.5rem; padding: 0 var(--space-2); border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--color-surface-sunken); color: var(--color-fg); font: inherit; font-size: .875rem; }
+.stock-gallery__search { width: 100%; min-height: 2.5rem; padding: 0 var(--space-2); border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--color-surface-sunken); color: var(--color-fg); font: inherit; font-size: max(.875rem, var(--field-text-floor)); }
 .stock-gallery__search:focus-visible { border-color: var(--color-focus); outline: 3px solid color-mix(in oklch, var(--color-focus) 28%, transparent); outline-offset: 0; }
 .stock-gallery__sorts { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px var(--space-1); }
 .stock-gallery__sort { min-height: 2rem; padding: 0 var(--space-2); border: 1px solid var(--hairline-strong); border-radius: var(--radius-full); background: transparent; color: var(--color-fg-muted); font: inherit; font-size: .75rem; cursor: pointer; transition: color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out); }

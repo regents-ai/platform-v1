@@ -3,9 +3,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 :scope { --market-ticker-height: calc(45px + env(safe-area-inset-bottom, 0px)); min-height: 100%; background: var(--color-bg); color: var(--color-fg); }
 body { margin: 0; min-height: 100dvh; background: var(--color-bg); font-family: var(--font-family-ui); font-size: 1rem; line-height: 1.5; }
-button, input, select, textarea { font: inherit; font-family: var(--font-family-ui); }
-/* A field that takes its text size from the page around it keeps the touch-screen floor. */
-input, select, textarea { font-size: max(1em, var(--field-text-floor)); }
+/* Fields are left to the design system's base rule, which also keeps their text at 16px or more on a touch screen. */
+button { font: inherit; }
+button, input, select, textarea { font-family: var(--font-family-ui); }
 :where(h1, h2, h3, h4, h5, h6) { font-family: var(--font-family-title); font-weight: 400; font-synthesis: none; }
 :where(h1, h2, h3, h4, h5, h6, summary) { color: inherit; overflow-wrap: anywhere; }
 h1 { font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.08; }

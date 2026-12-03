@@ -5,6 +5,7 @@
 - **Phones.** The menu button and the account link are back in the top bar; Book Call, the theme switch and Sign in sit on a second row. Results, the app and the contact band on the home page fit a small screen. Tapping a text field no longer enlarges the page.
 - **Copy page.** The Copy page menu opens fully on screen at every width. On the two Building on pages the control has its own line under the page's buttons.
 - **Training.** On a small phone the method steps on a training page read across the full width, and each bar's name stays on one line.
+- **Larger text.** With text enlarged on a phone, the service pages, Formal, Results, both Building on pages and this change log stay as wide as the screen. A long button label wraps onto a second line.
 
 ## Website (2026-12-02)
 

@@ -67,7 +67,7 @@
 .exposure-panel__field > span:first-child { font-size: .875rem; }
 .exposure-panel__input { display: flex; align-items: center; gap: var(--space-2); }
 .exposure-panel__input > span { color: var(--color-fg-muted); white-space: nowrap; font-size: .875rem; }
-.exposure-panel input { inline-size: 100%; min-block-size: 2.625rem; font: inherit; font-variant-numeric: tabular-nums; }
+.exposure-panel input { inline-size: 100%; min-block-size: 2.625rem; font: inherit; font-size: max(1em, var(--field-text-floor)); font-variant-numeric: tabular-nums; }
 .exposure-panel__balance { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-fg-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .exposure-panel__balance button { padding: 0; border: 0; color: var(--color-fg); font: inherit; text-decoration: underline; background: none; cursor: pointer; }
 .exposure-panel__facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: 0; }

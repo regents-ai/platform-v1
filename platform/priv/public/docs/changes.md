@@ -16,6 +16,7 @@
 - Literature covers, Paper Pro Daily articles and Paper Map controls hold their positions when a page opens.
 - Patchbay opens discussions for published Techtree results and shows both graded steps and readable addresses in Wallet Bench reports.
 - On a phone, tapping a text field no longer enlarges the page, and tabs, links and menus are easier to tap. Pages that ran wider than a small screen now fit, and highlights meant for a mouse no longer stay lit after a tap.
+- With text enlarged on a phone, Techtree’s service pages, Keyfleet’s Automations and Patchbay’s product forums stay as wide as the screen, and a long button label wraps onto a second line.
 
 ## 2026-12-02
 
