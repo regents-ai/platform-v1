@@ -9142,3 +9142,14 @@ Serving image digest `sha256:108493b9c68f4881090dc82ae53880ed9c48927647a74b4cdf5
 ## 2026-12-03 — Cloak Mac installer preview
 
 - The Mac download and install pages show the new drag-to-install window.
+
+## 2026-12-03 — Regents v519 live verification
+
+Fly deployed `eb674922b58b00e37d9777f3817fa26d4120ac09` at 22:00 UTC. All six repository checks passed. The release started against PostgreSQL 17.12 with no pending migrations. All six live products reported healthy before and after the browser checks.
+
+- **Account and Autolaunch bids.** The account bid link opened the holder's Portfolio bid at 390 and 1440 pixels. The paired account overview matched Portfolio, and Base and Robinhood Chain both responded. A local fixture verified combined nonzero Robinhood bid and settlement counts, partial reads, unavailable product cards and a failed refresh that kept the last successful overview visible.
+- **Keyfleet schedules and Hall.** Activation showed the selected fleet's schedule, and the schedule previews used the assigned Key from that fleet or omitted the number for unassigned agents. The signed-in check covered 11 previews at each width, including Regents Club. Classic Hall populated at both widths. A local rehearsal confirmed that it showed core activity during slow workspace reads and recovered from a failed activity read.
+- **Navigation.** All 28 checks passed while the page was connecting and after it connected. They covered Treasury and Proposals, Trading fleet tabs, Earn Withdraw, Techtree Results, the Autolaunch stock directory and the Keyfleet guide.
+- **Patchbay and shared checks.** Services, Threads, Tracked Surfaces and filtered WebMCP opened at both widths. A local rehearsal found zero directory reads on the other tabs and one when opening filtered WebMCP. All 27 shared checks passed for docs links, sidebar selection and browser tool names.
+
+Serving image digest `sha256:91a8d47652889f159da2247b53c282522c6d81871a15b8e21414f528e05ae9b9`. The preceding v518 image was `main-811b32f46b32`, digest `sha256:108493b9c68f4881090dc82ae53880ed9c48927647a74b4cdf5d70334fc6e80c`.
