@@ -108,11 +108,11 @@ defmodule Regents.Techtree.Factory do
     end
   end
 
-  defp prior_intake(%{"request_id" => key}, id, opts) when is_binary(key),
-    do: admin_pilot_by_key(id, key, opts)
-
   defp prior_intake(%{"enquiry_id" => enquiry}, _, opts) when is_binary(enquiry),
     do: admin_pilot_by_enquiry(enquiry, opts)
+
+  defp prior_intake(%{"request_id" => key}, id, opts) when is_binary(key),
+    do: admin_pilot_by_key(id, key, opts)
 
   defp prior_intake(_, _, _), do: :error
 

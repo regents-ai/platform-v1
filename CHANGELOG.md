@@ -8954,3 +8954,7 @@ Sean can issue a fixed invoice, request and review materials, confirm payment, a
 ## 2026-12-02 — Multiple approaches in factory experiments
 
 The founder desk shows the hypothesis, evidence and decision for each recorded factory attempt. The founder can share the verified notes with the customer through the existing optional trace.
+
+## 2026-12-02 — Skills pilot requests (unreleased)
+
+Techtree’s **Improve a Skill** link opens the $149 pilot request. Sean confirms the benchmark and sends a private order link for materials and payment. The request can be made before signing in.

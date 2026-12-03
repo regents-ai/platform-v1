@@ -198,6 +198,13 @@ defmodule RegentsWeb.MarketingProductLive do
                 Own your agent uplift. Model-tuned Skills, multi-repeat Evals, sealed Docker Environments, and fast 3B–14B open-weight specialists proven on unseen cases — with zero lock-in.
               </p>
               <div class="actions">
+                <a
+                  id="techtree-improve-skill"
+                  class="btn btn--secondary"
+                  href={~p"/techtree/services/skills"}
+                >
+                  Improve a Skill
+                </a>
                 <Marketing.cta_button label="Book Call" href={@book_call_url} external brand />
                 <a class="btn btn--secondary" href="/techtree/blog/uplift-factory-four-lanes-proof">
                   16,126-Trial Proof

@@ -52,6 +52,20 @@ defmodule RegentsWeb.Techtree.ServiceLive do
      )}
   end
 
+  defp request_anchor(:skills) do
+    if Regents.read_only?(), do: "#contact", else: "#service-enquiry-skills"
+  end
+
+  defp request_anchor(_service), do: "#contact"
+  defp request_label(:skills), do: "Request the $149 Skills pilot"
+  defp request_label(_service), do: "Request a factory invoice"
+
+  defp request_link(:skills),
+    do: "[#{request_label(:skills)}](/techtree/services/skills#{request_anchor(:skills)})"
+
+  defp request_link(id),
+    do: "[Request an invoice and materials instructions](/techtree/services/#{id}#contact)"
+
   defp factory_offer(:skills), do: Order.pilot_terms()
 
   defp factory_offer(lane) do
@@ -200,8 +214,10 @@ defmodule RegentsWeb.Techtree.ServiceLive do
     [
       "# #{service.name}\n\n#{service.promise}",
       service[:more],
-      "## Factory invoice\n\n#{factory_offer(id)}\n\n[Request an invoice and materials instructions](/techtree/services/#{id}#contact). A call is optional.\n\n## Managed service",
-      "Price level: #{service.price} of 4. #{@quoted}",
+      "## Factory invoice\n\n#{factory_offer(id)}\n\n#{request_link(id)}. A call is optional.",
+      if(id != :skills,
+        do: "## Managed service\n\nPrice level: #{service.price} of 4. #{@quoted}"
+      ),
       "## Process\n\n#{Services.status_line()}\n\n#{steps_markdown(service.steps)}",
       "## You receive\n\n#{list(service.receive)}",
       fit_markdown(service[:fit]),
@@ -506,17 +522,17 @@ defmodule RegentsWeb.Techtree.ServiceLive do
         <:actions>
           <a
             class="rg-button rg-button--primary"
-            href="#contact"
+            href={request_anchor(@service.id)}
           >
-            Request a factory invoice
+            {request_label(@service.id)}
           </a>
           <BookCall.book_call />
           <a class="rg-button rg-button--secondary" href={@mailto}>Email us</a>
         </:actions>
         <div class="mk-opening__price" data-entrance-part>
-          <.price id="price" level={@service.price} />
+          <.price :if={@service.id != :skills} id="price" level={@service.price} />
           <p>{factory_offer(@service.id)}</p>
-          <p>{@quoted}</p>
+          <p :if={@service.id != :skills}>{@quoted}</p>
         </div>
       </.opening>
 

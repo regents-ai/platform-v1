@@ -2,6 +2,8 @@
 
 Sean manages Skills, Evals, Environments, Models, and Forecasting orders in the [pilot desk](/admin/techtree/pilots). Only the signed-in founder can approve, start, release, or record a refund there. The desk uses the existing admin allowlist plus the single founder identity configured with `TECHTREE_PILOT_FOUNDER_PRIVY_ID`.
 
+Customers can select **Improve a Skill** on [Techtree](/techtree) or in the Cloak menu. Both open the [Skills service page](/techtree/services/skills), where customers can request the $149 pilot before signing in. Sean replies to agree on the benchmark and confirm the customer’s Regent account and linked paying wallet. In the pilot desk, use **Prepare order** beside that enquiry to carry its contact details and goal into the private order.
+
 1. Open an intake for the customer’s Regent account, or select their existing request. Choose the lane, model tier if applicable, and record the agreed result. Record the call if one took place.
 2. Prepare the invoice and request for materials. Send the client the desk’s draft and their private order link, then record that it was sent. Their invoice specifies their paying wallet, the treasury on Base, the maximum charge and the refund terms. A customer can upload materials and authorize payment independently.
 3. Relay the customer’s signed authorization for the exact USDC invoice amount through the gas sponsor. The signed request can be retrieved privately from the desk. The site watches the order-specific USDC authorization for a matching transfer. A verified receipt appears in the desk for Sean to confirm, including after reconnecting. The authenticated relay can also submit a known hash at `POST /api/v1/techtree/factory/orders/{id}/charge/confirm`. Resubmitting the same hash is safe.
