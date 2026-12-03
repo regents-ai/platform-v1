@@ -9040,3 +9040,11 @@ The Mac install and Claude Code guides show how to pin a connected app and switc
 - Load the fonts used by the first screen early, including Cloak’s typefaces and Stake’s unavailable-state text.
 - Keep the surrounding content in place when Patchbay charts and Cloak screenshots load, when a copy succeeds or fails, and when a browser reports its available tools.
 - Show Autolaunch’s first auction and token rows with the initial page. Preserve room for timestamps, position results and offline messages. Earn shows readings as they arrive and applies the APY order once they settle.
+
+## 2026-12-02 — Verified Regents v510 on production
+
+- Fly v510 serves commit `09804ff022c6`, image `main-09804ff022c6`. All six repository checks passed. The release rehearsal booted on PostgreSQL 17.12 with no pending migrations. Production health reported all six products healthy.
+- Cold phone and desktop checks found no layout shift on Home, Start, Stake or the Patchbay changelog. Both delayed Patchbay charts, Cloak’s screenshot captions, copy feedback and the four products’ browser-tool status messages held their neighbors in place. The signed-in Autolaunch portfolio scored zero on both widths.
+- Auction and token rows arrive in the initial response. The token directory footer stayed put. When native prices changed to dollars, the Price column still moved 57 pixels on the phone and 71 pixels on desktop. Earn still reordered once when its first complete set of rates became available.
+- All 27 signed-out navigation and browser-tool checks passed on v510, covering 31 documentation pages and 326 tool-dialog entries.
+- Rollback is Fly v509, commit `bbab81ab3faf`, image digest `sha256:54d19488ea2ebc5730133d47bbdaf86db70a1560e76193f82a12c5bf75fcd5ff`. This release added no migrations.
