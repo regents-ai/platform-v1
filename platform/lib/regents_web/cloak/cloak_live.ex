@@ -970,50 +970,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
         <section class="cloak-dl__grid" aria-label="Install steps">
           <article class="cloak-dl__card">
             <div class="cloak-dl__visual" aria-hidden="true">
-              <div class="cloak-dl__finder">
-                <div class="cloak-dl__finder-bar">
-                  <span class="cloak-dl__dot cloak-dl__dot--red"></span>
-                  <span class="cloak-dl__dot cloak-dl__dot--yellow"></span>
-                  <span class="cloak-dl__dot cloak-dl__dot--green"></span>
-                  <span class="cloak-dl__finder-title">Cloak</span>
-                  <span class="cloak-dl__finder-spacer"></span>
-                </div>
-                <div class="cloak-dl__finder-body">
-                  <img
-                    src={~p"/images/cloak/icon.png"}
-                    width="64"
-                    height="64"
-                    alt=""
-                    class="cloak-dl__app-icon"
-                  />
-                  <svg
-                    class="cloak-dl__arrow"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M5 12h14" />
-                    <path d="m12 5 7 7-7 7" />
-                  </svg>
-                  <svg
-                    class="cloak-dl__folder"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    stroke="currentColor"
-                    stroke-width="1"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
-                  </svg>
-                  <span class="cloak-dl__finder-label">Cloak</span>
-                  <span></span>
-                  <span class="cloak-dl__finder-label">Applications</span>
-                </div>
-              </div>
+              <img src={~p"/images/cloak/install-window.webp"} width="640" height="388" alt="" />
             </div>
             <div class="cloak-dl__copy">
               <h2>1. Drag Cloak to Applications</h2>
@@ -1271,7 +1228,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
         </ol>
         <div class="cloak-pictures">
           <img
-            src={~p"/images/cloak/install-window.png"}
+            src={~p"/images/cloak/install-window.webp"}
             width="640"
             height="388"
             loading="lazy"

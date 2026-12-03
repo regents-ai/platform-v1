@@ -3084,93 +3084,17 @@
 }
 
 .cloak-dl__visual {
-  height: 196px;
+  aspect-ratio: 640 / 388;
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--cloak-card-border);
 }
 
-.cloak-dl__finder {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background: #0a0a0c;
-}
-
-.cloak-dl__finder-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 12px;
-  border-block-end: 1px solid rgb(255 255 255 / 0.08);
-}
-
-.cloak-dl__dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-.cloak-dl__dot--red {
-  background: #ff5f57;
-}
-
-.cloak-dl__dot--yellow {
-  background: #febc2e;
-}
-
-.cloak-dl__dot--green {
-  background: #28c840;
-}
-
-.cloak-dl__finder-title {
-  flex: 1;
-  text-align: center;
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: rgb(255 255 255 / 0.58);
-}
-
-.cloak-dl__finder-spacer {
-  width: 42px;
-}
-
-.cloak-dl__finder-body {
-  display: grid;
-  flex: 1;
-  grid-template-columns: auto auto auto;
-  place-content: center;
-  place-items: center;
-  column-gap: 26px;
-  row-gap: 8px;
-  padding: 12px 24px;
-}
-
-.cloak-dl__app-icon {
+.cloak-dl__visual > img {
   display: block;
-  width: 60px;
-  height: 60px;
-  border-radius: 14px;
-  box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
-}
-
-.cloak-dl__arrow {
-  width: 22px;
-  height: 22px;
-  color: #38bdf8;
-}
-
-.cloak-dl__folder {
-  width: 60px;
-  height: 60px;
-  color: #60c5ff;
-  stroke: #38bdf8;
-}
-
-.cloak-dl__finder-label {
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: #ffffff;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .cloak-dl__desktop {

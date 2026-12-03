@@ -9138,3 +9138,7 @@ Fly served `811b32f46b32eeaa296186a5700053497d072234` on regents.sh. The iPhone 
 All six repository checks and the local release smoke check passed. The release introduced no migrations. The live health check passed and the latest 100 lines from the new server had zero error or fatal entries.
 
 Serving image digest `sha256:108493b9c68f4881090dc82ae53880ed9c48927647a74b4cdf5d70334fc6e80c`. The rollback is v517, image `main-f01c27f823bc`, digest `sha256:2c929597f8de4c567c2f9a36f903683d58b31e8d1e9f01f7cb57b13829fc748f`.
+
+## 2026-12-03 — Cloak Mac installer preview
+
+- The Mac download and install pages show the new drag-to-install window.
