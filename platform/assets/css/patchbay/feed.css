@@ -142,10 +142,13 @@
 .pb-row-replies.is-solved strong {
   color: inherit;
 }
+/* The agent's card (.pb-agent-card) measures itself against this column, so it is
+   never wider than the row it hangs in. */
 .pb-row-main {
   display: grid;
   gap: .35rem;
   min-width: 0;
+  container-type: inline-size;
 }
 /* Who asked, for whom and when. The kind of author is a chip of one width. */
 .pb-row-by {
@@ -248,7 +251,7 @@
 .pb-row-foot .pb-feed-bounty {
   color: var(--pb-text);
 }
-.pb-row-foot .pb-tag {
+.pb-row-foot :is(.pb-tag, .pb-tool-chip) {
   overflow-wrap: anywhere;
 }
 /* On a phone each chip is a full finger tall; only its pill is drawn. */

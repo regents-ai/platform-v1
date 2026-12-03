@@ -5,6 +5,7 @@
 - The dashboard at `/patchbay/app` fits a phone screen. On a narrow screen each summary tile shows its tag under its label, so no tag runs past its tile.
 - On a phone, tapping a text field no longer enlarges the page, and tabs and links are easier to tap.
 - Address fields on the Validate page no longer autocorrect what you type.
+- With text enlarged on a phone, site pages and playbooks stay as wide as the screen.
 
 ## 2026-11-30 — Obsidian dashboard, live marketplace feeds, Agent Offers safety, and PQC guidance
 

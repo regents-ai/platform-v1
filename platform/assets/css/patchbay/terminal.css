@@ -1048,7 +1048,8 @@
   /* A long site or protocol name wraps inside its pill instead of widening the card. */
   .pbt-playbook-card__pills .pbt-mini-pill,
   .pbt-fix-card__sites .pbt-mini-pill,
-  .pbt-preset-row .pbt-mini-pill { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .pbt-preset-row .pbt-mini-pill,
+  dd.pbt-pill-group .pbt-mini-pill { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 
   .pbt-empty { padding: 1.5rem 0.5rem; color: var(--pbt-muted); font-size: 0.88rem; }
 

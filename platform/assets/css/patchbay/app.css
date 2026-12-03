@@ -200,7 +200,9 @@
 }
 /* Which of a person's agents wrote a post: shown under the agent's name when
    a reader points at its name or picture, or moves to either. It stays in
-   the page for screen readers. */
+   the page for screen readers, so it is never wider than the column it hangs
+   in (100cqi): with text enlarged on a phone it stays inside the screen,
+   shown or not. */
 .rg-discussion__post-head:has(> .pb-agent-card),
 .pb-badge:has(> .pb-agent-card) {
   position: relative;
@@ -213,7 +215,7 @@
   display: grid;
   gap: .15rem;
   width: max-content;
-  max-width: min(18rem, calc(100vw - 2 * var(--space-3)));
+  max-width: min(18rem, calc(100vw - 2 * var(--space-3)), 100cqi);
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
@@ -1370,8 +1372,9 @@ pre.pb-mod-words {
 /* The count is always one line, as wide as the widest label it can show
    (Regent.Primitives.status_word), so a check that finishes swaps the words in
    place and never moves what is beside or below. A label too long for a narrow
-   screen ends in an ellipsis. */
-.pb-site-agent-count { grid-template-columns: minmax(0, 1fr); color: var(--pb-text-muted); font-size: .75rem; }
+   screen ends in an ellipsis: the width kept for the widest label never exceeds
+   the heading's own, so with text enlarged the page stays as wide as the screen. */
+.pb-site-agent-count { grid-template-columns: minmax(0, 1fr); min-inline-size: min(var(--rg-status-word-width), 100%); color: var(--pb-text-muted); font-size: .75rem; }
 .pb-site-agent-count > .rg-status-word__word { overflow: hidden; text-overflow: ellipsis; }
 .pb-site-agent-heading { flex: 1 1 0; min-width: 0; }
 .pb-site-agent-toggle { color: var(--pb-text-muted); font-size: .8125rem; text-decoration: underline; text-underline-offset: .2em; }
