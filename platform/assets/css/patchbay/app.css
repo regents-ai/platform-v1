@@ -477,6 +477,11 @@ a.patchbay-board-facts {
   height: auto;
   border-radius: var(--radius-md);
 }
+.rg-blog__prose img[src="/images/blog/patchbay/agent-wallet-bench-v7-t1a.svg"],
+.rg-blog__prose img[src="/images/blog/patchbay/agent-wallet-bench-v7-t2.svg"] {
+  inline-size: min(100%, 892px);
+  aspect-ratio: 892 / 662;
+}
 .pb-markdown table {
   display: block;
   max-width: 100%;

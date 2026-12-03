@@ -27,6 +27,18 @@
 .portfolio__sign-in { display: grid; justify-items: start; gap: var(--space-3); padding: var(--space-4); }
 .portfolio__sign-in > * { margin: 0; }
 .portfolio__section { display: grid; gap: var(--space-2); min-width: 0; }
+/* Keep a panel's place while its first reading is pending or unavailable. */
+.portfolio__section:has(> [aria-busy="true"], .market-list__skeleton, > [role="alert"], > .portfolio__hint > [role="alert"]) {
+  min-block-size: var(--portfolio-panel-height, 17rem);
+  align-content: start;
+}
+#portfolio-exposure, #autolaunch-held-tokens { --portfolio-panel-height: 18.5rem; }
+@media (max-width: 42rem) {
+  #autolaunch-bid-positions { --portfolio-panel-height: 16.5rem; }
+  #portfolio-covered-calls, #autolaunch-held-tokens { --portfolio-panel-height: 18rem; }
+  #portfolio-exposure { --portfolio-panel-height: 19.375rem; }
+}
+.portfolio__activation[inert] { visibility: hidden; }
 .portfolio__title { margin: 0; font-size: 1.125rem; letter-spacing: -.01em; }
 /* The ticker and its paired currency read in the brand's orange (figures.css). The name
    sits over its ticker and both wrap, so a row's buttons never cut the name short. */

@@ -9033,3 +9033,10 @@ The Mac install and Claude Code guides show how to pin a connected app and switc
 - Map search, related papers, full analysis, and Markdown export worked on regents.sh. The browser tools returned the same filtered data as the JSON API. The Markdown route returned the same results.
 - Production health was green, and Sentinel showed no errors from the new machine. Fourteen earlier items had been open for over an hour. Sentinel’s scheduled v509 report was pending. WebKit was not run on the Mac.
 - Rollback is Fly v508 at `b7e1e9a3`, image digest `sha256:eb133ea8f36c698f90e74cbb264863a997438405e46f388931e61e996dd21757`. This release added no migrations.
+
+
+## 2026-12-02 — Steadier layouts across Regents
+
+- Load the fonts used by the first screen early, including Cloak’s typefaces and Stake’s unavailable-state text.
+- Keep the surrounding content in place when Patchbay charts and Cloak screenshots load, when a copy succeeds or fails, and when a browser reports its available tools.
+- Show Autolaunch’s first auction and token rows with the initial page. Preserve room for timestamps, position results and offline messages. Earn shows readings as they arrive and applies the APY order once they settle.

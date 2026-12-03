@@ -7,7 +7,8 @@
 .exposure__intro h1 { font-size: clamp(1.5rem, 2vw, 2rem); line-height: 1.2; letter-spacing: -.035em; }
 .exposure__intro p { line-height: 1.5; }
 .exposure__muted { margin: 0; color: var(--color-fg-muted); font-size: .875rem; line-height: 1.5; }
-.exposure__loading { min-block-size: 12rem; }
+/* The trading panel is the first section to replace this placeholder. */
+.exposure__loading { min-block-size: 33rem; }
 .exposure__section { display: grid; gap: var(--space-3); min-width: 0; }
 .exposure__title { margin: 0; font-size: 1.125rem; letter-spacing: -.01em; }
 

@@ -61,18 +61,26 @@ defmodule RegentsWeb.Autolaunch.EarnPortfolioComponent do
 
   @impl true
   def render(assigns) do
+    rows =
+      if assigns.positions.loading,
+        do: Enum.map(Catalog.available_products(), &{&1, :loading}),
+        else: assigns.positions.result || []
+
+    assigns = assign(assigns, :rows, rows)
+
     ~H"""
     <section id={@id} class="portfolio__section" aria-labelledby={"#{@id}-title"}>
       <h2 id={"#{@id}-title"} class="portfolio__title">Earn</h2>
       <p :if={@positions.failed} class="portfolio__hint" role="alert">
         Your Earn balances couldn't be read just now.
       </p>
-      <div :if={@positions.loading} class="market-list__scroll" aria-busy="true">
-        <span class="loading-block"></span>
-      </div>
-      <ul :if={@positions.ok?} class="earn-portfolio__rows">
+      <ul
+        :if={@rows != []}
+        class="earn-portfolio__rows"
+        aria-busy={to_string(not is_nil(@positions.loading))}
+      >
         <li
-          :for={{product, read} <- @positions.result}
+          :for={{product, read} <- @rows}
           id={"#{@id}-#{product.id}"}
           class="earn-portfolio__row"
         >
@@ -90,6 +98,12 @@ defmodule RegentsWeb.Autolaunch.EarnPortfolioComponent do
   attr :id, :string, required: true
   attr :product, :map, required: true
   attr :read, :any, required: true
+
+  defp held(%{read: :loading} = assigns) do
+    ~H"""
+    <span class="earn-portfolio__muted">Reading balance…</span>
+    """
+  end
 
   defp held(%{read: {:ok, %{holding: %{position: {:held, balance}}, terms: terms}}} = assigns) do
     assigns = assign(assigns, balance: balance, terms: terms)

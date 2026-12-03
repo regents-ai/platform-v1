@@ -48,6 +48,8 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
        |> assign(
          products: products,
          terms: Map.new(ids, &{&1, AsyncResult.loading()}),
+         # Positions may use the last reading. Figures and actions always use the new one.
+         ranking: Map.new(ids, &{&1, SharedTerms.cached(&1)}),
          reads: Map.new(ids, &{&1, 0}),
          chain_filter: "all",
          asset_filter: "all",
@@ -90,7 +92,7 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
   def handle_info({:earn_done, done}, socket), do: {:noreply, assign(socket, done: done)}
 
   def handle_async({:terms, id}, {:ok, {:ok, %{terms: terms}}}, socket),
-    do: {:noreply, update(socket, :terms, &Map.put(&1, id, AsyncResult.ok(terms)))}
+    do: {:noreply, put_terms(socket, id, AsyncResult.ok(terms))}
 
   def handle_async({:terms, id}, {:ok, {:error, error}}, socket),
     do: {:noreply, failed(socket, id, Earn.reason(error))}
@@ -112,12 +114,20 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
   end
 
   defp failed(socket, id, reason),
-    do:
-      update(
-        socket,
-        :terms,
-        &Map.update!(&1, id, fn read -> AsyncResult.failed(read, reason) end)
-      )
+    do: put_terms(socket, id, AsyncResult.failed(socket.assigns.terms[id], reason))
+
+  defp put_terms(socket, id, result) do
+    terms = Map.put(socket.assigns.terms, id, result)
+    socket = assign(socket, :terms, terms)
+
+    # Show each fresh result immediately, but compare markets only after every
+    # outstanding read has answered. A failed market ranks after readable ones.
+    if Enum.any?(terms, fn {_id, read} -> read.loading end) do
+      socket
+    else
+      assign(socket, :ranking, Map.new(terms, fn {id, read} -> {id, read.result} end))
+    end
+  end
 
   def render(assigns) do
     assets = assigns.products |> Enum.map(& &1.asset) |> Enum.uniq()
@@ -125,7 +135,7 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
     visible =
       visible_products(
         assigns.products,
-        assigns.terms,
+        assigns.ranking,
         assigns.chain_filter,
         assigns.asset_filter
       )
@@ -222,23 +232,10 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
             </span>
           </div>
 
-          <p :if={@terms[product.id].failed} class="earn__note" role="alert">
-            The market couldn't be read just now. Try again in a moment.
-          </p>
-          <div
-            :if={@terms[product.id].loading}
-            class="earn__waiting"
-            aria-busy="true"
-            aria-label="Reading the market"
-          >
-            <span class="loading-block"></span>
-          </div>
-
           <.terms
-            :if={@terms[product.id].ok?}
             id={"earn-#{product.id}-terms"}
             product={product}
-            terms={@terms[product.id].result}
+            read={@terms[product.id]}
           />
 
           <p class="earn__line">{protocol_line(product)}</p>
@@ -279,32 +276,46 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
 
   attr :id, :string, required: true
   attr :product, :map, required: true
-  attr :terms, :map, required: true
+  attr :read, :map, required: true
 
   defp terms(assigns) do
+    assigns = assign(assigns, :terms, assigns.read.result)
+
     ~H"""
-    <dl id={@id} class="earn__terms">
+    <dl id={@id} class="earn__terms" aria-busy={to_string(not is_nil(@read.loading))}>
       <div class="earn__rate">
         <dt>Rate</dt>
         <dd>
-          <strong>{Answer.yearly_percent(@terms.rate)}%</strong>
+          <strong>{if @terms, do: "#{Answer.yearly_percent(@terms.rate)}%", else: "—"}</strong>
           <small>a year at today's rate, before compounding. It changes.</small>
         </dd>
       </div>
       <div>
         <dt>Supplied</dt>
-        <dd>{EarnComponent.amount(@terms.supplied, @product.decimals, @product.asset)}</dd>
+        <dd>
+          {if @terms,
+            do: EarnComponent.amount(@terms.supplied, @product.decimals, @product.asset),
+            else: "—"}
+        </dd>
       </div>
       <div>
         <dt>Available to withdraw</dt>
-        <dd>{EarnComponent.amount(@terms.available, @product.decimals, @product.asset)}</dd>
+        <dd>
+          {if @terms,
+            do: EarnComponent.amount(@terms.available, @product.decimals, @product.asset),
+            else: "—"}
+        </dd>
       </div>
       <div>
         <dt>Remaining deposit capacity</dt>
-        <dd>{capacity(@terms, @product)}</dd>
+        <dd>{if @terms, do: capacity(@terms, @product), else: "—"}</dd>
       </div>
     </dl>
-    <p class="earn__block">
+    <p :if={@read.failed} class="earn__block earn__note" role="alert">
+      The market couldn't be read just now. Try again in a moment.
+    </p>
+    <p :if={@read.loading} class="earn__block">Reading the market…</p>
+    <p :if={@terms} class="earn__block">
       Read at block {Integer.to_string(@terms.block.number)}, <time datetime={
         DateTime.to_iso8601(DateTime.from_unix!(@terms.block.timestamp))
       }>{Calendar.strftime(DateTime.from_unix!(@terms.block.timestamp), "%-d %b %Y, %H:%M:%S UTC")}</time>.
@@ -342,10 +353,10 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
   defp matches_asset?(%{asset: asset}, asset), do: true
   defp matches_asset?(_product, _asset), do: false
 
-  defp rank_product(%{ok?: true, result: %{status: :open, rate: rate}}, index),
+  defp rank_product(%{status: :open, rate: rate}, index),
     do: {0, -rate, index}
 
-  defp rank_product(%{ok?: true, result: %{rate: rate}}, index),
+  defp rank_product(%{rate: rate}, index),
     do: {1, -rate, index}
 
   defp rank_product(_loading_or_failed, index), do: {2, 0, index}

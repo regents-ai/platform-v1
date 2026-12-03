@@ -55,14 +55,20 @@ defmodule RegentsWeb.Components.AgentReturnKit do
           </dd>
         </div>
       </dl>
-      <regents-webmcp-readiness
-        id={"#{@product}-webmcp-readiness"}
-        data-product={@product}
-        phx-update="ignore"
-        role="status"
-      >
-        Browser readiness unknown.
-      </regents-webmcp-readiness>
+      <div class="agent-return__readiness">
+        <%!-- Reserve the wrapped height of the longest browser and catalog status. --%>
+        <span aria-hidden="true">
+          WebMCP isn’t built into this browser yet — use Hosted MCP or CLI above. Tool catalog unavailable.
+        </span>
+        <regents-webmcp-readiness
+          id={"#{@product}-webmcp-readiness"}
+          data-product={@product}
+          phx-update="ignore"
+          role="status"
+        >
+          Browser readiness unknown.
+        </regents-webmcp-readiness>
+      </div>
       <div :if={@inner_block != []}>
         <h3>Recurring check-in</h3>
         <p>{render_slot(@inner_block)}</p>

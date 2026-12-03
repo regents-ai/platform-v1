@@ -42,7 +42,7 @@ defmodule RegentsWeb.Autolaunch.MarketPageLive do
     |> assign(market_page: page, market_page_params: page_params)
     |> assign(:share, if(connected?(socket), do: nil, else: share))
     |> assign(PublicDocuments.market_page(@pages[page], auction.title, auction.token_symbol))
-    |> then(&page.mount(page_params, session, &1))
+    |> then(&page.mount(Map.put(page_params, "resolved_auction", auction), session, &1))
   end
 
   def handle_params(params, uri, socket) do
