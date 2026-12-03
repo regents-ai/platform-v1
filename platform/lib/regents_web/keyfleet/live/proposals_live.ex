@@ -796,12 +796,14 @@ defmodule RegentsWeb.Keyfleet.ProposalsLive do
                   name="website"
                   label="Website"
                   value={panel.inputs["website"]}
+                  inputmode="url"
                 />
                 <.text_field
                   id="propose-image"
                   name="image"
                   label="Image link"
                   value={panel.inputs["image"]}
+                  inputmode="url"
                 />
               </div>
             </div>

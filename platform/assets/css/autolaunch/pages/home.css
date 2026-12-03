@@ -132,14 +132,14 @@
 #home-explore .home-coin:has(:focus-visible) .home-coin__raise { opacity: 1; }
 /* A card whose auction is short of its minimum near the end keeps the line showing. */
 #home-explore .home-coin__raise:has([data-from]:not([hidden])) { opacity: 1; }
-@media (hover: hover) { #home-explore .home-coin:hover .home-coin__raise { opacity: 1; } }
+@media (hover: hover) and (pointer: fine) { #home-explore .home-coin:hover .home-coin__raise { opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) { #home-explore .home-coin__raise { transition: opacity var(--duration-fast) var(--ease-out); } }
 /* The card's image drifts closer toward the pointer or keyboard focus; still when motion is reduced. The card itself stays flat. */
 @media (prefers-reduced-motion: no-preference) {
   #home-explore .home-coin__art img, #home-explore .home-coin__fallback { transition: transform var(--duration-base) var(--ease-out); }
   #home-explore .home-coin:has(:focus-visible) :is(.home-coin__art img, .home-coin__fallback) { transform: scale(1.04); }
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   #home-explore .home-coin:hover :is(.home-coin__art img, .home-coin__fallback) { transform: scale(1.04); }
 }
 #home-explore .home-coin__floor { justify-self: end; margin: 0; font-size: .8125rem; line-height: 1.3; }
@@ -202,6 +202,12 @@
 }
 @media (max-width: 26rem) {
   #home-explore .home-coin__actions { grid-auto-flow: row; }
+  /* Filter's panel hangs from the toolbar's end and is no wider than it; hung from the button
+     it ran off the start of a narrow screen. */
+  #home-explore .home-toolbar { position: relative; }
+  #home-explore .home-filter { position: static; }
+  #home-explore .home-filter__panel { max-width: 100%; }
+  #home-explore .home-filter__row { flex-wrap: wrap; }
 }
 @media (max-width: 22rem) { #home-explore .home-coin-grid { grid-template-columns: minmax(0, 1fr); } }
 
@@ -277,7 +283,8 @@ body:has(.market-ticker) { padding-bottom: var(--market-ticker-height); }
 .market-ticker__entry--sell { color: #FFFFFF; }
 .market-ticker__entry--sell::before { border: 1px solid #1F5BFF; background: linear-gradient(90deg in oklch, #1F5BFF, #000000); }
 .market-ticker__entry img { border-radius: 50%; object-fit: cover; }
-.market-ticker:hover .market-ticker__track, .market-ticker:focus-within .market-ticker__track, .market-ticker--paused .market-ticker__track { animation-play-state: paused; }
+.market-ticker:focus-within .market-ticker__track, .market-ticker--paused .market-ticker__track { animation-play-state: paused; }
+@media (hover: hover) and (pointer: fine) { .market-ticker:hover .market-ticker__track { animation-play-state: paused; } }
 @keyframes market-ticker-slide { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
   .market-ticker__track { animation: none; }

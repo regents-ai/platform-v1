@@ -25,6 +25,8 @@
 .pb-offers-section { display: grid; gap: var(--space-3); min-width: 0; }
 .pb-offers-section h2 { font-family: var(--font-family-title); font-size: var(--pb-fs-xl); font-weight: 400; font-synthesis: none; letter-spacing: -.02em; line-height: 1.2; }
 .pb-offers-lead { color: var(--pb-text-muted); font-size: var(--pb-fs-sm); }
+/* A request path in the lead wraps rather than widen the page. */
+.pb-offers-lead code { overflow-wrap: anywhere; }
 
 /* The placements in two groups: Patchbay's own two whole, then one line for
    each site's that opens to its slots, so a placement for every site still
@@ -159,7 +161,8 @@ a.pb-slot-title:focus-visible { outline: 2px solid var(--pb-accent-deep); outlin
   gap: var(--space-3);
 }
 .pb-sandbox .pb-campaign-form { width: 100%; }
-.pb-sandbox-output { display: grid; gap: 1.25rem; min-width: 0; padding: var(--space-4); border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); }
+/* A sponsor's long link or unbroken word wraps inside the preview. */
+.pb-sandbox-output { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; min-width: 0; overflow-wrap: anywhere; padding: var(--space-4); border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); }
 .pb-sandbox-output h3 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-bottom: var(--space-1); font-size: var(--pb-fs-sm); }
 .pb-sandbox-output :is(code, pre) { display: block; padding: .75rem var(--space-2); border-radius: var(--radius-md); background: var(--color-surface-sunken); font: var(--pb-fs-xs)/1.5 var(--font-family-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pb-sandbox-output pre { margin: var(--space-1) 0 0; }

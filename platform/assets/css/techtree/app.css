@@ -2,7 +2,7 @@
 /* Palette, type, shared components and the product's own colours come from Regent UI.
    Product CSS composes the home page (techtree_home.css) and the documents. */
 *, *::before, *::after { box-sizing: border-box; }
-:scope { -webkit-text-size-adjust: 100%; font-synthesis: none; }
+:scope { font-synthesis: none; }
 :scope[data-theme="light"] { color-scheme: light; }
 :scope[data-theme="dark"] { color-scheme: dark; }
 :scope:not([data-theme]) { color-scheme: dark light; }
@@ -10,6 +10,8 @@
 body, h1, h2, h3, h4, h5, h6, p, dl, dd, ul, ol, figure, blockquote { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 button, input, textarea, select { font: inherit; font-family: var(--font-family-ui); }
+/* A field that takes its text size from the page around it keeps the touch-screen floor. */
+input, textarea, select { font-size: max(1em, var(--field-text-floor)); }
 img, svg { display: block; max-width: 100%; }
 /* Not important, so an item the page hides can still fade out while it leaves. */
 [hidden] { display: none; }
@@ -110,7 +112,7 @@ code { font-size: .9em; }
 .docs-pager__next { margin-left: auto; text-align: right; }
 .docs-hero { padding-bottom: var(--space-6); }
 .docs-hero h1 { margin-top: var(--space-3); }
-.docs-hero__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.docs-hero__top { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .doc-section { padding-block: var(--space-6); border-top: 1px solid var(--hairline); scroll-margin-top: var(--space-3); }
 .doc-section h2 { font-size: clamp(1.5rem, 2.5vw, 2rem); }
 .doc-section h3 { margin-top: var(--space-3); }
@@ -143,8 +145,10 @@ code { font-size: .9em; }
 .public-document td:last-child { overflow-wrap: anywhere; }
 
 /* Native copy menu is intentionally not a disclosure: it is a compact popup.
-   No ancestor clips it; only controls' decorative skins clip. */
-.pagecopy { position: relative; display: inline-flex; align-items: stretch; max-width: 100%; gap: 1px; }
+   No ancestor clips it; only controls' decorative skins clip. It hangs from the line the
+   control sits on (a guide's heading row, an opening's tools line) and is never wider than
+   that line, so it stays on screen wherever the control lands when the line wraps. */
+.pagecopy { display: inline-flex; align-items: stretch; max-width: 100%; gap: 1px; }
 .pagecopy__main { min-height: 2.75rem; font-size: .875rem; }
 .pagecopy details { position: static; }
 .pagecopy summary {
@@ -157,13 +161,13 @@ code { font-size: .9em; }
 }
 .pagecopy summary::-webkit-details-marker { display: none; }
 .pagecopy__menu {
-  position: absolute; top: calc(100% + var(--space-1)); right: 0; z-index: var(--rg-layer-tip); width: 20rem; max-width: calc(100vw - 2rem);
+  position: absolute; top: calc(100% + var(--space-1)); right: 0; z-index: var(--rg-layer-tip); width: 20rem; max-width: 100%;
   padding: var(--space-1); border: 1px solid var(--hairline); border-radius: var(--radius-lg);
   background: var(--color-surface-elevated); box-shadow: var(--shadow-md); transform-origin: 100% 0;
 }
 .mk-opening__tools .pagecopy__menu { left: 0; right: auto; transform-origin: 0 0; }
 .pagecopy__item { display: block; width: 100%; text-align: left; font-size: .875rem; }
-.pagecopy__item small { display: block; font-size: .8125rem; font-weight: 400; }
+.pagecopy__item small { display: block; font-size: .8125rem; font-weight: 400; white-space: normal; }
 /* "Copy page" holds the width of its widest word, so its answer never moves the menu beside it. */
 .pagecopy__words { display: inline-grid; }
 .pagecopy__words > * { grid-area: 1 / 1; }

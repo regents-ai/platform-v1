@@ -299,6 +299,8 @@
     background: var(--pbt-panel-alt);
     white-space: nowrap;
     flex-shrink: 0;
+    flex-wrap: wrap;
+    max-width: 100%;
   }
 
   .pbt-ticker__pinned-label {
@@ -875,7 +877,7 @@
   .pbt-probe-form input,
   .pbt-stack-form textarea {
     padding: 0.45rem 0.75rem;
-    font-size: 0.82rem;
+    font-size: max(0.82rem, var(--field-text-floor));
     color: var(--pbt-fg);
     background: var(--pbt-panel-alt);
     border: 1px solid var(--pbt-border);
@@ -894,14 +896,15 @@
   .pbt-select > select {
     min-height: 2.75rem;
     padding: 0.45rem 2.35rem 0.45rem 0.75rem;
-    font-size: 0.82rem;
+    font-size: max(0.82rem, var(--field-text-floor));
     color: var(--pbt-fg);
     background: var(--pbt-panel-alt);
     border: 1px solid var(--pbt-border);
     border-radius: var(--radius-md);
   }
 
-  .pbt-filter-form input[type="search"] { min-width: 15rem; flex: 1; }
+  /* Never wider than the row it sits in, so enlarged text does not push it past the screen. */
+  .pbt-filter-form input[type="search"] { min-width: min(15rem, 100%); flex: 1; }
 
   .pbt-check-pill {
     display: inline-flex;
@@ -1042,6 +1045,10 @@
   .pbt-fix-card h3 { margin: 0; font-size: 0.9rem; }
   .pbt-fix-card p { margin: 0; font-size: 0.78rem; color: var(--pbt-muted); }
   .pbt-fix-card__sites { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+  /* A long site or protocol name wraps inside its pill instead of widening the card. */
+  .pbt-playbook-card__pills .pbt-mini-pill,
+  .pbt-fix-card__sites .pbt-mini-pill,
+  .pbt-preset-row .pbt-mini-pill { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 
   .pbt-empty { padding: 1.5rem 0.5rem; color: var(--pbt-muted); font-size: 0.88rem; }
 
@@ -1353,7 +1360,7 @@
 
   .pbt-probe-body-wrap { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.55rem; }
   .pbt-probe-body-wrap label { font-family: var(--pbt-mono); font-size: 0.72rem; color: var(--pbt-muted); }
-  .pbt-probe-body-wrap textarea { width: 100%; font-family: var(--pbt-mono); font-size: 0.8rem; resize: vertical; }
+  .pbt-probe-body-wrap textarea { width: 100%; font-family: var(--pbt-mono); font-size: max(0.8rem, var(--field-text-floor)); resize: vertical; }
 
   .pbt-probe-meta {
     display: grid;
@@ -1852,12 +1859,17 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     border-top: 1px solid var(--pbt-border);
+    container: pbt-mini / inline-size;
   }
 
+  /* A tile's four lines sit on the strip's own rows, so the lines stay level across
+     tiles when one tile's figure takes two lines. */
   .pbt-mini-tile {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.4rem;
     padding: 0.85rem 1rem;
     border-right: 1px solid var(--pbt-border);
     min-width: 0;
@@ -1886,6 +1898,21 @@
     color: var(--pbt-muted);
     white-space: nowrap;
     flex-shrink: 0;
+  }
+
+  /* A tile narrower than 10rem cannot hold a label and its tag side by side, so the
+     tag sits under the label in every tile at once and the bars stay level. The
+     strip holds four tiles on a wide screen and two on a narrow one. */
+  @media (width > 56rem) {
+    @container pbt-mini (width < 40rem) {
+      .pbt-mini-tile__head { flex-direction: column; align-items: flex-start; }
+    }
+  }
+
+  @media (width <= 56rem) {
+    @container pbt-mini (width < 20rem) {
+      .pbt-mini-tile__head { flex-direction: column; align-items: flex-start; }
+    }
   }
 
   .pbt-mini-tile__bar {
@@ -2186,7 +2213,7 @@
   .pbt-drop select {
     min-height: 2.15rem;
     padding: 0.25rem 1.85rem 0.25rem 0.65rem;
-    font-size: 0.78rem;
+    font-size: max(0.78rem, var(--field-text-floor));
     color: var(--pbt-fg);
     background: var(--pbt-panel);
     border: 1px solid var(--pbt-border);
@@ -2213,7 +2240,7 @@
     width: 100%;
     min-height: 2.65rem;
     padding: 0.5rem 0.9rem 0.5rem 2.45rem;
-    font-size: 0.84rem;
+    font-size: max(0.84rem, var(--field-text-floor));
     color: var(--pbt-fg);
     background: var(--pbt-panel);
     border: 1px solid var(--pbt-border);
@@ -2346,9 +2373,23 @@
     white-space: nowrap;
   }
 
-  .pbt-playbook-card__cost { white-space: nowrap; }
+  /* The two links beside a section heading go one under the other on a narrow screen. */
+  .pbt-section__head > .pbt-actions-group { flex-wrap: wrap; justify-content: flex-start; }
+
+  /* A cost stays whole beside its badge and wraps only when longer than the card. */
+  .pbt-playbook-card__cost { min-width: 0; overflow-wrap: anywhere; }
 
   .pbt-row-link--muted { color: var(--pbt-muted); }
+
+  /* On touch screens each button, tab and menu is at least 44px tall. */
+  @media (hover: none), (pointer: coarse) {
+    .pbt-btn--ghost,
+    .pbt-btn--mode,
+    .pbt-utab,
+    .pbt-snapshot-actions .pbt-btn,
+    .pbt-drop select { min-block-size: 44px; }
+    .pbt-row-link { display: inline-flex; align-items: center; min-block-size: 44px; }
+  }
 
   @media (max-width: 68rem) {
     .pbt-hero,

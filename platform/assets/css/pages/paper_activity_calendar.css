@@ -123,9 +123,16 @@
   .paper-activity__tile[data-level="4"] { --paper-activity-intensity: 81%; }
   .paper-activity__tile[data-level="5"] { --paper-activity-intensity: 100%; }
 
-  .paper-activity__cell:is(:hover, :focus-visible) {
+  .paper-activity__cell:focus-visible {
     outline: 2px solid var(--paper-activity-color);
     outline-offset: -1px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .paper-activity__cell:hover {
+      outline: 2px solid var(--paper-activity-color);
+      outline-offset: -1px;
+    }
   }
 
   .paper-activity__popover {

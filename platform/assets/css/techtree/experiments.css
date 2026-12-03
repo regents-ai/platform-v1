@@ -477,7 +477,7 @@
   .exp-filter-row { grid-template-columns: minmax(0, 1fr); gap: .25rem; padding-block: var(--space-1) var(--space-2); }
   .exp-filter-label { min-height: 1.75rem; }
   .exp-choice, .exp-action-btn, .exp-copy-btn { min-height: 2.75rem; }
-  .exp-action-btn, .exp-copy-btn { justify-content: center; width: 100%; white-space: nowrap; }
+  .exp-action-btn, .exp-copy-btn { justify-content: center; width: 100%; white-space: normal; }
   .exp-card__head { grid-template-columns: minmax(0, 1fr); }
   .exp-card__status { justify-items: start; text-align: left; }
   .exp-card__foot { flex-direction: column; align-items: stretch; }

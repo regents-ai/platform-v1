@@ -36,9 +36,11 @@
 .trade__asset, .trade__option { display: flex; align-items: center; gap: .5rem; min-width: 0; width: 100%; padding: .625rem; text-align: left; color: var(--color-fg); font: inherit; cursor: pointer; }
 .trade__asset { min-height: 3.75rem; border: 1px solid var(--hairline-strong); border-radius: var(--radius-md); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out); }
 .trade__asset[aria-expanded="true"] { border-color: var(--color-fg); }
-.trade__asset-copy { display: grid; min-width: 0; }
+/* A long symbol or name ends in an ellipsis; it never widens the picker. */
+.trade__asset-copy { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.trade__asset-copy :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trade__asset-copy strong { line-height: 1.35; font-weight: var(--font-weight-semibold); }
-.trade__asset-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; color: var(--color-fg-muted); }
+.trade__asset-copy small { font-size: .75rem; color: var(--color-fg-muted); }
 .trade__chevron { flex: none; margin-inline-start: auto; width: .875rem; height: .875rem; }
 .trade__balance { overflow-wrap: anywhere; font-size: .75rem; font-variant-numeric: tabular-nums; color: var(--color-fg-muted); }
 .trade__flip { align-self: start; min-block-size: 2.75rem; min-inline-size: 2.75rem; margin-top: 1.75rem; border: 1px solid var(--hairline-strong); border-radius: var(--radius-full); background: var(--color-surface); box-shadow: var(--shadow-sm); color: var(--color-fg); font-size: 1.125rem; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }

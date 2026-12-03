@@ -112,7 +112,7 @@
   min-width: 0;
   padding: 0.75rem;
   font-family: var(--font-family-mono);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, var(--field-text-floor));
   line-height: 1.5;
   resize: vertical;
 }

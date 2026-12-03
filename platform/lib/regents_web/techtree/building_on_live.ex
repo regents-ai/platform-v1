@@ -102,8 +102,8 @@ defmodule RegentsWeb.Techtree.BuildingOnLive do
           <a class="rg-button rg-button--secondary" href={@brief.other_partner_href}>
             {@brief.other_partner_label}
           </a>
-          <.page_copy variant="secondary" />
         </:actions>
+        <div class="mk-opening__tools"><.page_copy variant="secondary" /></div>
       </.opening>
 
       <.metrics_section metrics={@brief.metrics} partner_name={@brief.partner_name} />

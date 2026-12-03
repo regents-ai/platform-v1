@@ -349,6 +349,19 @@ body:has(.workspace-bar[data-collapsed="true"]) {
     padding-inline-start: 0;
   }
 
+  /* The bar takes a second row when its controls outgrow it (Techtree's bar on a phone, any
+     bar with text enlarged); before, the menu button and the account link left the screen.
+     The controls wrap among themselves on the narrowest phones. */
+  .workspace-bar {
+    flex-wrap: wrap;
+  }
+
+  .workspace-bar__controls {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-inline-size: 100%;
+  }
+
   .workspace-bar__account {
     display: flex;
     flex: none;
@@ -393,6 +406,9 @@ body:has(.workspace-bar[data-collapsed="true"]) {
     inset-block-start: var(--workspace-bar-height);
     z-index: var(--rg-layer-panel);
     inline-size: min(var(--workspace-sidebar-width), 85vw);
+    /* The last row clears a phone's home bar, and the rows clear a notch when it is on its side. */
+    padding-block-end: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+    padding-inline-start: calc(var(--space-1) + env(safe-area-inset-left, 0px));
     visibility: hidden;
   }
 

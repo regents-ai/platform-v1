@@ -30,6 +30,13 @@ textarea {
   font: inherit;
 }
 
+/* A field that takes its text size from the page around it keeps the touch-screen floor. */
+input,
+select,
+textarea {
+  font-size: max(1em, var(--field-text-floor));
+}
+
 button, input, select, textarea {
   font-family: var(--font-family-ui);
 }

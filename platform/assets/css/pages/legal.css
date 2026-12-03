@@ -1,3 +1,14 @@
+/* Registered so a wide table's edge fade can follow its own sideways scroll. */
+@property --document-table-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --document-table-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+@keyframes document-table-fade {
+  from { --document-table-fade-start: 0px; --document-table-fade-end: 24px; }
+  1% { --document-table-fade-start: 24px; }
+  99% { --document-table-fade-end: 24px; }
+  to { --document-table-fade-start: 24px; --document-table-fade-end: 0px; }
+}
+
 @layer regents-product {
 /* Only regents.sh's own documents: Techtree's pages share the class name. */
 :where([data-brand="platform"]:not([data-product="keyfleet"])) {
@@ -32,6 +43,21 @@
     overflow-x: auto;
     margin-block: 1rem;
     border-collapse: collapse;
+  }
+
+  /* A table wider than the screen scrolls sideways; the side with more to see fades out. */
+  @supports (animation-timeline: scroll()) {
+    .public-document table {
+      mask-image: linear-gradient(
+        to right in oklch,
+        transparent,
+        #000 var(--document-table-fade-start),
+        #000 calc(100% - var(--document-table-fade-end)),
+        transparent
+      );
+      animation: document-table-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
   }
 
   .public-document th,
@@ -76,6 +102,15 @@
 .legal-nav a[aria-current="page"] {
   text-decoration: underline;
   text-underline-offset: 0.3em;
+}
+
+/* On a touch screen Privacy and Terms each take a 44px press without moving. The
+   information pages' links are 44px tall on every screen already. */
+@media (hover: none), (pointer: coarse) {
+  .legal-root:not(.public-document) .legal-nav a {
+    padding-block: 10px;
+    margin-block: -10px;
+  }
 }
 
 .legal-page {

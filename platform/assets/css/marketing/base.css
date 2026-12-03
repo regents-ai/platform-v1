@@ -43,7 +43,6 @@
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-size-adjust: 100%;
 }
 
 @scope (:root[data-marketing], [data-public-header]) {

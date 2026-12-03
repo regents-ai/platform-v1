@@ -37,7 +37,8 @@
 .mk-opening__note a { color: var(--color-fg); }
 /* Each link in the row is its own press, so its line is a full 24 pixels. */
 .mk-opening__copy > .mk-links { margin-top: var(--space-3); color: var(--color-fg-muted); font-size: .875rem; line-height: 1.5rem; }
-.mk-opening__tools { margin-top: var(--space-3); }
+/* The tools line runs the width of the page's column; the Copy page menu hangs from its start. */
+.mk-opening__tools { position: relative; justify-self: stretch; margin-top: var(--space-3); }
 /* A service's price level and the one line on money, in a card under its actions. */
 .mk-opening__price {
   display: grid; justify-items: start; gap: var(--space-1); margin-top: var(--space-4); padding: var(--space-2) var(--space-3);

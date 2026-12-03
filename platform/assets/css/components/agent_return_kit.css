@@ -68,4 +68,12 @@
   .agent-return summary {
     cursor: pointer;
   }
+
+  /* On a touch screen the summary takes a 44px press without moving. */
+  @media (hover: none), (pointer: coarse) {
+    .agent-return summary {
+      padding-block: 10px;
+      margin-block: -10px;
+    }
+  }
 }

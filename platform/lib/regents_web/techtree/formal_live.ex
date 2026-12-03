@@ -486,7 +486,7 @@ defmodule RegentsWeb.Techtree.FormalLive do
               id="formal-proof-json"
               name="document"
               rows="8"
-              style="width: 100%; font-family: monospace; font-size: 0.85rem; padding: 0.75rem;"
+              style="width: 100%; font-family: monospace; font-size: max(0.85rem, var(--field-text-floor)); padding: 0.75rem;"
               placeholder="Paste techtree.post-math.proof.v1alpha1 JSON document…"
             >{@proof_input}</textarea>
             <div class="mk-band__actions" style="margin-top: 0.75rem;">

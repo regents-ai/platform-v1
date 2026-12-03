@@ -25,8 +25,14 @@
     text-decoration: none;
   }
 
-  .paper-daily__views a:is([aria-current="page"], :hover) {
+  .paper-daily__views a[aria-current="page"] {
     background: var(--color-accent-tint);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .paper-daily__views a:hover {
+      background: var(--color-accent-tint);
+    }
   }
 
   .paper-daily__views svg,
@@ -214,7 +220,11 @@
     filter: drop-shadow(0 0 3px var(--map-topic));
   }
 
-  .paper-map__node:is(.is-related, .is-previewed, :hover, :focus-visible) { opacity: 1; }
+  .paper-map__node:is(.is-related, .is-previewed, :focus-visible) { opacity: 1; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .paper-map__node:hover { opacity: 1; }
+  }
   .paper-map__node.is-previewed .paper-map__hit {
     fill: color-mix(in oklab, var(--map-topic) 18%, transparent);
     stroke: var(--map-topic);
@@ -224,10 +234,18 @@
   .paper-map__figure[data-map-filtering="true"] .paper-map__edges { opacity: 0.43; }
   .paper-map__hit { fill: transparent; }
 
-  .paper-map__node:is(:hover, :focus-visible) .paper-map__hit {
+  .paper-map__node:focus-visible .paper-map__hit {
     fill: color-mix(in oklab, var(--map-topic) 28%, transparent);
     stroke: var(--map-topic);
     stroke-width: 1.5;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .paper-map__node:hover .paper-map__hit {
+      fill: color-mix(in oklab, var(--map-topic) 28%, transparent);
+      stroke: var(--map-topic);
+      stroke-width: 1.5;
+    }
   }
 
   .paper-map__node:focus-visible { outline: none; }
@@ -276,7 +294,11 @@
     cursor: pointer;
   }
 
-  .paper-map__controls button:is(:hover, :focus-visible) { background: #a2c9f52b; }
+  .paper-map__controls button:focus-visible { background: #a2c9f52b; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .paper-map__controls button:hover { background: #a2c9f52b; }
+  }
 
   .paper-map__controls output {
     inline-size: 4.5ch;
@@ -407,6 +429,7 @@
     background: transparent;
     color: inherit;
     font: inherit;
+    font-size: max(0.8125rem, var(--field-text-floor));
   }
 
   .paper-map__date-inputs button { grid-column: 1 / -1; }
@@ -427,10 +450,17 @@
     list-style: none;
   }
 
-  .paper-map__legend a:is(:hover, [aria-current="true"]),
-  .paper-map__dates summary:hover {
+  .paper-map__legend a[aria-current="true"] {
     border-color: var(--color-accent);
     background: var(--color-accent-tint);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .paper-map__legend a:hover,
+    .paper-map__dates summary:hover {
+      border-color: var(--color-accent);
+      background: var(--color-accent-tint);
+    }
   }
 
   .paper-map__legend a > span {
@@ -521,8 +551,13 @@
     overflow-wrap: anywhere;
   }
 
-  .paper-map__result a:is(:hover, :focus-visible),
-  .paper-map__connections a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+  .paper-map__result a:focus-visible,
+  .paper-map__connections a:focus-visible { text-decoration-color: currentColor; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .paper-map__result a:hover,
+    .paper-map__connections a:hover { text-decoration-color: currentColor; }
+  }
 
   .paper-map__result-meta {
     display: flex;
@@ -565,9 +600,11 @@
     cursor: pointer;
   }
 
-  .paper-map__result button:hover,
-  .paper-map__preview-clear:hover,
-  .paper-map__sheet-close:hover { background: var(--color-accent-tint); }
+  @media (hover: hover) and (pointer: fine) {
+    .paper-map__result button:hover,
+    .paper-map__preview-clear:hover,
+    .paper-map__sheet-close:hover { background: var(--color-accent-tint); }
+  }
 
   .paper-map__result button svg,
   .paper-map__preview-clear svg,
@@ -719,13 +756,17 @@
     .paper-map__board > canvas { display: none; }
     .paper-map__edges line,
     .paper-map__hub,
-    .paper-map__node:is(:hover, :focus-visible) .paper-map__hit { stroke: LinkText; }
+    .paper-map__node:focus-visible .paper-map__hit { stroke: LinkText; }
     .paper-map__hub-core,
     .paper-map__point,
     .paper-map__topic-label { fill: LinkText; }
     .paper-map__topic-label { stroke: Canvas; }
     .paper-map__legend a > span { border-color: CanvasText; }
     .paper-map__recent, .paper-map__related-lines { stroke: Highlight; }
+
+    @media (hover: hover) and (pointer: fine) {
+      .paper-map__node:hover .paper-map__hit { stroke: LinkText; }
+    }
   }
 }
 

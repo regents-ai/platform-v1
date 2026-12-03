@@ -92,7 +92,12 @@
   .train-lead { padding: var(--space-3); }
   .train-bar { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-1); }
   .train-bar__track { grid-column: 1 / -1; grid-row: 2; }
-  .train-steps > li { padding: var(--space-2); }
+  /* A step's words and bars run its full width under the number and title; beside the number
+     the bars' names had 11px on a 320px phone and stood one letter to a line. */
+  .train-steps > li { padding: var(--space-2); row-gap: var(--space-1); }
+  .train-steps > li::before { grid-row: auto; }
+  .train-steps > li > :is(p, .train-bars) { grid-column: 1 / -1; }
+  .train-steps p { margin-top: 0; }
   .train-table :where(th, td) { padding-inline: var(--space-1); }
   .train-tools > div { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
 }

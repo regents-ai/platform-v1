@@ -10,6 +10,7 @@
 - Keyfleet’s Personal and Influencer shortcuts open their fleet pages. Long account details wrap on phones, and quorum updates keep the rules in place.
 - Literature covers, Paper Pro Daily articles and Paper Map controls hold their positions when a page opens.
 - Patchbay opens discussions for published Techtree results and shows both graded steps and readable addresses in Wallet Bench reports.
+- On a phone, tapping a text field no longer enlarges the page, and tabs, links and menus are easier to tap. Pages that ran wider than a small screen now fit, and highlights meant for a mouse no longer stay lit after a tap.
 
 ## 2026-12-02
 

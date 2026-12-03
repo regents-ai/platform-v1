@@ -14,6 +14,7 @@
   font: inherit;
   font-size: .875rem;
   cursor: pointer;
+  container-type: inline-size;
   transition:
     border-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out),
@@ -208,15 +209,20 @@
   }
 }
 
+/* On a phone the trigger takes the room the bar has left, so the bar can wrap when text
+   is enlarged without the trigger claiming a row of its own. */
 @media (max-width: 47.99rem) {
   .workspace-search-trigger {
+    flex: 1 1 2.75rem;
+    max-inline-size: 22rem;
     min-block-size: 2.75rem;
   }
 }
 
-@media (max-width: 22rem) {
-  .workspace-search-trigger {
-    justify-content: center;
+/* Too narrow for the icon and the word together: the icon alone, centred. */
+@container (max-width: 4.5rem) {
+  .workspace-search-trigger .rg-icon {
+    margin-inline: auto;
   }
 
   .workspace-search-trigger span {

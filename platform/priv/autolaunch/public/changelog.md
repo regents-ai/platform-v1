@@ -1,5 +1,13 @@
 # Changelog
 
+## 3 December 2026: Phones
+
+- On a phone, tapping a text field no longer enlarges the page, the Trade page fits a small screen, and the links under the Autolaunch name are easier to tap.
+- On Convert, the wallet line keeps its place when the address arrives, and a launch with a long name wraps inside the page.
+- The Learn links line up on a phone and sit evenly spaced on a desktop.
+- A long option in the Auctions and Tokens filters stays inside its pill.
+- The Filter panel on the app page opens fully on screen on a phone.
+
 ## 3 December 2026: Token details
 
 - Claim Rewards and the contract addresses keep their places while the pool loads. If a pool read fails, you can retry from the rewards card.

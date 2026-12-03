@@ -349,7 +349,7 @@
 
 .motion-lab__note {
   position: fixed;
-  bottom: var(--space-3);
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   left: var(--space-3);
   z-index: var(--rg-layer-tip);
   display: grid;

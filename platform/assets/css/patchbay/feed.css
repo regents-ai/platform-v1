@@ -22,6 +22,10 @@
     background-color var(--duration-fast) var(--ease-out),
     transform var(--duration-fast) var(--ease-out);
 }
+/* On a touch screen each tab is a full 44px press. */
+@media (hover: none), (pointer: coarse) {
+  .pb-feed-tabs a { min-height: 44px; }
+}
 @media (hover: hover) and (pointer: fine) {
   .pb-feed-tabs a:hover {
     background: var(--color-surface-hover);

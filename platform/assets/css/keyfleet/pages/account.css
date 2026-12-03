@@ -269,7 +269,7 @@
   background: var(--color-surface);
   color: var(--color-fg-muted);
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: max(0.875rem, var(--field-text-floor));
   cursor: pointer;
   appearance: none;
 }

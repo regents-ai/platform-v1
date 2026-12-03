@@ -166,8 +166,9 @@
 }
 .mk-service__tools dd { display: flex; flex-wrap: wrap; column-gap: .5em; }
 .mk-service__tools dt { color: var(--color-fg); text-transform: uppercase; letter-spacing: .08em; }
-/* Each tool's name stays whole; the dot between two goes with the first. */
-.mk-service__tool { white-space: nowrap; }
+/* Each tool's name moves to the next line whole, the dot between two with the first;
+   only a name longer than the card's line wraps inside itself. */
+.mk-service__tool { min-width: 0; overflow-wrap: anywhere; }
 .mk-service__tool:not(:last-of-type)::after { content: "·"; margin-left: .5em; }
 .mk-services--others .mk-service__tool { color: var(--color-fg-muted); font-size: .875rem; }
 .mk-service__link { color: inherit; text-decoration: none; }
@@ -211,7 +212,7 @@
 }
 .mk-stack .mk-maker__plate--name {
   color: #0F1B14; font-family: var(--font-family-title); font-size: 1.5rem;
-  line-height: 1; letter-spacing: -.03em; white-space: nowrap;
+  line-height: 1; letter-spacing: -.03em;
 }
 .mk-maker__logo { width: auto; }
 .mk-maker__logo--prime-intellect { height: 1.25rem; }
@@ -271,6 +272,11 @@
 .mk-band__line { max-width: 40rem; margin-top: var(--space-3); font-family: var(--font-family-title); font-size: clamp(1.25rem, 2vw, 1.625rem); line-height: 1.3; letter-spacing: -.02em; text-wrap: pretty; }
 .mk-band__more { max-width: 38rem; margin-top: var(--space-2); color: var(--color-fg-muted); }
 .mk-band__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+/* The longest label fits its button down to a 360px screen; narrower than that it wraps
+   instead of running past the edge. */
+@media (max-width: 22.4375rem) {
+  .mk-band__actions > .rg-button { white-space: normal; text-align: start; }
+}
 
 /* A heading beside a list of rows. */
 .mk-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rg-track-gap); }
@@ -310,7 +316,7 @@
 
 /* A service's Contact band: the call and the email beside the enquiry form, the
    form under them on a narrower screen. */
-.mk-contact { display: grid; gap: var(--space-5); align-items: start; }
+.mk-contact { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 @media (min-width: 64rem) {
   .mk-contact { grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); gap: var(--space-6); }
 }

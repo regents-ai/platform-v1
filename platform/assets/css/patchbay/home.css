@@ -139,6 +139,8 @@
   align-items: flex-end;
   gap: .5rem;
   margin-bottom: var(--space-2);
+  /* With text enlarged the row can outgrow the sheet; the picture is cut at its edge. */
+  overflow-x: clip;
 }
 .pb-home-crowd picture {
   display: contents;

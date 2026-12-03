@@ -1355,6 +1355,9 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
             name="address"
             value={@authority_live_address}
             placeholder="Inspect live Safe or EOA address via block-pinned RPC (0x…)"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
             required
           />
           <button
@@ -1374,7 +1377,15 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
             </label>
             <label>
               <span class="pbt-muted pbt-mono">Contract / Treasury Address (optional)</span>
-              <input type="text" name="address" value={@authority_address} placeholder="0x…" />
+              <input
+                type="text"
+                name="address"
+                value={@authority_address}
+                placeholder="0x…"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+              />
             </label>
             <label>
               <span class="pbt-muted pbt-mono">Classification</span>
@@ -1467,7 +1478,15 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
             </label>
             <label>
               <span class="pbt-muted pbt-mono">Safe Guard Address (optional)</span>
-              <input type="text" name="guard" value={@authority_guard} placeholder="0x…" />
+              <input
+                type="text"
+                name="guard"
+                value={@authority_guard}
+                placeholder="0x…"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+              />
             </label>
             <label>
               <span class="pbt-muted pbt-mono">Upgrade Admin Address (optional)</span>
@@ -1476,6 +1495,9 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
                 name="upgrade_admin"
                 value={@authority_upgrade_admin}
                 placeholder="0x…"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
               />
             </label>
           </div>

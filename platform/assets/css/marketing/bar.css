@@ -562,6 +562,12 @@
       background: var(--color-surface-hover);
     }
   }
+  /* Each link is tall enough to tap on a touch screen. */
+  @media (hover: none), (pointer: coarse) {
+    .subbar__links a {
+      min-block-size: 44px;
+    }
+  }
 
   /* Phone sheet. */
   .sheet {

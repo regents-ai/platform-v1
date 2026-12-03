@@ -455,7 +455,7 @@
   .lit-book[data-side-x="left"] .lit-pop,
   .lit-book[data-side-y="up"] .lit-pop {
     position: fixed;
-    inset: auto 1rem 1rem;
+    inset: auto 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
     width: auto;
     padding: 0;
   }

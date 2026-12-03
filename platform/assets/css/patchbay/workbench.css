@@ -292,7 +292,7 @@
   .pb-agent-handoff .rg-button:active::before { transform: scale(0.975); }
 }
 .pb-agent-handoff textarea {
-  display: block; width: 100%; min-width: 0; min-height: 3rem; field-sizing: content; padding: 0; margin: 0; border: 0; resize: none; background: transparent; color: var(--support-panel-ink); font-family: var(--font-family-ui); font-size: .8125rem; line-height: 1.65; overflow-wrap: anywhere;
+  display: block; width: 100%; min-width: 0; min-height: 3rem; field-sizing: content; padding: 0; margin: 0; border: 0; resize: none; background: transparent; color: var(--support-panel-ink); font-family: var(--font-family-ui); font-size: max(.8125rem, var(--field-text-floor)); line-height: 1.65; overflow-wrap: anywhere;
 }
 .pb-onboarding {
   margin-top: 2rem; border: 1px solid var(--pb-line); border-radius: var(--radius-lg); background: var(--pb-surface); box-shadow: var(--shadow-sm); scroll-margin-top: 1.5rem;
@@ -503,6 +503,10 @@
   background: var(--color-accent-tint);
   color: var(--color-button);
 }
+/* Each product link is tall enough to tap on a touch screen. */
+@media (hover: none), (pointer: coarse) {
+  .pb-product-nav__links a { min-height: 44px; }
+}
 
 .pb-product-board {
   display: grid;
@@ -633,6 +637,10 @@
 .pb-product-topics a[aria-current="page"] {
   background: var(--color-accent-tint);
   color: var(--color-button);
+}
+/* On touch screens a topic is as tall as the sort tabs under it. */
+@media (hover: none), (pointer: coarse) {
+  .pb-product-topics a { min-height: 2.75rem; }
 }
 .pb-product-search {
   display: flex;

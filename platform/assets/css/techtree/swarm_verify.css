@@ -39,7 +39,7 @@
   [role="tabpanel"] > p { color: var(--color-fg-muted); }
   [data-run], .sv-source, .sv-presets { margin-block: var(--space-3) 0; }
   .sv-presets { margin-bottom: var(--space-2); }
-  textarea { display: block; resize: vertical; font-size: .875rem; }
+  textarea { display: block; resize: vertical; font-size: max(.875rem, var(--field-text-floor)); }
   .sv-source summary { width: fit-content; cursor: pointer; padding-block: .4rem; }
   .sv-source label { display: block; margin-block: var(--space-2) var(--space-1); }
   .sv-source textarea { line-height: 1.5; tab-size: 2; }

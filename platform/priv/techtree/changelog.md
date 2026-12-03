@@ -1,5 +1,11 @@
 # Changelog
 
+## Website (2026-12-03)
+
+- **Phones.** The menu button and the account link are back in the top bar; Book Call, the theme switch and Sign in sit on a second row. Results, the app and the contact band on the home page fit a small screen. Tapping a text field no longer enlarges the page.
+- **Copy page.** The Copy page menu opens fully on screen at every width. On the two Building on pages the control has its own line under the page's buttons.
+- **Training.** On a small phone the method steps on a training page read across the full width, and each bar's name stays on one line.
+
 ## Website (2026-12-02)
 
 - **Improve a Skill.** Request the $149 Skills pilot before signing in. Sean confirms the benchmark and sends a private link for materials and payment. You receive a rerunnable report. If the completed diagnostic shows no verified gain, Sean refunds $129 and retains $20. If the run fails before a valid report, he refunds the full $149.

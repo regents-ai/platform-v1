@@ -527,6 +527,9 @@ defmodule RegentsWeb.Techtree.OrdersLive do
           name="transaction_hash"
           required
           pattern="0x[0-9a-fA-F]{64}"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
         /></label>
         <Primitives.button type="submit" variant="secondary">Verify payment</Primitives.button>
       </form>

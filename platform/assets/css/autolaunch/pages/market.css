@@ -2,12 +2,19 @@
 /* Browsing and trading: home, auction gallery, tokens, convert and REGENT. */
 .launchpad-card__socials { display: flex; flex-wrap: wrap; gap: var(--space-1); font-size: .8125rem; padding: var(--space-2); border-bottom: 1px solid var(--hairline); }
 .launchpad-card__socials a { color: inherit; }
-.autolaunch-convert { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--hairline); min-width: 0; }
+/* One column as wide as the page allows, so a launch's long name wraps and never widens it. */
+.autolaunch-convert { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--hairline); min-width: 0; overflow-wrap: anywhere; }
 .autolaunch-convert > p { margin: 0; }
 .autolaunch-convert__title { margin: 0; font-size: 1.25rem; }
 .autolaunch-convert__muted { margin: 0; color: var(--color-fg-muted); font-size: .875rem; }
-.autolaunch-convert__wallet { min-block-size: 1.75rem; }
-.autolaunch-convert__row { display: grid; gap: var(--space-1); padding-top: var(--space-2); border-top: 1px solid var(--hairline); min-width: 0; }
+/* The line is as tall as the address chip from the first paint, so its words stay put when the address arrives. */
+.autolaunch-convert__wallet { min-block-size: 1.75rem; line-height: 1.75rem; }
+/* On a phone narrower than 375px the address has its own row under the label, and the line is two rows tall from the first paint. */
+@media (max-width: 23.4rem) {
+  .autolaunch-convert__wallet { min-block-size: 3.5rem; }
+  .autolaunch-convert__wallet .rg-address { display: flex; }
+}
+.autolaunch-convert__row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding-top: var(--space-2); border-top: 1px solid var(--hairline); min-width: 0; }
 .autolaunch-convert__row .token-stake { margin-top: var(--space-2); }
 .autolaunch-convert__name { margin: 0; font-size: 1rem; }
 /* On a touch screen a launch's name is a full 44px press, by the design system's
