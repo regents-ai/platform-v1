@@ -660,6 +660,7 @@ defmodule RegentsWeb.Account.AccountLive do
       state: state,
       needs_attention?: kf.needs_attention == true,
       keys_count: kf.keys_count,
+      fleets_count: kf.fleets_count,
       idle_keys_count: kf.idle_keys_count,
       paused_agents_count: kf.paused_agents_count,
       primary_fleet_name: kf.primary_fleet_name,

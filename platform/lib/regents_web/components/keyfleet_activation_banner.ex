@@ -21,6 +21,8 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
     assigns =
       assign(assigns,
         act: act,
+        fleet_count:
+          Map.get_lazy(act, :fleets_count, fn -> length(Map.get(act, :fleets, [])) end),
         headline: headline(act),
         detail: detail(act),
         cta_label: cta_label(act)
@@ -36,7 +38,8 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
       <div class="kf-activate-banner__copy">
         <p class="kf-activate-banner__kicker">
           Keyfleet · {key_count(@act.keys_count)}
-          <span :if={@act.primary_fleet_name}>in {@act.primary_fleet_name}</span>
+          <span :if={@fleet_count > 1}>across {@fleet_count} fleets</span>
+          <span :if={@fleet_count == 1 && @act.primary_fleet_name}>in {@act.primary_fleet_name}</span>
         </p>
         <p id={"#{@id}-title"} class="kf-activate-banner__headline">{@headline}</p>
         <p class="kf-activate-banner__detail">{@detail}</p>
@@ -73,7 +76,6 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
         origin: RegentsWeb.Endpoint.url()
       )
 
-    any_paused? = Enum.any?(assigns.agents, &(Map.get(&1, :paused?) == true))
     name_counts = Enum.frequencies_by(assigns.agents, & &1.name)
 
     fleets_by_id =
@@ -86,8 +88,8 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
       assign(assigns,
         transport: transport,
         prompt: prompt,
-        heading: if(any_paused?, do: "Schedule paused", else: "Schedule"),
-        words: schedule_words(assigns.agents, any_paused?),
+        heading: schedule_heading(assigns.agents),
+        words: schedule_words(assigns.agents),
         summary: schedule_summary(assigns.agents),
         name_counts: name_counts,
         fleets_by_id: fleets_by_id,
@@ -238,20 +240,22 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
   defp primary_fleet_id([%{fleet_id: fleet_id} | _]), do: fleet_id
   defp primary_fleet_id(_other), do: "fleet_tech_classic"
 
-  defp schedule_words(agents, any_paused?) do
-    case {Enum.uniq_by(agents, & &1.wallet), any_paused?} do
-      {[_one], true} ->
-        "Scheduled check-ins paused: paste this prompt to restart automated check-ins."
+  @doc "Names how many of the listed agents have paused check-ins."
+  def schedule_heading(agents) do
+    paused = agents |> Enum.filter(&(Map.get(&1, :paused?) == true)) |> Enum.uniq_by(& &1.wallet)
 
-      {_more, true} ->
-        "Scheduled check-ins paused for your agents: paste this prompt to restart them."
-
-      {[_one], false} ->
-        "Your agent isn’t coming back on its own yet: paste this prompt to schedule its check-ins."
-
-      {_more, false} ->
-        "Your agents aren’t coming back on their own yet: paste this prompt to schedule their check-ins."
+    case length(paused) do
+      0 -> "Schedule"
+      1 -> "Schedule paused for 1 agent"
+      count -> "Schedules paused for #{count} agents"
     end
+  end
+
+  @doc "Describes the agents needing a schedule on account and fleet pages."
+  def schedule_words(agents) do
+    if Enum.any?(agents, &(Map.get(&1, :paused?) == true)),
+      do: "Use the prompt below to restart paused check-ins or set up a schedule.",
+      else: "Use the prompt below to schedule recurring check-ins."
   end
 
   defp headline(%{state: :needs_agent, idle_keys_count: idle}) when idle > 0,
@@ -278,8 +282,11 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
     do:
       "Copy a ready-to-paste schedule prompt for MCP, CLI, or WebMCP so your agent checks in automatically."
 
+  defp detail(%{state: :needs_presence, paused_agents_count: paused}) when paused > 0,
+    do: "Some check-ins are running and others are paused. Mark idle Keys present in their fleet."
+
   defp detail(%{state: :needs_presence}),
-    do: "Your agent schedule is running. Mark your idle Keys present in one wallet press."
+    do: "At least one check-in schedule is active. Mark idle Keys present in their fleet."
 
   defp cta_label(%{state: :needs_agent}), do: "Pair & automate"
 

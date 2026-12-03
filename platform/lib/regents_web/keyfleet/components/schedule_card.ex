@@ -18,6 +18,7 @@ defmodule RegentsWeb.Keyfleet.Components.ScheduleCard do
   use RegentsWeb, :html
 
   alias Regents.Keyfleet.{Activation, Fleets}
+  alias RegentsWeb.Components.KeyfleetActivationBanner
 
   @check_in "Check in on Keyfleet as your keyfleet skill says."
 
@@ -63,10 +64,10 @@ defmodule RegentsWeb.Keyfleet.Components.ScheduleCard do
     >
       <div class="rg-panel__body">
         <header class="schedule-card__head">
-          <h2 id={"#{@id}-title"}>{heading(@agents)}</h2>
+          <h2 id={"#{@id}-title"}>{KeyfleetActivationBanner.schedule_heading(@agents)}</h2>
           {render_slot(@dismiss)}
         </header>
-        <p class="schedule-card__words">{words(@agents)}</p>
+        <p class="schedule-card__words">{KeyfleetActivationBanner.schedule_words(@agents)}</p>
         <div class="schedule-card__foot">
           <.who page={@page} agents={@agents} />
           <div class="schedule-card__cta-row">
@@ -135,28 +136,4 @@ defmodule RegentsWeb.Keyfleet.Components.ScheduleCard do
 
   defp primary_fleet_id([%{fleet_id: fleet_id} | _]), do: fleet_id
   defp primary_fleet_id(_other), do: "fleet_tech_classic"
-
-  defp heading(agents) do
-    if Enum.any?(agents, &(Map.get(&1, :paused?) == true)),
-      do: "Schedule paused",
-      else: "Schedule"
-  end
-
-  defp words(agents) do
-    any_paused? = Enum.any?(agents, &(Map.get(&1, :paused?) == true))
-
-    case {Enum.uniq_by(agents, & &1.wallet), any_paused?} do
-      {[_one], true} ->
-        "Scheduled check-ins paused: paste this prompt to restart automated check-ins."
-
-      {_more, true} ->
-        "Scheduled check-ins paused for your agents: paste this prompt to restart them."
-
-      {[_one], false} ->
-        "Your agent isn’t coming back on its own yet: paste this prompt to schedule its check-ins."
-
-      {_more, false} ->
-        "Your agents aren’t coming back on their own yet: paste this prompt to schedule their check-ins."
-    end
-  end
 end
