@@ -9091,3 +9091,9 @@ Techtree’s **Improve a Skill** link opens the $149 pilot request. Sean confirm
 ## 2026-12-03 — Update the WebSocket dependency
 
 - Update the platform's two installed versions of `ws` to 7.5.14 and 8.23.0, which include the upstream fix for GHSA-37g9-w4hg-h9qr.
+
+## 2026-12-03 — Regents production release v514
+
+- Fly deployed `85a2c0c4df14` at 15:32 UTC. The release includes the route fixes, Ash 3.39.0, and WebSocket dependencies 7.5.14 and 8.23.0. All six repository checks passed. The image booted on disposable PostgreSQL 17.12 with no pending migrations. All six production apps reported healthy.
+- In the live browser at 390 and 1440 pixels, Convert and the AGI auction held their positions as data arrived. Trade returned 11 quotes. Four signed-in Keyfleet pages fit both widths. A published Techtree result led to the same Patchbay discussion on repeat visits. The Wallet Bench report, evidence links and disclosures worked from 320 to 1440 pixels. On both BITE and SANDY, the creator details still moved down 44 pixels on mobile as the trading panel finished loading.
+- A paired holder read the hosted notebook source and nine saved result cells. A native private Git clone matched the file served through Regents. The signed-in test account with zero Keys saw the notebook holder requirement. The release added no migrations. The preceding release was v513, image `registry.fly.io/regents-sh-web:main-24bae8c0aeae`.
