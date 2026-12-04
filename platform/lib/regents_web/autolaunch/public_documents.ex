@@ -444,6 +444,8 @@ defmodule RegentsWeb.Autolaunch.PublicDocuments do
 
     Compare lending and vault rates side by side, then deposit or withdraw from your own wallet. Autolaunch charges no fee on Earn deposits or withdrawals and never holds custody.
 
+    The displayed rate is annualized before compounding and can change. Open **Market details** for the block and time of a reading.
+
     ## Protocols
 
     - Base (`8453`): Aave V3 (USDC, WETH, EURC, cbBTC), Morpho ERC-4626 vaults curated by Gauntlet, Steakhouse, Clearstar and Moonwell, Spark Savings `sUSDC`, and Compound III (Comet) USDC.

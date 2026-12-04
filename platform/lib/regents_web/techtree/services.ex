@@ -367,8 +367,7 @@ defmodule RegentsWeb.Techtree.Services do
         name: "Evals",
         icon: "clipboard-check",
         line: "Multi-repeat release gates you can trust",
-        promise:
-          "Turn your real workflow into a multi-repeat test suite that catches regressions, single-pass noise, and model ranking flips.",
+        promise: "Find out where your agent fails on real work.",
         price: 2,
         call:
           "Bring the workflow, gold examples, and sneaky failures you want caught. Start here as a fast Gate 0 diagnostic before changing prompts or training a model.",

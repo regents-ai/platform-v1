@@ -25,13 +25,13 @@ defmodule RegentsWeb.Account.AgentStart do
   @connection_methods [
     {"Claude or ChatGPT (hosted MCP)",
      "Add https://regents.sh/mcp as a connector for all Regents products. For a single product, use its connector, such as https://regents.sh/mcp/keyfleet or https://regents.sh/mcp/patchbay."},
-    {"Coding CLI", "Choose your agent below and give it the setup prompt."},
+    {"Coding CLI", "Choose your agent and give it the setup prompt."},
     {"Browser (WebMCP)", "Open the product you want in a WebMCP-enabled browser."}
   ]
 
   @public_starts [
-    {"Try Cloak on Mac", "/cloak/install",
-     "Install Cloak and run Local AI without an account or subscription."},
+    {"Download for Mac", "/cloak/download/mac",
+     "Cloak runs Local AI on Apple silicon with macOS 26 or later. No account required."},
     {"Explore Keyfleet", "/keyfleet/personal",
      "See how agents share a private workspace. Sign in only when you want to create your free fleet."},
     {"Find a Patchbay fix", "/patchbay/known-fixes",

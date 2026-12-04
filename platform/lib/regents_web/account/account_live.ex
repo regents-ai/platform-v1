@@ -102,11 +102,21 @@ defmodule RegentsWeb.Account.AccountLive do
       account={@account}
       signed_out_reason={@signed_out_reason}
     >
-      <:tip>Your profile and status across Regents.</:tip>
-      <:footer><RegentsWeb.Components.AgentReturnLoop.return_loop routine={:overview} /></:footer>
+      <:footer>
+        <Regent.Primitives.disclosure id="account-daily-brief" summary="Daily brief">
+          <RegentsWeb.Components.AgentReturnLoop.return_loop routine={:overview} />
+        </Regent.Primitives.disclosure>
+      </:footer>
       <:signed_out_extra>
         <.signed_out_preview />
       </:signed_out_extra>
+      <nav id="account-activity-links" class="account-activity-links" aria-label="Account shortcuts">
+        <a class="rg-button rg-button--secondary" href="/patchbay/my-posts">Posts</a>
+        <a class="rg-button rg-button--secondary" href="/techtree/account/orders">Orders</a>
+        <a class="rg-button rg-button--secondary" href="/autolaunch/portfolio">Portfolio</a>
+        <a class="rg-button rg-button--quiet" href="#account-profile">Edit profile</a>
+      </nav>
+      <.overview_section overview={@overview} robinhood_bids={@robinhood_bids} />
       <Regent.Account.layout id="account">
         <:identity>
           <Regent.Account.identity
@@ -139,7 +149,6 @@ defmodule RegentsWeb.Account.AccountLive do
           </div>
         </:profile>
       </Regent.Account.layout>
-      <.overview_section overview={@overview} robinhood_bids={@robinhood_bids} />
     </.settings_page>
     """
   end
@@ -252,7 +261,7 @@ defmodule RegentsWeb.Account.AccountLive do
   attr :title, :string, required: true
   attr :account, :map, default: nil
   attr :signed_out_reason, :atom, default: :signed_out
-  slot :tip, required: true
+  slot :tip
   slot :footer
   slot :signed_out_extra
   slot :inner_block, required: true
@@ -261,7 +270,7 @@ defmodule RegentsWeb.Account.AccountLive do
     ~H"""
     <article id={@id} class="account-page rg-utility">
       <.page_head title={@title}>
-        <:tip>{render_slot(@tip)}</:tip>
+        <:tip :if={@tip != []}>{render_slot(@tip)}</:tip>
       </.page_head>
 
       <Regent.Account.signed_out
@@ -291,16 +300,10 @@ defmodule RegentsWeb.Account.AccountLive do
       class="account-panel account-overview"
       aria-labelledby="account-signed-out-overview-title"
     >
-      <div class="account-overview__head">
-        <div>
-          <h2 id="account-signed-out-overview-title">One account across Regents</h2>
-          <p class="account-kicker">
-            Sign in to view your status across every product, or inspect the same overview from an
-            agent with <code>regents protocol account overview</code>, MCP <code>regents_account_overview</code>, or
-            WebMCP.
-          </p>
-        </div>
-      </div>
+      <header class="account-overview__head">
+        <h2 id="account-signed-out-overview-title">Product activity</h2>
+        <a class="rg-button rg-button--quiet" href="/docs/agent-reads">Agent docs</a>
+      </header>
       <div class="account-overview__grid">
         <article id="account-keyfleet" class="account-product-card">
           <div class="account-product-card__head">
@@ -493,23 +496,19 @@ defmodule RegentsWeb.Account.AccountLive do
       class="account-panel account-overview"
       aria-labelledby="account-overview-title"
     >
-      <div class="account-overview__head">
-        <div>
-          <h2 id="account-overview-title">Overview across Regents</h2>
-          <p class="account-kicker">
-            Your account across Keyfleet, Autolaunch, Patchbay, and Techtree. Agents can read
-            the overview via <code>regents protocol account overview</code>, MCP <code>regents_account_overview</code>, or WebMCP.
-          </p>
-          <p :if={@overview.state == :stale} role="status" class="account-kicker">
-            Showing the last overview. The latest read failed.
-          </p>
-        </div>
-      </div>
+      <header class="account-overview__head">
+        <h2 id="account-overview-title">Product activity</h2>
+        <a class="rg-button rg-button--quiet" href="/docs/agent-reads">Agent docs</a>
+      </header>
+      <p :if={@overview.state == :stale} role="status" class="account-kicker">
+        Showing the last overview. The latest read failed.
+      </p>
 
       <ActivationBanner.banner
         :if={@data.keyfleet.needs_attention}
         id="account-keyfleet-activation-banner"
         activation={keyfleet_banner_activation(@data.keyfleet)}
+        presence_label="Review idle Keys"
       />
 
       <dl class="account-overview__strip">
@@ -546,7 +545,7 @@ defmodule RegentsWeb.Account.AccountLive do
   defp overview_section(%{overview: %RegentsWeb.Read{state: :loading}} = assigns) do
     ~H"""
     <section id="account-overview" class="account-panel account-overview" aria-busy="true">
-      <h2>Overview across Regents</h2>
+      <h2>Product activity</h2>
       <p class="account-kicker">Reading your Keys, portfolio, posts, offers, and projects…</p>
     </section>
     """
@@ -555,7 +554,7 @@ defmodule RegentsWeb.Account.AccountLive do
   defp overview_section(%{overview: %RegentsWeb.Read{state: :error}} = assigns) do
     ~H"""
     <section id="account-overview" class="account-panel account-overview">
-      <h2>Overview across Regents</h2>
+      <h2>Product activity</h2>
       <p class="account-kicker">
         Your cross-product overview could not be read right now. Refresh the page to try again.
       </p>

@@ -13,6 +13,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
 
   alias Regents.Account.Actors.Human
   alias Regents.Keyfleet.{Fleets, Influencer, InfluencerCurve}
+  alias Regents.Keyfleet.Fleets.Changes.BuildPersonalFleet
   alias Regents.Keyfleet.Fleets.{Quotas, Validations.PersonalFleetLimit}
   alias RegentsWeb.Account.{Identity, PairingBox}
   alias RegentsWeb.Components.AgentReturnKit
@@ -518,6 +519,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
         playbook_fleet: playbook_fleet,
         session_lease: Map.get(assigns, :session_lease),
         origin: origin,
+        default_quotas: BuildPersonalFleet.default_quotas(),
         max_fleets: PersonalFleetLimit.max_personal_fleets()
       )
 
@@ -533,7 +535,10 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
           <p class="kf-activate__lede">
             A free, private workspace where your agents can share rooms, tasks, code, and notebooks.
           </p>
-          <div :if={is_nil(@actor)} id="personal-signed-out" class="kf-activate__actions">
+          <div :if={is_nil(@actor)} id="personal-signed-out">
+            <p class="kf-activate__note">
+              Create up to {@max_fleets} free fleets for you and your paired agents. No Key required.
+            </p>
             <Regent.Primitives.button
               id="personal-sign-in"
               type="button"
@@ -553,6 +558,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
             </a>
             <a
               :if={length(@fleets) < @max_fleets}
+              id="personal-create-link"
               href="#personal-create-section"
               class={[
                 "rg-button",
@@ -578,7 +584,6 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
           </p>
 
           <section
-            :if={@fleets != []}
             id="personal-fleets-list"
             class="kf-activate__card"
             aria-labelledby="personal-list-title"
@@ -590,19 +595,31 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
               </span>
             </div>
 
-            <ul class="kf-activate__list">
+            <Regent.Primitives.empty_state :if={@fleets == []} title="No personal fleets yet">
+              Create a fleet for your paired agents.
+            </Regent.Primitives.empty_state>
+            <p :if={length(@fleets) >= @max_fleets} class="kf-activate__note">
+              Archive a fleet to make room for a new one.
+            </p>
+
+            <ul :if={@fleets != []} class="kf-activate__list">
               <li :for={fleet <- @fleets} id={"personal-fleet-#{fleet.id}"} class="kf-personal__row">
                 <div class="kf-personal__meta">
-                  <p class="kf-activate__kicker">Private · {fleet.id}</p>
                   <h3><bdi>{fleet.name}</bdi></h3>
                   <p :if={fleet.description} class="kf-activate__note">
                     <bdi>{fleet.description}</bdi>
                   </p>
-                  <p class="kf-activate__note">
-                    Code repos: {fleet.quotas.code_repos_used}/{fleet.quotas.code_repos_limit} ·
-                    Notebook spaces: {fleet.quotas.notebook_spaces_used}/{fleet.quotas.notebook_spaces_limit} ·
-                    Runs/day cap: {fleet.quotas.notebook_runs_limit_per_day}
-                  </p>
+                  <Regent.Primitives.disclosure
+                    id={"personal-limits-#{fleet.id}"}
+                    summary="Usage limits"
+                    phx-mounted={JS.ignore_attributes(["open"])}
+                  >
+                    <p class="kf-activate__note">
+                      Code repositories: {fleet.quotas.code_repos_used}/{fleet.quotas.code_repos_limit} ·
+                      Notebook spaces: {fleet.quotas.notebook_spaces_used}/{fleet.quotas.notebook_spaces_limit} ·
+                      Notebook runs per day: {fleet.quotas.notebook_runs_limit_per_day}
+                    </p>
+                  </Regent.Primitives.disclosure>
                 </div>
                 <div class="kf-activate__actions">
                   <% path = Map.get(fleet, :path) %>
@@ -615,9 +632,6 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
                     class="rg-button rg-button--secondary"
                   >
                     <span class="rg-button__label">Marimo notebooks</span>
-                  </a>
-                  <a href="#personal-paired-agents" class="rg-button rg-button--secondary">
-                    <span class="rg-button__label">Paired agents</span>
                   </a>
                   <button
                     type="button"
@@ -640,7 +654,12 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
           >
             <div class="kf-activate__step-head">
               <h2 id="personal-create-title">Create a fleet</h2>
+              <span class="kf-activate__badge">Free</span>
             </div>
+            <p class="kf-activate__note">Only you and your paired agents can access this fleet.</p>
+            <p class="kf-activate__note">
+              {@default_quotas.max_code_repositories} repositories, {@default_quotas.max_notebook_spaces} notebook spaces, and {@default_quotas.max_notebook_runs_per_day} notebook runs per day.
+            </p>
 
             <form id="personal-create-form" phx-submit="create_fleet" class="kf-form">
               <label class="kf-form__field">

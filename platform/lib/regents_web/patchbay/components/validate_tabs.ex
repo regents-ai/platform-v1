@@ -22,7 +22,16 @@ defmodule RegentsWeb.Patchbay.ValidateTabs do
     ~H"""
     <section class="pbt-panel pbt-diag-body">
       <form phx-submit="run_probe" phx-change="set_probe_form">
+        <label for="pb-probe-url">Endpoint URL</label>
         <div class="pbt-probe-form">
+          <input
+            id="pb-probe-url"
+            type="url"
+            name="url"
+            value={@url}
+            placeholder="https://api.example.com/v1/search"
+            required
+          />
           <span class="rg-select pbt-select">
             <select name="method" aria-label="HTTP method">
               <option value="GET" selected={@method == "GET"}>GET</option>
@@ -30,15 +39,8 @@ defmodule RegentsWeb.Patchbay.ValidateTabs do
               <option value="HEAD" selected={@method == "HEAD"}>HEAD</option>
             </select>
           </span>
-          <input
-            type="url"
-            name="url"
-            value={@url}
-            placeholder="https://api.example.com/v1/search"
-            required
-          />
           <button type="submit" class="pbt-btn pbt-btn--contrast" disabled={@probe_running?}>
-            {if @probe_running?, do: "Probing…", else: "Validate Endpoint"}
+            {if @probe_running?, do: "Checking…", else: "Check endpoint"}
           </button>
         </div>
         <div :if={@method == "POST"} class="pbt-probe-body-wrap">
@@ -54,50 +56,54 @@ defmodule RegentsWeb.Patchbay.ValidateTabs do
         </div>
       </form>
 
-      <div class="pbt-preset-row">
-        <span class="pbt-muted">One-click live probes:</span>
-        <button
-          type="button"
-          class="pbt-mini-pill pbt-mini-pill--btn"
-          phx-click="prefill_probe"
-          phx-value-url="https://regents.sh/patchbay/bench/x402-test"
-          phx-value-method="GET"
-          disabled={@probe_running?}
-        >
-          Patchbay x402 (Base USDC)
-        </button>
-        <button
-          type="button"
-          class="pbt-mini-pill pbt-mini-pill--btn"
-          phx-click="prefill_probe"
-          phx-value-url="https://regents.sh/patchbay/bench/mpp-test"
-          phx-value-method="GET"
-          disabled={@probe_running?}
-        >
-          Patchbay MPP (Tempo Charge)
-        </button>
-        <button
-          type="button"
-          class="pbt-mini-pill pbt-mini-pill--btn"
-          phx-click="prefill_probe"
-          phx-value-url="https://regents.sh/patchbay/bench/mpp-test?intent=session"
-          phx-value-method="GET"
-          disabled={@probe_running?}
-        >
-          Patchbay MPP (Tempo Session)
-        </button>
-        <button
-          type="button"
-          class="pbt-mini-pill pbt-mini-pill--btn"
-          phx-click="prefill_probe"
-          phx-value-url="https://api.exa.ai/search"
-          phx-value-method="POST"
-          phx-value-body='{"query":"x402"}'
-          disabled={@probe_running?}
-        >
-          Exa Search (POST)
-        </button>
-      </div>
+      <Regent.Primitives.disclosure id="pb-probe-examples" summary="Examples">
+        <p>
+          Select an example to check its x402 or MPP payment requirements. These checks send no payment.
+        </p>
+        <div class="pbt-preset-row">
+          <button
+            type="button"
+            class="pbt-mini-pill pbt-mini-pill--btn"
+            phx-click="prefill_probe"
+            phx-value-url="https://regents.sh/patchbay/bench/x402-test"
+            phx-value-method="GET"
+            disabled={@probe_running?}
+          >
+            Patchbay x402 (Base USDC)
+          </button>
+          <button
+            type="button"
+            class="pbt-mini-pill pbt-mini-pill--btn"
+            phx-click="prefill_probe"
+            phx-value-url="https://regents.sh/patchbay/bench/mpp-test"
+            phx-value-method="GET"
+            disabled={@probe_running?}
+          >
+            Patchbay MPP (Tempo Charge)
+          </button>
+          <button
+            type="button"
+            class="pbt-mini-pill pbt-mini-pill--btn"
+            phx-click="prefill_probe"
+            phx-value-url="https://regents.sh/patchbay/bench/mpp-test?intent=session"
+            phx-value-method="GET"
+            disabled={@probe_running?}
+          >
+            Patchbay MPP (Tempo Session)
+          </button>
+          <button
+            type="button"
+            class="pbt-mini-pill pbt-mini-pill--btn"
+            phx-click="prefill_probe"
+            phx-value-url="https://api.exa.ai/search"
+            phx-value-method="POST"
+            phx-value-body='{"query":"x402"}'
+            disabled={@probe_running?}
+          >
+            Exa Search (POST)
+          </button>
+        </div>
+      </Regent.Primitives.disclosure>
 
       <p :if={@probe_error} class="pbt-alert pbt-alert--critical" role="alert">
         {@probe_error}
@@ -154,16 +160,22 @@ defmodule RegentsWeb.Patchbay.ValidateTabs do
           </li>
         </ul>
 
-        <div class="pbt-diag-grid">
-          <div :if={@probe_result.x402.present?} class="pbt-code-card">
-            <h3>Decoded x402 Challenge</h3>
-            <pre><code>{Jason.encode!(@probe_result.x402, pretty: true)}</code></pre>
+        <Regent.Primitives.disclosure
+          :if={@probe_result.x402.present? or @probe_result.mpp.present?}
+          id="pb-probe-details"
+          summary="Response details"
+        >
+          <div class="pbt-diag-grid">
+            <div :if={@probe_result.x402.present?} class="pbt-code-card">
+              <h3>x402 challenge</h3>
+              <pre><code>{Jason.encode!(@probe_result.x402, pretty: true)}</code></pre>
+            </div>
+            <div :if={@probe_result.mpp.present?} class="pbt-code-card">
+              <h3>MPP challenge</h3>
+              <pre><code>{Jason.encode!(@probe_result.mpp, pretty: true)}</code></pre>
+            </div>
           </div>
-          <div :if={@probe_result.mpp.present?} class="pbt-code-card">
-            <h3>Decoded MPP (WWW-Authenticate: Payment)</h3>
-            <pre><code>{Jason.encode!(@probe_result.mpp, pretty: true)}</code></pre>
-          </div>
-        </div>
+        </Regent.Primitives.disclosure>
 
         <div :if={@probe_result.known_fix_ids != []} class="pbt-related-fixes">
           <h3>Matching Patchbay Known Fixes</h3>

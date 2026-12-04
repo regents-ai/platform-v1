@@ -16,6 +16,7 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
   attr :id, :string, default: "keyfleet-activation-banner"
   attr :activation, :map, default: nil
   attr :class, :any, default: nil
+  attr :presence_label, :string, default: "Mark present"
 
   def banner(%{activation: %{needs_attention?: true} = act} = assigns) do
     assigns =
@@ -25,7 +26,8 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
           Map.get_lazy(act, :fleets_count, fn -> length(Map.get(act, :fleets, [])) end),
         headline: headline(act),
         detail: detail(act),
-        cta_label: cta_label(act)
+        cta_label:
+          if(act.state == :needs_presence, do: assigns.presence_label, else: cta_label(act))
       )
 
     ~H"""
@@ -294,7 +296,6 @@ defmodule RegentsWeb.Components.KeyfleetActivationBanner do
     do: "Resume check-ins"
 
   defp cta_label(%{state: :needs_automation}), do: "Schedule check-ins"
-  defp cta_label(%{state: :needs_presence}), do: "Mark present"
 
   defp key_count(1), do: "1 Key"
   defp key_count(n), do: "#{Rules.grouped(n)} Keys"

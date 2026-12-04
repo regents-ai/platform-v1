@@ -470,7 +470,7 @@ defmodule RegentsWeb.Cloak do
   @install_options [
     "Homebrew also installs the cloak command. The signed disk image is about 26 MB. Optional MLX and Sealed Linux VM runtime packs download on demand and are verified against the notarized SHA-256 pins.",
     "Choose Local Mac only, zkAPI only, or Cloud allowed in Settings. Local AI can use an existing local server, or download an MLX model (10.21 GB) or Ora vision model (8.4–9.1 GB) on a Mac with at least 16 GB of memory. NEAR AI Gateway works on Macs with at least 8 GB of memory and requires no model download. Tor modes download a 5.69 GB rewriter.",
-    "Local AI, direct NEAR AI Gateway, direct Venice HTTPS, and the Local CloakDoor route work with Tor off. Press Start in the menu bar for Tor, zkAPI, the Pi agent, or connected apps that require Tor.",
+    "Local AI, direct NEAR AI Gateway, direct Venice HTTPS, and the free Local CloakDoor route work with Tor off. Press Start in the menu bar for Tor, zkAPI, the Pi agent, or connected apps that require Tor.",
     "To pin an app, go to Settings → Connected Apps and click Pin. Use Cloak's menu to switch private cloud on or off for that app and select a provider if prompted."
   ]
   @updates "Signed Sparkle updates are available on demand or automatically when enabled in Settings."

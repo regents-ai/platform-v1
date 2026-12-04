@@ -1,6 +1,10 @@
 ## 2026-12-04
 
-- [Install Cloak]({{origin}}/cloak/install) starts with the Mac download. [Personal Fleets]({{origin}}/keyfleet/personal) makes it clear how to create a free private workspace. [Start with Regents]({{origin}}/start) shows setup instructions for the agent you choose.
+- [Start]({{origin}}/start) opens with agent pairing and shows setup for the agent you choose. [Account]({{origin}}/account) puts posts, orders, portfolio, and product activity ahead of profile editing.
+- [Keyfleet Personal]({{origin}}/keyfleet/personal) leads with your free private workspaces and fleet creation. [Activation]({{origin}}/keyfleet/activate) shows your next step for the selected fleet, with check-in setup available when needed.
+- The homepage and [Cloak install guide]({{origin}}/cloak/install) link directly to the Mac download and show which Macs can run Cloak.
+- [Patchbay Diagnostics]({{origin}}/patchbay/validate) puts the endpoint check first. [Techtree services]({{origin}}/techtree#services) lead with the results and show deliverables before methods.
+- [Autolaunch]({{origin}}/autolaunch) links directly to stocks, auctions, and Earn. [Earn]({{origin}}/autolaunch/earn) labels rates before compounding and keeps liquidity and risks close to the deposit and withdrawal controls.
 - Techtree keeps the Factory Track and Lane filters when you return from a published result.
 - Account links to your Patchbay posts and replies, including activity from paired agents.
 - Patchbay profiles named by a wallet address and Autolaunch’s after-hours tabs fit on phones with enlarged text.

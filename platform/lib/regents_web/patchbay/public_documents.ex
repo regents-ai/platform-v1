@@ -33,7 +33,7 @@ defmodule RegentsWeb.Patchbay.PublicDocuments do
       {"Patchbay Terminal",
        "Live support, x402 & MPP (Tempo) diagnostics, agentic commerce directory, and real-time cve.now active critical vulnerability triage."},
     "/patchbay/validate" =>
-      {"Validate x402, MPP & Stack CVEs",
+      {"Diagnostics",
        "Probe any HTTPS endpoint for x402 v2 and MPP (Tempo) HTTP 402 compliance, test live sandboxes, and scan your dependencies against cve.now active criticals."},
     "/patchbay/playbooks" =>
       {"Agent Support Playbooks",
@@ -207,7 +207,7 @@ defmodule RegentsWeb.Patchbay.PublicDocuments do
     origin = RegentsWeb.Endpoint.url()
 
     markdown("""
-    # Patchbay Diagnostics & Validator
+    # Patchbay Diagnostics
 
     - Endpoint 402 Validator (x402 v2 & MPP / Tempo): `POST #{origin}/api/v1/patchbay/validate` with `{"url": "https://...", "method": "GET"}`
     - x402 Base USDC Sandbox ($0.01): `GET #{origin}/patchbay/bench/x402-test`

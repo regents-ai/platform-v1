@@ -195,7 +195,7 @@ defmodule RegentsWeb.MarketingProductLive do
               <p class="phero__kicker label">regents.sh/techtree</p>
               <h1 class="phero__title" id="techtree-title">Techtree</h1>
               <p class="phero__lead">
-                Own your agent uplift. Model-tuned Skills, multi-repeat Evals, sealed Docker Environments, and fast 3B–14B open-weight specialists proven on unseen cases — with zero lock-in.
+                Improve your agent on work it already does.
               </p>
               <div class="actions">
                 <a
@@ -206,13 +206,6 @@ defmodule RegentsWeb.MarketingProductLive do
                   Improve a Skill
                 </a>
                 <Marketing.cta_button label="Book Call" href={@book_call_url} external brand />
-                <a class="btn btn--secondary" href="/techtree/blog/uplift-factory-four-lanes-proof">
-                  16,126-Trial Proof
-                  <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">
-                    <path class="btn__shaft" d="M3 8h10" />
-                    <path class="btn__head" d="m7 4 4 4-4 4" />
-                  </svg>
-                </a>
               </div>
             </div>
           </section>
@@ -220,9 +213,6 @@ defmodule RegentsWeb.MarketingProductLive do
           <section class="section" id="services" aria-labelledby="services-title">
             <div class="shead">
               <h2 class="shead__title" id="services-title">Services</h2>
-              <p class="shead__lede">
-                One compounding uplift ladder from Regents Labs — start with a fast Gate 0 baseline or Skill, reuse the exact same Verifiers suite in sealed offline Docker Environments, and train open-weight specialists only when the numbers prove payback.
-              </p>
             </div>
             <ul class="cards cards--services">
               <li class="card-slot">
@@ -1374,6 +1364,8 @@ defmodule RegentsWeb.MarketingProductLive do
   end
 
   def render(%{product: :autolaunch} = assigns) do
+    assigns = assign(assigns, :earn_enabled?, Regents.Autolaunch.Earn.Catalog.enabled?())
+
     ~H"""
     <div id="marketing-autolaunch" data-marketing-page phx-hook="MarketingPage">
       <Marketing.symbols />
@@ -1402,7 +1394,7 @@ defmodule RegentsWeb.MarketingProductLive do
             </a>
             <ul class="subbar__links">
               <li><a href="/autolaunch/trade">Trade</a></li>
-              <li><a href="/autolaunch/earn">Earn</a></li>
+              <li :if={@earn_enabled?}><a href="/autolaunch/earn">Earn</a></li>
               <li><a href="/autolaunch/stock/covered-call">Covered Calls</a></li>
               <li><a href="/autolaunch/stock/isolated-afters">After-Hours</a></li>
               <li><a href="/autolaunch/stocks">Stocks</a></li>
@@ -1417,22 +1409,13 @@ defmodule RegentsWeb.MarketingProductLive do
           <section class="phero section" aria-labelledby="autolaunch-title">
             <Marketing.motif product="autolaunch" id_prefix="hero-motif" />
             <div class="phero__words">
-              <p class="phero__kicker label">
-                regents.sh/autolaunch · Auctions opened 24 September 2026
-              </p>
               <h1 class="phero__title" id="autolaunch-title">Autolaunch</h1>
-              <p class="phero__lead">Onchain stock offerings &amp; AI finance.</p>
-              <p class="phero__more">
-                Trade tokenized US stocks across Base and Robinhood Chain with live cross-chain spreads, compare multi-protocol Earn vaults, write Base Covered Calls, split Isolated After-Hours stock exposure, or launch Memestock and Revstake continuous clearing auctions.
-              </p>
-              <div class="actions">
-                <Marketing.cta_button label="Open Autolaunch" href="/autolaunch/app" brand />
-                <a class="btn btn--secondary" href="/autolaunch/how-it-works">
-                  How it works
-                  <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">
-                    <path class="btn__shaft" d="M3 8h10" />
-                    <path class="btn__head" d="m7 4 4 4-4 4" />
-                  </svg>
+              <p class="phero__lead">Browse stock tokens and join token launches.</p>
+              <div class="actions" id="autolaunch-hero-actions">
+                <Marketing.cta_button label="Browse stocks" href="/autolaunch/stocks" brand />
+                <a class="btn btn--secondary" href="/autolaunch/auctions">Browse auctions</a>
+                <a :if={@earn_enabled?} class="btn btn--secondary" href="/autolaunch/earn">
+                  Compare rates
                 </a>
               </div>
             </div>
@@ -1684,7 +1667,7 @@ defmodule RegentsWeb.MarketingProductLive do
                   </a>
                 </div>
               </li>
-              <li class="launch" data-surface="earn">
+              <li :if={@earn_enabled?} class="launch" data-surface="earn">
                 <p class="eyebrow">Base &amp; Robinhood Chain</p>
                 <h3 class="result__name">Multi-Protocol Earn</h3>
                 <p>

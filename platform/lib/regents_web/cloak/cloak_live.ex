@@ -1233,7 +1233,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
 
       <div class="cloak-agent-docs">
         <details
-          id="cloak-install-options"
+          id="cloak-install-homebrew"
           class="cloak-agent-doc"
           phx-mounted={JS.ignore_attributes(["open"])}
         >

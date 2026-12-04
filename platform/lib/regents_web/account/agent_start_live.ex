@@ -21,10 +21,13 @@ defmodule RegentsWeb.Account.AgentStartLive do
       <header class="account-heading">
         <h1 tabindex="-1">Start with Regents</h1>
         <p class="account-lede">
-          Try an app without signing in, or connect an agent to your Regents account.
+          A pairing code works once and expires after 10 minutes. Paired agents can read your
+          account and use product tools. They can’t spend from your wallet or change your account.
         </p>
         <div class="agent-start__actions">
-          <a href="#connect-agent" class="rg-button rg-button--primary">Connect an agent</a>
+          <.link id="agent-start-pair" navigate={~p"/pair"} class="rg-button rg-button--primary">
+            <span class="rg-button__label">Pair New Agent</span>
+          </.link>
           <a href="#try-an-app" class="rg-button rg-button--secondary">Try an app</a>
         </div>
       </header>
@@ -34,11 +37,7 @@ defmodule RegentsWeb.Account.AgentStartLive do
         class="account-panel"
         aria-labelledby="connect-agent-title"
       >
-        <h2 id="connect-agent-title">Connect your AI agent</h2>
-        <p>
-          Choose the app your agent runs in. Pairing lets your agent use Regents on your behalf.
-          It cannot change your account or spend from your wallet.
-        </p>
+        <h2 id="connect-agent-title">Connection options</h2>
 
         <details class="agent-start__option" name="agent-setup-method">
           <summary>Claude or ChatGPT</summary>
@@ -59,20 +58,13 @@ defmodule RegentsWeb.Account.AgentStartLive do
         <details
           class="agent-start__option"
           name="agent-setup-method"
-          id="agent-setup-coding"
+          id="agent-start-manual"
           open={@show_coding_setup?}
           phx-mounted={JS.ignore_attributes(["open"])}
         >
-          <summary>Hermes, Codex, or another coding agent</summary>
+          <summary>Manual setup for coding agents</summary>
           <div class="agent-start__option-body">
-            <p>Sign in to make a one-time pairing code. It expires after ten minutes.</p>
-            <div class="agent-start__actions">
-              <.link navigate={~p"/pair"} class="rg-button rg-button--primary">
-                Make a pairing code
-              </.link>
-            </div>
-
-            <p>Choose your agent and give it the setup instructions with your code.</p>
+            <p>Choose your agent and give it the setup instructions with your pairing code.</p>
             <nav class="agent-start__tabs" aria-label="Coding agents">
               <.link
                 :for={agent <- @agents}
@@ -112,7 +104,7 @@ defmodule RegentsWeb.Account.AgentStartLive do
       <section id="try-an-app" class="account-panel" aria-labelledby="try-an-app-title">
         <h2 id="try-an-app-title">Browse as a person</h2>
         <p>Try one of these without a Regents account.</p>
-        <ul class="agent-start__try-links">
+        <ul id="agent-start-explore" class="agent-start__try-links">
           <li :for={{label, path, _detail} <- AgentStart.public_starts()}>
             <a href={path}>{label}</a>
           </li>

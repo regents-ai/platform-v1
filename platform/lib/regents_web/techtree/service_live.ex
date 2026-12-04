@@ -24,7 +24,7 @@ defmodule RegentsWeb.Techtree.ServiceLive do
 
   alias RegentsWeb.Techtree.Layouts
 
-  import RegentsWeb.Techtree.Components.Marketing, only: [field: 1, opening: 1, price: 1]
+  import RegentsWeb.Techtree.Components.Marketing, only: [field: 1, opening: 1]
 
   alias Regents.Techtree.Factory.Order
   alias Regents.Techtree.Train.Comparisons
@@ -56,15 +56,13 @@ defmodule RegentsWeb.Techtree.ServiceLive do
     if Regents.read_only?(), do: "#contact", else: "#service-enquiry-skills"
   end
 
-  defp request_anchor(_service), do: "#contact"
   defp request_label(:skills), do: "Request the $149 Skills pilot"
-  defp request_label(_service), do: "Request a factory invoice"
 
   defp request_link(:skills),
     do: "[#{request_label(:skills)}](/techtree/services/skills#{request_anchor(:skills)})"
 
   defp request_link(id),
-    do: "[Request an invoice and materials instructions](/techtree/services/#{id}#contact)"
+    do: "[Contact us](/techtree/services/#{id}#contact)"
 
   defp factory_offer(:skills), do: Order.pilot_terms()
 
@@ -214,13 +212,11 @@ defmodule RegentsWeb.Techtree.ServiceLive do
     [
       "# #{service.name}\n\n#{service.promise}",
       service[:more],
-      "## Factory invoice\n\n#{factory_offer(id)}\n\n#{request_link(id)}. A call is optional.",
-      if(id != :skills,
-        do: "## Managed service\n\nPrice level: #{service.price} of 4. #{@quoted}"
-      ),
-      "## Process\n\n#{Services.status_line()}\n\n#{steps_markdown(service.steps)}",
-      "## You receive\n\n#{list(service.receive)}",
+      "## Pricing\n\n#{factory_offer(id)}\n\n#{request_link(id)}.",
+      if(id != :skills, do: "## Managed service\n\n#{@quoted}"),
+      "## Deliverables\n\n#{list(service.receive)}",
       fit_markdown(service[:fit]),
+      "## Methods\n\n#{Services.status_line()}\n\n#{steps_markdown(service.steps)}",
       comparisons_markdown(service[:comparisons]),
       "## Tools\n\n#{@tools_line}\n\n#{tools_markdown(service.tools)}",
       "## Managed service terms\n\n#{list(Services.terms())}",
@@ -514,39 +510,41 @@ defmodule RegentsWeb.Techtree.ServiceLive do
         eyebrow="Services"
         title={@service.name}
         line={@service.promise}
-        more={@service[:more]}
         service={Atom.to_string(@service.id)}
         icon={@service.icon}
         book_call={false}
       >
         <:actions>
           <a
+            :if={@service.id == :skills}
             class="rg-button rg-button--primary"
-            href={request_anchor(@service.id)}
+            href={request_anchor(:skills)}
           >
-            {request_label(@service.id)}
+            {request_label(:skills)}
           </a>
-          <BookCall.book_call />
-          <a class="rg-button rg-button--secondary" href={@mailto}>Email us</a>
+          <BookCall.book_call variant={if @service.id == :skills, do: :secondary, else: :primary} />
+          <a
+            class={[
+              "rg-button",
+              if(@service.id != :skills and is_nil(BookCall.address()),
+                do: "rg-button--primary",
+                else: "rg-button--secondary"
+              )
+            ]}
+            href={@mailto}
+          >
+            Email us
+          </a>
         </:actions>
         <div class="mk-opening__price" data-entrance-part>
-          <.price :if={@service.id != :skills} id="price" level={@service.price} />
           <p>{factory_offer(@service.id)}</p>
           <p :if={@service.id != :skills}>{@quoted}</p>
         </div>
       </.opening>
 
-      <section id="process" class="mk-section" aria-labelledby="process-title">
-        <header class="mk-section__head">
-          <h2 id="process-title">Process</h2>
-          <p>{@status_line}</p>
-        </header>
-        <.steps steps={@service.steps} />
-      </section>
-
       <section id="receive" class="mk-section mk-split" aria-labelledby="receive-title">
         <header class="mk-section__head">
-          <h2 id="receive-title">You receive</h2>
+          <h2 id="receive-title">Deliverables</h2>
         </header>
         <ul class="mk-status mk-status--prose mk-status--checks">
           <li :for={item <- @service.receive}>
@@ -582,31 +580,6 @@ defmodule RegentsWeb.Techtree.ServiceLive do
         </div>
       </section>
 
-      <section
-        :if={@service[:comparisons]}
-        id="comparisons"
-        class="mk-section"
-        aria-labelledby="comparisons-title"
-      >
-        <header class="mk-section__head">
-          <h2 id="comparisons-title">Comparisons</h2>
-          <p>{@service.comparisons.line}</p>
-        </header>
-        <div class="mk-offer">
-          <section
-            :for={item <- @service.comparisons.items}
-            id={"comparison-#{String.downcase(item.name)}"}
-            aria-labelledby={"comparison-#{String.downcase(item.name)}-title"}
-          >
-            <h3 id={"comparison-#{String.downcase(item.name)}-title"}>{item.name}</h3>
-            <p class="mk-offer__question">{item.question}</p>
-            <p>{item.answer}</p>
-          </section>
-        </div>
-      </section>
-
-      <.tools tools={@service.tools} line={@tools_line} comparisons={@comparisons} />
-
       <section id="terms" class="mk-section mk-split" aria-labelledby="terms-title">
         <header class="mk-section__head">
           <h2 id="terms-title">
@@ -618,18 +591,51 @@ defmodule RegentsWeb.Techtree.ServiceLive do
         </ul>
       </section>
 
-      <section
-        :if={@service.notes != []}
-        id="notes"
-        class="mk-section mk-split"
-        aria-labelledby="notes-title"
-      >
-        <header class="mk-section__head">
-          <h2 id="notes-title">Notes</h2>
-        </header>
-        <ul class="mk-status mk-status--prose">
-          <li :for={note <- @service.notes}><.words words={note} /></li>
-        </ul>
+      <section id="process" class="mk-section" aria-label="Methods">
+        <Regent.Primitives.disclosure id="service-methods" summary="Methods">
+          <p :if={@service[:more]}>{@service.more}</p>
+          <p>{@status_line}</p>
+          <.steps steps={@service.steps} />
+
+          <section
+            :if={@service[:comparisons]}
+            id="comparisons"
+            class="mk-section"
+            aria-labelledby="comparisons-title"
+          >
+            <header class="mk-section__head">
+              <h2 id="comparisons-title">Comparisons</h2>
+              <p>{@service.comparisons.line}</p>
+            </header>
+            <div class="mk-offer">
+              <section
+                :for={item <- @service.comparisons.items}
+                id={"comparison-#{String.downcase(item.name)}"}
+                aria-labelledby={"comparison-#{String.downcase(item.name)}-title"}
+              >
+                <h3 id={"comparison-#{String.downcase(item.name)}-title"}>{item.name}</h3>
+                <p class="mk-offer__question">{item.question}</p>
+                <p>{item.answer}</p>
+              </section>
+            </div>
+          </section>
+
+          <.tools tools={@service.tools} line={@tools_line} comparisons={@comparisons} />
+
+          <section
+            :if={@service.notes != []}
+            id="notes"
+            class="mk-section mk-split"
+            aria-labelledby="notes-title"
+          >
+            <header class="mk-section__head">
+              <h2 id="notes-title">Notes</h2>
+            </header>
+            <ul class="mk-status mk-status--prose">
+              <li :for={note <- @service.notes}><.words words={note} /></li>
+            </ul>
+          </section>
+        </Regent.Primitives.disclosure>
       </section>
 
       <.contact service={@service} mailto={@mailto} client_key={@client_key} />
@@ -761,7 +767,7 @@ defmodule RegentsWeb.Techtree.ServiceLive do
           <a class="rg-button rg-button--secondary" href={@mailto}>Email build@regents.sh</a>
         </div>
         <.live_component
-          :if={!Regents.read_only?()}
+          :if={!Regents.read_only?() and @service.id not in [:evals, :environments, :models]}
           module={Enquiry}
           id={"service-enquiry-#{@service.id}"}
           service={@service.id}

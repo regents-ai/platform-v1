@@ -346,6 +346,12 @@
 }
 
 /* Unified cross-product account overview */
+.account-activity-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
 .account-overview {
   display: grid;
   gap: var(--space-3);
@@ -357,11 +363,6 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2);
-}
-
-.account-overview__head code {
-  font-size: 0.875em;
-  overflow-wrap: anywhere;
 }
 
 .account-overview__strip {

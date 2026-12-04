@@ -616,17 +616,8 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
     ~H"""
     <div id="pb-validate" class="pbt-shell">
       <header class="pbt-subpage-head">
-        <div>
-          <span class="pbt-eyebrow">PATCHBAY DIAGNOSTICS & SELLER TOOLS</span>
-          <h1>Validate x402, MPP (Tempo) & Stack Security</h1>
-          <p>
-            Probe any public <code>https://</code>
-            endpoint for HTTP 402 protocol compliance, test your agent wallet against live Base and Tempo sandboxes, or check dependencies against live
-            <code>cve.now</code>
-            active criticals.
-          </p>
-        </div>
-        <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/app"}>← Back to Terminal</a>
+        <h1>Diagnostics</h1>
+        <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/app"}>Back to Terminal</a>
       </header>
 
       <div class="pbt-tabs" role="tablist" aria-label="Diagnostic tools">
@@ -638,7 +629,7 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
           phx-click="select_tab"
           phx-value-tab="endpoint"
         >
-          Endpoint 402 Validator
+          Endpoint
         </button>
         <button
           type="button"
@@ -648,7 +639,7 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
           phx-click="select_tab"
           phx-value-tab="sandboxes"
         >
-          Live Sandboxes (x402 & MPP Tempo)
+          Test payments
         </button>
         <button
           type="button"
@@ -658,7 +649,7 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
           phx-click="select_tab"
           phx-value-tab="stack"
         >
-          Stack CVE Check (cve.now)
+          Dependencies
         </button>
         <button
           type="button"
@@ -668,7 +659,7 @@ defmodule RegentsWeb.Patchbay.ValidateLive do
           phx-click="select_tab"
           phx-value-tab="crypto"
         >
-          <PostMath.mark size={14} /> Post-Math &amp; Crypto Audit
+          <PostMath.mark size={14} /> Crypto checks
         </button>
       </div>
 

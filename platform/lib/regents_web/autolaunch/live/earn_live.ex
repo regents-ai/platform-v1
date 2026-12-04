@@ -154,13 +154,7 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
     <article class="earn">
       <EarnComponent.toast :if={@done} id="earn-done" done={@done} dismiss="dismiss_done" />
       <header class="earn__header">
-        <div class="earn__intro">
-          <h1>Earn</h1>
-          <p>
-            Filter by network and asset, or sort by current APY to see open markets first.
-            Check available liquidity before depositing or withdrawing.
-          </p>
-        </div>
+        <h1>Earn</h1>
         <P.last_read
           id="earn-read"
           at={read_at(@terms)}
@@ -190,7 +184,7 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
             {if asset == "all", do: "All assets", else: asset}
           </.link>
         </div>
-        <button type="button" class="earn__pill" phx-click="sort_apy">Sort by APY</button>
+        <button type="button" id="earn-sort" class="earn__pill" phx-click="sort_apy">Sort by rate</button>
       </div>
 
       <p :if={@visible_products == []} class="earn__note">
@@ -223,8 +217,6 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
             product={product}
             read={@terms[product.id]}
           />
-
-          <p class="earn__line">{protocol_line(product)}</p>
         </div>
 
         <div class="earn__act">
@@ -246,6 +238,12 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
               Withdraw
             </.link>
           </nav>
+          <section class="earn__risks" aria-labelledby={"earn-#{product.id}-risks"}>
+            <h3 id={"earn-#{product.id}-risks"}>Risks</h3>
+            <ul>
+              <li :for={risk <- Catalog.risks(product)}>{risk}</li>
+            </ul>
+          </section>
           <.live_component
             module={EarnComponent}
             id={"earn-#{product.id}-panel"}
@@ -258,12 +256,11 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
           />
         </div>
 
-        <section class="earn__risks" aria-labelledby={"earn-#{product.id}-risks"}>
-          <h2 id={"earn-#{product.id}-risks"}>Risks</h2>
-          <ul>
-            <li :for={risk <- Catalog.risks(product)}>{risk}</li>
-          </ul>
-        </section>
+        <.market_details
+          id={"earn-#{product.id}-market-details"}
+          product={product}
+          terms={@terms[product.id].result}
+        />
       </section>
     </article>
     """
@@ -282,15 +279,7 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
         <dt>Rate</dt>
         <dd>
           <strong>{if @terms, do: "#{Answer.yearly_percent(@terms.rate)}%", else: "—"}</strong>
-          <small>a year at today's rate, before compounding. It changes.</small>
-        </dd>
-      </div>
-      <div>
-        <dt>Supplied</dt>
-        <dd>
-          {if @terms,
-            do: EarnComponent.amount(@terms.supplied, @product.decimals, @product.asset),
-            else: "—"}
+          <small>Per year · variable · before compounding</small>
         </dd>
       </div>
       <div>
@@ -302,19 +291,44 @@ defmodule RegentsWeb.Autolaunch.EarnLive do
         </dd>
       </div>
       <div>
-        <dt>Remaining deposit capacity</dt>
+        <dt>Deposit capacity</dt>
         <dd>{if @terms, do: capacity(@terms, @product), else: "—"}</dd>
       </div>
     </dl>
-    <p :if={@read.failed} class="earn__block earn__note" role="alert">
-      Couldn't read this market. Try again.
+    <p
+      class={["earn__block", @read.failed && "earn__note"]}
+      role={if @read.failed, do: "alert", else: "status"}
+    >
+      <%= cond do %>
+        <% @read.failed -> %>
+          Couldn't read this market. Try again.
+        <% @read.loading -> %>
+          Reading the market…
+        <% true -> %>
+      <% end %>
     </p>
-    <p :if={@read.loading} class="earn__block">Reading the market…</p>
-    <p :if={@terms} class="earn__block">
-      Read at block {Integer.to_string(@terms.block.number)}, <time datetime={
-        DateTime.to_iso8601(DateTime.from_unix!(@terms.block.timestamp))
-      }>{Calendar.strftime(DateTime.from_unix!(@terms.block.timestamp), "%-d %b %Y, %H:%M:%S UTC")}</time>.
-    </p>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :product, :map, required: true
+  attr :terms, :map, default: nil
+
+  defp market_details(assigns) do
+    ~H"""
+    <P.disclosure id={@id} summary="Market details" class="earn__details">
+      <div class="earn__details-body">
+        <p class="earn__line">{protocol_line(@product)}</p>
+        <p :if={@terms} class="earn__line">
+          Total supplied: {EarnComponent.amount(@terms.supplied, @product.decimals, @product.asset)}.
+        </p>
+        <p :if={@terms} class="earn__line">
+          Read at block {Integer.to_string(@terms.block.number)}, <time datetime={
+            DateTime.to_iso8601(DateTime.from_unix!(@terms.block.timestamp))
+          }>{Calendar.strftime(DateTime.from_unix!(@terms.block.timestamp), "%-d %b %Y, %H:%M:%S UTC")}</time>.
+        </p>
+      </div>
+    </P.disclosure>
     """
   end
 

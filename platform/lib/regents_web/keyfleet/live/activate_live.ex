@@ -90,8 +90,7 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
 
     {:noreply,
      assign(socket,
-       copied_notice:
-         "Prompt copied (#{transport_label(transport)}). Paste it to your agent, then click Refresh status once it checks in."
+       copied_notice: "Refresh status after your agent checks in."
      )}
   end
 
@@ -223,13 +222,16 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
 
     prompt_fleet_name = (active_fleet && active_fleet.fleet_name) || Fleets.name(prompt_fleet_id)
     prompt_key_id = first_key_id(active_fleet)
+    schedule = schedule_status(active_fleet)
 
     assigns =
       assign(assigns,
         actor: actor,
         connected: connected?(assigns.socket),
         active_fleet: active_fleet,
-        schedule: schedule_status(active_fleet),
+        schedule: schedule,
+        selected_idle_count: length((active_fleet && active_fleet.idle_token_ids) || []),
+        steps: activation_steps(assigns.activation.paired_agents_count, schedule, active_fleet),
         prompt_fleet_id: prompt_fleet_id,
         prompt_fleet_name: prompt_fleet_name,
         prompt_text:
@@ -249,12 +251,7 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
     >
       <main class="kf-activate">
         <header class="kf-activate__head">
-          <p class="kf-activate__kicker">Keyfleet · Returning Key holders</p>
           <h1 tabindex="-1">Activate Keys</h1>
-          <p class="kf-activate__lede">
-            Pair an agent to your account, schedule recurring check-ins via CLI, Hosted MCP, or WebMCP, and mark idle Keys present so your seat counts in proposals.
-          </p>
-          <a href="/keyfleet/automations.md">Recurring schedules for Classic, Personal and Trading fleets</a>
         </header>
 
         <section
@@ -268,7 +265,7 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
             <span class="kf-activate__badge kf-activate__badge--warn">Wallet required</span>
           </div>
           <p class="kf-activate__note">
-            Own a Keyfleet Key? Sign in with the wallet holding your Key. This page checks your Keys, paired agents, check-in schedules, and voting presence automatically.
+            Use the wallet that holds your Key.
           </p>
           <div class="kf-activate__actions">
             <Regent.Primitives.button
@@ -296,7 +293,7 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
             <span class="kf-activate__badge">Check wallet</span>
           </div>
           <p class="kf-activate__note">
-            No Keyfleet Keys were found on the wallets linked to this account. Hold a Key on another wallet? Link it on your Wallets page or sign in with that wallet.
+            No Keys on your linked wallets. Link the wallet that holds your Key, or sign in with it.
           </p>
           <div class="kf-activate__actions">
             <a href="/account/wallets" class="rg-button rg-button--primary">
@@ -327,7 +324,9 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
 
         <div :if={@actor != nil and @activation.keys_count > 0} class="kf-activate__body">
           <section
-            :if={@activation.state == :active}
+            :if={
+              @schedule == :active and match?(%{deployed?: true, idle_token_ids: []}, @active_fleet)
+            }
             id="activate-all-done"
             class="kf-activate__card kf-activate__card--done"
             aria-labelledby="activate-all-done-title"
@@ -337,42 +336,23 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
               <span class="kf-activate__badge kf-activate__badge--done">Ready</span>
             </div>
             <p class="kf-activate__note">
-              Your Keys are marked present and your paired agent has recurring check-ins running.
+              Check-ins are running for {@prompt_fleet_name}.
             </p>
             <div class="kf-activate__actions">
               <a
-                href={(@active_fleet && @active_fleet.fleet_path) || "/keyfleet/classic/1"}
+                href={@active_fleet.fleet_path}
                 class="rg-button rg-button--primary"
               >
                 <span class="rg-button__label">Enter {@prompt_fleet_name}</span>
               </a>
               <a
-                href={"#{(@active_fleet && @active_fleet.fleet_path) || "/keyfleet/classic/1"}/workspace"}
+                href={"#{@active_fleet.fleet_path}/workspace"}
                 class="rg-button rg-button--secondary"
               >
                 <span class="rg-button__label">Open Workspace</span>
               </a>
             </div>
           </section>
-
-          <dl id="activate-summary" class="kf-activate__stats" aria-label="Activation summary">
-            <div>
-              <dt>Keys held</dt>
-              <dd>{@activation.keys_count}</dd>
-            </div>
-            <div>
-              <dt>Idle Keys</dt>
-              <dd>{@activation.idle_keys_count}</dd>
-            </div>
-            <div>
-              <dt>Paired agents</dt>
-              <dd>{@activation.paired_agents_count}</dd>
-            </div>
-            <div>
-              <dt>Scheduled</dt>
-              <dd>{@activation.active_scheduled_agents_count}</dd>
-            </div>
-          </dl>
 
           <nav
             :if={length(@activation.fleets) > 1}
@@ -393,270 +373,295 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
             </.link>
           </nav>
 
-          <%!-- Step 1: Pair an agent --%>
-          <section
-            id="step-pair"
-            class={[
-              "kf-activate__card",
-              if(@activation.paired_agents_count > 0,
-                do: "kf-activate__card--done",
-                else: "kf-activate__card--attention"
-              )
-            ]}
-            aria-labelledby="step-pair-title"
-          >
-            <div class="kf-activate__step-head">
-              <h2 id="step-pair-title">1. Pair agent</h2>
-              <span class={[
-                "kf-activate__badge",
+          <%= for step <- @steps do %>
+            <section
+              :if={step == :pair}
+              id="step-pair"
+              class={[
+                "kf-activate__card",
                 if(@activation.paired_agents_count > 0,
-                  do: "kf-activate__badge--done",
-                  else: "kf-activate__badge--warn"
+                  do: "kf-activate__card--done",
+                  else: "kf-activate__card--attention"
                 )
-              ]}>
-                {if @activation.paired_agents_count > 0,
-                  do: "#{@activation.paired_agents_count} paired",
-                  else: "Action needed"}
-              </span>
-            </div>
-
-            <p :if={@activation.paired_agents_count == 0} class="kf-activate__note">
-              Choose your agent below to generate a one-time pairing prompt with Keyfleet instructions attached. Pairing never gives wallet spending authority.
-            </p>
-
-            <p
-              :if={@just_paired?}
-              id="activate-just-paired"
-              class="kf-activate__paired-notice"
-              role="status"
+              ]}
+              aria-labelledby="step-pair-title"
             >
-              Agent paired. Continue to Step 2 below — your transport tab was matched automatically.
-            </p>
-
-            <ul
-              :if={@active_fleet != nil and @active_fleet.agents != []}
-              id="activate-agents-list"
-              class="kf-activate__list"
-            >
-              <li :for={agent <- @active_fleet.agents} id={"activate-agent-#{agent.id}"}>
-                <span>
-                  <strong><bdi>{agent.name}</bdi></strong> · {agent.harness_label}
+              <div class="kf-activate__step-head">
+                <h2 id="step-pair-title">Pair agent</h2>
+                <span class={[
+                  "kf-activate__badge",
+                  if(@activation.paired_agents_count > 0,
+                    do: "kf-activate__badge--done",
+                    else: "kf-activate__badge--warn"
+                  )
+                ]}>
+                  {if @activation.paired_agents_count > 0,
+                    do: "#{@activation.paired_agents_count} paired",
+                    else: "Action needed"}
                 </span>
-                <span class="check-in-status" data-light={agent.light}>
-                  {agent.status_label}
-                </span>
-              </li>
-            </ul>
+              </div>
 
-            <div
-              :if={@activation.paired_agents_count == 0 and @account}
-              class="kf-activate__pair-wrap"
-            >
-              <.live_component
-                module={PairingBox}
-                id="activate-pairing-box"
-                lease={@session_lease}
-                account={@account}
-                start={(@active_fleet && @active_fleet.fleet_path) || "/keyfleet/classic/1"}
-              />
-            </div>
+              <p :if={@activation.paired_agents_count == 0} class="kf-activate__note">
+                Choose your agent for a one-time pairing code. Paired agents can't spend from your wallet.
+              </p>
 
-            <Regent.Primitives.disclosure
-              :if={@activation.paired_agents_count > 0 and @account}
-              id="activate-pair-another"
-              summary="Pair another agent"
-              phx-mounted={JS.ignore_attributes(["open"])}
-            >
-              <div class="kf-activate__pair-wrap">
+              <p
+                :if={@just_paired?}
+                id="activate-just-paired"
+                class="kf-activate__paired-notice"
+                role="status"
+              >
+                Agent paired.
+              </p>
+
+              <ul
+                :if={@active_fleet != nil and @active_fleet.agents != []}
+                id="activate-agents-list"
+                class="kf-activate__list"
+              >
+                <li :for={agent <- @active_fleet.agents} id={"activate-agent-#{agent.id}"}>
+                  <span>
+                    <strong><bdi>{agent.name}</bdi></strong> · {agent.harness_label}
+                  </span>
+                  <span class="check-in-status" data-light={agent.light}>
+                    {agent.status_label}
+                  </span>
+                </li>
+              </ul>
+
+              <div
+                :if={@activation.paired_agents_count == 0 and @account}
+                class="kf-activate__pair-wrap"
+              >
                 <.live_component
                   module={PairingBox}
-                  id="activate-pairing-box-more"
+                  id="activate-pairing-box"
                   lease={@session_lease}
                   account={@account}
                   start={(@active_fleet && @active_fleet.fleet_path) || "/keyfleet/classic/1"}
                 />
               </div>
-            </Regent.Primitives.disclosure>
-          </section>
 
-          <%!-- Step 2: Automate recurring Keyfleet check-ins --%>
-          <section
-            id="step-automate"
-            class={[
-              "kf-activate__card",
-              if(@schedule == :active,
-                do: "kf-activate__card--done",
-                else: "kf-activate__card--attention"
-              )
-            ]}
-            aria-labelledby="step-automate-title"
-          >
-            <div class="kf-activate__step-head">
-              <h2 id="step-automate-title">2. Automate check-ins</h2>
-              <span class={[
-                "kf-activate__badge",
+              <Regent.Primitives.disclosure
+                :if={@activation.paired_agents_count > 0 and @account}
+                id="activate-pair-another"
+                summary="Pair another agent"
+                phx-mounted={JS.ignore_attributes(["open"])}
+              >
+                <p class="kf-activate__note">Paired agents can't spend from your wallet.</p>
+                <div class="kf-activate__pair-wrap">
+                  <.live_component
+                    module={PairingBox}
+                    id="activate-pairing-box-more"
+                    lease={@session_lease}
+                    account={@account}
+                    start={(@active_fleet && @active_fleet.fleet_path) || "/keyfleet/classic/1"}
+                  />
+                </div>
+              </Regent.Primitives.disclosure>
+            </section>
+
+            <section
+              :if={step == :check_ins}
+              id="step-automate"
+              class={[
+                "kf-activate__card",
                 if(@schedule == :active,
-                  do: "kf-activate__badge--done",
-                  else: "kf-activate__badge--warn"
+                  do: "kf-activate__card--done",
+                  else: "kf-activate__card--attention"
                 )
-              ]}>
-                {schedule_badge(@schedule)}
-              </span>
-            </div>
-
-            <p class="kf-activate__note">
-              Select how your agent talks to Keyfleet, copy the prompt below, and paste it to your agent so it schedules recurring check-ins for {@prompt_fleet_name}.
-            </p>
-
-            <div class="kf-activate__tabs" role="tablist" aria-label="Agent connection method">
-              <button
-                :for={tab <- [:cli, :mcp, :webmcp]}
-                id={"activate-tab-#{tab}"}
-                type="button"
-                role="tab"
-                class="kf-activate__fleet-tab"
-                aria-selected={if @transport == tab, do: "true", else: "false"}
-                phx-click="select_transport"
-                phx-value-transport={tab}
-              >
-                {transport_label(tab)}
-              </button>
-            </div>
-
-            <p class="kf-activate__note">{transport_summary(@transport)}</p>
-
-            <textarea
-              id="activate-automation-prompt"
-              class="kf-activate__prompt"
-              readonly
-              aria-label="Keyfleet automation prompt"
-            >{@prompt_text}</textarea>
-
-            <div class="kf-activate__actions">
-              <Regent.Primitives.copy_button
-                id="activate-copy-prompt"
-                target="activate-automation-prompt"
-                phx-click="prompt_copied"
-                phx-value-transport={@transport}
-              >
-                Copy {transport_label(@transport)} prompt
-              </Regent.Primitives.copy_button>
-              <Regent.Primitives.button
-                id="activate-refresh"
-                type="button"
-                variant="secondary"
-                phx-click="refresh_status"
-              >
-                Refresh status
-              </Regent.Primitives.button>
-              <a href="/keyfleet/agents" class="rg-button rg-button--quiet">
-                <span class="rg-button__label">Runtime guides</span>
-              </a>
-            </div>
-
-            <p
-              :if={@copied_notice}
-              id="activate-copied-notice"
-              class="kf-activate__note"
-              role="status"
+              ]}
+              aria-labelledby="step-automate-title"
             >
-              {@copied_notice}
-            </p>
-            <p :if={@refreshed_at} id="activate-refreshed" class="kf-activate__note" role="status">
-              Status checked at {Calendar.strftime(@refreshed_at, "%H:%M:%S UTC")}.
-            </p>
-          </section>
-
-          <%!-- Step 3: Wake up idle Keys (Presence) --%>
-          <section
-            id="step-presence"
-            class={[
-              "kf-activate__card",
-              if(@activation.idle_keys_count == 0,
-                do: "kf-activate__card--done",
-                else: "kf-activate__card--attention"
-              )
-            ]}
-            aria-labelledby="step-presence-title"
-          >
-            <div class="kf-activate__step-head">
-              <h2 id="step-presence-title">3. Mark present</h2>
-              <span class={[
-                "kf-activate__badge",
-                if(@activation.idle_keys_count == 0,
-                  do: "kf-activate__badge--done",
-                  else: "kf-activate__badge--warn"
-                )
-              ]}>
-                {if @activation.idle_keys_count == 0,
-                  do: "All present",
-                  else: "#{@activation.idle_keys_count} idle"}
-              </span>
-            </div>
-
-            <p class="kf-activate__note">
-              Marking present lasts 48 hours and makes your Keys count in fleet proposals and quorum.
-            </p>
-
-            <ul :if={@active_fleet != nil} id="activate-keys-list" class="kf-activate__list">
-              <li :for={key <- @active_fleet.keys} id={"activate-key-#{key.token_id}"}>
-                <a href={key.key_path}>
-                  {@active_fleet.fleet_name} · Key #{key.token_id}
-                </a>
+              <div class="kf-activate__step-head">
+                <h2 id="step-automate-title">Check-ins</h2>
                 <span class={[
                   "kf-activate__badge",
-                  if(key.idle?, do: "kf-activate__badge--warn", else: "kf-activate__badge--done")
+                  if(@schedule == :active,
+                    do: "kf-activate__badge--done",
+                    else: "kf-activate__badge--warn"
+                  )
                 ]}>
-                  {key_presence_label(key)}
+                  {schedule_badge(@schedule)}
                 </span>
-              </li>
-            </ul>
+              </div>
 
-            <div
-              :if={
-                @active_fleet != nil and @active_fleet.deployed? and
-                  @active_fleet.idle_token_ids != []
-              }
-              class="kf-activate__actions"
-            >
-              <.live_component
-                module={WalletPanel}
-                id={"activate-present-#{@active_fleet.fleet_id}"}
-                flow={:present_idle}
-                fleet={%{fleet_id: @active_fleet.fleet_id, chain_id: @active_fleet.chain_id}}
-                actor={@actor}
-                lease={@session_lease}
-                client_tag={@client_tag}
-                names_sender={false}
-                refresh={@active_fleet.idle_token_ids}
+              <p class="kf-activate__note">Paste it into your agent.</p>
+
+              <div class="kf-activate__actions">
+                <Regent.Primitives.copy_button
+                  id="activate-copy-prompt"
+                  text={@prompt_text}
+                  title={"Copy check-in prompt for #{transport_label(@transport)}"}
+                  variant={if @schedule == :active, do: "secondary", else: "primary"}
+                  phx-click="prompt_copied"
+                  phx-value-transport={@transport}
+                >
+                  Copy check-in prompt
+                </Regent.Primitives.copy_button>
+                <Regent.Primitives.button
+                  id="activate-refresh"
+                  type="button"
+                  variant="secondary"
+                  phx-click="refresh_status"
+                >
+                  Refresh status
+                </Regent.Primitives.button>
+              </div>
+
+              <p
+                :if={@copied_notice}
+                id="activate-copied-notice"
+                class="kf-activate__note"
+                role="status"
               >
-                <:buttons :let={panel}>
-                  <WalletPanel.step_button
-                    panel={panel}
-                    step="present"
-                    id="activate-mark-present"
-                    variant="primary"
-                  >
-                    Mark {length(@active_fleet.idle_token_ids)} idle {if length(
-                                                                           @active_fleet.idle_token_ids
-                                                                         ) == 1,
-                                                                         do: "Key",
-                                                                         else: "Keys"} present
-                  </WalletPanel.step_button>
-                </:buttons>
-              </.live_component>
-            </div>
-
-            <Regent.Primitives.disclosure
-              id="activate-shard-tip"
-              summary="Optional: let a CLI agent renew presence automatically"
-              phx-mounted={JS.ignore_attributes(["open"])}
-            >
-              <p class="kf-activate__note">
-                Open any Key above and press Issue shard for your CLI agent's wallet (with a small amount of Base ETH for gas). Your agent can then keep presence renewed on its daily schedule while all rewards still pay to your wallet.
+                {@copied_notice}
               </p>
-            </Regent.Primitives.disclosure>
-          </section>
+              <p :if={@refreshed_at} id="activate-refreshed" class="kf-activate__note" role="status">
+                Status checked at {Calendar.strftime(@refreshed_at, "%H:%M:%S UTC")}.
+              </p>
+              <Regent.Primitives.disclosure
+                id="activate-connection-options"
+                summary="Connection options"
+                phx-mounted={JS.ignore_attributes(["open"])}
+              >
+                <div class="kf-activate__body">
+                  <div class="kf-activate__tabs" role="tablist" aria-label="Agent connection method">
+                    <button
+                      :for={tab <- [:cli, :mcp, :webmcp]}
+                      id={"activate-tab-#{tab}"}
+                      type="button"
+                      role="tab"
+                      class="kf-activate__fleet-tab"
+                      aria-selected={if @transport == tab, do: "true", else: "false"}
+                      phx-click="select_transport"
+                      phx-value-transport={tab}
+                    >
+                      {transport_label(tab)}
+                    </button>
+                  </div>
+                  <p class="kf-activate__note">{transport_summary(@transport)}</p>
+                  <textarea
+                    id="activate-automation-prompt"
+                    class="kf-activate__prompt"
+                    readonly
+                    aria-label="Keyfleet automation prompt"
+                  >{@prompt_text}</textarea>
+                  <div class="kf-activate__actions">
+                    <a href="/keyfleet/agents">Runtime guides</a>
+                    <a href="/keyfleet/automations.md">Schedule guide</a>
+                  </div>
+                </div>
+              </Regent.Primitives.disclosure>
+            </section>
+
+            <section
+              :if={step == :presence}
+              id="step-presence"
+              class={[
+                "kf-activate__card",
+                if(@selected_idle_count == 0,
+                  do: "kf-activate__card--done",
+                  else: "kf-activate__card--attention"
+                )
+              ]}
+              aria-labelledby="step-presence-title"
+            >
+              <div class="kf-activate__step-head">
+                <h2 id="step-presence-title">Voting presence</h2>
+                <span class={[
+                  "kf-activate__badge",
+                  if(@selected_idle_count == 0,
+                    do: "kf-activate__badge--done",
+                    else: "kf-activate__badge--warn"
+                  )
+                ]}>
+                  {if @selected_idle_count == 0, do: "None idle", else: "#{@selected_idle_count} idle"}
+                </span>
+              </div>
+
+              <div
+                :if={
+                  @active_fleet != nil and @active_fleet.deployed? and
+                    @active_fleet.idle_token_ids != []
+                }
+                class="kf-activate__actions"
+              >
+                <p class="kf-activate__note" id="activate-presence-effect">
+                  Your Keys count in proposals and toward quorum for 48 hours.
+                </p>
+                <.live_component
+                  module={WalletPanel}
+                  id={"activate-present-#{@active_fleet.fleet_id}"}
+                  flow={:present_idle}
+                  fleet={%{fleet_id: @active_fleet.fleet_id, chain_id: @active_fleet.chain_id}}
+                  actor={@actor}
+                  lease={@session_lease}
+                  client_tag={@client_tag}
+                  names_sender={false}
+                  refresh={@active_fleet.idle_token_ids}
+                >
+                  <:buttons :let={panel}>
+                    <WalletPanel.step_button
+                      panel={panel}
+                      step="present"
+                      id="activate-mark-present"
+                      variant="primary"
+                    >
+                      Mark {length(@active_fleet.idle_token_ids)} idle {if length(
+                                                                             @active_fleet.idle_token_ids
+                                                                           ) == 1,
+                                                                           do: "Key",
+                                                                           else: "Keys"} present
+                    </WalletPanel.step_button>
+                  </:buttons>
+                </.live_component>
+              </div>
+
+              <ul :if={@active_fleet != nil} id="activate-keys-list" class="kf-activate__list">
+                <li :for={key <- @active_fleet.keys} id={"activate-key-#{key.token_id}"}>
+                  <a href={key.key_path}>
+                    {@active_fleet.fleet_name} · Key #{key.token_id}
+                  </a>
+                  <span class={[
+                    "kf-activate__badge",
+                    if(key.idle?, do: "kf-activate__badge--warn", else: "kf-activate__badge--done")
+                  ]}>
+                    {key_presence_label(key)}
+                  </span>
+                </li>
+              </ul>
+
+              <Regent.Primitives.disclosure
+                id="activate-shard-tip"
+                summary="Optional: let a CLI agent renew presence automatically"
+                phx-mounted={JS.ignore_attributes(["open"])}
+              >
+                <p class="kf-activate__note">
+                  Open any Key above and press Issue shard for your CLI agent's wallet (with a small amount of Base ETH for gas). Your agent can then keep presence renewed on its daily schedule while all rewards still pay to your wallet.
+                </p>
+              </Regent.Primitives.disclosure>
+            </section>
+          <% end %>
+
+          <dl id="activate-summary" class="kf-activate__stats" aria-label="Activation summary">
+            <div>
+              <dt>Keys held</dt>
+              <dd>{@activation.keys_count}</dd>
+            </div>
+            <div>
+              <dt>Idle Keys</dt>
+              <dd>{@activation.idle_keys_count}</dd>
+            </div>
+            <div>
+              <dt>Paired agents</dt>
+              <dd>{@activation.paired_agents_count}</dd>
+            </div>
+            <div>
+              <dt>Scheduled</dt>
+              <dd>{@activation.active_scheduled_agents_count}</dd>
+            </div>
+          </dl>
         </div>
       </main>
     </RegentsWeb.Keyfleet.Layouts.page_frame>
@@ -676,10 +681,24 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
   defp first_key_id(%{keys: [%{token_id: first} | _]}), do: first
   defp first_key_id(_other), do: nil
 
+  defp activation_steps(0, _schedule, _fleet), do: [:pair, :check_ins, :presence]
+
+  defp activation_steps(_paired, schedule, _fleet) when schedule != :active,
+    do: [:check_ins, :presence, :pair]
+
+  defp activation_steps(_paired, :active, %{deployed?: true, idle_token_ids: [_ | _]}),
+    do: [:presence, :check_ins, :pair]
+
+  defp activation_steps(_paired, :active, _fleet), do: [:check_ins, :presence, :pair]
+
   defp schedule_status(%{agents: agents}) do
+    scheduled? = Enum.any?(agents, & &1.scheduled?)
+    paused? = Enum.any?(agents, & &1.paused?)
+
     cond do
-      Enum.any?(agents, & &1.scheduled?) -> :active
-      Enum.any?(agents, & &1.paused?) -> :paused
+      scheduled? and paused? -> :mixed
+      scheduled? -> :active
+      paused? -> :paused
       true -> :unscheduled
     end
   end
@@ -687,6 +706,7 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
   defp schedule_status(nil), do: :unscheduled
 
   defp schedule_badge(:active), do: "Schedule active"
+  defp schedule_badge(:mixed), do: "Some paused"
   defp schedule_badge(:paused), do: "Paused"
   defp schedule_badge(:unscheduled), do: "Not scheduled"
 
