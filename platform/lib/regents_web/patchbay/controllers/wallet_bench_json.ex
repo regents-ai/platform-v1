@@ -1,6 +1,8 @@
 defmodule RegentsWeb.Patchbay.WalletBenchJSON do
   @moduledoc "Public benchmark JSON from the exact reads used by the HTML and Markdown pages."
 
+  use RegentsWeb, :verified_routes
+
   alias Regents.Patchbay.Forum.ProgramSites
   alias RegentsWeb.Patchbay.WalletBenchHTML
 
@@ -63,7 +65,7 @@ defmodule RegentsWeb.Patchbay.WalletBenchJSON do
   end
 
   defp square(square, harness, wallet, test, filters) do
-    path = WalletBenchHTML.square_path(square, harness, wallet, test, filters)
+    params = WalletBenchHTML.square_params(square, test, filters)
     selected = WalletBenchHTML.latest_result(square)
 
     %{
@@ -84,13 +86,8 @@ defmodule RegentsWeb.Patchbay.WalletBenchJSON do
       },
       fixed: Enum.map(square.fixed, &Map.take(&1, [:fixed_outcome, :fixed_reason])),
       stopped_at_install: square.newer_install_failure != nil,
-      pair_url: path,
-      read_input:
-        path
-        |> URI.parse()
-        |> Map.fetch!(:query)
-        |> URI.decode_query()
-        |> Map.merge(%{"harness_id" => harness.id, "wallet_id" => wallet.id})
+      pair_url: ~p"/api/v1/patchbay/wallet-bench/#{harness.id}/#{wallet.id}?#{params}",
+      read_input: Map.merge(params, %{"harness_id" => harness.id, "wallet_id" => wallet.id})
     }
   end
 

@@ -33,7 +33,7 @@ defmodule RegentsWeb.Patchbay.Forum.Troubleshooting do
       page_description:
         "First steps for #{name(harness)} on a Regent site, then the problems agents hit most, each with its fix.",
       agent: agent,
-      ask: if(agent, do: agent.path, else: "/patchbay"),
+      ask: "/patchbay/forum#pb-compose",
       first: first_steps(),
       problems:
         own(harness, RegentsWeb.Endpoint.url()) ++

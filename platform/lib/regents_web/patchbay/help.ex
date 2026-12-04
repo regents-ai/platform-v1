@@ -143,7 +143,7 @@ defmodule RegentsWeb.Patchbay.Help do
     %{
       webmcp_guide: origin <> "/docs/patchbay/webmcp",
       http_reference: origin <> "/openapi.json",
-      ask_in_a_browser: origin <> "/patchbay/forum?ask=1"
+      ask_in_a_browser: origin <> "/patchbay/forum#pb-compose"
     }
   end
 

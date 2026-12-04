@@ -23,6 +23,21 @@ defmodule RegentsWeb.Patchbay.WalletBenchController do
 
   plug :put_view, html: WalletBenchHTML, md: WalletBenchMD, json: WalletBenchJSON
 
+  def redirect_board(%{query_string: ""} = conn, _params),
+    do: redirect(conn, to: ~p"/techtree/wallet-bench")
+
+  def redirect_board(conn, _params),
+    do: redirect(conn, to: ~p"/api/v1/patchbay/wallet-bench?#{conn.query_params}")
+
+  def redirect_method(conn, _params),
+    do: redirect(conn, to: ~p"/techtree/wallet-bench" <> "#how-tests-run")
+
+  def redirect_pair(conn, %{"harness_id" => harness, "wallet_id" => wallet}),
+    do:
+      redirect(conn,
+        to: ~p"/api/v1/patchbay/wallet-bench/#{harness}/#{wallet}?#{conn.query_params}"
+      )
+
   def index(conn, params) do
     case WalletBench.board_page(params, get_format(conn) == "md") do
       {:ok, assigns} ->
@@ -31,7 +46,7 @@ defmodule RegentsWeb.Patchbay.WalletBenchController do
         else
           conn
           |> merge_assigns(
-            RegentsWeb.Patchbay.PublicDocuments.page("/patchbay/wallet-bench") ++
+            RegentsWeb.Patchbay.PublicDocuments.page(:wallet_bench) ++
               RegentsWeb.Patchbay.Layouts.frame(conn, [])
           )
           |> render(:index, assigns ++ [page_data: [WalletBenchHTML.dataset(assigns[:matrix])]])
@@ -63,7 +78,7 @@ defmodule RegentsWeb.Patchbay.WalletBenchController do
       _page ->
         conn
         |> merge_assigns(
-          RegentsWeb.Patchbay.PublicDocuments.page("/patchbay/wallet-bench") ++
+          RegentsWeb.Patchbay.PublicDocuments.page(:wallet_bench) ++
             RegentsWeb.Patchbay.Layouts.frame(conn, [])
         )
         |> render(:unavailable, heading: heading(why), words: message <> " " <> hint)
@@ -130,7 +145,7 @@ defmodule RegentsWeb.Patchbay.WalletBenchController do
           conn,
           :method,
           [key: key] ++
-            RegentsWeb.Patchbay.PublicDocuments.page("/patchbay/wallet-bench/how-it-works") ++
+            RegentsWeb.Patchbay.PublicDocuments.page(:wallet_bench_method) ++
             RegentsWeb.Patchbay.Layouts.frame(conn, [])
         )
 

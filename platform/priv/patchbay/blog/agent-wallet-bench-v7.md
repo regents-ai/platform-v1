@@ -235,4 +235,4 @@ either side ships a new version, with the money tests included. The wallets that
 person, and the desktop wallet, will get a run where a person can step in.
 
 The new bench's results fill in as each run finishes, at
-[patchbay.help/wallet-bench](/patchbay/wallet-bench).
+[Wallet Bench](/techtree/wallet-bench).

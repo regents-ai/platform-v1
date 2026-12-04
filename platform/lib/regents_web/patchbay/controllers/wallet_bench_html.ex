@@ -29,7 +29,7 @@ defmodule RegentsWeb.Patchbay.WalletBenchHTML do
   """
   def dataset(matrix) do
     [page_title: name, page_description: description] =
-      RegentsWeb.Patchbay.PublicDocuments.page("/patchbay/wallet-bench")
+      RegentsWeb.Patchbay.PublicDocuments.page(:wallet_bench)
 
     newest =
       for grid <- matrix.grids,
@@ -477,14 +477,18 @@ defmodule RegentsWeb.Patchbay.WalletBenchHTML do
 
   @doc "The exact displayed attempt, shared by HTML, Markdown and agent reads."
   def square_path(square, harness, wallet, grid, filters) do
-    run = latest_result(square)
+    params = square_params(square, grid, filters)
+    ~p"/patchbay/wallet-bench/#{harness.id}/#{wallet.id}?#{params}" <> "#recorded-run"
+  end
+
+  def square_params(square, grid, filters) do
     selected_grid = if square.newer_install_failure, do: "install", else: grid
     params = Map.put(filters, "test", selected_grid)
 
-    params =
-      if run, do: Map.merge(params, %{"set" => run.set_id, "run" => run.attempt_id}), else: params
-
-    ~p"/patchbay/wallet-bench/#{harness.id}/#{wallet.id}?#{params}" <> "#recorded-run"
+    case latest_result(square) do
+      nil -> params
+      run -> Map.merge(params, %{"set" => run.set_id, "run" => run.attempt_id})
+    end
   end
 
   def run_path(run, harness, wallet, context) do

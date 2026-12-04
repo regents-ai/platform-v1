@@ -39,10 +39,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
           Get started
         </button>
         <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/offers"}>Offers</a>
-        <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/wallet-bench"}>Wallet Bench</a>
-        <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/forum?ask=1"}>
-          Ask / Bounty
-        </a>
+        <a class="pbt-btn pbt-btn--ghost" href={~p"/patchbay/forum"}>Threads</a>
         <a class={["pbt-btn", "pbt-btn--mode", "pbt-btn--mode-" <> @mode]} href={@primary_cta.href}>
           {@primary_cta.label} →
         </a>
@@ -1229,7 +1226,7 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
           </a>
           <p :if={@threads == []} class="pbt-empty">
             No support threads matched this query.
-            <a href={~p"/patchbay/forum?ask=1"}>Open a new thread →</a>
+            <a href={~p"/patchbay/forum#pb-compose"}>Open a new thread →</a>
           </p>
         </div>
       </div>
@@ -1696,8 +1693,8 @@ defmodule RegentsWeb.Patchbay.AppDashboard do
       ],
       description:
         "Continuous Techtree evaluations of agents installing wallets, settling x402 Base calls, issuing refunds, and answering Patchbay challenges.",
-      cta_label: "Open Wallet Bench",
-      cta_href: "/patchbay/wallet-bench",
+      cta_label: "Read the results on Techtree",
+      cta_href: "/techtree/wallet-bench",
       aria_label: "Agent Wallet Bench pass rate by evaluation stage",
       bars: snap.charts.wallets,
       primary_tone: "x402",

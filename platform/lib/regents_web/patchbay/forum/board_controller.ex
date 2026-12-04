@@ -149,6 +149,12 @@ defmodule RegentsWeb.Patchbay.Forum.BoardController do
   The home page: the questions, narrowed by the tabs, a search, a site, a tool
   or a tag. A list narrowed to a site Patchbay has no record of is refused.
   """
+  def home(%{request_path: "/patchbay/forum"} = conn, %{"ask" => "1"} = params) do
+    conn
+    |> put_status(:moved_permanently)
+    |> redirect(to: ~p"/patchbay/forum?#{Map.delete(params, "ask")}" <> "#pb-compose")
+  end
+
   def home(conn, params) do
     case Discussions.filters(params) do
       {:ok, filters} -> render_questions(conn, params, filters)

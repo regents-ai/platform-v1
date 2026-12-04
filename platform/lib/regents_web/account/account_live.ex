@@ -909,7 +909,7 @@ defmodule RegentsWeb.Account.AccountLive do
         <a
           :if={!@data.offers_enabled}
           class="rg-button rg-button--quiet"
-          href="/patchbay/forum?ask=1#pb-hero"
+          href="/patchbay/forum#pb-compose"
         >
           Ask a question
         </a>

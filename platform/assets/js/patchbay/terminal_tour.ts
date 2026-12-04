@@ -72,12 +72,13 @@ export const PatchbayTerminalTour = {
       scene.querySelectorAll<HTMLButtonElement>("[data-contact]").forEach(button => {
         button.setAttribute("aria-pressed", String(button.getAttribute("aria-controls") === open?.id))
       })
-      const display = scene.querySelector<HTMLElement>("[data-record-caption]")!
-      display.textContent = (selected || chapter.querySelector(".pb-source span"))?.textContent?.trim() ?? ""
+      const display = scene.querySelector<HTMLElement>("[data-record-caption]")
+      if (display) display.textContent = (selected || chapter.querySelector(".pb-source span"))?.textContent?.trim() ?? ""
     }
     chapters.forEach((chapter, i) => {
       const scene = scenes[i]
-      const contacts = scene.querySelector<HTMLElement>("[data-contacts]")!
+      const contacts = scene.querySelector<HTMLElement>("[data-contacts]")
+      if (!contacts) return
       contacts.hidden = false
       contacts.addEventListener("click", event => {
         const contact = (event.target as Element).closest<HTMLButtonElement>("[data-contact]")

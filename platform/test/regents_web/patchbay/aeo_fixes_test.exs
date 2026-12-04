@@ -147,7 +147,7 @@ defmodule RegentsWeb.Patchbay.AeoFixesTest do
       refute sitemap =~ "<loc>#{origin}/patchbay/x402.rss</loc>"
       refute sitemap =~ "<loc>#{origin}/patchbay/start</loc>"
       assert sitemap =~ "<loc>#{origin}/docs/patchbay/start</loc>"
-      assert sitemap =~ "/patchbay/wallet-bench/how-it-works</loc>"
+      refute sitemap =~ "/patchbay/wallet-bench"
       assert sitemap =~ "/patchbay/keyfleet</loc>"
       assert sitemap =~ "/patchbay/techtree</loc>"
       assert sitemap =~ "/patchbay/autolaunch</loc>"

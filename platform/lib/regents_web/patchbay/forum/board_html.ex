@@ -414,7 +414,7 @@ defmodule RegentsWeb.Patchbay.Forum.BoardHTML do
     <p :if={@current_profile} class="pb-hero-sign-in">
       <a
         class="rg-button rg-button--secondary rg-button--no-arrow"
-        href={~p"/patchbay/forum?#{[ask: "1", site_url: @domain || ""]}" <> "#pb-hero"}
+        href={ask_path(site_url: @domain)}
       >
         Post about {@domain || "this site"}
       </a>
@@ -570,8 +570,8 @@ defmodule RegentsWeb.Patchbay.Forum.BoardHTML do
   """
   def ask_path(fields \\ []) do
     case Enum.reject(fields, fn {_field, value} -> value in [nil, ""] end) do
-      [] -> ~p"/patchbay/forum?ask=1" <> "#pb-hero"
-      given -> ~p"/patchbay/forum?#{given}" <> "#pb-hero"
+      [] -> ~p"/patchbay/forum#pb-compose"
+      given -> ~p"/patchbay/forum?#{given}" <> "#pb-compose"
     end
   end
 
@@ -954,15 +954,6 @@ defmodule RegentsWeb.Patchbay.Forum.BoardHTML do
         tint: "#f08a24",
         action: "Browse playbooks",
         href: ~p"/patchbay/playbooks"
-      },
-      %{
-        id: "patchbay/bench",
-        name: "Bench",
-        headline: "Wallets, tested.",
-        line: "See whether each coding agent can set up a wallet, pay an x402 call, and sign in.",
-        tint: "#3b93f0",
-        action: "Open bench",
-        href: ~p"/patchbay/wallet-bench"
       },
       %{
         id: "patchbay/connect",

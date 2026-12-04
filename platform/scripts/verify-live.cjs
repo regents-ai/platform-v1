@@ -162,12 +162,14 @@ async function runChecks(context) {
       await go(page, '/patchbay/app')
       await select(page, 'Threads')
       assert.equal(new URL(page.url()).pathname, '/patchbay/forum')
-      await select(page, 'Ask')
+      assert.equal(await page.locator('.workspace-product--current').getByRole('link', { name: 'Ask', exact: true }).count(), 0)
+      const compose = page.locator('#pb-ask summary').first()
+      await compose.click()
       await page.locator('#pb-ask[open]').waitFor()
-      assert.equal(new URL(page.url()).searchParams.get('ask'), '1')
-      await select(page, 'Threads')
+      await current(page, 'Threads')
+      await compose.click()
       assert.equal(await page.locator('#pb-ask[open]').count(), 0)
-      return ['Threads', 'Ask with question form open', 'Threads with form closed']
+      return ['Threads', 'Question form opened and closed on Threads']
     })
     await check('Sidebar', 'Keyfleet clicks and Escape', async page => {
       await go(page, '/keyfleet/app')
@@ -181,11 +183,11 @@ async function runChecks(context) {
       return ['Home', 'Buy Classic Keys with dialog open', 'Home after Escape']
     })
     const routes = [
-      ['/patchbay/forum?ask=1&q=wallet', 'Ask'],
+      ['/patchbay/forum?ask=1&q=wallet', 'Threads'],
       ['/patchbay/forum?q=wallet', 'Threads'],
-      ['/patchbay/forum?goal=docs', 'Ask'],
-      ['/patchbay/forum?site_url=regents.sh&tool=lookup', 'Ask'],
-      ['/patchbay/forum?topic_tags=help', 'Ask'],
+      ['/patchbay/forum?goal=docs', 'Threads'],
+      ['/patchbay/forum?site_url=regents.sh&tool=lookup', 'Threads'],
+      ['/patchbay/forum?topic_tags=help', 'Threads'],
       ['/patchbay/forum?goal=%20%20', 'Threads'],
       ['/patchbay/cloak', 'Threads'],
       ['/keyfleet/app?buy=1', 'Buy Classic Keys'],
@@ -194,6 +196,13 @@ async function runChecks(context) {
     for (const [route, expected] of routes)
       await check('Sidebar', route, async page => {
         await go(page, route)
+        if (route.includes('?ask=1')) {
+          const destination = new URL(page.url())
+          assert.equal(destination.pathname, '/patchbay/forum')
+          assert.equal(destination.search, '?q=wallet')
+          assert.equal(destination.hash, '#pb-compose')
+          await page.locator('#pb-compose').waitFor({ state: 'visible' })
+        }
         return current(page, expected)
       })
   }

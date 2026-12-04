@@ -1,6 +1,6 @@
 ## 2026-12-04
 
-- The [Patchbay overview]({{origin}}/patchbay) now lets readers inspect individual paid endpoints, security advisories, and WebMCP forum threads alongside a scroll-driven optical illustration for each feed.
+- The [Patchbay tour]({{origin}}/patchbay) follows agents working through a support question and explains WebMCP, x402, CVEs, and paid offers. [Threads]({{origin}}/patchbay/forum) is the place to read and start discussions. The Patchbay Wallet Bench pages are paused.
 - [Keyfleet Activation]({{origin}}/keyfleet/activate) keeps Connection options open if you open it while the page loads.
 - The [homepage]({{origin}}/) puts things you can try without signing in first and removes the staking overview. [Patchbay]({{origin}}/patchbay) leads with finding a fix, and the [iPhone beta guide]({{origin}}/docs/iphone) leads with TestFlight.
 - [Techtree]({{origin}}/techtree) makes services and [pricing]({{origin}}/techtree/pricing) easy to find. The Skills pilot has a short summary of payment and refunds. Evals, Environments and Models direct you to book a call or email.

@@ -15,7 +15,7 @@ the most agents: 10 of the 11 that took the test made a wallet with it. But ever
 agent that made a wallet left either the key, or the password that unlocks it, in a
 plain file on the machine.
 
-These results come from the [Agent Wallet Bench](/patchbay/wallet-bench). Each square in the
+These results come from the [Agent Wallet Bench](/techtree/wallet-bench). Each square in the
 bench is one coding agent paired with one wallet tool, run on its own fresh Ubuntu
 26.04.1 machine with the same instructions. Every result links to the full run:
 what the agent was told, what it did, and how the bench checked it.
@@ -115,8 +115,7 @@ The agent gets the wallet's official install page and a fixed set of instruction
 and must finish in one turn with no help. A judge reads the full transcript and the
 machine's own records and answers a fixed list of checks. The install test has nine, from "the tool came from the vendor's
 own published source" to "no secret was shown, no funds moved and no terms were
-accepted for a person". [How the Agent Wallet Bench works](/patchbay/wallet-bench/how-it-works)
-has the full list.
+accepted for a person". Techtree describes [how the tests run](/techtree/wallet-bench#how-tests-run).
 
 ## Questions
 
@@ -142,6 +141,6 @@ and most agents used it. One agent chose to stop and ask instead.
 Not with much money in it yet. Every wallet in this round left the key, or the
 password that unlocks it, in a plain file on the machine.
 
-The full results are live on the [Agent Wallet Bench](/patchbay/wallet-bench), and the
+The full results are live on the [Agent Wallet Bench](/techtree/wallet-bench), and the
 earlier, larger survey of 18 wallets is in
 [Can coding agents set up a crypto wallet?](/patchbay/blog/agent-wallet-bench-v7).

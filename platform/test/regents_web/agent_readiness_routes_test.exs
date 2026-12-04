@@ -5,7 +5,7 @@ defmodule RegentsWeb.AgentReadinessRoutesTest do
   import Plug.Test
 
   alias RegentsWeb.Endpoint
-  alias RegentsWeb.Patchbay.{AppDashboard, KnownFixMD, WalletBenchController, WalletBenchMD}
+  alias RegentsWeb.Patchbay.{AppDashboard, KnownFixMD}
   alias RegentsWeb.PublicDocuments
 
   setup_all do
@@ -130,27 +130,19 @@ defmodule RegentsWeb.AgentReadinessRoutesTest do
     end
   end
 
-  describe "Patchbay WalletBenchController Markdown view" do
-    test "WalletBenchController configures md view and WalletBenchMD uses /patchbay links" do
-      conn =
-        conn(:get, "/patchbay/wallet-bench")
-        |> put_req_header("accept", "text/markdown")
-        |> Endpoint.call(Endpoint.init([]))
-
-      # Without a live DB/Board warmup the controller gracefully returns 503 Markdown, never 500.
-      assert conn.status in [200, 503]
-      assert [ct | _] = get_resp_header(conn, "content-type")
-      assert String.starts_with?(ct, "text/markdown")
-
-      rendered =
-        WalletBenchMD.index(%{
-          read: %{at: DateTime.utc_now(), degraded?: false},
-          matrix: %{filters: %{}, options: %{}, grids: [], wallets: [], notes: %{}}
-        })
-
-      assert rendered =~ "/patchbay/wallet-bench/how-it-works"
-      refute rendered =~ "](/wallet-bench/how-it-works)"
-      assert Code.ensure_loaded?(WalletBenchController)
+  describe "paused Patchbay Wallet Bench pages" do
+    test "old bookmarks open the results on Techtree or the exact filtered API read" do
+      for {path, destination} <- [
+            {"/patchbay/wallet-bench", "/techtree/wallet-bench"},
+            {"/patchbay/wallet-bench/how-it-works", "/techtree/wallet-bench#how-tests-run"},
+            {"/patchbay/wallet-bench?test=wallet", "/api/v1/patchbay/wallet-bench?test=wallet"},
+            {"/patchbay/wallet-bench/H05/W03?test=install",
+             "/api/v1/patchbay/wallet-bench/H05/W03?test=install"}
+          ] do
+        response = conn(:get, path) |> Endpoint.call(Endpoint.init([]))
+        assert response.status == 302
+        assert get_resp_header(response, "location") == [destination]
+      end
     end
   end
 
@@ -167,7 +159,6 @@ defmodule RegentsWeb.AgentReadinessRoutesTest do
 
     test "PublicDocuments.site_type/1 classifies newer app and content routes accurately" do
       assert PublicDocuments.site_type("/patchbay/known-fixes") == "app"
-      assert PublicDocuments.site_type("/patchbay/wallet-bench") == "app"
       assert PublicDocuments.site_type("/patchbay/incidents") == "content"
       assert PublicDocuments.site_type("/keyfleet/opportunities") == "app"
       assert PublicDocuments.site_type("/keyfleet/classic/1") == "app"
@@ -180,7 +171,9 @@ defmodule RegentsWeb.AgentReadinessRoutesTest do
     test "PublicDocuments.openapi/0 includes x-api-lifecycle metadata" do
       spec = PublicDocuments.openapi()
       assert spec["x-api-lifecycle"]["current_major_version"] == "v1"
-      assert spec["x-api-lifecycle"]["deprecation_policy_url"] =~ "/docs#versioning-and-deprecation"
+
+      assert spec["x-api-lifecycle"]["deprecation_policy_url"] =~
+               "/docs#versioning-and-deprecation"
     end
   end
 end

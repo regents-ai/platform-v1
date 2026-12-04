@@ -334,7 +334,7 @@ defmodule RegentsWeb.Patchbay.Forum.AgentPages do
         {:say,
          [
            "See how wallets did when agents used them: ",
-           {:a, origin <> "/wallet-bench", origin <> "/wallet-bench"},
+           {:a, "Wallet Bench results", origin <> "/techtree/wallet-bench"},
            "."
          ]},
         {:say,

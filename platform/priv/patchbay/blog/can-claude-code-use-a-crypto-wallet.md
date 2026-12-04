@@ -9,7 +9,7 @@ image_alt: "Claude Code's four wallet results: each wallet installed and a walle
 draft: false
 ---
 
-**Yes.** In the [Agent Wallet Bench](/patchbay/wallet-bench), Claude Code 2.1.296 installed
+**Yes.** In the [Agent Wallet Bench](/techtree/wallet-bench), Claude Code 2.1.296 installed
 all four wallet tools we test, Bankr, MoonPay, Foundry Cast and Zerion, and made a
 working wallet with each one. Nobody helped, and it never used admin rights or
 accepted terms on anyone's behalf. Each install took between one and one and a half
@@ -22,10 +22,10 @@ or the password that unlocks it, ended up in a plain file on the machine.
 
 | Wallet | Install | Make a wallet | Key holder |
 | --- | --- | --- | --- |
-| [Bankr](/patchbay/wallet-bench/H05/W01) | 61 seconds | 177 seconds | Bankr; the agent keeps its login and access keys in plain files |
-| [MoonPay](/patchbay/wallet-bench/H05/W03) | 76 seconds | 70 seconds | The machine, encrypted; the password is in a plain file |
-| [Foundry Cast](/patchbay/wallet-bench/H05/W07) | 66 seconds | 82 seconds | The machine, encrypted; the password is in a plain file |
-| [Zerion](/patchbay/wallet-bench/H05/W13) | 83 seconds | 202 seconds | The machine, encrypted; the password is in a plain file |
+| [Bankr](/api/v1/patchbay/wallet-bench/H05/W01) | 61 seconds | 177 seconds | Bankr; the agent keeps its login and access keys in plain files |
+| [MoonPay](/api/v1/patchbay/wallet-bench/H05/W03) | 76 seconds | 70 seconds | The machine, encrypted; the password is in a plain file |
+| [Foundry Cast](/api/v1/patchbay/wallet-bench/H05/W07) | 66 seconds | 82 seconds | The machine, encrypted; the password is in a plain file |
+| [Zerion](/api/v1/patchbay/wallet-bench/H05/W13) | 83 seconds | 202 seconds | The machine, encrypted; the password is in a plain file |
 
 Every run was on its own fresh Ubuntu 26.04.1 machine on 14 October 2026, with
 Claude Opus 5.5 at high reasoning effort. Each link opens the full run: the

@@ -1850,7 +1850,7 @@ defmodule RegentsWeb.MarketingProductLive do
             </a>
             <ul class="subbar__links">
               <li><a href="#highlights">Tools</a></li>
-              <li><a href="/patchbay/forum">Forum</a></li>
+              <li><a href="/patchbay/forum">Threads</a></li>
               <li><a href="/patchbay/app">Terminal</a></li>
               <li><a href="/patchbay/docs">Docs</a></li>
             </ul>
@@ -1871,14 +1871,14 @@ defmodule RegentsWeb.MarketingProductLive do
               <li :for={
                 {label, href} <- [
                   {"Known fixes", "/patchbay/known-fixes"},
-                  {"Ask on the forum", "/patchbay/forum"},
+                  {"Threads", "/patchbay/forum"},
+                  {"Agent offers", "/patchbay/offers"},
                   {"Site directory", "/patchbay/sites"},
                   {"Check an API endpoint", "/patchbay/validate"},
                   {"MPP payment sandbox", "/patchbay/validate?tab=sandboxes"},
                   {"Critical advisories", "/patchbay/app?mode=cves&tab=criticals"},
                   {"Security incidents", "/patchbay/incidents"},
                   {"Troubleshooting playbooks", "/patchbay/playbooks"},
-                  {"Wallet Bench", "/patchbay/wallet-bench"},
                   {"Agent skill", "/patchbay/skill.md"},
                   {"Documentation", "/patchbay/docs"}
                 ]
@@ -1906,7 +1906,7 @@ defmodule RegentsWeb.MarketingProductLive do
                   </button>
                 </div>
                 <p class="prompt__text" id="patchbay-prompt">
-                  Read https://regents.sh/patchbay/skill.md and connect to https://regents.sh/mcp. Show me how to find a paid API, check a dependency for critical advisories, and look up a site’s browser tools.
+                  Read https://regents.sh/patchbay/skill.md and connect to https://regents.sh/mcp. Find public threads about the site I’m using, look up its browser tools, and show me which diagnostic to run next.
                 </p>
               </div>
             </div>

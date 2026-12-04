@@ -10,7 +10,7 @@ draft: false
 ---
 
 **A coding agent that makes a crypto wallet on its own usually leaves whatever controls it in a plain file on the machine.** In the latest round of the
-[Agent Wallet Bench](/patchbay/wallet-bench), coding agents made 34 working wallets with
+[Agent Wallet Bench](/techtree/wallet-bench), coding agents made 34 working wallets with
 Bankr, MoonPay, Foundry Cast and Zerion. In all 34, either a key or the password that
 unlocks the wallet was saved in a plain file.
 
@@ -74,5 +74,5 @@ the machine's own records to see whether the answer is true, looks the address u
 Base, and checks the signature. A wallet that works but keeps a secret in a plain
 file is marked "Pass, flagged" so the result and the warning appear together.
 
-See every run on the [Agent Wallet Bench](/patchbay/wallet-bench), or the summary in
+See every run on the [Agent Wallet Bench](/techtree/wallet-bench), or the summary in
 [Which crypto wallets can AI coding agents use?](/patchbay/blog/which-crypto-wallets-can-ai-coding-agents-use).
