@@ -596,7 +596,7 @@ defmodule RegentsWeb.Techtree.ServiceLive do
       </section>
 
       <section id="process" class="mk-section" aria-label="Methods and terms">
-        <Regent.Primitives.disclosure id="service-methods" summary="Methods">
+        <Regent.Primitives.disclosure id="service-methods" summary="Methods" phx-update="ignore">
           <p :if={@service[:more]}>{@service.more}</p>
           <p>{@status_line}</p>
           <.steps steps={@service.steps} />
