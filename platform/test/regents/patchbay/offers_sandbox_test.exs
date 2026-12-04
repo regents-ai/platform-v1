@@ -34,7 +34,7 @@ defmodule RegentsWeb.Patchbay.OffersSandboxTest do
 
     html = render_component(&OffersLive.sandbox_preview/1, sandbox: draft)
     assert html =~ draft.campaign_id
-    assert html =~ "PASS"
+    assert html =~ "Ready to preview"
     assert html =~ ~s(href="https://example.com/search")
     assert draft.markdown_preview =~ @draft["title"]
   end
@@ -51,7 +51,7 @@ defmodule RegentsWeb.Patchbay.OffersSandboxTest do
       refute next.assigns.sandbox.safe?
 
       html = render_component(&OffersLive.sandbox_preview/1, sandbox: next.assigns.sandbox)
-      assert html =~ "BLOCKED"
+      assert html =~ "Check your draft"
       refute html =~ ~s(href="javascript:)
       refute html =~ ~s(id="sandbox-html-preview")
 

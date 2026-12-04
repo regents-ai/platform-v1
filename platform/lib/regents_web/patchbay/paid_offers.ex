@@ -227,6 +227,8 @@ defmodule RegentsWeb.Patchbay.PaidOffers do
   attr(:offers, :list, required: true)
   attr(:id, :string, default: "pb-paid-offers")
 
+  attr(:expanded, :boolean, default: false)
+
   def paid_offers(assigns) do
     ~H"""
     <aside :if={@offers != []} id={@id} class="pb-paid" aria-labelledby={@id <> "-title"}>
@@ -238,7 +240,7 @@ defmodule RegentsWeb.Patchbay.PaidOffers do
           class="pb-paid-offer"
           data-campaign={offer.campaign.campaign_id}
         >
-          <details class="pb-paid-entry">
+          <details class="pb-paid-entry" open={@expanded}>
             <summary class="pb-paid-summary">
               <span class="pb-paid-mark">Paid</span>
               <strong class="pb-paid-name">{offer.campaign.title}</strong>

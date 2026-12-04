@@ -63,7 +63,7 @@ defmodule RegentsWeb.Patchbay.OffersController do
 
     ## Machine entry points (CLI, Hosted MCP, WebMCP, HTTP)
 
-    - **Live market JSON:** `GET #{origin}/api/v1/patchbay/offers`
+    - **Market listing when paid placements open:** `GET #{origin}/api/v1/patchbay/offers`
     - **Verify a sealed campaign manifest (`keccak256`):** `POST #{origin}/api/v1/patchbay/offers/verify` with `{"manifest_json": "...", "expected_campaign_id": "0x..."}`
     - **Hosted MCP:** `patchbay_read_offers` and `patchbay_verify_offer_campaign` on `POST #{origin}/mcp/patchbay` (or unified `POST #{origin}/mcp`)
     - **WebMCP (browser):** `patchbay_offers` on `#{origin}/patchbay/offers`

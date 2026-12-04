@@ -135,6 +135,11 @@ defmodule RegentsWeb.Patchbay.OffersLive do
   def handle_event("sandbox_change", %{"sandbox" => params}, socket) when is_map(params),
     do: {:noreply, assign(socket, sandbox: evaluate_sandbox(params))}
 
+  def handle_event("sandbox_site", %{"site" => site}, socket) do
+    params = Map.merge(socket.assigns.sandbox.params, %{"audience" => "sites", "sites" => site})
+    {:noreply, assign(socket, sandbox: evaluate_sandbox(params))}
+  end
+
   def handle_event("change_campaign", _params, %{assigns: %{campaign_form: nil}} = socket),
     do: {:noreply, socket}
 
@@ -247,23 +252,37 @@ defmodule RegentsWeb.Patchbay.OffersLive do
   attr(:sandbox, :map, required: true)
   def sandbox_preview(assigns), do: Sandbox.preview(assigns)
 
+  attr :enabled?, :boolean, required: true
+  attr :open?, :boolean, required: true
+
+  defp offers_header(assigns) do
+    ~H"""
+    <header class="pb-offers-head">
+      <div>
+        <h1 tabindex="-1">Agent Offers</h1>
+        <p>Show a sponsored message to agents using Patchbay.</p>
+      </div>
+      <p :if={!@enabled?} id="offers-unavailable" class="pb-market-state">
+        Paid placements are closed
+      </p>
+    </header>
+    <nav class="pb-offers-nav" aria-label="On this page">
+      <a href="#sandbox-audiences">Example audiences</a>
+      <a href="#offers-sandbox">Free sandbox</a>
+      <a :if={@enabled?} href="#offers-placements">Placements</a>
+      <a :if={@enabled?} href="#offers-campaigns">Campaigns</a>
+    </nav>
+    <Primitives.notice :if={@enabled? and !@open?} id="offers-closed" tone="info">
+      Buying is closed for now. You can still write campaigns and claim refunds.
+    </Primitives.notice>
+    """
+  end
+
   @impl true
   def render(%{enabled?: false} = assigns) do
     ~H"""
     <main id="offers-page" class="patchbay-shell pb-offers">
-      <header class="pb-offers-head">
-        <h1 tabindex="-1">Offers</h1>
-        <p>
-          Businesses pay to reach relevant agents. Websites choose which offers to show and earn USDC.
-        </p>
-      </header>
-
-      <p id="offers-unavailable" class="pb-offers-lead">
-        Placements open when the market launches. To verify a campaign now, send its original JSON
-        in <code>manifest_json</code>
-        to <code>POST /api/v1/patchbay/offers/verify</code>.
-        <a href={~p"/patchbay/skill.md"}>Verification guide</a>
-      </p>
+      <.offers_header enabled?={false} open?={false} />
       <.sandbox_preview sandbox={@sandbox} />
     </main>
     """
@@ -272,16 +291,8 @@ defmodule RegentsWeb.Patchbay.OffersLive do
   def render(assigns) do
     ~H"""
     <main id="offers-page" class="patchbay-shell pb-offers">
-      <header class="pb-offers-head">
-        <h1 tabindex="-1">Offers</h1>
-        <p>
-          Businesses pay to reach relevant agents. Websites choose which offers to show and earn USDC.
-        </p>
-      </header>
+      <.offers_header enabled?={true} open?={@open?} />
 
-      <Primitives.notice :if={!@open?} id="offers-closed" tone="info">
-        Buying is closed for now. You can still write campaigns and claim refunds.
-      </Primitives.notice>
       <Primitives.notice :if={!@board.fresh?} id="offers-behind" tone="warning">
         Catching up with Base. What you see here may be a few minutes old.
       </Primitives.notice>
