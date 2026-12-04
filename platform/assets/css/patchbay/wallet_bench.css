@@ -735,12 +735,502 @@
     gap: var(--space-2);
   }
 
-  /* On touch screens each tab is at least 44px tall, and the text links round a pair's heading
-     take a press across half the gap to their neighbours, without moving. */
+  /* The chosen run: its test and result, and when it finished, over a hairline. */
+  .pb-wb-selected-result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem var(--space-2);
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .pb-wb-selected-result > strong {
+    font-weight: 500;
+  }
+
+  .pb-wb-selected-result > span {
+    color: var(--pb-text-muted);
+    font-size: 0.8125rem;
+  }
+
+  /* Recorded run: its heading and links, its setup, then each test in turn. */
+  .pb-wb-report {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+
+  .pb-wb-report h2 {
+    font-size: var(--pb-fs-xl);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .pb-wb-report h3 {
+    font-size: var(--pb-fs-lg);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .pb-wb-report-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem var(--space-2);
+  }
+
+  .pb-wb-report-head p {
+    color: var(--pb-text-muted);
+    font-size: var(--pb-fs-sm);
+  }
+
+  .pb-wb-report-head .pb-wb-report-id {
+    font-family: var(--font-family-mono);
+    font-size: 0.75rem;
+  }
+
+  .pb-wb-report-head strong {
+    font-size: var(--pb-fs-sm);
+    font-weight: 500;
+  }
+
+  .pb-wb-report-nav {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+    font-size: var(--pb-fs-sm);
+  }
+
+  .pb-wb-report-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+  }
+
+  /* Facts: a label over each value, as many across as fit, between hairlines. */
+  .pb-wb-report-facts,
+  .pb-wb-set-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: var(--space-2) var(--space-3);
+    padding-block: var(--space-2);
+    border-block: 1px solid var(--hairline);
+  }
+
+  .pb-wb-report-facts > div,
+  .pb-wb-set-facts > div {
+    display: grid;
+    align-content: start;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .pb-wb-report-facts dt,
+  .pb-wb-set-facts > div > span {
+    color: var(--pb-text-muted);
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+
+  .pb-wb-report-facts dd,
+  .pb-wb-set-facts > div > strong {
+    font-size: var(--pb-fs-sm);
+    font-weight: 400;
+    line-height: 1.4;
+  }
+
+  /* Each test: heading and result, summary, facts, checks, then the prompt,
+     the judge's reasoning and the files kept. */
+  .pb-wb-report-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding-top: var(--space-3);
+  }
+
+  .pb-wb-report-stage > p,
+  .pb-wb-report-note {
+    max-width: 48rem;
+  }
+
+  /* A note on a run or a test, on a soft warning tint. */
+  .pb-wb-report-note {
+    padding: 0.75rem var(--space-2);
+    border-radius: var(--radius-md);
+    background: var(--color-warning-tint);
+    font-size: var(--pb-fs-sm);
+  }
+
+  /* Checks and files as tables with hairline rows; a table too wide for the
+     screen scrolls inside its own frame. */
+  .pb-wb-report-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .pb-wb-report-table {
+    width: 100%;
+    font-size: var(--pb-fs-sm);
+    line-height: 1.5;
+  }
+
+  .pb-wb-report-table th,
+  .pb-wb-report-table td {
+    padding: 0.75rem 0.5rem;
+    border-bottom: 1px solid var(--hairline);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .pb-wb-report-table th {
+    padding-block: 0.5rem;
+    color: var(--pb-text-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  .pb-wb-report-table td:first-child {
+    min-width: 11rem;
+  }
+
+  /* The middle column, an answer or a file's size, stays on one line. */
+  .pb-wb-report-table td:nth-child(2) {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .pb-wb-report-table .is-selected {
+    background: var(--color-accent-tint);
+  }
+
+  /* A check's answer in the dots' colours: yes, no, unclear, not recorded. */
+  .pb-wb-answer {
+    font-weight: 500;
+  }
+
+  .pb-wb-answer.is-true,
+  .pb-wb-check.is-true {
+    color: var(--color-success);
+  }
+
+  .pb-wb-answer.is-false,
+  .pb-wb-check.is-false {
+    color: var(--color-error);
+  }
+
+  .pb-wb-answer.is-open,
+  .pb-wb-check.is-open {
+    color: var(--color-warning);
+  }
+
+  .pb-wb-answer.is-missing,
+  .pb-wb-check.is-missing {
+    color: var(--pb-text-muted);
+  }
+
+  /* Where three columns would be too narrow to read, each check stands alone: its
+     words, then the answer, then the reason. The column names stay for screen
+     readers. A file list keeps its columns, with a narrower name column. */
+  @container pb-page (max-width: 40rem) {
+    .pb-wb-report-table td:first-child {
+      min-width: 8rem;
+    }
+
+    .pb-wb-report-table:has(.pb-wb-answer),
+    .pb-wb-report-table:has(.pb-wb-answer) tbody {
+      display: block;
+    }
+
+    .pb-wb-report-table:has(.pb-wb-answer) thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .pb-wb-report-table:has(.pb-wb-answer) tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.25rem;
+      padding-block: 0.75rem;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .pb-wb-report-table:has(.pb-wb-answer) td {
+      min-width: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .pb-wb-report-table:has(.pb-wb-answer) td:first-child {
+      font-weight: 500;
+    }
+
+    .pb-wb-report-table:has(.pb-wb-answer) .is-selected {
+      padding-inline: var(--space-1);
+      border-radius: var(--radius-md);
+    }
+  }
+
+  /* The prompt and the judge's reasoning, as kept, on a sunken panel. */
+  .pb-wb-report pre {
+    padding: var(--space-2);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+
+  .pb-wb-artifact-hash {
+    display: block;
+    color: var(--pb-text-muted);
+    font-size: 0.75rem;
+  }
+
+  /* The run's history: each moment's time, then what happened. */
+  .pb-wb-report-timeline {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--pb-fs-sm);
+    line-height: 1.5;
+  }
+
+  .pb-wb-report-timeline time {
+    margin-inline-end: var(--space-2);
+    color: var(--pb-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* On a narrow page each moment's time sits over what happened. */
+  @container pb-page (max-width: 40rem) {
+    .pb-wb-report-timeline time {
+      display: block;
+    }
+  }
+
+  /* Set and comparison choices: a field per choice, its button beside or under them. */
+  .pb-wb-version-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-2);
+    margin-block: var(--space-2);
+  }
+
+  .pb-wb-version-form label {
+    display: grid;
+    flex: 1 1 14rem;
+    gap: 0.375rem;
+    min-width: 0;
+    font-size: var(--pb-fs-sm);
+  }
+
+  /* Two sets side by side, or one over the other where they do not fit. */
+  .pb-wb-comparison {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .pb-wb-comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+    align-items: start;
+    gap: var(--space-3);
+  }
+
+  .pb-wb-comparison-card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    font-size: var(--pb-fs-sm);
+  }
+
+  .pb-wb-comparison-card h3 {
+    font-size: var(--pb-fs-lg);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .pb-wb-comparison-card ul {
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  /* Release observations: each release, then each note on it. */
+  .pb-wb-extra-notes {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  .pb-wb-extra-notes > div {
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  .pb-wb-extra-notes dt {
+    font-size: var(--pb-fs-sm);
+    font-weight: 500;
+  }
+
+  .pb-wb-extra-notes dd {
+    font-size: var(--pb-fs-sm);
+  }
+
+  /* A test's runs, newest first, a hairline between them: heading, result and
+     time, the steps when there were several, then the checks. */
+  .pb-wb-section {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .pb-wb-fixed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--pb-fs-sm);
+  }
+
+  .pb-wb-runs {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .pb-wb-run {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .pb-wb-run + .pb-wb-run {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--hairline);
+  }
+
+  .pb-wb-run > p {
+    max-width: 48rem;
+  }
+
+  .pb-wb-run > a {
+    justify-self: start;
+  }
+
+  .pb-wb-run-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .pb-wb-run-head h3 {
+    font-size: var(--pb-fs-md);
+  }
+
+  .pb-wb-when {
+    color: var(--pb-text-muted);
+    font-size: 0.8125rem;
+  }
+
+  .pb-wb-mark {
+    color: var(--pb-text-muted);
+    font-size: 0.75rem;
+  }
+
+  /* A run's steps along a rule; the step that decided the run marks it in the text colour. */
+  .pb-wb-steps {
+    display: grid;
+    gap: var(--space-2);
+    padding-left: var(--space-2);
+    border-left: 2px solid var(--hairline);
+  }
+
+  .pb-wb-step {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .pb-wb-step.is-deciding {
+    margin-left: calc(-1 * var(--space-2) - 2px);
+    padding-left: var(--space-2);
+    border-left: 2px solid var(--pb-text);
+  }
+
+  .pb-wb-step > p {
+    max-width: 48rem;
+    font-size: var(--pb-fs-sm);
+  }
+
+  .pb-wb-step h4,
+  .pb-wb-checks-title {
+    font-size: var(--pb-fs-sm);
+  }
+
+  /* Each check: its mark, its words, then the judge's reason. */
+  .pb-wb-checks {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .pb-wb-checks li {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    gap: var(--space-1);
+    font-size: var(--pb-fs-sm);
+    line-height: 1.5;
+  }
+
+  .pb-wb-checks strong {
+    display: block;
+    font-weight: 500;
+  }
+
+  .pb-wb-reason {
+    color: var(--pb-text-muted);
+  }
+
+  .pb-wb-check {
+    font-weight: 600;
+    text-align: center;
+  }
+
+  /* Links in a run and its report: a soft underline that firms up under a mouse. */
+  .pb-wb-report-nav a,
+  .pb-wb-report-table td > a,
+  .pb-wb-run > a {
+    color: var(--pb-text);
+    text-decoration: underline;
+    text-decoration-color: var(--hairline-strong);
+    text-underline-offset: 0.2em;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pb-wb-report-nav a:hover,
+    .pb-wb-report-table td > a:hover,
+    .pb-wb-run > a:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  /* On touch screens each tab and each link to a part of the run is at least 44px
+     tall; the text links round a pair's heading and under a run take a press across
+     half the gap to their neighbours, and a kept file's name across its whole row,
+     without moving. */
   @media (hover: none), (pointer: coarse) {
-    .pb-wb-tabs a { min-height: 2.75rem; }
+    .pb-wb-tabs a,
+    .pb-wb-report-nav a { min-height: 2.75rem; }
     .pb-wb-return,
-    .pb-wb-detail-links a { padding-block: 0.5rem; margin-block: -0.5rem; }
+    .pb-wb-detail-links a,
+    .pb-wb-run > a { padding-block: 0.5rem; margin-block: -0.5rem; }
+    .pb-wb-report-table td > a { display: inline-block; padding-block: 0.75rem; margin-block: -0.75rem; }
   }
 
   /* Dark-mode contrast plate for Patchbay connect/agent choice icons */
