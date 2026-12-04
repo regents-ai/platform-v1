@@ -27,7 +27,8 @@
 
     <details id="pb-ask" class="pb-home-ask pb-product-ask" open={@ask_open}>
       <summary class="rg-button rg-button--no-arrow">
-        <span class="rg-button__label">Ask about {@board.name}</span>
+        <span class="rg-button__label pb-ask-start">Ask about {@board.name}</span>
+        <span class="rg-button__label pb-ask-close">Close form</span>
       </summary>
       <div data-panel="fold">
         <%= if @current_profile do %>

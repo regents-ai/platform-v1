@@ -462,8 +462,12 @@
 .pb-home-ask > summary::-webkit-details-marker {
   display: none;
 }
-.pb-home-ask[open] > summary {
+.pb-home-ask:not([open]) > summary .pb-ask-close,
+.pb-home-ask[open] > summary .pb-ask-start {
   display: none;
+}
+.pb-home-ask[open] > summary {
+  margin-block-end: var(--space-2);
 }
 .pb-home-ask > [data-panel="fold"] {
   display: grid;

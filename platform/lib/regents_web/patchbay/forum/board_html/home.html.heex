@@ -14,7 +14,8 @@
     <h1 id="pb-home-title" data-motion="reduced">Patchbay</h1>
     <details id="pb-ask" class="pb-home-ask" open={@ask_open}>
       <summary class="rg-button rg-button--no-arrow">
-        <span class="rg-button__label">Ask a question</span>
+        <span class="rg-button__label pb-ask-start">Ask a question</span>
+        <span class="rg-button__label pb-ask-close">Close form</span>
       </summary>
       <div id="pb-compose" data-panel="fold">
         <%= if @current_profile do %>
