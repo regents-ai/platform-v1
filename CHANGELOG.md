@@ -9371,3 +9371,10 @@ Serving image digest `sha256:91a8d47652889f159da2247b53c282522c6d81871a15b8e2141
 - Fly completed v542 from `8011620ea43355b4edd5012af8e37e35a74dbbeb`, image `sha256:afb58c46a7b2a0dfe1b081c2c6f562c784b9b2a20aaef959c7cb8c6dff54eb8a`. The preceding release was v541, image `sha256:016536d8d13e9cb7ca879c1d24c4a69d5916f844f1071772b5cbf04e4bd13c6c`. The release changed changelog content only.
 - All six repository checks passed. The release image started on a disposable database with no pending migrations. Live health returned OK for all six web products. Signed-out Chromium at 1440 × 900 and with touch emulation at 390 × 844 verified all seven tabs, including the visible dates, release bookmarks, 856 expandable groups and all seven Markdown editions. All 604 published entries matched the source.
 - The initial monitoring read after deployment showed no new crash, page or alert and no error lines in the previous hour. Seven earlier open items predate this release.
+
+## 2026-12-04 — Regents release 543 live verification
+
+- Web v543 shipped the [Agent Offers sandbox](https://regents.sh/patchbay/offers). The [Patchbay release note](https://regents.sh/changelog/patchbay#agent-offers-sandbox) opened on desktop and mobile with both improvements and both fixes.
+- A signed-in test account followed the Patchbay timeline into the free sandbox at 1440 × 900 and at an emulated 390 × 844 in Chromium and WebKit. Choosing a site preserved the edited offer and changed the audience in its manifest. Invalid links, incomplete sample wallets and empty titles showed a correction. The preview returned after each fix, refresh reset the draft, and both browser sessions signed out.
+- The expanded offer appeared within the first phone screen. Both browsers showed that paid placements were closed and offered no purchase or approval controls. The public market listing returned 404.
+- All six repository checks passed. The release image rehearsal reported no pending migrations. Production served image `main-9402978eab36` and reported all six products healthy. The preceding release was v542, image `main-8011620ea433`.
