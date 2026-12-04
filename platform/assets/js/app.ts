@@ -52,6 +52,7 @@ import {installAgentMessage} from "./agent_message"
 import {installAgentTools} from "./agent_tools"
 import {installCopyButtons} from "./copy_buttons"
 import {Docs} from "./docs"
+import {installChangelog} from "./changelog"
 import {installLiteratureChart} from "./literature_chart"
 import {installWebMcpReadiness} from "./hooks/webmcp_readiness"
 import {installProductWebMcpTools} from "./product_webmcp"
@@ -296,6 +297,7 @@ if (isErrorPage) {
   installCopyButtons()
   installAgentMessage()
   installAgentTools()
+  installChangelog()
   installLiteratureChart()
   installShellPanels()
   installEscape()

@@ -31,6 +31,12 @@ For product orientation and related Regent products, see [README.md](README.md).
 The public agent entry point is [platform/priv/public/llms.md](platform/priv/public/llms.md), served at `/llms.txt`;
 keep its advertised commands consistent with the owning CLI and HTTP contracts.
 
+## Public product changelog
+
+Every code update to Regents, Techtree, Cloak, iOS, Patchbay, Autolaunch, or Keyfleet needs an entry in `platform/priv/public/changelog.json`, the source for `/changelog`. Include the note with the change. For code in a separate repository, prepare the companion note in Regents and publish it with that product’s release.
+
+Use the affected product’s dated release. Write each change under `improvements` or `fixes` and describe what changed for the reader. For shared code, record the effect under each affected product. Keep release IDs stable so shared links keep working. Use the actual build, version or date, label betas accurately, and include only public information. Existing API deprecation notices still go in `/docs/changes`.
+
 <!-- BEGIN REGENT ROLLOUT REVIEW -->
 ## Code Review Rules
 

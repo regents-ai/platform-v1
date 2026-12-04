@@ -78,9 +78,9 @@ defmodule RegentsWeb.PublicDocuments do
   | --- | --- | --- |
   #{Enum.map_join(@tools, "\n", &"| `#{&1["name"]}` | #{Map.fetch!(@needs, &1["requires"])} | #{&1["description"]} |")}\
   """
-  @documents ~w(/ /app /about /contact /pricing /changelog /privacy /terms /start /cloak /cloak/install /cloak/download/mac /techtree /autolaunch /keyfleet /patchbay /siwa /articles /paper-pro-daily /literature /stake /redeem /redeem/gallery) ++
+  @documents ~w(/ /app /about /contact /pricing /privacy /terms /start /cloak /cloak/install /cloak/download/mac /techtree /autolaunch /keyfleet /patchbay /siwa /articles /paper-pro-daily /literature /stake /redeem /redeem/gallery) ++
                RegentsWeb.Docs.Pages.paths()
-  alias RegentsWeb.AgentGuides
+  alias RegentsWeb.{AgentGuides, Changelog}
   alias RegentsWeb.Autolaunch.PublicDocuments, as: AutolaunchDocuments
   alias RegentsWeb.Keyfleet.PublicDocuments, as: KeyfleetDocuments
   alias RegentsWeb.PaperProDaily.Reading
@@ -212,7 +212,16 @@ defmodule RegentsWeb.PublicDocuments do
   def document("/about"), do: %{markdown: source("about")}
   def document("/contact"), do: %{markdown: source("contact")}
   def document("/pricing"), do: %{markdown: source("pricing")}
-  def document("/changelog"), do: docs_document(RegentsWeb.Docs.Pages.page("/docs/changes"))
+
+  def document("/changelog"),
+    do: %{title: "Regents changelog", markdown: Changelog.markdown("regents")}
+
+  def document("/changelog/" <> product) do
+    with {^product, label} <- List.keyfind(Changelog.products(), product, 0) do
+      %{title: "#{label} changelog", markdown: Changelog.markdown(product)}
+    end
+  end
+
   def document("/agents" = path), do: AgentGuides.document(path)
   def document("/agents/" <> _slug = path), do: AgentGuides.document(path)
 
@@ -428,7 +437,8 @@ defmodule RegentsWeb.PublicDocuments do
           - Patchbay guide: #{origin}/patchbay/llms.txt
           - Techtree guide: #{origin}/techtree/llms.txt
           - Regents Cloak architecture & reference: #{origin}/docs/cloak/reference.md
-          - Changelog: #{origin}/docs/changes.md
+          - Product changelog: #{origin}/changelog.md
+          - API and contract change history: #{origin}/docs/changes.md
 
           ### Additional documentation pages (Markdown)
 
@@ -478,7 +488,7 @@ defmodule RegentsWeb.PublicDocuments do
   def site_type(_), do: "business"
 
   @content_exact ~w(/docs /about /contact /pricing /changelog /privacy /terms /articles /paper-pro-daily /literature /agents /autolaunch/agents /patchbay/incidents)
-  @content_prefixes ~w(/docs/ /articles/ /paper-pro-daily/ /agents/ /patchbay/incidents/)
+  @content_prefixes ~w(/changelog/ /docs/ /articles/ /paper-pro-daily/ /agents/ /patchbay/incidents/)
   @content_suffixes ~w(/docs /about)
   @content_segments ~w(/docs/ /blog)
 
@@ -603,6 +613,7 @@ defmodule RegentsWeb.PublicDocuments do
   defp documents,
     do:
       @documents ++
+        Enum.map(Changelog.products(), fn {slug, _} -> Changelog.path(slug) end) ++
         AgentGuides.paths() ++
         TechtreeDocuments.paths() ++
         (KeyfleetDocuments.paths() -- ~w(/keyfleet/docs /keyfleet/skills)) ++
@@ -1253,7 +1264,7 @@ defmodule RegentsWeb.PublicDocuments do
   def sitemap do
     paths =
       ~w(
-          / /about /contact /pricing /changelog /privacy /terms /start /articles /articles/feed.xml /paper-pro-daily /paper-pro-daily/feed.xml /literature
+          / /about /contact /pricing /privacy /terms /start /articles /articles/feed.xml /paper-pro-daily /paper-pro-daily/feed.xml /literature
           /stake /redeem /redeem/gallery /cloak /cloak/download/mac /cloak/install /siwa
           /techtree /techtree/app /techtree/results /techtree/wallet-bench /docs/techtree /techtree/about /techtree/services/swarm-verify /techtree/formal /techtree/building-on-primeintellect /techtree/building-on-nvidia
           /keyfleet /keyfleet/app /keyfleet/classic/1 /keyfleet/trading /keyfleet/trading/1 /keyfleet/app/fleets/regents_club /keyfleet/personal /keyfleet/influencer /keyfleet/automations /keyfleet/about /keyfleet/opportunities /keyfleet/changelog /keyfleet/privacy /keyfleet/terms /docs/keyfleet
@@ -1269,8 +1280,14 @@ defmodule RegentsWeb.PublicDocuments do
         Enum.filter(KeyfleetDocuments.paths(), &String.starts_with?(&1, "/keyfleet/agents")) ++
         RegentsWeb.Docs.Pages.paths() ++ AgentGuides.paths()
 
+    changelogs =
+      Enum.map(Changelog.products(), fn {slug, _} ->
+        latest = List.first(Changelog.releases(slug))
+        {Changelog.path(slug), if(latest, do: latest.date, else: @changelog_date)}
+      end)
+
     locations =
-      (Enum.map(paths, &static_entry/1) ++ reading_entries())
+      (changelogs ++ Enum.map(paths, &static_entry/1) ++ reading_entries())
       |> Enum.reject(fn {path, _} -> private_route?(path) end)
       |> Enum.uniq_by(&elem(&1, 0))
       |> Enum.map_join("\n", &sitemap_entry/1)
@@ -1341,8 +1358,7 @@ defmodule RegentsWeb.PublicDocuments do
     {["/docs/cloak"], ~D[2026-12-01]}
   ]
 
-  defp static_entry(path) when path in ["/docs/changes", "/changelog"],
-    do: {path, @changelog_date}
+  defp static_entry("/docs/changes" = path), do: {path, @changelog_date}
 
   defp static_entry(path) do
     date =
