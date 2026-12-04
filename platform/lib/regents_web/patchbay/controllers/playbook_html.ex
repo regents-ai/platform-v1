@@ -40,7 +40,7 @@ defmodule RegentsWeb.Patchbay.PlaybookHTML do
   def show(assigns) do
     ~H"""
     <div class="pbt-shell">
-      <nav class="pbt-breadcrumb" aria-label="Breadcrumb">
+      <nav class="pbt-breadcrumb rg-link-row" aria-label="Breadcrumb">
         <a href={~p"/patchbay/app"}>PATCHBAY</a>
         <span>/</span>
         <a href={~p"/patchbay/playbooks"}>PLAYBOOKS</a>

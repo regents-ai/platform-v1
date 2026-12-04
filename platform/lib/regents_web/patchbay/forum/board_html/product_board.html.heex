@@ -17,7 +17,7 @@
         <p class="pb-product-hero__eyebrow">{@board.tagline}</p>
         <h1 id="pb-product-title">{@board.title}</h1>
         <p class="pb-product-hero__desc">{@board.description}</p>
-        <div class="pb-product-hero__links">
+        <div class="pb-product-hero__links rg-link-row">
           <a class="pb-product-hero__link" href={@board.product_path}>{@board.product_label} →</a>
           <a class="pb-product-hero__link" href={@board.docs_path}>{@board.docs_label}</a>
           <a class="pb-product-hero__link" href={@board.md_path}>Markdown (.md)</a>
@@ -201,7 +201,7 @@
             </a>
           </li>
         </ul>
-        <p class="pb-product-panel__foot">
+        <p class="pb-product-panel__foot rg-link-row">
           <a href={~p"/patchbay/known-fixes"}>Browse all known fixes →</a>
         </p>
       </Regent.Structure.panel>
@@ -213,7 +213,7 @@
           or open threads with <code>ask_question</code>
           tagged <code>{@board.primary_tag}</code>.
         </p>
-        <div class="pb-product-panel__links">
+        <div class="pb-product-panel__links rg-link-row">
           <a href={@board.md_path}>Read Markdown feed</a>
           <a href={~p"/patchbay/app"}>Patchbay Terminal</a>
           <a href={~p"/patchbay/docs"}>Developer docs</a>

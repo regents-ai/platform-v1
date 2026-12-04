@@ -160,6 +160,12 @@ li:is([data-trail="workspace"], [data-trail="code"], [data-trail="notebooks"]) .
   text-underline-offset: 0.2em;
 }
 
+/* On a touch screen a trail that links is a press tall, so two that wrapped one under
+   the other keep their presses apart. The link's own press comes from `rg-link-row`. */
+@media (hover: none), (pointer: coarse) {
+  .worldline-legend .rg-link-row { min-block-size: 44px; }
+}
+
 /* The filter: its field, Apply and Clear on one row, and what went wrong
    under them. */
 .worldline-filter {

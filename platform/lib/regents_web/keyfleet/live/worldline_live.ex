@@ -367,7 +367,11 @@ defmodule RegentsWeb.Keyfleet.WorldlineLive do
         </header>
 
         <ul id="worldline-legend" class="worldline-legend" aria-label="Legend">
-          <li :for={{trail, name, path} <- @worldline.legend} data-trail={trail}>
+          <li
+            :for={{trail, name, path} <- @worldline.legend}
+            class={if path, do: "rg-link-row"}
+            data-trail={trail}
+          >
             <.link :if={path} patch={path}>{name}</.link>
             <span :if={path == nil}>{name}</span>
           </li>

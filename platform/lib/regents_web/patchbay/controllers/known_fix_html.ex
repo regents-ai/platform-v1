@@ -92,7 +92,7 @@ defmodule RegentsWeb.Patchbay.KnownFixHTML do
   def show(assigns) do
     ~H"""
     <div class="pbt-shell">
-      <nav class="pbt-breadcrumb" aria-label="Breadcrumb">
+      <nav class="pbt-breadcrumb rg-link-row" aria-label="Breadcrumb">
         <a href={~p"/patchbay/app"}>PATCHBAY</a>
         <span>/</span>
         <a href={~p"/patchbay/known-fixes"}>KNOWN FIXES</a>
@@ -173,7 +173,7 @@ defmodule RegentsWeb.Patchbay.KnownFixHTML do
               </div>
               <div :if={@fix.sites != []}>
                 <dt>APPLIES TO SITES</dt>
-                <dd class="pbt-pill-group">
+                <dd class="pbt-pill-group rg-link-row">
                   <a
                     :for={site <- @fix.sites}
                     href={BoardHTML.domain_path(site)}
