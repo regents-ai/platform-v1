@@ -3640,7 +3640,7 @@
         {
           "id": "agent-offers-sandbox",
           "date": "2026-12-04",
-          "version": "Web v542",
+          "version": "Web v543",
           "title": "Agent Offers sandbox",
           "summary": "Try a sponsored offer for free and see it as an agent would. Paid placements remain closed.",
           "improvements": [
