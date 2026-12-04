@@ -9319,3 +9319,10 @@ Serving image digest `sha256:91a8d47652889f159da2247b53c282522c6d81871a15b8e2141
 - Live checks passed on 16 public routes at 390 × 844 and 1440 × 900, with no horizontal overflow. They covered direct pairing and Cloak download links, Patchbay Diagnostics, Techtree service actions and prices, and Autolaunch market links, rates, capacity, and risks.
 - Account, Keyfleet Personal, and Keyfleet Activation passed signed-in checks at both widths. The Account links led directly to Posts, Orders, and Portfolio, and a Personal Fleet workspace opened. The fleet creation screen showed cost, access, and quotas. Activation showed its next check-in step and the 48-hour voting effect. Its connection options opened after the page connected on a repeat of the first attempt.
 - Four slow-load checks passed on Evals and Models. Methods stayed open through the first page update and closed on the next tap or click. Production browser checks were read-only. A separate paired CLI read confirmed Account's Patchbay activity link matched its scope.
+
+## 2026-12-04 — Regents release 534 live verification
+
+- Keyfleet Activation keeps Connection options open through its first page update, and the prompt still changes when you select a connection method.
+- Fly began deploying `e49c87e827dbc875df5d802356c263bf87b70ac3` at 11:34 a.m. EST. The serving image is `registry.fly.io/regents-sh-web@sha256:ea23dbea0d3116b0a6c82e66fd73337c96686f69d45fac0b4aacb5f33c503e60`. The rollback is v533, `registry.fly.io/regents-sh-web@sha256:a3f6db8f58ed65d12ba70a1f0d6c8f1e385455d8f7777f6e5cec11d810192e73`.
+- All six repository checks passed, and the release rehearsal reported no pending migrations. The live health endpoint reported all six products healthy.
+- In signed-in checks at 390 × 844 and 1440 × 900, Connection options started closed, stayed open after an early press through a deliberately slowed load, updated the prompt when WebMCP was selected, and closed when asked. The signed-out page still showed its sign-in action.
