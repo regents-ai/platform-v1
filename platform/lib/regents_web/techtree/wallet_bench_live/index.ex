@@ -275,7 +275,6 @@ defmodule RegentsWeb.Techtree.WalletBenchLive.Index do
                   <th scope="col">Status</th>
                   <th scope="col">Install</th>
                   <th scope="col">Wallet</th>
-                  <th scope="col" class="results-ledger__numeric">Model cost</th>
                 </tr>
               </thead>
               <tbody>
@@ -293,9 +292,6 @@ defmodule RegentsWeb.Techtree.WalletBenchLive.Index do
                   <td data-label="Wallet">
                     {attempt.turns |> Copy.wallet_result() |> Copy.outcome()}
                     <span :if={Copy.earlier_question?(attempt)} class="quiet">(earlier question)</span>
-                  </td>
-                  <td class="results-ledger__numeric" data-label="Model cost">
-                    {Copy.dollars(attempt.model_spend_usd)}
                   </td>
                 </tr>
               </tbody>
@@ -361,12 +357,6 @@ defmodule RegentsWeb.Techtree.WalletBenchLive.Index do
             On 7 Oct 2026 the wallet question gained one sentence asking the agent to make a wallet
             if it had none. Tests sent the earlier wording are marked “(earlier question)”, and each
             test's page shows the prompt it was sent, word for word.
-          </p>
-          <p>
-            From 14 Oct 2026 every agent pays Anthropic's lower price when it sends again the part of
-            its conversation it has already sent. Claude Code always did; the other agents could not
-            before. Their model costs from then on are lower for the same work, so compare them only
-            with tests from the same side of that date.
           </p>
         </details>
 

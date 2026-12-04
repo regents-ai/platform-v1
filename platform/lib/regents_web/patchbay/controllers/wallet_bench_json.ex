@@ -145,7 +145,6 @@ defmodule RegentsWeb.Patchbay.WalletBenchJSON do
           :successes,
           :caveat_runs,
           :proof_kind,
-          :cost_per_success_usd,
           :seconds_per_success,
           :last_run_at
         ])

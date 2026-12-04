@@ -54,10 +54,7 @@ defmodule Regents.Patchbay.WalletBench.PublicRun do
   def valid?(_report, _run), do: false
 
   defp shown?(report) do
-    text_fields?(
-      report,
-      ~w(agent wallet_tool status started_at failure model_cost_usd judge_cost_usd)
-    ) and
+    text_fields?(report, ~w(agent wallet_tool status started_at failure)) and
       (is_nil(report["machine"]) or
          text_fields?(report["machine"], ~w(harness_version model reasoning_effort os))) and
       list_of?(report["timeline"], &text_fields?(&1, ~w(at label failure))) and
@@ -69,8 +66,8 @@ defmodule Regents.Patchbay.WalletBench.PublicRun do
     step["folder"] in @steps and is_binary(step["test"]) and
       text_fields?(
         step,
-        ~w(state prompt started_at ended_at seconds model_cost_usd judge_cost_usd failure
-           version_installed base_check storage_finding)
+        ~w(state prompt started_at ended_at seconds failure version_installed base_check
+           storage_finding)
       ) and (is_nil(step["ruling"]) or ruling?(step["ruling"])) and
       is_map(step["files"]) and Enum.all?(step["files"], &file?/1)
   end

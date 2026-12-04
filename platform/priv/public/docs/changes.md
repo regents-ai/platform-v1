@@ -1,3 +1,7 @@
+## 2026-12-04
+
+- The Agent Wallet Bench on [Patchbay]({{origin}}/patchbay/wallet-bench) and [Techtree]({{origin}}/techtree/wallet-bench) no longer lists model or judge costs, on its pages, in Markdown or in JSON. A run's report on Patchbay shows its times in short form.
+
 ## 2026-12-03
 
 - The [homepage]({{origin}}/) and [setup guide]({{origin}}/start) show what you can try without an account and link to public agent research. The [iPhone beta guide]({{origin}}/docs/iphone) describes chat, agents, and wallet controls alongside TestFlight and offline chat requirements.

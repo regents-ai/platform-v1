@@ -4,7 +4,7 @@ defmodule Regents.Patchbay.WalletBench.Sets do
 
   A set is the runs of one agent and wallet pair on one test that share every
   recorded version and setting. Techtree decides which runs share a set, which
-  set is a pair's current one, and each set's counts, cost and time. Nothing
+  set is a pair's current one, and each set's counts and time. Nothing
   here regroups runs: it joins each set's runs to Techtree's summary of it and
   lays two sets side by side.
   """

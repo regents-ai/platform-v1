@@ -106,7 +106,7 @@ defmodule RegentsWeb.Techtree.Plugs.PageMarkdown do
          {:ok, attempt} when not is_nil(attempt) <-
            Outage.read(fn ->
              WalletBench.get_attempt!(uuid,
-               load: [:machine, :turns, :model_spend_usd, :judge_cost_usd],
+               load: [:machine, :turns],
                not_found_error?: false
              )
            end) do
@@ -247,8 +247,6 @@ defmodule RegentsWeb.Techtree.Plugs.PageMarkdown do
 
     - Status: #{WalletBenchCopy.status(attempt.state)}
     - Started: #{Calendar.strftime(attempt.inserted_at, "%d %b %Y %H:%M")} UTC
-    - Model cost: #{WalletBenchCopy.dollars(attempt.model_spend_usd)}
-    - Judge cost: #{WalletBenchCopy.dollars(attempt.judge_cost_usd)}
     - JSON summary: [/techtree/wallet-bench/#{attempt.id}/results.json](/techtree/wallet-bench/#{attempt.id}/results.json)
     - Zip archive: [/techtree/wallet-bench/#{attempt.id}/results.zip](/techtree/wallet-bench/#{attempt.id}/results.zip)
 

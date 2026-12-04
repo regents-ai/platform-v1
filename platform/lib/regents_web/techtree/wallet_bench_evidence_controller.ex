@@ -20,7 +20,7 @@ defmodule RegentsWeb.Techtree.WalletBenchEvidenceController do
   alias RegentsWeb.Techtree.{ExactResponse, Outage, ResultsUnreadableError}
   alias RegentsWeb.Techtree.WalletBenchCopy, as: Copy
 
-  @load [:machine, :turns, :payments, :model_spend_usd, :judge_cost_usd]
+  @load [:machine, :turns, :payments]
   @zip_downloads 4
   @file_downloads 16
 
@@ -232,8 +232,6 @@ defmodule RegentsWeb.Techtree.WalletBenchEvidenceController do
         attempt.machine &&
           Map.take(attempt.machine.manifest, ~w(harness_version model reasoning_effort os)),
       agent_address: attempt.agent_address,
-      model_cost_usd: attempt.model_spend_usd,
-      judge_cost_usd: attempt.judge_cost_usd,
       tests: Enum.map(attempt.turns, &turn_summary/1),
       timeline:
         for event <- events do
@@ -259,8 +257,6 @@ defmodule RegentsWeb.Techtree.WalletBenchEvidenceController do
       started_at: turn.started_at,
       ended_at: turn.ended_at,
       seconds: turn.wall_seconds,
-      model_cost_usd: turn.model_spend_usd,
-      judge_cost_usd: turn.judge_cost_usd,
       failure: turn.failure,
       ruling: turn.judgment && ruling(turn),
       storage_finding: storage_finding(turn.judgment),

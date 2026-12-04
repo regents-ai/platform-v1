@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 — Wallet Bench
+
+- Wallet Bench no longer lists model or judge costs. They are gone from each recorded run's report and from a set's summary, on the page, in Markdown and in JSON: a set's summary has no `cost_per_success_usd`, and a run's `report` has no `model_cost_usd` or `judge_cost_usd`.
+- A run's report shows its times in short form, such as "13 Oct 2026, 18:39 UTC".
+
 ## 2026-12-03 — Phones
 
 - The dashboard at `/patchbay/app` fits a phone screen. On a narrow screen each summary tile shows its tag under its label, so no tag runs past its tile.
