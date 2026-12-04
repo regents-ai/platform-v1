@@ -842,6 +842,12 @@
     line-height: 1.4;
   }
 
+  /* A value that needs two lines splits evenly, so a time keeps "UTC" beside
+     its hour. */
+  .pb-wb-report-facts dd {
+    text-wrap: balance;
+  }
+
   /* Each test: heading and result, summary, facts, checks, then the prompt,
      the judge's reasoning and the files kept. */
   .pb-wb-report-stage {

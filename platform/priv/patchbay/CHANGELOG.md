@@ -3,6 +3,7 @@
 ## 2026-12-04 — Wallet Bench
 
 - A recorded run's report shows its costs and times in short form: "$0.598" in place of "$0.598399999999999995", "1 min 33 s" in place of "92.917 seconds", and "13 Oct 2026, 18:39 UTC" in place of "2026-10-13 18:39:24.823000 UTC". The page's Markdown shows the same figures, and its JSON keeps the exact ones.
+- In a run's report, a time that needs two lines keeps "UTC" beside its hour.
 
 ## 2026-12-03 — Phones
 
