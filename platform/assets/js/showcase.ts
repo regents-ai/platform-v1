@@ -63,8 +63,10 @@ const Showcase = {
       root.style.colorScheme = mode
       this.el.removeAttribute("style")
       const themeTokens = tokens[`:root[data-brand="${brand}"][data-theme="${mode}"]`]
+      // The wrapper pins the design system's own look. The field text floor follows the
+      // device, not the look, so it stays with the page.
       Object.entries({...tokens[":root"], ...themeTokens}).forEach(([key, value]) =>
-        !key.startsWith("--rg-") && this.el.style.setProperty(key, value),
+        !key.startsWith("--rg-") && key !== "--field-text-floor" && this.el.style.setProperty(key, value),
       )
       colorKeys.forEach((key) => {
         root.style.setProperty(`--color-${key}`, palette[key])

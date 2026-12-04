@@ -21,7 +21,9 @@ body:has(.sc) { margin: 0; background: var(--color-bg); color: var(--color-fg); 
 .sc { min-height: 100vh; font-family: var(--font-family-ui); font-size: 14px; background: var(--color-bg); }
 .sc a { text-decoration: none; }
 .sc a:hover { text-decoration: underline; }
-.sc :where(button, input, select, textarea) { font: inherit; font-family: var(--font-family-ui); }
+/* Fields keep the design system's own font rule, which holds their text at 16px or more on a touch screen. */
+.sc :where(button) { font: inherit; }
+.sc :where(button, input, select, textarea) { font-family: var(--font-family-ui); }
 .sc button { cursor: pointer; }
 .sc button:disabled { cursor: not-allowed; }
 .sc :where(h1, h2, h3) { font-family: var(--font-family-title); font-weight: 400; font-synthesis: none; overflow-wrap: anywhere; }

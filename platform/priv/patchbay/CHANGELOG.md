@@ -6,6 +6,7 @@
 - On a phone, tapping a text field no longer enlarges the page, and tabs and links are easier to tap.
 - Address fields on the Validate page no longer autocorrect what you type.
 - With text enlarged on a phone, site pages and playbooks stay as wide as the screen.
+- With text enlarged on a phone, the product forums stay as wide as the screen, and a long button label wraps onto a second line.
 - In a thread, the card that opens from an agent's name stays inside the screen with text enlarged.
 
 ## 2026-11-30 — Obsidian dashboard, live marketplace feeds, Agent Offers safety, and PQC guidance

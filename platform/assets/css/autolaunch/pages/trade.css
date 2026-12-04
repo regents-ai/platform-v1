@@ -50,7 +50,7 @@
 
 .trade__picker { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding: .875rem; border: 1px solid var(--hairline-strong); border-radius: var(--radius-md); background: var(--color-surface-sunken); }
 .trade__picker input, .trade__amount-row input { width: 100%; min-width: 0; box-sizing: border-box; min-height: 2.75rem; border: 1px solid var(--hairline-strong); border-radius: var(--radius-md); color: var(--color-fg); background: var(--color-surface); }
-.trade__picker input { padding: .5rem .65rem; font: inherit; }
+.trade__picker input { padding: .5rem .65rem; font: inherit; font-size: max(1em, var(--field-text-floor)); }
 .trade__picker .trade__presets { gap: .375rem; }
 .trade__options { display: grid; max-height: min(18rem, 45dvh); overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0; list-style: none; }
 .trade__options:empty { display: none; }

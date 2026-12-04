@@ -66,6 +66,7 @@
 .gallery-jump input {
   width: 9rem;
   font: inherit;
+  font-size: max(1em, var(--field-text-floor));
 }
 
 .gallery-filter {
@@ -255,10 +256,4 @@
   .gallery-jump input { width: 6.5rem; }
   .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-}
-
-/* Outside the layer, so it wins over the shared button's one-line label: a long
-   button name wraps inside its panel on a narrow phone. */
-.gallery-actions .rg-button {
-  white-space: normal;
 }

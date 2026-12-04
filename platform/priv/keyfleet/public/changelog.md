@@ -6,6 +6,7 @@ Changes to Keyfleet, newest first.
 
 - Classic fleet tabs keep the underline beneath the selected tab when they wrap. You can open another tab as soon as you return from a notebook.
 - On a phone, tapping a text field no longer enlarges the page. The Influencer form fits inside its card, and long button labels on the Influencer and Trading pages show in full. The proposal form's website and image fields open the web-address keyboard.
+- With text enlarged on a phone, the Automations page stays as wide as the screen.
 
 ## 30 November 2026
 

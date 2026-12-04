@@ -65,11 +65,6 @@
   padding-block-start: 0.5rem;
 }
 
-/* A long button name wraps inside its panel on a narrow phone. */
-.product-actions .rg-button {
-  white-space: normal;
-}
-
 /* Screenshot: one image per theme, the other stays out of the page. */
 
 .product-shot {

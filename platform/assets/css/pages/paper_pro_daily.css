@@ -235,8 +235,6 @@
 }
 
 .paper-daily__actions .rg-button {
-  max-inline-size: 100%;
-  white-space: normal;
   text-align: start;
 }
 

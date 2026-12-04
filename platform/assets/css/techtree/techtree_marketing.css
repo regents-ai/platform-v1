@@ -32,7 +32,12 @@
   letter-spacing: -.015em; text-wrap: pretty;
 }
 .mk-opening__more { max-width: 38rem; margin-top: var(--space-2); color: var(--color-fg-muted); text-wrap: pretty; }
-.mk-opening__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+.mk-opening__actions { display: flex; flex-wrap: wrap; justify-self: stretch; gap: var(--space-2); margin-top: var(--space-4); container-type: inline-size; }
+/* The longest label fits its button while the row is 15em wide or more, which is down to a 360px
+   screen at ordinary text size, and keeps one line there. In a narrower row it wraps. */
+@container (inline-size >= 15em) {
+  .mk-opening__actions > .rg-button { white-space: nowrap; }
+}
 .mk-opening__note { max-width: 38rem; margin-top: var(--space-3); color: var(--color-fg-muted); font-size: .875rem; }
 .mk-opening__note a { color: var(--color-fg); }
 /* Each link in the row is its own press, so its line is a full 24 pixels. */
@@ -220,6 +225,9 @@
 @media (max-width: 63.99rem) {
   .mk-opening--picture { grid-template-columns: minmax(0, 1fr); }
   .mk-opening__picture { display: none; }
+  /* With no picture beside it the copy is as wide as its block and no wider, so a word or a
+     button too long for a phone with enlarged text breaks or wraps inside the block. */
+  .mk-opening__copy { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 47.99rem) {
   .mk-opening { padding-inline: var(--space-3); }

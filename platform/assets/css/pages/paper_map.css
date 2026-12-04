@@ -372,6 +372,7 @@
     background: transparent;
     color: inherit;
     font: inherit;
+    font-size: max(1em, var(--field-text-floor));
   }
 
   .paper-map__search input:focus { outline: none; }

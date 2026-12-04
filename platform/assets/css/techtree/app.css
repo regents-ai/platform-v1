@@ -9,9 +9,9 @@
 
 body, h1, h2, h3, h4, h5, h6, p, dl, dd, ul, ol, figure, blockquote { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
-button, input, textarea, select { font: inherit; font-family: var(--font-family-ui); }
-/* A field that takes its text size from the page around it keeps the touch-screen floor. */
-input, textarea, select { font-size: max(1em, var(--field-text-floor)); }
+/* Fields are left to the design system's base rule, which also keeps their text at 16px or more on a touch screen. */
+button { font: inherit; }
+button, input, textarea, select { font-family: var(--font-family-ui); }
 img, svg { display: block; max-width: 100%; }
 /* Not important, so an item the page hides can still fade out while it leaves. */
 [hidden] { display: none; }

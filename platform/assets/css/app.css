@@ -79,19 +79,11 @@ body {
   line-height: 1.5;
 }
 
+/* Fields are left to the design system's base rule, which also keeps their text at
+   16px or more on a touch screen. */
 button,
-a,
-input,
-select,
-textarea {
+a {
   font: inherit;
-}
-
-/* A field that takes its text size from the page around it keeps the touch-screen floor. */
-input,
-select,
-textarea {
-  font-size: max(1em, var(--field-text-floor));
 }
 
 button, input, select, textarea {
@@ -146,33 +138,6 @@ h6 {
    button reads as the shared secondary button and a bare field as the shared
    field: rounded, filled, edged in the strong border, 44px tall. */
 @layer regents-base {
-  /* A phone enlarges the whole page when a tapped field's text is under 16px. A field
-     with smaller text of its own sets `font-size: max(<its size>, var(--field-text-floor))`:
-     no floor where a mouse leads, 16px on a touch screen. */
-  :root {
-    --field-text-floor: 0px;
-  }
-
-  @media (hover: none), (pointer: coarse) {
-    :root {
-      --field-text-floor: 16px;
-    }
-  }
-
-  /* A phone turned on its side keeps the type sizes the page set. */
-  html {
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
-  }
-
-  /* Holding a finger on a button presses it; it never selects the label. */
-  button,
-  [role="button"] {
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
-  }
-
   button:not(.rg-button),
   input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]),
   select,

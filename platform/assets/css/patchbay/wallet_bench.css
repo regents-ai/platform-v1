@@ -100,7 +100,7 @@
   }
 
   .pb-wb-filter > summary {
-    font-size: var(--pb-fs-sm);
+    font-size: max(var(--pb-fs-sm), var(--field-text-floor));
   }
 
   .pb-wb-filter form {
