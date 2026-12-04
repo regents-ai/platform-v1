@@ -1,0 +1,221 @@
+defmodule RegentsWeb.Techtree.Journey.Demo do
+  @moduledoc """
+  The demo that closes Techtree's journey: each published comparison as a choice, and
+  the chosen one's final test case by case on a board, where any case can be picked.
+
+  The component holds the chosen comparison and the picked case, and always renders
+  the finished, true board. The `TechtreeDemo` hook only replays the final test toward
+  it, so a patch that lands mid-replay ends on the truth.
+  """
+
+  use Phoenix.LiveComponent
+
+  alias RegentsWeb.Components.Journey
+  alias RegentsWeb.Techtree.TrainCopy
+
+  @impl true
+  def update(%{reading: %{comparisons: comparisons, told: told}} = assigns, socket) do
+    [first | _] = told.cases
+
+    {:ok,
+     socket
+     |> assign(id: assigns.id, comparisons: comparisons)
+     |> assign_new(:chosen, fn -> told end)
+     |> assign_new(:picked, fn -> first end)}
+  end
+
+  @impl true
+  def handle_event("choose", %{"slug" => slug}, socket) do
+    case Enum.find(socket.assigns.comparisons, &(&1.slug == slug)) do
+      nil ->
+        {:noreply, socket}
+
+      chosen when chosen.slug == socket.assigns.chosen.slug ->
+        {:noreply, socket}
+
+      %{cases: [first | _]} = chosen ->
+        {:noreply, assign(socket, chosen: chosen, picked: first)}
+    end
+  end
+
+  def handle_event("pick", %{"case" => id}, socket) do
+    case Enum.find(socket.assigns.chosen.cases, &(&1.id == id)) do
+      nil -> {:noreply, socket}
+      picked -> {:noreply, assign(socket, picked: picked)}
+    end
+  end
+
+  def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <section id={@id} class="section journey ttj-palette ttj-demo" aria-labelledby={"#{@id}-title"}>
+      <div class="shead">
+        <p class="eyebrow">Skills</p>
+        <h2 class="shead__title" id={"#{@id}-title"}>Demonstrations</h2>
+        <p class="shead__lede">
+          See how revised public Skills performed on cases we held back for the final test.
+        </p>
+      </div>
+
+      <form class="ttj-picks" phx-change="choose" phx-submit="choose" phx-target={@myself}>
+        <fieldset class="ttj-picks__set">
+          <legend class="visually-hidden">Skill</legend>
+          <label
+            :for={comparison <- @comparisons}
+            class="ttj-pick"
+            data-chosen={comparison.slug == @chosen.slug}
+          >
+            <input
+              class="visually-hidden"
+              type="radio"
+              name="slug"
+              value={comparison.slug}
+              checked={comparison.slug == @chosen.slug}
+            />
+            <span class="ttj-pick__name">{comparison.skill.name}</span>
+            <span class="ttj-pick__figures">
+              <span class="ttj-pick__figure">
+                <span class="label">Original</span>
+                <strong>{TrainCopy.percent(comparison.final.original)}</strong>
+              </span>
+              <span class="ttj-pick__figure">
+                <span class="label">Revised</span>
+                <strong>{TrainCopy.percent(comparison.final.improved)}</strong>
+              </span>
+            </span>
+            <span class="chip chip--on">{TrainCopy.verdict_name(comparison)}</span>
+          </label>
+        </fieldset>
+      </form>
+
+      <div
+        id={"#{@id}-board"}
+        class="ttj-board"
+        phx-hook="TechtreeDemo"
+        data-slug={@chosen.slug}
+      >
+        <div class="ttj-board__test">
+          <svg
+            class="ttj-board__wire"
+            viewBox="0 0 100 4"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <Journey.wire name="attempts" d="M0 2 H100" comet />
+          </svg>
+          <div class="ttj-cases" role="group" aria-label="Final-test cases">
+            <button
+              :for={test_case <- @chosen.cases}
+              type="button"
+              class="ttj-case"
+              data-change={test_case.change}
+              aria-pressed={to_string(test_case.id == @picked.id)}
+              aria-label={case_name(test_case, @chosen.repeats)}
+              phx-click="pick"
+              phx-value-case={test_case.id}
+              phx-target={@myself}
+            >
+              <span class="ttj-case__row">
+                <span
+                  :for={attempt <- 1..@chosen.repeats}
+                  class={["ttj-case__pip", attempt <= test_case.original && "ttj-case__pip--on"]}
+                ></span>
+              </span>
+              <span class="ttj-case__row ttj-case__row--revised">
+                <span
+                  :for={attempt <- 1..@chosen.repeats}
+                  class={["ttj-case__pip", attempt <= test_case.improved && "ttj-case__pip--on"]}
+                ></span>
+              </span>
+            </button>
+          </div>
+          <p class="ttj-picked" aria-live="polite">
+            <code class="ttj-picked__id">{@picked.id}</code>
+            <span class="ttj-picked__figures">
+              <span>Original {TrainCopy.solved(@picked.original, @chosen.repeats)}</span>
+              <span>Revised {TrainCopy.solved(@picked.improved, @chosen.repeats)}</span>
+              <span class="ttj-picked__change" data-change={@picked.change}>
+                {TrainCopy.change(@picked)}
+              </span>
+            </span>
+          </p>
+          <button type="button" class="btn btn--secondary ttj-replay" data-replay>
+            <Regent.Icons.icon name="rotate-ccw" class="icon" /> Replay
+          </button>
+        </div>
+
+        <div class="ttj-board__summaries">
+          <div
+            :for={comparison <- @comparisons}
+            class="ttj-summary"
+            data-shown={comparison.slug == @chosen.slug}
+          >
+            <div class="ttj-summary__figures">
+              <div class="ttj-summary__figure">
+                <span class="label">Original</span>
+                <strong data-count>{TrainCopy.percent(comparison.final.original)}</strong>
+                <span>{TrainCopy.count(comparison.final.original)}</span>
+              </div>
+              <div class="ttj-summary__figure">
+                <span class="label">Revised</span>
+                <strong data-count>{TrainCopy.percent(comparison.final.improved)}</strong>
+                <span>{TrainCopy.count(comparison.final.improved)}</span>
+              </div>
+            </div>
+            <p class="ttj-summary__changes">{TrainCopy.changes(comparison)}</p>
+            <p class="ttj-summary__line">
+              {comparison.skill.maker}’s public Skill, on {comparison.split.final} final-test cases asked {comparison.repeats} times each.
+            </p>
+            <p class="chip chip--on ttj-summary__verdict" data-lit>
+              <Journey.lit />{TrainCopy.verdict_name(comparison)}
+            </p>
+            <p class="ttj-summary__sentence">{outcome(comparison)}</p>
+            <div class="ttj-summary__links">
+              <a class="go" href={"/techtree/train/#{comparison.slug}"}>
+                Result <Regent.Icons.icon name="arrow-right" class="icon" />
+              </a>
+              <a
+                class="go"
+                href={comparison.skill.github_url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub<span class="visually-hidden">, opens in a new tab</span>
+                <Regent.Icons.icon name="arrow-up-right" class="icon" />
+              </a>
+              <a
+                class="go"
+                href={comparison.skill.skills_sh_url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                skills.sh<span class="visually-hidden">, opens in a new tab</span>
+                <Regent.Icons.icon name="arrow-up-right" class="icon" />
+              </a>
+            </div>
+          </div>
+          <a class="go ttj-board__all" href="/techtree/results">
+            All results <Regent.Icons.icon name="arrow-right" class="icon" />
+          </a>
+        </div>
+      </div>
+    </section>
+    """
+  end
+
+  # Every comparison shown here is Improved, so the outcome needs only who improved
+  # the Skill and by how many attempts.
+  defp outcome(%{final: %{original: original, improved: improved}} = comparison),
+    do:
+      "#{improver(comparison)} solved #{improved.solved - original.solved} more attempts than the original."
+
+  defp improver(%{selected: :rewrite}), do: "The Techtree rewrite"
+  defp improver(comparison), do: TrainCopy.revision(comparison)
+
+  defp case_name(test_case, repeats),
+    do:
+      "#{test_case.id}: Original #{TrainCopy.solved(test_case.original, repeats)}, " <>
+        "Revised #{TrainCopy.solved(test_case.improved, repeats)}"
+end

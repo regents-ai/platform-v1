@@ -14,6 +14,7 @@ defmodule RegentsWeb.MarketingProductLive do
   alias RegentsWeb.Components.PatchbayTerminalTour
   alias RegentsWeb.PatchbayTerminalReadings
   alias RegentsWeb.PublicDocuments
+  alias RegentsWeb.Techtree.Journey, as: TechtreeJourney
 
   @impl true
   def mount(_params, session, socket) do
@@ -36,6 +37,7 @@ defmodule RegentsWeb.MarketingProductLive do
       )
       |> assign(PublicDocuments.page(product_path(product)))
       |> maybe_assign_patchbay_readings(product)
+      |> maybe_assign_techtree_journey(product)
       |> maybe_assign_product_structured_data(product, cloak_checksums)
       |> maybe_refresh_cloak_stars(cloak_route?)
       |> maybe_refresh_cloak_release(product)
@@ -47,6 +49,60 @@ defmodule RegentsWeb.MarketingProductLive do
     do: assign(socket, :readings, PatchbayTerminalReadings.read())
 
   defp maybe_assign_patchbay_readings(socket, _product), do: socket
+
+  # The comparisons Techtree's scroll journey and its closing demo draw.
+  defp maybe_assign_techtree_journey(socket, :techtree),
+    do: assign(socket, :journey, TechtreeJourney.reading())
+
+  defp maybe_assign_techtree_journey(socket, _product), do: socket
+
+  # Techtree's product cards, each with its picture in /images/value-cards/techtree.
+  defp techtree_cards do
+    [
+      %{
+        picture: "compare",
+        name: "Skills",
+        line: "Improve how an existing agent handles a particular workflow.",
+        action: "See Skills",
+        href: "/techtree/services/skills"
+      },
+      %{
+        picture: "check",
+        name: "Evals",
+        line: "Build a reliable test for whether agents can do this job.",
+        action: "See Evals",
+        href: "/techtree/services/evals"
+      },
+      %{
+        picture: "repo",
+        name: "Environments",
+        line: "Turn your workflow into repeatable practice for agents.",
+        action: "See Environments",
+        href: "/techtree/services/environments"
+      },
+      %{
+        picture: "train",
+        name: "Models",
+        line: "A smaller model for the work you repeat.",
+        action: "See Models",
+        href: "/techtree/services/models"
+      },
+      %{
+        picture: "watch",
+        name: "Security",
+        line: "Find and fix the security weaknesses that matter, once or every month.",
+        action: "See Security",
+        href: "/techtree/services/security"
+      },
+      %{
+        picture: "wallet",
+        name: "Wallet Bench",
+        line: "See which coding agents can set up which wallet tools safely.",
+        action: "See scores",
+        href: "/techtree/wallet-bench"
+      }
+    ]
+  end
 
   defp maybe_assign_product_structured_data(socket, :autolaunch, _checksums),
     do: assign(socket, :structured_data, PublicDocuments.structured_data("/autolaunch"))
@@ -224,6 +280,9 @@ defmodule RegentsWeb.MarketingProductLive do
             </div>
           </section>
 
+          <TechtreeJourney.story reading={@journey} />
+          <.live_component module={TechtreeJourney.Demo} id="demonstrations" reading={@journey} />
+
           <section class="section" id="services" aria-labelledby="services-title">
             <div class="shead">
               <h2 class="shead__title" id="services-title">Services</h2>
@@ -367,198 +426,25 @@ defmodule RegentsWeb.MarketingProductLive do
                 </a>
               </div>
             </div>
-          </section>
-
-          <section class="section" id="demonstrations" aria-labelledby="demonstrations-title">
-            <div class="shead">
-              <p class="eyebrow">Skills</p>
-              <h2 class="shead__title" id="demonstrations-title">Demonstrations</h2>
-              <p class="shead__lede">
-                See how revised public Skills performed on cases we held back for the final test.
-              </p>
-            </div>
-            <ul class="results">
-              <li class="result">
-                <h3 class="result__name">React Best Practices</h3>
-                <p class="result__line">
-                  Vercel’s public Skill, on 37 final-test cases asked 3 times each.
-                </p>
-                <div class="tallies">
-                  <div class="tally">
-                    <span class="label muted">Original</span>
-                    <span class="tally__figure">54%</span>
-                  </div>
-                  <div class="tally">
-                    <span class="label muted">Revised</span>
-                    <span class="tally__figure">51%</span>
-                  </div>
+            <ul class="highlights">
+              <li :for={card <- techtree_cards()} class="highlight">
+                <img
+                  class="highlight__picture"
+                  src={"/images/value-cards/techtree/#{card.picture}.webp"}
+                  alt=""
+                  width="600"
+                  height="600"
+                  loading="lazy"
+                />
+                <div class="highlight__words">
+                  <h3 class="highlight__title">{card.name}</h3>
+                  <p class="highlight__line">{card.line}</p>
                 </div>
-                <p class="chip">Inconclusive</p>
-                <p class="result__sentence">
-                  The change did not help. The plain rewrite solved 3 fewer attempts than the original. The test did not establish a difference between the two versions.
-                </p>
-                <div class="result__links">
-                  <a class="go" href="/techtree/train/react-best-practices-nemotron-3-nano-4b">
-                    Result <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
-                  </a>
-                  <a
-                    class="go"
-                    href="https://github.com/vercel-labs/agent-skills/tree/dc8367e6f91c022d83361f03c3313fa05e848ee5/skills/react-best-practices"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    GitHub<span class="visually-hidden">, opens in a new tab</span>
-                    <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg>
-                  </a>
-                  <a
-                    class="go"
-                    href="https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practices"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    skills.sh<span class="visually-hidden">, opens in a new tab</span>
-                    <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg>
-                  </a>
-                </div>
-              </li>
-              <li class="result">
-                <h3 class="result__name">Dependabot</h3>
-                <p class="result__line">
-                  GitHub’s public Skill, on 38 final-test cases asked 3 times each.
-                </p>
-                <div class="tallies">
-                  <div class="tally">
-                    <span class="label muted">Original</span>
-                    <span class="tally__figure">35%</span>
-                  </div>
-                  <div class="tally">
-                    <span class="label muted">Revised</span>
-                    <span class="tally__figure">81%</span>
-                  </div>
-                </div>
-                <p class="chip chip--on">Improved</p>
-                <p class="result__sentence">
-                  Microsoft’s SkillOpt revision solved 52 more attempts than the original, more than chance explains.
-                </p>
-                <div class="result__links">
-                  <a class="go" href="/techtree/train/dependabot-nemotron-3-nano-4b">
-                    Result <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
-                  </a>
-                  <a
-                    class="go"
-                    href="https://github.com/github/awesome-copilot/tree/9fd4597c60d7ca3c290fe8d142797e96f1d306f8/skills/dependabot"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    GitHub<span class="visually-hidden">, opens in a new tab</span>
-                    <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg>
-                  </a>
-                  <a
-                    class="go"
-                    href="https://skills.sh/github/awesome-copilot/dependabot"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    skills.sh<span class="visually-hidden">, opens in a new tab</span>
-                    <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg>
-                  </a>
-                </div>
-              </li>
-              <li class="result">
-                <h3 class="result__name">Gitmoji</h3>
-                <p class="result__line">
-                  GitHub’s public Skill, on 39 final-test cases asked 3 times each.
-                </p>
-                <div class="tallies">
-                  <div class="tally">
-                    <span class="label muted">Original</span>
-                    <span class="tally__figure">68%</span>
-                  </div>
-                  <div class="tally">
-                    <span class="label muted">Revised</span>
-                    <span class="tally__figure">85%</span>
-                  </div>
-                </div>
-                <p class="chip chip--on">Improved</p>
-                <p class="result__sentence">
-                  The plain rewrite solved 20 more attempts than the original, more than chance explains.
-                </p>
-                <div class="result__links">
-                  <a class="go" href="/techtree/train/gitmoji-nemotron-3-nano-4b">
-                    Result <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
-                  </a>
-                  <a
-                    class="go"
-                    href="https://github.com/github/awesome-copilot/tree/541d8f04995bdd454bbaea0c215c2a8ef7f21935/skills/gitmoji"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    GitHub<span class="visually-hidden">, opens in a new tab</span>
-                    <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg>
-                  </a>
-                  <a
-                    class="go"
-                    href="https://skills.sh/github/awesome-copilot/gitmoji"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    skills.sh<span class="visually-hidden">, opens in a new tab</span>
-                    <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg>
-                  </a>
-                </div>
+                <a class="go" href={card.href}>
+                  {card.action} <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                </a>
               </li>
             </ul>
-          </section>
-
-          <section class="section" id="process" aria-labelledby="process-title">
-            <div class="shead">
-              <h2 class="shead__title" id="process-title">Process</h2>
-              <p class="shead__lede">Every project runs in the same six steps.</p>
-            </div>
-            <ol class="steps steps--three">
-              <li class="step">
-                <span class="step__index">01</span>
-                <h3 class="step__title">Intake</h3>
-                <p class="step__line">
-                  You bring real examples of the work, and the failures you already know about.
-                </p>
-              </li>
-              <li class="step">
-                <span class="step__index">02</span>
-                <h3 class="step__title">Success</h3>
-                <p class="step__line">
-                  We agree what better means, how it is scored and the budget cap, before anything runs.
-                </p>
-              </li>
-              <li class="step">
-                <span class="step__index">03</span>
-                <h3 class="step__title">Baseline</h3>
-                <p class="step__line">
-                  We measure what you run today, several times over, and set the cases for the final test aside.
-                </p>
-              </li>
-              <li class="step">
-                <span class="step__index">04</span>
-                <h3 class="step__title">Improve</h3>
-                <p class="step__line">
-                  We make one change, to a Skill, an eval, an environment or a model, within the limits agreed up front.
-                </p>
-              </li>
-              <li class="step">
-                <span class="step__index">05</span>
-                <h3 class="step__title">Final test</h3>
-                <p class="step__line">
-                  We test the revision on held-out cases using the same setup as the baseline.
-                </p>
-              </li>
-              <li class="step">
-                <span class="step__index">06</span>
-                <h3 class="step__title">Handover</h3>
-                <p class="step__line">
-                  You keep the result, a report of what changed and what it costs to run, and one command that reruns the test.
-                </p>
-              </li>
-            </ol>
           </section>
 
           <section class="section" id="built-on" aria-labelledby="built-on-title">

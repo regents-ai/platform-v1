@@ -1,0 +1,445 @@
+/* The scroll journey a product page tells after its hero (RegentsWeb.Components.Journey):
+   numbered chapters of words beside one sticky stage that holds the product's picture.
+   Each chapter's words stay on their line until the next chapter pushes them on; the
+   last runs a stage longer, so its words stay to the end. On a phone, and on a tablet
+   held upright, the stage sticks under the bar and the words pass beneath it.
+
+   A product sets its colours and its picture's size on its own section class. The
+   picture is drawn at that size and scaled to fit the stage, so every screen shows the
+   same picture. The page draws the whole picture; that is what shows at the top of the
+   scroll, for the first chapter, and without script. For less motion the product draws
+   each later chapter's still under `.journey:not([data-scrub])[data-chapter="2"]`, and
+   so on: the hook names the chapter in view, and sets data-scrub while the scroll moves
+   the picture itself.
+
+   The light is the same everywhere: wires, comets, streams, lit rims and small cubes,
+   coloured only by the section's --journey-* colours. Only transform, opacity and the
+   stroke dash ever move. Scoped to :root[data-marketing]. */
+
+@scope (:root[data-marketing]) {
+  /* The section is the container its stacked stage measures its width against. */
+  .journey {
+    container-type: inline-size;
+    --journey-ground: var(--color-surface);
+    --journey-panel: color-mix(in oklch, var(--color-fg) 5%, var(--color-surface));
+    --journey-ink: var(--color-fg);
+    --journey-muted: var(--color-fg-muted);
+    --journey-accent: var(--color-accent);
+    --journey-good: var(--color-success);
+    --journey-bad: var(--color-error);
+    --journey-warn: var(--color-warning);
+    --journey-picture-w: 48rem;
+    --journey-picture-h: 36rem;
+
+    /* The line things are drawn in, the head of the light, and the rim it lights. */
+    --journey-line: color-mix(in oklch, var(--journey-ink) 18%, transparent);
+    --journey-hot: light-dark(color-mix(in oklch, var(--journey-accent) 70%, black),
+      color-mix(in oklch, var(--journey-accent) 45%, white));
+    --journey-rim: conic-gradient(from -15deg in oklch, var(--journey-accent), var(--journey-hot) 18%,
+      var(--journey-accent) 36%, color-mix(in oklch, var(--journey-accent) 40%, transparent) 68%, var(--journey-accent));
+
+    --journey-top: calc(var(--bar-h) + var(--space-3));
+    --journey-stage-pad: 0px;
+    --journey-stage-h: calc(100svh - var(--journey-top) - var(--space-4));
+    --journey-copy-top: var(--journey-top);
+    --journey-chapter-h: 80svh;
+    --journey-tail: var(--journey-stage-h);
+  }
+
+  /* The picture takes two thirds of the row, so its smallest words still read beside
+     the chapter's on a small laptop. */
+  .journey__track {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--space-6);
+  }
+  .journey__chapters {
+    display: grid;
+    align-content: start;
+    min-inline-size: 0;
+  }
+  .journey__chapter {
+    min-block-size: var(--journey-chapter-h);
+  }
+  .journey__chapter:last-child {
+    min-block-size: calc(var(--journey-chapter-h) + var(--journey-tail));
+  }
+  .journey__copy {
+    position: sticky;
+    inset-block-start: var(--journey-copy-top);
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+    max-inline-size: 30rem;
+    transition: opacity var(--duration-slow) var(--ease-out);
+  }
+  .journey__title {
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .journey__body {
+    display: grid;
+    gap: var(--space-2);
+    max-inline-size: 36ch;
+    color: var(--color-fg-muted);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+
+  /* The words of the chapter in view stand out; the others wait, quieter. */
+  @media (scripting: enabled) {
+    .journey__copy {
+      opacity: 0.32;
+    }
+    .journey[data-chapter="1"] .journey__chapter[data-chapter="1"] > .journey__copy,
+    .journey[data-chapter="2"] .journey__chapter[data-chapter="2"] > .journey__copy,
+    .journey[data-chapter="3"] .journey__chapter[data-chapter="3"] > .journey__copy,
+    .journey[data-chapter="4"] .journey__chapter[data-chapter="4"] > .journey__copy,
+    .journey[data-chapter="5"] .journey__chapter[data-chapter="5"] > .journey__copy,
+    .journey[data-chapter="6"] .journey__chapter[data-chapter="6"] > .journey__copy,
+    .journey[data-chapter="7"] .journey__chapter[data-chapter="7"] > .journey__copy,
+    .journey[data-chapter="8"] .journey__chapter[data-chapter="8"] > .journey__copy {
+      opacity: 1;
+    }
+  }
+
+  /* The stage stands where the picture rests; the window inside it is the panel, the
+     picture's size times its fit. tan(atan2(a, b)) divides one length by another. */
+  .journey__stage {
+    --journey-fit: min(1, tan(atan2(100cqi, var(--journey-picture-w))),
+      tan(atan2(100cqb, var(--journey-picture-h))));
+    container-type: size;
+    position: sticky;
+    inset-block-start: var(--journey-top);
+    align-self: start;
+    box-sizing: border-box;
+    block-size: calc(var(--journey-stage-h) + 2 * var(--journey-stage-pad));
+    padding-block: var(--journey-stage-pad);
+    min-inline-size: 0;
+  }
+  .journey__window {
+    position: absolute;
+    inset-block-start: var(--journey-stage-pad);
+    inset-inline-start: 50%;
+    inline-size: calc(var(--journey-picture-w) * var(--journey-fit));
+    block-size: calc(var(--journey-picture-h) * var(--journey-fit));
+    translate: -50% 0;
+    overflow: clip;
+    border-radius: var(--radius-lg);
+    background: var(--journey-ground);
+    box-shadow: var(--shadow-md);
+    color: var(--journey-ink);
+  }
+  .journey__window::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--journey-line);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .journey__picture {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: var(--journey-picture-w);
+    block-size: var(--journey-picture-h);
+    transform-origin: 0 0;
+    scale: var(--journey-fit);
+  }
+
+  /* On a phone, and on a tablet held upright, the stage sticks under the bar, as wide as
+     the section at the picture's own proportions but never taller than the picture, and
+     the words pass beneath it. */
+  @media (max-width: 48rem), (max-width: 64rem) and (orientation: portrait) {
+    .journey {
+      --journey-top: var(--bar-h);
+      --journey-stage-pad: var(--space-2);
+      --journey-stage-h: min(50svh, var(--journey-picture-h),
+        calc(100cqi * tan(atan2(var(--journey-picture-h), var(--journey-picture-w)))));
+      --journey-copy-top: calc(var(--journey-top) + var(--journey-stage-h) + 2 * var(--journey-stage-pad) + var(--space-2));
+      --journey-chapter-h: 70svh;
+      --journey-tail: 40svh;
+    }
+    .journey__track {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    .journey__stage {
+      order: -1;
+      z-index: 1;
+      background: var(--color-bg);
+    }
+    .journey__chapters {
+      padding-block-start: var(--space-2);
+    }
+  }
+
+  /* Without script nothing follows the scroll: the stage shows the whole picture where
+     it stands, still the box its window is placed in, and the words sit together beside it. */
+  @media (scripting: none) {
+    .journey__stage {
+      position: relative;
+      inset-block-start: auto;
+    }
+    .journey__copy {
+      position: static;
+    }
+    .journey__chapters {
+      gap: var(--space-6);
+    }
+    .journey__chapter,
+    .journey__chapter:last-child {
+      min-block-size: 0;
+    }
+  }
+
+  /* A wire is an SVG path with pathLength="100", so a dash of 100 is the whole wire. */
+  .journey-wire {
+    fill: none;
+    stroke: var(--journey-line);
+    stroke-width: 1.25;
+    vector-effect: non-scaling-stroke;
+  }
+  /* A wire that carries the light for good. */
+  .journey-wire--lit {
+    stroke: var(--journey-accent);
+    stroke-width: 1.5;
+  }
+  /* The light, unseen at rest. A comet is three copies of its wire's path, marked
+     data-comet with the wire's name and moved together: a sparse wake, a denser tail
+     and a short hot head with round caps. The trace fills the wire behind the head and
+     fades once the comet has passed. */
+  .journey-trace,
+  .journey-comet {
+    fill: none;
+    opacity: 0;
+    vector-effect: non-scaling-stroke;
+  }
+  .journey-trace {
+    stroke: var(--journey-accent);
+    stroke-width: 1.5;
+    stroke-dasharray: 200 200;
+  }
+  .journey-comet {
+    stroke-linecap: round;
+  }
+  .journey-comet--wake {
+    stroke: color-mix(in oklch, var(--journey-accent) 55%, transparent);
+    stroke-width: 1.75;
+    stroke-dasharray: 1 1.6 1.4 1.4 2 1.2 2.6 1 3 200;
+    stroke-dashoffset: 16;
+  }
+  .journey-comet--tail {
+    stroke: var(--journey-accent);
+    stroke-width: 2.5;
+    stroke-dasharray: 3 0.6 9 200;
+    stroke-dashoffset: 13;
+  }
+  .journey-comet--head {
+    stroke: var(--journey-hot);
+    stroke-width: 4;
+    stroke-dasharray: 4 200;
+    stroke-dashoffset: 4;
+  }
+
+  /* A stream: a fixed grid of tiny lights over one long strip of pulses, the strip
+     (.journey-flow) the only thing that moves, so the light flows through the grid
+     while the grid stands still. The stream fades out toward its end. At rest the
+     strip is parked and the grid shows a still spread of the light. */
+  .journey-stream {
+    /* A sparkle, a plus, a dot and an asterisk on 8px centres, 1px strokes. */
+    --journey-stream-grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='16'%3E%3Cg fill='none' stroke='black' stroke-linecap='round'%3E%3Cpath d='M12 2.2v3.6M10.2 4h3.6M28 2.3v3.4M26.5 3.15l3 1.7M26.5 4.85l3-1.7M28 10.2v3.6M26.2 12h3.6M12 10.3v3.4M10.5 11.15l3 1.7M10.5 12.85l3-1.7'/%3E%3C/g%3E%3Cg fill='black'%3E%3Cpath d='M4 1.6L4.5 3.5L6.4 4L4.5 4.5L4 6.4L3.5 4.5L1.6 4L3.5 3.5ZM20 9.6L20.5 11.5L22.4 12L20.5 12.5L20 14.4L19.5 12.5L17.6 12L19.5 11.5Z'/%3E%3Ccircle cx='20' cy='4' r='.9'/%3E%3Ccircle cx='4' cy='12' r='.9'/%3E%3C/g%3E%3C/svg%3E");
+    position: relative;
+    overflow: clip;
+    background: linear-gradient(in oklch 90deg, color-mix(in oklch, var(--journey-muted) 45%, transparent) 55%,
+      color-mix(in oklch, var(--journey-hot) 55%, transparent));
+    mask-image: var(--journey-stream-grid), linear-gradient(in oklch 90deg, black 70%, transparent);
+    mask-size: 32px 16px, 100% 100%;
+    mask-repeat: repeat, no-repeat;
+    mask-position: 0 50%, 0 0;
+    mask-composite: intersect;
+    pointer-events: none;
+  }
+  /* The strip: five of its stream's widths, a pulse every half width, each pulse the
+     light from its faint tail to its hot head, then a dim gap. */
+  .journey-flow {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 500%;
+    background: repeating-linear-gradient(in oklch 90deg, transparent 0 3.5%,
+      color-mix(in oklch, var(--journey-accent) 60%, transparent) 6%, var(--journey-accent) 8.6%,
+      var(--journey-hot) 9.6%, transparent 10%);
+    will-change: transform;
+  }
+
+  /* Light on a thing in the picture, which is placed and rounded: a thin rim on its
+     border and a soft halo just outside, fading by --journey-halo and heavier below
+     than above. Unseen at rest unless the thing is marked data-lit; the story lights
+     the others as the light reaches them. The rim is the light masked to the border
+     ring; the halo is the light masked by four side fades and four corner rings, so it
+     follows a box whose corners are --journey-rim-r. */
+  .journey-lit {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+  }
+  [data-lit] > .journey-lit {
+    opacity: 1;
+  }
+  .journey-lit::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: var(--journey-rim);
+    mask-image: linear-gradient(in oklch, black 0 0), linear-gradient(in oklch, black 0 0);
+    mask-clip: content-box, border-box;
+    mask-composite: exclude;
+  }
+  .journey-lit::after {
+    --r: var(--journey-rim-r, var(--radius-md));
+    --halo: var(--journey-halo, 12px);
+    --span: calc(100% - 2 * (var(--r) + var(--halo)));
+    --corner: calc(var(--r) + var(--halo));
+    --up: black var(--r), calc(var(--r) + var(--halo) * 0.3), transparent calc(var(--r) + var(--halo));
+    --down: black var(--r), calc(var(--r) + var(--halo) * 0.4), transparent calc(var(--r) + var(--halo));
+    content: "";
+    position: absolute;
+    inset: calc(-1px - var(--halo));
+    background: var(--journey-rim);
+    mask-image:
+      linear-gradient(to top in oklch, black, 25%, transparent), linear-gradient(to bottom in oklch, black, 45%, transparent),
+      linear-gradient(to left in oklch, black, 35%, transparent), linear-gradient(to right in oklch, black, 35%, transparent),
+      radial-gradient(circle at 100% 100% in oklch, transparent var(--r), var(--up)),
+      radial-gradient(circle at 0 100% in oklch, transparent var(--r), var(--up)),
+      radial-gradient(circle at 100% 0 in oklch, transparent var(--r), var(--down)),
+      radial-gradient(circle at 0 0 in oklch, transparent var(--r), var(--down));
+    mask-size:
+      var(--span) var(--halo), var(--span) var(--halo), var(--halo) var(--span), var(--halo) var(--span),
+      var(--corner) var(--corner), var(--corner) var(--corner), var(--corner) var(--corner), var(--corner) var(--corner);
+    mask-position: 50% 0, 50% 100%, 0 50%, 100% 50%, 0 0, 100% 0, 0 100%, 100% 100%;
+    mask-repeat: no-repeat;
+    opacity: 0.42;
+  }
+
+  /* The light's run once round what it reached: a short hot dash round an outline the
+     hook lays over the thing only while the story stands (motion.ts `runRim`). */
+  .journey-run {
+    position: absolute;
+    inset-block-start: -1px;
+    inset-inline-start: -1px;
+    inline-size: calc(100% + 2px);
+    block-size: calc(100% + 2px);
+    overflow: visible;
+    pointer-events: none;
+  }
+  .journey-run :is(rect, circle) {
+    fill: none;
+    stroke: var(--journey-hot);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 12 100;
+    stroke-dashoffset: 12;
+    opacity: 0;
+  }
+  .journey-run rect {
+    x: 0.5px;
+    y: 0.5px;
+    width: calc(100% - 1px);
+    height: calc(100% - 1px);
+    rx: calc(var(--journey-rim-r, var(--radius-md)) - 0.5px);
+  }
+  .journey-run circle {
+    cx: 50%;
+    cy: 50%;
+    r: calc(50% - 1px);
+  }
+
+  /* A small cube: six translucent faces at a fixed three-quarter tilt, tinted by
+     --journey-cube-tint, its back edges showing through. The box turns inside the flat
+     .journey-cube, which is the part that moves. */
+  .journey-cube {
+    --s: var(--journey-cube-size, 1.75rem);
+    --tint: var(--journey-cube-tint, var(--journey-accent));
+    --half: calc(var(--s) / 2);
+    position: relative;
+    display: inline-block;
+    inline-size: var(--s);
+    block-size: var(--s);
+    perspective: 20rem;
+  }
+  .journey-cube__box {
+    position: absolute;
+    inset: 0;
+    transform: rotateX(-24deg) rotateY(-38deg);
+    transform-style: preserve-3d;
+  }
+  .journey-cube__face {
+    position: absolute;
+    inset: 0;
+    border: 1px solid color-mix(in oklch, var(--tint) 85%, transparent);
+    border-radius: var(--radius-xs);
+    background: color-mix(in oklch, var(--tint) 10%, transparent);
+  }
+  .journey-cube__face--front {
+    transform: translateZ(var(--half));
+  }
+  .journey-cube__face--back {
+    transform: rotateY(180deg) translateZ(var(--half));
+    border-color: color-mix(in oklch, var(--tint) 60%, transparent);
+    background: color-mix(in oklch, var(--tint) 4%, transparent);
+  }
+  .journey-cube__face--left {
+    transform: rotateY(-90deg) translateZ(var(--half));
+    border-color: color-mix(in oklch, var(--tint) 60%, transparent);
+    background: color-mix(in oklch, var(--tint) 7%, transparent);
+  }
+  .journey-cube__face--right {
+    transform: rotateY(90deg) translateZ(var(--half));
+    background: color-mix(in oklch, var(--tint) 16%, transparent);
+  }
+  .journey-cube__face--top {
+    transform: rotateX(90deg) translateZ(var(--half));
+    background: color-mix(in oklch, var(--tint) 26%, transparent);
+  }
+  .journey-cube__face--bottom {
+    transform: rotateX(-90deg) translateZ(var(--half));
+    border-color: color-mix(in oklch, var(--tint) 50%, transparent);
+    background: color-mix(in oklch, var(--tint) 4%, transparent);
+  }
+
+  /* A figure counting up turns each digit like a counter (motion.ts `odometer`). The
+     unseen digit holds the place and is what a screen reader reads; the column it turns
+     is hidden from one. */
+  .journey-odo {
+    position: relative;
+    display: inline-block;
+    line-height: 1.2;
+    clip-path: inset(0);
+  }
+  .journey-odo__hold {
+    opacity: 0;
+  }
+  .journey-odo__roll {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+  .journey-odo__roll > span {
+    display: block;
+    block-size: 1.2em;
+  }
+
+  /* With forced colours the light is not drawn; the words and figures are. */
+  @media (forced-colors: active) {
+    :is(.journey-lit, .journey-stream, .journey-run, .journey-trace, .journey-comet) {
+      display: none;
+    }
+  }
+}

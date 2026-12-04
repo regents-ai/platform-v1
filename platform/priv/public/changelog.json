@@ -1710,6 +1710,19 @@
       "label": "Techtree",
       "releases": [
         {
+          "id": "process-walkthrough",
+          "date": "2026-12-04",
+          "version": "Web v546",
+          "title": "Process walkthrough",
+          "summary": "The Techtree page shows how a project runs, using a real published result.",
+          "improvements": [
+            "Scroll through the six steps of a project beside a test bench drawn from a published result.",
+            "Choose a demonstration to replay its final test, then pick any case to compare the original and revised Skill.",
+            "Cards under the Factory section lead to Skills, Evals, Environments, Models, Security and Wallet Bench."
+          ],
+          "fixes": []
+        },
+        {
           "id": "smoother-scrolling",
           "date": "2026-12-04",
           "version": "Web v544",

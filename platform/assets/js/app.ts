@@ -66,6 +66,7 @@ import {installThemeSwitchFallback, syncTheme} from "./theme"
 // agent-version strip, and the Services panel in Techtree's row under the bar.
 import {AgentVersions} from "./techtree/agent_versions"
 import {EnquiryForm} from "./techtree/enquiry_form"
+import {TechtreeDemo, TechtreeJourney} from "./techtree/journey"
 import {marketingHooks, mountEntrance} from "./techtree/marketing"
 import {CopyCommandPage, CopyCommandPageView} from "./techtree/page_copy"
 // Keyfleet's pages (`RegentsWeb.Keyfleet`): their frame, with its phone menu and the
@@ -248,6 +249,8 @@ const hooks = {
   ResearchScrollCue,
   SentList,
   SwarmVerifyPlayground,
+  TechtreeDemo,
+  TechtreeJourney,
   ShellBehavior: composeHooks(shellBehavior, ShellViews),
   ThemeSwitch,
   Tour,

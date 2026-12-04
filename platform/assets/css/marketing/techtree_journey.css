@@ -1,0 +1,912 @@
+/* Techtree's journey picture and its demo (RegentsWeb.Techtree.Journey), in
+   Techtree's palette: a deep green ground and lime light in dark, a pale green-grey
+   ground and deep green ink in light.
+
+   The bench is drawn as it stands after Intake. Each later chapter's still turns on a
+   step of the story, --s2 to --s6, which every part of the bench reads: the reduced
+   motion stills set the steps up to the chapter in view, and a page without script
+   shows the final test's result. The story reads the places things move to from the
+   same rules, measuring the bench with `data-measure` set. Scoped to :root[data-marketing].
+
+   See-through tints mix in srgb: mixed in oklch with transparent, a light-dark() colour
+   loses its hue in Chrome and turns pink. */
+
+@scope (:root[data-marketing]) {
+  .journey.ttj-palette {
+    --journey-ground: light-dark(#EEF3EC, #0E1912);
+    --journey-panel: light-dark(#E1E9DF, #15241A);
+    --journey-ink: light-dark(#0F1B14, #E4EEE6);
+    --journey-muted: light-dark(#4D5E53, #8FA396);
+    --journey-accent: light-dark(#3F7D0B, #C8F25C);
+    --journey-good: light-dark(#1E7A45, #7ED8A9);
+    --journey-bad: light-dark(#B4462B, #F08A6C);
+    --journey-warn: light-dark(#8A5D06, #F2C14E);
+    --journey-picture-w: 768px;
+    --journey-picture-h: 576px;
+  }
+  @media (max-width: 48rem) {
+    .journey.ttj-palette {
+      --journey-picture-w: 360px;
+      --journey-picture-h: 356px;
+    }
+  }
+
+  .ttj-services {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+  }
+
+  /* The steps of the story the stills turn on. */
+  .ttj-journey {
+    --s2: 0;
+    --s3: 0;
+    --s4: 0;
+    --s5: 0;
+    --s6: 0;
+  }
+  .ttj-journey:not([data-scrub]):is([data-chapter="2"], [data-chapter="3"], [data-chapter="4"], [data-chapter="5"], [data-chapter="6"]) {
+    --s2: 1;
+  }
+  .ttj-journey:not([data-scrub]):is([data-chapter="3"], [data-chapter="4"], [data-chapter="5"], [data-chapter="6"]) {
+    --s3: 1;
+  }
+  .ttj-journey:not([data-scrub]):is([data-chapter="4"], [data-chapter="5"], [data-chapter="6"]) {
+    --s4: 1;
+  }
+  .ttj-journey:not([data-scrub]):is([data-chapter="5"], [data-chapter="6"]) {
+    --s5: 1;
+  }
+  .ttj-journey:not([data-scrub])[data-chapter="6"] {
+    --s6: 1;
+  }
+  @media (scripting: none) {
+    .ttj-journey {
+      --s2: 1;
+      --s3: 1;
+      --s4: 1;
+      --s5: 1;
+    }
+  }
+  .ttj[data-measure="grouped"] {
+    --s3: 1;
+  }
+  .ttj[data-measure="packed"] {
+    --s3: 1;
+    --s4: 1;
+    --s6: 1;
+  }
+
+  /* The bench, in picture pixels. */
+  .ttj {
+    --pitch: 18px;
+    --tile: 14px;
+    --band: 24px;
+    --gap: 12px;
+    --tray-x: 40px;
+    --tray-y: 96px;
+    --cube: 64px;
+    --cube-x: 328px;
+    --cube-y: 191px;
+    --cart-w: 104px;
+    --cart-h: 30px;
+    --cart-x: 308px;
+    --cart-y: 146px;
+    --agent-x: 260px;
+    --agent-y: 290px;
+    --agent-w: 200px;
+    --gate-x: 486px;
+    --gate-y: 168px;
+    --gate-w: 84px;
+    --gate-h: 110px;
+    --gate-r: 42px;
+    --gate-name-x: 458px;
+    --gate-name-y: 290px;
+    --gate-name-w: 140px;
+    --g1-x: 610px;
+    --g1-y: 146px;
+    --g2-x: 610px;
+    --g2-y: 226px;
+    --gauge-w: 130px;
+    --verdict-x: 610px;
+    --verdict-y: 312px;
+    --bars-x: 300px;
+    --bars-y: 380px;
+    --bar-w: 44px;
+    --bar-h: 88px;
+    --pack-x: 256px;
+    --pack-y: 372px;
+    --pack-w: 248px;
+    --pack-h: 164px;
+    --pack-k: 0.42;
+    --slot-x: 272px;
+    --slot-y: 408px;
+    --pcart-x: 384px;
+    --pcart-y: 404px;
+    --sheet-x: 384px;
+    --sheet-y: 446px;
+    --sheet-w: 104px;
+    --sheet-h: 74px;
+    --key-x: 526px;
+    --key-y: 432px;
+    --label: 13px;
+    --name: 14px;
+    --figure: 28px;
+    --name-align: center;
+
+    position: absolute;
+    inset: 0;
+    color: var(--journey-ink);
+    font-family: var(--font-family-ui);
+  }
+  /* On a phone the bench stands 8px in from the picture's top and foot, clear of the
+     window's rounded edge. */
+  @media (max-width: 48rem) {
+    .ttj {
+      inset-block: 8px;
+      --pitch: 12px;
+      --tile: 9px;
+      --band: 18px;
+      --gap: 8px;
+      --tray-x: 14px;
+      --tray-y: 34px;
+      --cube: 40px;
+      --cube-x: 196px;
+      --cube-y: 44px;
+      --cart-w: 84px;
+      --cart-h: 22px;
+      --cart-x: 174px;
+      --cart-y: 12px;
+      --agent-x: 252px;
+      --agent-y: 50px;
+      --agent-w: 100px;
+      --gate-x: 190px;
+      --gate-y: 100px;
+      --gate-w: 52px;
+      --gate-h: 80px;
+      --gate-r: 26px;
+      --gate-name-x: 252px;
+      --gate-name-y: 132px;
+      --gate-name-w: 100px;
+      --g1-x: 178px;
+      --g1-y: 190px;
+      --g2-x: 266px;
+      --g2-y: 190px;
+      --gauge-w: 82px;
+      --verdict-x: 178px;
+      --verdict-y: 266px;
+      --bars-x: 14px;
+      --bars-y: 222px;
+      --bar-w: 30px;
+      --bar-h: 50px;
+      --pack-x: 14px;
+      --pack-y: 218px;
+      --pack-w: 156px;
+      --pack-h: 116px;
+      --pack-k: 0.38;
+      --slot-x: 24px;
+      --slot-y: 248px;
+      --pcart-x: 82px;
+      --pcart-y: 248px;
+      --sheet-x: 82px;
+      --sheet-y: 276px;
+      --sheet-w: 84px;
+      --sheet-h: 54px;
+      --key-x: 178px;
+      --key-y: 300px;
+      --label: 12px;
+      --name: 13px;
+      --figure: 20px;
+      --name-align: start;
+    }
+  }
+
+  .ttj > * {
+    position: absolute;
+    margin: 0;
+  }
+  .ttj-label {
+    color: var(--journey-muted);
+    font-family: var(--font-family-mono);
+    font-size: var(--label);
+    line-height: 1.3;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .ttj-tally {
+    font-family: var(--font-family-mono);
+    font-size: var(--label);
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Wires: one set for each size; only the set drawn is lit. */
+  .ttj-wires {
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  .ttj-wires--narrow {
+    display: none;
+  }
+  @media (max-width: 48rem) {
+    .ttj-wires--wide {
+      display: none;
+    }
+    .ttj-wires--narrow {
+      display: block;
+    }
+  }
+  .ttj-wires [data-wire="feed"] {
+    opacity: calc(1 - 0.75 * var(--s6));
+  }
+  .ttj-wires [data-wire="judge"] {
+    opacity: calc(var(--s2) * (1 - 0.75 * var(--s6)));
+  }
+  .ttj-wires [data-wire="original"] {
+    opacity: calc(var(--s3) * (1 - 0.75 * var(--s6)));
+  }
+  .ttj-wires [data-wire="revised"] {
+    opacity: calc(var(--s5) * (1 - 0.75 * var(--s6)));
+  }
+
+  /* The tray: a tile per case, in rows of twelve, then parted into its groups. */
+  .ttj-tray-head {
+    inset-inline-start: var(--tray-x);
+    inset-block-start: calc(var(--tray-y) - 2 * var(--band) + 4px);
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    opacity: calc(1 - 0.75 * var(--s6));
+  }
+  .ttj-tray {
+    --tray-w: calc(11 * var(--pitch) + var(--tile));
+    --tray-h: calc((var(--grouped-rows) - 1) * var(--pitch) + var(--tile) + var(--groups) * var(--band) + (var(--groups) - 1) * var(--gap));
+    --rest: calc((var(--tray-h) - (var(--rows) - 1) * var(--pitch) - var(--tile)) / 2);
+    --pack-dx: calc(var(--slot-x) + var(--tray-w) * var(--pack-k) / 2 - var(--tray-x) - var(--tray-w) / 2);
+    --pack-dy: calc(var(--slot-y) + var(--tray-h) * var(--pack-k) / 2 - var(--tray-y) - var(--tray-h) / 2);
+    inset-inline-start: var(--tray-x);
+    inset-block-start: var(--tray-y);
+    inline-size: var(--tray-w);
+    block-size: var(--tray-h);
+    transform: translate(calc(var(--s6) * var(--pack-dx)), calc(var(--s6) * var(--pack-dy))) scale(calc(1 + var(--s6) * (var(--pack-k) - 1)));
+  }
+  .ttj-group {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: calc(var(--before) * var(--pitch) + var(--g) * (var(--band) + var(--gap)));
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin: 0;
+    opacity: calc(var(--s3) - var(--s6));
+  }
+  .ttj-tile {
+    position: absolute;
+    inset-inline-start: calc(var(--x) * var(--pitch));
+    inset-block-start: calc(var(--y) * var(--pitch) + var(--rest));
+    inline-size: var(--tile);
+    block-size: var(--tile);
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--journey-ink) 30%, transparent);
+    border-radius: 3px;
+    background: color-mix(in oklch, var(--journey-ink) 12%, var(--journey-ground));
+    transform: translate(
+      calc(var(--s3) * ((var(--gx) - var(--x)) * var(--pitch))),
+      calc(var(--s3) * ((var(--gy) - var(--y)) * var(--pitch) + (var(--g) + 1) * var(--band) + var(--g) * var(--gap) - var(--rest)))
+    );
+  }
+  .ttj-tile__flash,
+  .ttj-tile__mark {
+    position: absolute;
+    inset: 0;
+  }
+  .ttj-tile__flash {
+    background: var(--journey-accent);
+    opacity: 0;
+  }
+  .ttj-tile__mark {
+    opacity: var(--s5);
+  }
+  .ttj-tile[data-change="better"] > .ttj-tile__mark {
+    background: var(--journey-accent);
+  }
+  .ttj-tile[data-change="same"] > .ttj-tile__mark {
+    background: color-mix(in oklch, var(--journey-muted) 55%, var(--journey-ground));
+  }
+  .ttj-tile[data-change="worse"] > .ttj-tile__mark {
+    background: var(--journey-bad);
+  }
+  .ttj-cover {
+    position: absolute;
+    inset-inline-start: -5px;
+    inset-block-start: calc(var(--before) * var(--pitch) + var(--g) * (var(--band) + var(--gap)) + var(--band) - 5px);
+    display: grid;
+    place-items: center;
+    inline-size: calc(100% + 10px);
+    block-size: calc((var(--held) - 1) * var(--pitch) + var(--tile) + 10px);
+    border: 1px solid color-mix(in srgb, var(--journey-ink) 22%, transparent);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--journey-panel) 92%, transparent);
+    box-shadow: var(--shadow-sm);
+    opacity: calc(var(--s3) - var(--s5));
+  }
+  .ttj-cover > .ttj-label {
+    color: var(--journey-ink);
+  }
+
+  /* The agent: a cube with the Skill slotted on top as a cartridge. */
+  .ttj-cube {
+    --journey-cube-size: var(--cube);
+    --journey-cube-tint: var(--journey-ink);
+    inset-inline-start: var(--cube-x);
+    inset-block-start: var(--cube-y);
+    opacity: calc(1 - 0.75 * var(--s6));
+  }
+  .ttj-cartridge {
+    inset-inline-start: var(--cart-x);
+    inset-block-start: var(--cart-y);
+    display: grid;
+    place-items: center;
+    inline-size: var(--cart-w);
+    block-size: var(--cart-h);
+    border: 1px solid color-mix(in srgb, var(--journey-ink) 34%, transparent);
+    border-radius: var(--radius-sm);
+    background: var(--journey-panel);
+    box-shadow: var(--shadow-sm);
+    font-family: var(--font-family-mono);
+    font-size: var(--label);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    --journey-rim-r: var(--radius-sm);
+    --journey-halo: 8px;
+  }
+  .ttj-cartridge--original {
+    opacity: calc(1 - var(--s4));
+  }
+  .ttj-cartridge--revised {
+    border-color: var(--journey-accent);
+    opacity: var(--s4);
+    transform: translate(calc(var(--s6) * (var(--pcart-x) - var(--cart-x))), calc(var(--s6) * (var(--pcart-y) - var(--cart-y))));
+  }
+  .ttj-cartridge--revised > .journey-lit {
+    opacity: 1;
+  }
+  .ttj-agent {
+    inset-inline-start: var(--agent-x);
+    inset-block-start: var(--agent-y);
+    inline-size: var(--agent-w);
+    font-size: var(--name);
+    line-height: 1.3;
+    text-align: var(--name-align);
+    text-wrap: balance;
+    opacity: calc(1 - 0.75 * var(--s6));
+  }
+
+  /* The scorer: a gate with a pip per repeat. */
+  .ttj-gate {
+    --journey-rim-r: var(--gate-r);
+    inset-inline-start: var(--gate-x);
+    inset-block-start: var(--gate-y);
+    display: grid;
+    align-items: end;
+    justify-items: center;
+    inline-size: var(--gate-w);
+    block-size: var(--gate-h);
+    padding-block-end: calc(var(--gate-h) * 0.14);
+    box-sizing: border-box;
+    border: 1.5px solid color-mix(in srgb, var(--journey-ink) 40%, transparent);
+    border-radius: var(--gate-r) var(--gate-r) var(--radius-sm) var(--radius-sm);
+    background: color-mix(in srgb, var(--journey-panel) 70%, transparent);
+    opacity: calc(var(--s2) * (1 - 0.75 * var(--s6)));
+  }
+  .ttj-gate > .journey-lit {
+    opacity: var(--s2);
+  }
+  .ttj-pips {
+    display: flex;
+    gap: calc(var(--gate-w) * 0.1);
+  }
+  .ttj-pip {
+    position: relative;
+    inline-size: calc(var(--gate-w) * 0.13);
+    block-size: calc(var(--gate-w) * 0.13);
+    border: 1px solid color-mix(in srgb, var(--journey-ink) 40%, transparent);
+    border-radius: var(--radius-full);
+  }
+  .ttj-pip__on {
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: var(--journey-accent);
+    opacity: var(--s2);
+  }
+  .ttj-gate-name {
+    inset-inline-start: var(--gate-name-x);
+    inset-block-start: var(--gate-name-y);
+    inline-size: var(--gate-name-w);
+    font-size: var(--name);
+    line-height: 1.3;
+    text-align: var(--name-align);
+    text-wrap: balance;
+    opacity: calc(var(--s2) * (1 - 0.75 * var(--s6)));
+  }
+
+  /* The gauges: Original and Revised, each a figure over a meter. */
+  .ttj-gauge {
+    display: grid;
+    gap: 2px;
+    inline-size: var(--gauge-w);
+  }
+  .ttj-gauge--original {
+    inset-inline-start: var(--g1-x);
+    inset-block-start: var(--g1-y);
+    opacity: var(--s3);
+  }
+  .ttj-gauge--revised {
+    inset-inline-start: var(--g2-x);
+    inset-block-start: var(--g2-y);
+    opacity: var(--s5);
+  }
+  .ttj-gauge__figures {
+    display: grid;
+  }
+  .ttj-gauge__figure {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+  }
+  .ttj-gauge__figure > strong {
+    color: inherit;
+    font-family: var(--font-family-mono);
+    font-size: var(--figure);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .ttj-gauge__figure > span {
+    color: var(--journey-muted);
+    font-family: var(--font-family-mono);
+    font-size: var(--label);
+  }
+  .ttj-gauge--original .ttj-gauge__figure--start {
+    opacity: calc(1 - var(--s5));
+  }
+  .ttj-gauge--original .ttj-gauge__figure--final {
+    opacity: var(--s5);
+  }
+  .ttj-meter {
+    display: block;
+    block-size: 4px;
+    margin-block-start: 4px;
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--journey-ink) 14%, transparent);
+  }
+  .ttj-meter__fill {
+    display: block;
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--journey-muted);
+    transform-origin: 0 50%;
+  }
+  .ttj-gauge--original .ttj-meter__fill {
+    transform: scaleX(calc(var(--s3) * var(--start) + var(--s5) * (var(--final) - var(--start))));
+  }
+  .ttj-gauge--revised .ttj-meter__fill {
+    background: var(--journey-accent);
+    transform: scaleX(calc(var(--s5) * var(--final)));
+  }
+  .ttj-verdict {
+    --journey-rim-r: var(--radius-full);
+    --journey-halo: 8px;
+    inset-inline-start: var(--verdict-x);
+    inset-block-start: var(--verdict-y);
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+    padding: 0 10px;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--journey-accent) 16%, transparent);
+    color: var(--journey-accent);
+    font-family: var(--font-family-mono);
+    font-size: var(--label);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: var(--s5);
+  }
+  .ttj-verdict > .journey-lit {
+    opacity: var(--s5);
+  }
+
+  /* The choosing cases' three bars, the chosen one lit. */
+  .ttj-bars {
+    inset-inline-start: var(--bars-x);
+    inset-block-start: var(--bars-y);
+    display: grid;
+    grid-template-columns: repeat(3, var(--bar-w));
+    column-gap: calc(var(--bar-w) * 0.7);
+    row-gap: 6px;
+    opacity: calc(var(--s4) - 0.6 * var(--s5) - 0.4 * var(--s6));
+  }
+  .ttj-bars > .ttj-label {
+    grid-column: 1 / -1;
+  }
+  .ttj-bar {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+  }
+  .ttj-bar__track {
+    display: flex;
+    align-items: end;
+    inline-size: 100%;
+    block-size: var(--bar-h);
+    border-block-end: 1px solid color-mix(in srgb, var(--journey-ink) 30%, transparent);
+  }
+  .ttj-bar__fill {
+    --journey-rim-r: var(--radius-xs);
+    --journey-halo: 8px;
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+    background: color-mix(in srgb, var(--journey-muted) 60%, transparent);
+    transform-origin: 50% 100%;
+    transform: scaleY(calc(var(--s4) * var(--share)));
+  }
+  .ttj-bar[data-chosen] .ttj-bar__fill {
+    background: var(--journey-accent);
+  }
+  .ttj-bar[data-chosen] .journey-lit {
+    opacity: var(--s4);
+  }
+  .ttj-bar__name {
+    font-size: var(--label);
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .ttj-bar__figure {
+    color: var(--journey-muted);
+    font-family: var(--font-family-mono);
+    font-size: var(--label);
+    line-height: 1.3;
+  }
+
+  /* The handover: the tray, the revised cartridge and the report in one pack, beside
+     the key that reruns the test. */
+  .ttj-pack {
+    --journey-rim-r: var(--radius-md);
+    inset-inline-start: var(--pack-x);
+    inset-block-start: var(--pack-y);
+    inline-size: var(--pack-w);
+    block-size: var(--pack-h);
+    padding: 8px 12px;
+    box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--journey-ink) 26%, transparent);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--journey-panel) 80%, transparent);
+    opacity: var(--s6);
+  }
+  .ttj-pack > .journey-lit {
+    opacity: var(--s6);
+  }
+  .ttj-sheet {
+    position: absolute;
+    inset-inline-start: calc(var(--sheet-x) - var(--pack-x));
+    inset-block-start: calc(var(--sheet-y) - var(--pack-y));
+    display: grid;
+    align-content: start;
+    gap: 5px;
+    inline-size: var(--sheet-w);
+    block-size: var(--sheet-h);
+    padding: 8px;
+    box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--journey-ink) 30%, transparent);
+    border-radius: var(--radius-xs);
+    background: var(--journey-ground);
+    opacity: var(--s6);
+  }
+  .ttj-sheet__line {
+    display: block;
+    block-size: 3px;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--journey-ink) 26%, transparent);
+  }
+  .ttj-sheet__line:nth-child(2) {
+    inline-size: 70%;
+  }
+  .ttj-sheet > .ttj-label {
+    margin-block-start: auto;
+  }
+  .ttj-key {
+    inset-inline-start: var(--key-x);
+    inset-block-start: var(--key-y);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-block-size: calc(var(--name) * 2.6);
+    padding: 0 12px;
+    border: 1px solid color-mix(in srgb, var(--journey-ink) 34%, transparent);
+    border-block-end-width: 3px;
+    border-radius: var(--radius-sm);
+    background: var(--journey-panel);
+    font-family: var(--font-family-mono);
+    font-size: var(--name);
+    opacity: var(--s6);
+  }
+  .ttj-key .icon {
+    color: var(--journey-accent);
+  }
+
+  /* The demo: a choice of comparisons, then the chosen one's final test on a board. */
+  .ttj-picks {
+    margin-block-end: var(--space-4);
+  }
+  .ttj-picks__set {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .ttj-pick {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: box-shadow var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+  }
+  .ttj-pick[data-chosen] {
+    border-color: var(--journey-accent);
+    box-shadow: inset 0 0 0 1px var(--journey-accent), var(--shadow-sm);
+  }
+  .ttj-pick:has(:focus-visible) {
+    outline: var(--rg-ring-width) solid var(--color-focus);
+    outline-offset: var(--rg-ring-offset);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ttj-pick:not([data-chosen]):hover {
+      border-color: var(--hairline-strong);
+    }
+  }
+  .ttj-pick__name {
+    font-family: var(--font-family-title);
+    font-size: 1.375rem;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .ttj-pick__figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+  }
+  .ttj-pick__figure {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .ttj-pick__figure > .label {
+    color: var(--color-fg-muted);
+  }
+  .ttj-pick__figure > strong {
+    font-family: var(--font-family-mono);
+    font-size: 1.125rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ttj-board {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-5);
+    padding: var(--space-4);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-xl);
+    background: var(--journey-ground);
+    box-shadow: var(--shadow-md);
+    color: var(--journey-ink);
+  }
+  .ttj-board__test {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+  .ttj-board__wire {
+    inline-size: 100%;
+    block-size: 6px;
+    overflow: visible;
+  }
+  .ttj-cases {
+    display: grid;
+    grid-template-columns: repeat(13, minmax(0, 1fr));
+    gap: 6px;
+    inline-size: 100%;
+  }
+  .ttj-case {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 5px;
+    aspect-ratio: 1;
+    min-inline-size: 0;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--journey-ink) 18%, transparent);
+    border-radius: var(--radius-sm);
+    background: var(--journey-panel);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .ttj-case[data-change="better"] {
+    border-color: color-mix(in srgb, var(--journey-accent) 55%, transparent);
+    background: color-mix(in oklch, var(--journey-accent) 14%, var(--journey-panel));
+  }
+  .ttj-case[data-change="worse"] {
+    border-color: color-mix(in srgb, var(--journey-bad) 60%, transparent);
+    background: color-mix(in oklch, var(--journey-bad) 16%, var(--journey-panel));
+  }
+  .ttj-case[aria-pressed="true"] {
+    box-shadow: 0 0 0 2px var(--journey-ground), 0 0 0 4px var(--journey-ink);
+  }
+  .ttj-case__row {
+    display: flex;
+    gap: 3px;
+  }
+  .ttj-case__pip {
+    inline-size: 6px;
+    block-size: 6px;
+    border: 1px solid color-mix(in srgb, var(--journey-ink) 35%, transparent);
+    border-radius: var(--radius-full);
+  }
+  .ttj-case__pip--on {
+    border-color: transparent;
+    background: var(--journey-muted);
+  }
+  .ttj-case__row--revised .ttj-case__pip--on {
+    background: var(--journey-accent);
+  }
+  .ttj-picked {
+    display: grid;
+    gap: 4px;
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+  .ttj-picked__id {
+    overflow: hidden;
+    font-size: 0.9375rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ttj-picked__figures {
+    display: flex;
+    gap: var(--space-3);
+    color: var(--journey-muted);
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+  .ttj-picked__change {
+    font-family: var(--font-family-mono);
+    color: var(--journey-ink);
+  }
+  .ttj-picked__change[data-change="better"] {
+    color: var(--journey-accent);
+  }
+  .ttj-picked__change[data-change="worse"] {
+    color: var(--journey-bad);
+  }
+  .ttj-replay .icon {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+
+  .ttj-board__summaries {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .ttj-summary {
+    grid-area: 1 / 1;
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+  }
+  .ttj-summary:not([data-shown]) {
+    visibility: hidden;
+  }
+  .ttj-board__all {
+    grid-row: 2;
+    justify-self: start;
+  }
+  .ttj-summary__figures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .ttj-summary__figure {
+    display: grid;
+    gap: 2px;
+  }
+  .ttj-summary__figure > .label {
+    color: var(--journey-muted);
+  }
+  .ttj-summary__figure > strong {
+    color: inherit;
+    font-family: var(--font-family-mono);
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .ttj-summary__figure:last-child > strong {
+    color: var(--journey-accent);
+  }
+  .ttj-summary__figure > span:last-child {
+    color: var(--journey-muted);
+    font-family: var(--font-family-mono);
+    font-size: 0.8125rem;
+  }
+  .ttj-summary__changes {
+    font-size: 0.9375rem;
+  }
+  .ttj-summary__line,
+  .ttj-summary__sentence {
+    color: var(--journey-muted);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .ttj-summary__verdict {
+    --journey-rim-r: var(--radius-full);
+    --journey-halo: 8px;
+    position: relative;
+  }
+  .ttj-summary__links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+  }
+
+  @media (max-width: 64rem) {
+    .ttj-board {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 48rem) {
+    .ttj-picks__set {
+      grid-auto-flow: row;
+      gap: var(--space-2);
+    }
+    .ttj-pick {
+      gap: var(--space-1);
+      padding: var(--space-2) var(--space-3);
+    }
+    .ttj-board {
+      padding: var(--space-2);
+    }
+    .ttj-cases {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 23rem) {
+    .ttj-cases {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+}

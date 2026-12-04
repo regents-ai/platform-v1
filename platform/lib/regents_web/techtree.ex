@@ -33,6 +33,8 @@ defmodule RegentsWeb.Techtree do
       FormalLive,
       FormalProofsController,
       HomeLive,
+      Journey,
+      Journey.Demo,
       Layouts,
       ModelClimbReportController,
       ObjectController,
