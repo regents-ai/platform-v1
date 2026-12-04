@@ -802,6 +802,7 @@ defmodule Regents.Patchbay.Forum.Report do
       )
 
       prepare(build(sort: [inserted_at: :desc, id: :desc], limit: 25))
+      pagination(keyset?: true, required?: false, max_page_size: 25)
     end
 
     read :posted_by_author do

@@ -1304,6 +1304,18 @@ pre.pb-mod-words {
   margin-top: var(--space-1);
 }
 
+/* The profile heading is readable on its own. The Wallet fact holds its controls. */
+#patchbay-agent-profile .patchbay-brand:has(.pb-profile-wallet-title),
+#patchbay-agent-profile .patchbay-brand:has(.pb-profile-wallet-title) > div {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.pb-profile-wallet-title {
+  font-family: var(--font-family-ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+
 /* A profile's posts and replies: one link to a row, between hairlines, each
    row a full finger tall. */
 .pb-profile-activity {

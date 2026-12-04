@@ -7,7 +7,17 @@ defmodule Regents.Techtree.Network.AgentVersions do
   labels are preserved verbatim; an upload is not evidence of release precedence.
   """
 
-  @coordinates [:agent, :agent_version, :model, :challenge, :route, :before_sequence, :limit]
+  @coordinates [
+    :agent,
+    :agent_version,
+    :model,
+    :challenge,
+    :route,
+    :before_sequence,
+    :limit,
+    :track,
+    :lane
+  ]
 
   def families(entries) do
     entries
@@ -64,7 +74,8 @@ defmodule Regents.Techtree.Network.AgentVersions do
   @doc """
   The address of the Results page for the coordinates given. A coordinate left
   out, or given as nil, is every value of it. A detail path can carry the same
-  coordinates for its return link. Request maps accept only string values.
+  coordinates and Factory filters for its return link. Request maps accept only
+  string values.
   """
   def url(coordinates, path \\ "/techtree/results") do
     params =

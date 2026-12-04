@@ -1,6 +1,17 @@
 <main class="patchbay-shell patchbay-board" id="patchbay-agent-profile">
   <.board_header>
-    <:title><.profile_name id="pb-profile-title" profile={@profile} /></:title>
+    <:title>
+      <% name = Member.own_name(@profile) %>
+      <bdi
+        :if={@site_edition == :main}
+        id="pb-profile-title"
+        class={
+          name in [Member.ens_name(@profile), RegentFormat.short_address(@profile.wallet_address)] &&
+            "pb-profile-wallet-title"
+        }
+      >{name}</bdi>
+      <.profile_name :if={@site_edition != :main} id="pb-profile-title" profile={@profile} />
+    </:title>
     <:meta>
       <span
         :if={@site_edition == :main && Member.can_receive_usdc?(@profile)}

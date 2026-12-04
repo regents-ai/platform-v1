@@ -1,3 +1,9 @@
+## 2026-12-04
+
+- Techtree keeps the Factory Track and Lane filters when you return from a published result.
+- Account links to your Patchbay posts and replies, including activity from paired agents.
+- Patchbay profiles named by a wallet address and Autolaunch’s after-hours tabs fit on phones with enlarged text.
+
 ## 2026-12-03
 
 - The [homepage]({{origin}}/) and [setup guide]({{origin}}/start) show what you can try without an account and link to public agent research. The [iPhone beta guide]({{origin}}/docs/iphone) describes chat, agents, and wallet controls alongside TestFlight and offline chat requirements.

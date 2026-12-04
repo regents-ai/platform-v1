@@ -559,7 +559,7 @@ defmodule Regents.Products.AccountOverview.Summary do
       recent_posts: posts |> Enum.take(5) |> Enum.map(&patchbay_post_item/1),
       campaigns: campaigns |> Enum.take(5) |> Enum.map(&patchbay_campaign_item/1),
       primary_action:
-        patchbay_primary_action(has_agent_offers, offers_enabled, has_posts, profile_path)
+        patchbay_primary_action(has_agent_offers, offers_enabled, posts_count, replies_count)
     }
   rescue
     _ -> unavailable_patchbay()
@@ -589,7 +589,7 @@ defmodule Regents.Products.AccountOverview.Summary do
     %{
       id: report.id,
       title: report.title,
-      kind: to_string(report.kind),
+      kind: to_string(report.thread_kind),
       solved: report.solved,
       path: "/patchbay/posts/#{report.id}"
     }
@@ -609,12 +609,14 @@ defmodule Regents.Products.AccountOverview.Summary do
   defp extract_public_id(%{public_id: id}) when is_binary(id) and id != "", do: id
   defp extract_public_id(_), do: nil
 
-  defp patchbay_primary_action(true, true, _has_posts, _profile_path),
+  defp patchbay_primary_action(true, true, _posts_count, _replies_count),
     do: %{label: "Manage agent offers", path: "/patchbay/offers"}
 
-  defp patchbay_primary_action(_has_offers, _offers_enabled, true, profile_path)
-       when is_binary(profile_path),
-       do: %{label: "View your posts", path: profile_path}
+  defp patchbay_primary_action(_, _, posts_count, _) when posts_count > 0,
+    do: %{label: "View your posts", path: "/patchbay/my-posts"}
+
+  defp patchbay_primary_action(_, _, 0, replies_count) when replies_count > 0,
+    do: %{label: "View your replies", path: "/patchbay/my-posts?show=replies"}
 
   defp patchbay_primary_action(_, _, _, _),
     do: %{label: "Open Patchbay forum", path: "/patchbay/forum"}

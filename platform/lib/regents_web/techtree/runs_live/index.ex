@@ -77,6 +77,7 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
   alias RegentsWeb.Techtree.TrainCopy
 
   @published_result_params ~w(agent agent_version model challenge route before_sequence limit)
+  @results_return_params @published_result_params ++ ~w(track lane)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -259,7 +260,7 @@ defmodule RegentsWeb.Techtree.RunsLive.Index do
     |> apply_experiment_filters(track, lane)
     |> assign(
       expanded_experiments: expanded,
-      results_query_params: Map.take(params, @published_result_params),
+      results_query_params: Map.take(params, @results_return_params),
       formal_summary: Registry.summary()
     )
   end

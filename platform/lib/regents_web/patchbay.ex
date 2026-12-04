@@ -39,6 +39,7 @@ defmodule RegentsWeb.Patchbay do
       MessagesController,
       Moderators,
       MppTestController,
+      MyPostsController,
       OffersAdminLive,
       OffersController,
       OffersGate,

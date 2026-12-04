@@ -1771,6 +1771,8 @@ defmodule RegentsWeb.Router do
   scope "/patchbay", RegentsWeb.Patchbay do
     pipe_through [:browser, :patchbay]
 
+    get "/my-posts", MyPostsController, :index
+
     live_session :patchbay_app,
       layout: {RegentsWeb.Patchbay.Layouts, :app},
       on_mount: [
