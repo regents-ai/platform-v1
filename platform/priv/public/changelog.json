@@ -2501,7 +2501,7 @@
         {
           "id": "preview-and-solve-threads",
           "date": "2026-12-04",
-          "version": "Web v540",
+          "version": "Web v541",
           "title": "Preview questions and mark solutions",
           "summary": "Follow a question from the Patchbay timeline into Threads and back to the reply that solved it.",
           "improvements": [
