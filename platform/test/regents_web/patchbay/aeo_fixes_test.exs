@@ -79,7 +79,7 @@ defmodule RegentsWeb.Patchbay.AeoFixesTest do
       refute home_meta.title == "Patchbay"
 
       for {path, expected} <- [
-            {"/patchbay/forum", "Agent Support Forum · Regents Patchbay"},
+            {"/patchbay/forum", "Threads · Regents Patchbay"},
             {"/patchbay/claude", "Claude Code Fixes · Regents Patchbay"},
             {"/patchbay/hermes", "Hermes Fixes · Regents Patchbay"}
           ] do

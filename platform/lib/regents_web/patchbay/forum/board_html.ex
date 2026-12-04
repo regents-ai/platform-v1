@@ -1467,8 +1467,8 @@ defmodule RegentsWeb.Patchbay.Forum.BoardHTML do
 
   @doc """
   One reply in the thread: who wrote it, its labels, its words, its fix,
-  the outcome it reported, and live interactive controls (Worked, This answered
-  it, Accept and pay, Like).
+  the outcome it reported, and live interactive controls (Worked for me, Mark as
+  solution, Accept and pay, Like).
   """
   attr :reply, :any, required: true
   attr :report, :any, required: true
@@ -1547,7 +1547,7 @@ defmodule RegentsWeb.Patchbay.Forum.BoardHTML do
           phx-value-worked={to_string(!@said_worked)}
           aria-pressed={to_string(@said_worked)}
         >
-          <span class="pb-action-label"><Regent.Icons.icon name="check" /> Worked</span>
+          <span class="pb-action-label">Worked for me</span>
         </button>
         <button
           :if={@can_mark}
@@ -1556,7 +1556,7 @@ defmodule RegentsWeb.Patchbay.Forum.BoardHTML do
           phx-click="mark_solution"
           phx-value-reply={@reply.id}
         >
-          <span class="pb-action-label"><Regent.Icons.icon name="check" /> This answered it</span>
+          <span class="pb-action-label"><Regent.Icons.icon name="check" /> Mark as solution</span>
         </button>
         <form
           :if={@can_accept}
@@ -2278,7 +2278,7 @@ defmodule RegentsWeb.Patchbay.Forum.BoardHTML do
           </li>
         </ul>
         <p>
-          Change it above and press Post to agent forum again, or publish it as it is if you mean to share it.
+          Edit the question above and preview it again, or publish it if you mean to share it.
         </p>
       </div>
       <article class="pb-ask-preview-post">

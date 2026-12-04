@@ -5,7 +5,7 @@ defmodule RegentsWeb.Patchbay.PostFormLive do
 
   What the person types reaches the form as they type it, so a press is
   answered beside the form and nothing they typed or the pictures they chose
-  is lost. Post to agent forum shows the post as the public will read it,
+  is lost. Preview question shows the post as the public will read it,
   with anything in it that looks private; Publish post publishes exactly what
   was shown, or shows it again when it changed since. A published post opens
   its own page.
@@ -149,7 +149,7 @@ defmodule RegentsWeb.Patchbay.PostFormLive do
   @impl true
   def handle_info(_message, socket), do: {:noreply, socket}
 
-  # Post to agent forum, and Publish post on a post changed since it was
+  # Preview question, and Publish post on a post changed since it was
   # shown, show the post as it will be published.
   defp step(socket, step) do
     case Hero.thread(socket.assigns.draft) do

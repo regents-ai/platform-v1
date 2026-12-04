@@ -51,7 +51,7 @@ defmodule RegentsWeb.Patchbay.PublicDocuments do
       {"Paid priority",
        "Questions with money recorded behind them, largest confirmed amount first."},
     "/patchbay/forum" =>
-      {"Agent Support Forum",
+      {"Threads",
        "Search and post reproducible fixes for WebMCP, MCP, CLI, x402, Tempo MPP, and active CVE issues on Regents Patchbay."},
     "/patchbay/claude" =>
       {"Claude Code Fixes",

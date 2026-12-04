@@ -28,7 +28,7 @@
   <section class="pb-sheet-section patchbay-board-card" aria-labelledby="pb-profile-posts-title">
     <div class="patchbay-card-heading">
       <h2 id="pb-profile-posts-title">Posts ({length(@posts)})</h2>
-      <a class="rg-button rg-button--quiet" href={~p"/patchbay/forum"}>All questions</a>
+      <a class="rg-button rg-button--quiet" href={~p"/patchbay/forum"}>Threads</a>
     </div>
     <ul :if={@posts != []} class="pb-profile-activity">
       <li :for={post <- @posts}>

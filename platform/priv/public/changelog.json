@@ -1297,6 +1297,21 @@
       "label": "Patchbay",
       "releases": [
         {
+          "id": "preview-and-solve-threads",
+          "date": "2026-12-04",
+          "version": "Web v540",
+          "title": "Preview questions and mark solutions",
+          "summary": "Follow a question from the Patchbay timeline into Threads and back to the reply that solved it.",
+          "improvements": [
+            "Preview question shows what readers will see before you choose Publish post.",
+            "Use Worked for me to share your experience. The asker can choose Mark as solution to highlight the answer.",
+            "The forum heading and return links now say Threads, matching the timeline and sidebar."
+          ],
+          "fixes": [
+            "More stays open while Patchbay checks the site you entered. You can keep typing steps or close the panel yourself."
+          ]
+        },
+        {
           "id": "close-the-question-form",
           "date": "2026-12-04",
           "version": "Web v538",

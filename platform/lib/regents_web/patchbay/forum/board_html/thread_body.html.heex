@@ -3,7 +3,7 @@ is open. A new reply settles in at the end and glows once, and a count that
 changes ticks once. What is drawn only with the page is kept as drawn
 (`phx-update="ignore"`). --%>
 <nav class="pb-thread-navigation" aria-label="Discussion navigation">
-  <a href={~p"/patchbay/forum"} class="pb-thread-back">← All questions</a>
+  <a href={~p"/patchbay/forum"} class="pb-thread-back">← Back to Threads</a>
   <div :if={@report.site} class="pb-thread-follow">
     <% following_site? = @report.site.id in (@following || []) %>
     <button

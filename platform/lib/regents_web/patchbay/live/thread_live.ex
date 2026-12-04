@@ -18,7 +18,7 @@ defmodule RegentsWeb.Patchbay.ThreadLive do
   result are drawn with the page only and kept as drawn.
 
   The reader's own presses change the page where it stands: the follow bell,
-  a heart, "Worked" and "This answered it". Each press reads the sign-in again
+  a heart, "Worked for me" and "Mark as solution". Each press reads the sign-in again
   from the lease the page connected with, as a page load would. A press
   names the state it wants, so the same press sent twice lands in the same
   place. What it changes for everyone, a count or the names under a heart,

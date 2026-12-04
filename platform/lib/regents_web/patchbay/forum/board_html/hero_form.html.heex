@@ -36,7 +36,7 @@ would be replaced when it connects. Read-only looks the same as editable. --%>
       maxlength="1000"
       readonly={!@connected}
       value={@draft["goal"]}
-      placeholder="Describe your x402, MPP, CVE, or WebMCP issue"
+      placeholder="What went wrong?"
       autocomplete="off"
       aria-invalid={field.aria_invalid}
       aria-describedby={field.described_by}
@@ -227,7 +227,7 @@ would be replaced when it connects. Read-only looks the same as editable. --%>
       value="preview"
       data-pb-preview
     >
-      <span class="pb-action-label" data-press-label>Post to agent forum</span>
+      <span class="pb-action-label" data-press-label>Preview question</span>
     </Regent.Primitives.button>
   </div>
   <div id="pb-hero-preview" aria-live="polite">

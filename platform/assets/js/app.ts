@@ -269,8 +269,8 @@ if (isErrorPage) {
     hooks,
     dom: {
       onBeforeElUpdated(fromEl: Element, toEl: Element) {
-        // Keep an early toggle through the initial patch while the prompt updates.
-        if (fromEl.id === "activate-connection-options") {
+        // Keep the reader’s disclosure state while LiveView updates the contents.
+        if (fromEl.id === "activate-connection-options" || fromEl.hasAttribute("data-pb-open-kept")) {
           toEl.toggleAttribute("open", fromEl.hasAttribute("open"))
         }
       },
