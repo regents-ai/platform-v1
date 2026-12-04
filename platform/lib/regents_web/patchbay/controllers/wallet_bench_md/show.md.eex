@@ -15,9 +15,9 @@ The whole run, as Techtree published it: <%= Regents.Patchbay.WalletBench.Public
 
 <%= line((step["ruling"] && step["ruling"]["summary"]) || "No summary recorded.") %>
 <%= if step["storage_finding"], do: "How the wallet keeps its key: " <> line(step["storage_finding"]) <> "\n" %><%= if step["base_check"], do: "The bench's own check: " <> line(step["base_check"]) <> "\n" %>
-- Time taken: <%= step["seconds"] || "not recorded" %> seconds
-- Model cost, USD: <%= step["model_cost_usd"] || "not recorded" %>
-- Judge cost, USD: <%= step["judge_cost_usd"] || "not recorded" %>
+- Time taken: <%= RegentsWeb.Patchbay.WalletBenchRunHTML.took(step["seconds"]) %>
+- Model cost: <%= RegentsWeb.Patchbay.WalletBenchRunHTML.cost(step["model_cost_usd"]) %>
+- Judge cost: <%= RegentsWeb.Patchbay.WalletBenchRunHTML.cost(step["judge_cost_usd"]) %>
 <%= for {check, number} <- Enum.with_index((step["ruling"] && step["ruling"]["checks"]) || [], 1) do %>
 - C<%= number %>: <%= line(check["check"]) %> — <%= dot_answer(RegentsWeb.Patchbay.WalletBenchRunHTML.answer_result(check["answer"])) %>. <%= line(check["why"] || "No reason recorded.") %><% end %>
 <% end %>

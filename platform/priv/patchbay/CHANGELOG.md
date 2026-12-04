@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-04 — Wallet Bench
+
+- A recorded run's report shows its costs and times in short form: "$0.598" in place of "$0.598399999999999995", "1 min 33 s" in place of "92.917 seconds", and "13 Oct 2026, 18:39 UTC" in place of "2026-10-13 18:39:24.823000 UTC". The page's Markdown shows the same figures, and its JSON keeps the exact ones.
+
 ## 2026-12-03 — Phones
 
 - The dashboard at `/patchbay/app` fits a phone screen. On a narrow screen each summary tile shows its tag under its label, so no tag runs past its tile.

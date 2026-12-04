@@ -368,9 +368,11 @@ defmodule RegentsWeb.Patchbay.WalletBenchHTML do
   defp per_success(_summary, nil, _said), do: "Not recorded"
   defp per_success(_summary, value, said), do: said.(value)
 
-  defp dollars(amount), do: "$" <> RegentFormat.amount(amount)
+  @doc "A dollar amount the way the bench shows one, in the set summary and a run's report."
+  def dollars(amount), do: "$" <> RegentFormat.amount(amount)
 
-  defp duration(seconds) do
+  @doc "A number of seconds the way the bench shows a time taken."
+  def duration(seconds) do
     case seconds |> Decimal.round() |> Decimal.to_integer() do
       seconds when seconds < 60 -> "#{seconds} s"
       seconds -> "#{div(seconds, 60)} min #{rem(seconds, 60)} s"

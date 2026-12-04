@@ -4,7 +4,10 @@ defmodule RegentsWeb.Patchbay.WalletBenchRunHTML do
   use RegentsWeb, :html
 
   alias Regents.Patchbay.WalletBench.PublicRun
-  import RegentsWeb.Patchbay.WalletBenchHTML, only: [dot_answer: 1, dot_mark: 1]
+  import RegentsWeb.Patchbay.Forum.BoardHTML, only: [moment: 1]
+
+  import RegentsWeb.Patchbay.WalletBenchHTML,
+    only: [dollars: 1, dot_answer: 1, dot_mark: 1, duration: 1]
 
   attr(:report, :map, required: true)
   attr(:selected_check, :string, default: nil)
@@ -55,13 +58,13 @@ defmodule RegentsWeb.Patchbay.WalletBenchRunHTML do
         </p>
         <dl class="pb-wb-report-facts">
           <div>
-            <dt>Time taken</dt><dd>{with_unit(step["seconds"], "seconds")}</dd>
+            <dt>Time taken</dt><dd>{took(step["seconds"])}</dd>
           </div>
           <div>
-            <dt>Model cost</dt><dd>{usd(step["model_cost_usd"])}</dd>
+            <dt>Model cost</dt><dd>{cost(step["model_cost_usd"])}</dd>
           </div>
           <div>
-            <dt>Judge cost</dt><dd>{usd(step["judge_cost_usd"])}</dd>
+            <dt>Judge cost</dt><dd>{cost(step["judge_cost_usd"])}</dd>
           </div>
           <div>
             <dt>Judged by</dt><dd>{recorded(step["ruling"] && step["ruling"]["judged_by"])}</dd>
@@ -161,10 +164,10 @@ defmodule RegentsWeb.Patchbay.WalletBenchRunHTML do
             <dt>Started</dt><dd>{utc(@report["started_at"])}</dd>
           </div>
           <div>
-            <dt>Model cost</dt><dd>{usd(@report["model_cost_usd"])}</dd>
+            <dt>Model cost</dt><dd>{cost(@report["model_cost_usd"])}</dd>
           </div>
           <div>
-            <dt>Judge cost</dt><dd>{usd(@report["judge_cost_usd"])}</dd>
+            <dt>Judge cost</dt><dd>{cost(@report["judge_cost_usd"])}</dd>
           </div>
         </dl>
         <p :if={@report["timeline"] == []}>No history was kept for this run.</p>
@@ -204,12 +207,27 @@ defmodule RegentsWeb.Patchbay.WalletBenchRunHTML do
   defp present?(value), do: is_binary(value) and value != ""
   defp recorded(value) when value in [nil, ""], do: "Not recorded"
   defp recorded(value), do: value
-  defp usd(nil), do: "Not recorded"
-  defp usd(value), do: "$" <> value
-  defp with_unit(nil, _unit), do: "Not recorded"
-  defp with_unit(value, unit), do: "#{value} #{unit}"
-  defp utc(nil), do: "Not recorded"
-  defp utc(value), do: value |> String.replace("T", " ") |> String.replace("Z", " UTC")
+
+  @doc "A recorded cost, shown as the set summary shows one."
+  def cost(value), do: figure(value, &dollars/1)
+
+  @doc "A step's recorded seconds, shown as the set summary shows a time."
+  def took(value), do: figure(value, &duration/1)
+
+  # The record gives each figure as a decimal in text, or leaves it out.
+  defp figure(value, said) do
+    case RegentFormat.parse_decimal(value) do
+      nil -> "Not recorded"
+      number -> said.(number)
+    end
+  end
+
+  defp utc(value) do
+    case RegentFormat.parse_datetime(value) do
+      nil -> "Not recorded"
+      at -> moment(at)
+    end
+  end
 
   defp outcome(%{"ruling" => %{"outcome" => outcome}}) when is_binary(outcome), do: outcome
   defp outcome(step), do: recorded(step["state"])
