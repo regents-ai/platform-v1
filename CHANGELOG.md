@@ -9301,3 +9301,12 @@ Serving image digest `sha256:91a8d47652889f159da2247b53c282522c6d81871a15b8e2141
 - The repository checks and four focused tests passed. The release rehearsal used a throwaway PostgreSQL 17.12 database and reported no pending migrations.
 - The public mobile layouts passed locally at 320 px and 390 px with touch emulation. The primary actions were 44 px or larger with no horizontal overflow. The Codex prompt copied successfully and Keyfleet’s existing guide and simulator links opened their disclosures.
 - Production returned the new pages in both HTML and Markdown. The health check returned `ok` and the public capabilities reported the deployed commit. Sentinel recorded one connection error on the retiring machine during the switch, with no crash or page notice from the new release at readback.
+
+## 2026-12-04 — Regents release 532 live verification
+
+- Release 532 runs commit `86fb9b21bfd3ba8b7b2e55fd4274fa30f0f0dfde` as `main-86fb9b21bfd3`. Fly started the release at 10:48 a.m. EST and marked it complete. Rollback is release 531, `registry.fly.io/regents-sh-web:main-6beae2063891`.
+- The homepage leads with four public starting points and removes the staking overview. Patchbay leads to known fixes. Techtree puts services and pricing first, with contact options for Evals, Environments, and Models, and a separate Skills pilot form. Autolaunch links directly to stocks, yield, and auctions. The iPhone beta guide leads with TestFlight.
+- All six repository checks passed. The release rehearsal reported no pending migrations on a temporary PostgreSQL 17.12 database.
+- The local touch preview passed at 320 and 390 pixels. The first actions were at least 44 pixels high and the pages fit without horizontal scrolling. The Skills form had 40 pixels of space below the contact buttons at 320 pixels. The TestFlight link reached Apple’s app listing.
+- Production reported the released commit and passed its health check. All five entry pages passed signed-out HTML and Markdown checks. The linked Patchbay fix search, Techtree results, and Autolaunch stock, yield, and auction pages each answered 200.
+- At the first monitoring read there were no new crashes, failing page checks, or alerts. A single connection error without a request came from the machine being retired. The 11 items open longer than an hour predate this release.
