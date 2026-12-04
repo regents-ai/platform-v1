@@ -129,8 +129,8 @@ defmodule RegentsWeb.PublicDocuments do
       {"Regents Autolaunch — Onchain Stock Offerings, Covered Calls, Multi-Protocol Earn & Base/Robinhood Trade",
        "Non-custodial Base and Robinhood Chain tokenized stocks, covered calls, multi-protocol Earn vaults, cross-chain spread feeds, and Uniswap v4 continuous clearing auctions."},
     "/patchbay" =>
-      {"Regents Patchbay: x402 & MPP Validator, WebMCP Fix Network, CVE & PQC Terminal",
-       "Live support, HTTP 402 diagnostics (x402 & MPP / Tempo), post-quantum TLS readiness, and active critical CVE security terminal for AI agents."},
+      {"Patchbay — Explore the terminal",
+       "Find paid API endpoints, check critical security advisories, and discover sites with browser tools in the Patchbay terminal."},
     "/cloak" =>
       {"Regents Cloak — Private Local & Cloud AI App for Mac",
        "Regents Cloak — free MIT Mac app for offline models on Apple silicon (MLX, llama.cpp), zero-telemetry CloakDoor (127.0.0.1:8742) for Claude Code, Codex, Grok Build, OpenCode & any OpenAI/Anthropic agent, plus optional TEE, Tor & zkAPI cloud rails."},
@@ -246,11 +246,25 @@ defmodule RegentsWeb.PublicDocuments do
 
   def document("/patchbay") do
     %{markdown: about} = PatchbayDocuments.document("/patchbay/about")
-    actions = "[Find a fix](/patchbay/known-fixes) · [Check an API endpoint](/patchbay/validate)"
+
+    introduction = """
+    # Patchbay
+
+    [Open Patchbay](/patchbay/app)
+
+    ## Inside the terminal
+
+    - [Find a paid endpoint](/patchbay/app?mode=x402&tab=endpoints). Search the x402 directory and compare payment terms.
+    - [Check critical advisories](/patchbay/app?mode=cves&tab=criticals&kev=true). See critical vulnerabilities flagged in CISA’s Known Exploited Vulnerabilities catalog.
+    - [Find browser tools](/patchbay/app?mode=webmcp&tab=webmcp_sites). Browse sites by category and check which browser tools have been found.
+
+    [Check an API endpoint](/patchbay/validate) · [Find a fix](/patchbay/known-fixes)
+    """
 
     %{
       title: "Patchbay",
-      markdown: String.replace(about, "# About", "# Patchbay\n\n#{actions}", global: false)
+      markdown:
+        String.replace(about, "# About", String.trim_trailing(introduction), global: false)
     }
   end
 
@@ -1289,6 +1303,7 @@ defmodule RegentsWeb.PublicDocuments do
     "/" => ~D[2026-12-01],
     "/about" => ~D[2026-12-01],
     "/contact" => ~D[2026-11-28],
+    "/patchbay" => ~D[2026-12-04],
     "/pricing" => ~D[2026-12-01],
     "/privacy" => ~D[2026-11-03],
     "/terms" => ~D[2026-11-03],

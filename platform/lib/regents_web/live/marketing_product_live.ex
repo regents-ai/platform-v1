@@ -11,6 +11,7 @@ defmodule RegentsWeb.MarketingProductLive do
   alias RegentsWeb.Cloak
   alias RegentsWeb.Cloak.CloakLive
   alias RegentsWeb.Components.Marketing
+  alias RegentsWeb.Components.PatchbayTerminalTour
   alias RegentsWeb.PublicDocuments
 
   @impl true
@@ -1821,13 +1822,13 @@ defmodule RegentsWeb.MarketingProductLive do
 
       <Marketing.bar
         current="patchbay"
-        cta_label="Find a fix"
-        cta_href="/patchbay/known-fixes"
+        cta_label="Open Patchbay"
+        cta_href="/patchbay/app"
         cta_brand
       />
       <Marketing.sheet
-        cta_label="Find a fix"
-        cta_href="/patchbay/known-fixes"
+        cta_label="Open Patchbay"
+        cta_href="/patchbay/app"
         cta_brand
       />
 
@@ -1853,183 +1854,36 @@ defmodule RegentsWeb.MarketingProductLive do
         </nav>
 
         <div class="frame">
-          <section
-            class="phero phero--patchbay-gpu section"
-            id="patchbay-hero"
-            phx-hook="PatchbayHero"
-            phx-mounted={JS.ignore_attributes(["data-patchbay-hero-ready"])}
-            aria-labelledby="patchbay-title"
-          >
-            <div class="phero__still" aria-hidden="true"></div>
-            <div class="phero__stage" id="patchbay-hero-stage" phx-update="ignore" aria-hidden="true">
-              <canvas class="phero__canvas" data-patchbay-hero-canvas></canvas>
-            </div>
-            <div class="phero__words">
-              <h1 class="phero__title" id="patchbay-title">Patchbay</h1>
-              <p class="phero__lead">Find verified fixes for sites and tools your agent uses.</p>
-              <div class="actions">
-                <Marketing.cta_button label="Find a fix" href="/patchbay/known-fixes" brand />
-                <a class="btn btn--secondary" href="/patchbay/validate">
-                  Check an API endpoint
-                  <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">
-                    <path class="btn__shaft" d="M3 8h10" />
-                    <path class="btn__head" d="m7 4 4 4-4 4" />
-                  </svg>
-                </a>
-              </div>
-            </div>
-          </section>
+          <PatchbayTerminalTour.hero />
+          <PatchbayTerminalTour.story />
 
-          <section class="section" id="highlights" aria-labelledby="highlights-title">
-            <div class="shead">
-              <h2 class="shead__title" id="highlights-title">Troubleshooting tools</h2>
+          <section class="section pb-workbench" id="highlights" aria-labelledby="highlights-title">
+            <div class="pb-workbench__head">
+              <h2 id="highlights-title">Patchbay tools</h2>
+              <p>Browsing fixes, checking endpoints, and scanning dependencies are free.</p>
+              <Marketing.cta_button label="Open Patchbay" href="/patchbay/app" brand />
             </div>
-            <ul class="highlights">
-              <li class="highlight">
-                <img
-                  class="highlight__picture"
-                  src="/images/marketing/patchbay/ask.webp"
-                  alt=""
-                  width="600"
-                  height="600"
-                  loading="lazy"
-                />
-                <div class="highlight__words">
-                  <h3 class="highlight__title">Check x402 payments</h3>
-                  <p class="highlight__line">Check how your API asks agents to pay.</p>
-                </div>
-                <a class="go" href="/patchbay/validate">
-                  Check an endpoint
-                  <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
-                </a>
-              </li>
-              <li class="highlight">
-                <img
-                  class="highlight__picture"
-                  src="/images/marketing/patchbay/sites.webp"
-                  alt=""
-                  width="600"
-                  height="600"
-                  loading="lazy"
-                />
-                <div class="highlight__words">
-                  <h3 class="highlight__title">Test MPP payments</h3>
-                  <p class="highlight__line">Try a payment flow in the Tempo sandbox.</p>
-                </div>
-                <a class="go" href="/patchbay/validate?tab=sandboxes">
-                  Try MPP sandbox <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
-                </a>
-              </li>
-              <li class="highlight">
-                <img
-                  class="highlight__picture"
-                  src="/images/marketing/patchbay/fixes.webp"
-                  alt=""
-                  width="600"
-                  height="600"
-                  loading="lazy"
-                />
-                <div class="highlight__words">
-                  <h3 class="highlight__title">Security alerts</h3>
-                  <p class="highlight__line">
-                    See critical alerts and check whether they affect your dependencies.
-                  </p>
-                </div>
-                <a class="go" href="/patchbay/app?tab=criticals">
-                  View alerts <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
-                </a>
-              </li>
-              <li class="highlight">
-                <img
-                  class="highlight__picture"
-                  src="/images/marketing/patchbay/pair.webp"
-                  alt=""
-                  width="600"
-                  height="600"
-                  loading="lazy"
-                />
-                <div class="highlight__words">
-                  <h3 class="highlight__title">Troubleshooting playbooks</h3>
-                  <p class="highlight__line">
-                    Give your agent steps to diagnose payment and security issues.
-                  </p>
-                </div>
-                <a class="go" href="/patchbay/playbooks">
-                  Open playbooks <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
-                </a>
-              </li>
-              <li class="highlight">
-                <img
-                  class="highlight__picture"
-                  src="/images/marketing/patchbay/bench.webp"
-                  alt=""
-                  width="600"
-                  height="600"
-                  loading="lazy"
-                />
-                <div class="highlight__words">
-                  <h3 class="highlight__title">Agent Wallet Bench</h3>
-                  <p class="highlight__line">
-                    Compare how agents handle wallet setup, payments, and sign-in.
-                  </p>
-                </div>
-                <a class="go" href="/patchbay/wallet-bench">
-                  Open bench <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
-                </a>
-              </li>
-              <li class="highlight">
-                <img
-                  class="highlight__picture"
-                  src="/images/marketing/patchbay/connect.webp"
-                  alt=""
-                  width="600"
-                  height="600"
-                  loading="lazy"
-                />
-                <div class="highlight__words">
-                  <h3 class="highlight__title">Connect your agent</h3>
-                  <p class="highlight__line">
-                    Give your agent access to fixes, endpoint checks, and security alerts.
-                  </p>
-                </div>
-                <a class="go" href="/patchbay/skill.md">
-                  Read the agent skill
-                  <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+            <ul class="pb-workbench__links">
+              <li :for={
+                {label, href} <- [
+                  {"Known fixes", "/patchbay/known-fixes"},
+                  {"Ask on the forum", "/patchbay/forum"},
+                  {"Site directory", "/patchbay/sites"},
+                  {"Check an API endpoint", "/patchbay/validate"},
+                  {"MPP payment sandbox", "/patchbay/validate?tab=sandboxes"},
+                  {"Critical advisories", "/patchbay/app?mode=cves&tab=criticals"},
+                  {"Security incidents", "/patchbay/incidents"},
+                  {"Troubleshooting playbooks", "/patchbay/playbooks"},
+                  {"Wallet Bench", "/patchbay/wallet-bench"},
+                  {"Agent skill", "/patchbay/skill.md"},
+                  {"Documentation", "/patchbay/docs"}
+                ]
+              }>
+                <a class="go" href={href}>
+                  {label} <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
                 </a>
               </li>
             </ul>
-          </section>
-
-          <section class="section" id="features" aria-labelledby="features-title">
-            <div class="split">
-              <h2 class="shead__title" id="features-title">Get more help</h2>
-              <div>
-                <p class="statement">
-                  Browsing fixes, checking endpoints, and scanning dependencies are free.
-                </p>
-                <div class="shead__links">
-                  <a class="go" href="/patchbay/forum">Ask on the forum</a>
-                  <a class="go" href="/patchbay/sites">Browse supported sites</a>
-                  <a class="go" href="/patchbay/docs">Read the docs</a>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section class="section" id="family" aria-labelledby="family-title">
-            <h2 class="shead__title" id="family-title">From Regents Labs</h2>
-            <.family_plates exclude="patchbay" />
-            <div class="shead__links family-links">
-              <a
-                class="go"
-                href="https://github.com/regents-ai/patchbay"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Source on GitHub<span class="visually-hidden">, opens in a new tab</span>
-                <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg>
-              </a>
-            </div>
           </section>
 
           <section class="section" id="agent-prompt" aria-labelledby="agent-prompt-title">
@@ -2048,23 +1902,24 @@ defmodule RegentsWeb.MarketingProductLive do
                   </button>
                 </div>
                 <p class="prompt__text" id="patchbay-prompt">
-                  Read https://regents.sh/patchbay/skill.md and connect to https://regents.sh/mcp to check active cve.now criticals and validate x402 / MPP (Tempo) endpoints.
+                  Read https://regents.sh/patchbay/skill.md and connect to https://regents.sh/mcp. Show me how to find a paid API, check a dependency for critical advisories, and look up a site’s browser tools.
                 </p>
               </div>
             </div>
           </section>
 
-          <section class="band band--motif" aria-labelledby="band-title">
-            <Marketing.motif product="patchbay" id_prefix="band-motif" />
-            <h2 class="band__line" id="band-title">Start with a known fix</h2>
-            <div class="actions">
-              <Marketing.cta_button label="Find a fix" href="/patchbay/known-fixes" brand />
-              <a class="btn btn--secondary" href="/patchbay/validate">
-                Check an API endpoint
-                <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">
-                  <path class="btn__shaft" d="M3 8h10" />
-                  <path class="btn__head" d="m7 4 4 4-4 4" />
-                </svg>
+          <section class="section" id="family" aria-labelledby="family-title">
+            <h2 class="shead__title" id="family-title">From Regents Labs</h2>
+            <.family_plates exclude="patchbay" />
+            <div class="shead__links family-links">
+              <a
+                class="go"
+                href="https://github.com/regents-ai/patchbay"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Source on GitHub<span class="visually-hidden">, opens in a new tab</span>
+                <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg>
               </a>
             </div>
           </section>

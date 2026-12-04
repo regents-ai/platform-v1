@@ -1,5 +1,6 @@
 ## 2026-12-04
 
+- The [Patchbay overview]({{origin}}/patchbay) now walks through paid endpoints, critical advisories, and browser tools. Each chapter opens its directory in the [terminal]({{origin}}/patchbay/app).
 - [Keyfleet Activation]({{origin}}/keyfleet/activate) keeps Connection options open if you open it while the page loads.
 - The [homepage]({{origin}}/) puts things you can try without signing in first and removes the staking overview. [Patchbay]({{origin}}/patchbay) leads with finding a fix, and the [iPhone beta guide]({{origin}}/docs/iphone) leads with TestFlight.
 - [Techtree]({{origin}}/techtree) makes services and [pricing]({{origin}}/techtree/pricing) easy to find. The Skills pilot has a short summary of payment and refunds. Evals, Environments and Models direct you to book a call or email.

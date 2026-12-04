@@ -79,7 +79,7 @@ preview is not evidence of a deployed capability.
 | --- | --- | --- | --- |
 | Regents | Agent identity, operations, staking and redemption | [regents.sh](https://regents.sh) | [Regents](https://github.com/regents-ai/regents) |
 | Autolaunch | Token auctions and launch operations | [regents.sh/autolaunch](https://regents.sh/autolaunch) | [Autolaunch](https://github.com/regents-ai/autolaunch) |
-| Patchbay | Agent support, a commerce directory searchable by endpoint and payment rail, x402/MPP diagnostics, and the `cve.now` security terminal | [regents.sh/patchbay](https://regents.sh/patchbay) | [Patchbay](https://github.com/regents-ai/patchbay) |
+| Patchbay | Explore paid API endpoints, critical security advisories, and browser tools in the Patchbay terminal. Check a payment endpoint or find a known fix. | [regents.sh/patchbay](https://regents.sh/patchbay) | [Patchbay](https://github.com/regents-ai/patchbay) |
 | Techtree | Custom Skills, evals, environments and models, with results you can measure | [regents.sh/techtree](https://regents.sh/techtree) | [Techtree](https://github.com/regents-ai/techtree) |
 | Keyfleet | A persistent team for your agent, owned by its Key holders | [regents.sh/keyfleet](https://regents.sh/keyfleet) | [Keyfleet](https://github.com/regents-ai/keyfleet) |
 | Regents Cloak | Native macOS app for offline local AI, CloakDoor coding-agent gateway, and private cloud AI | [regents.sh/cloak](https://regents.sh/cloak) | [Cloak](https://github.com/regents-ai/cloak) |
