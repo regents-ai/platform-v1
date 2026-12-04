@@ -7,6 +7,8 @@
 - The Learn links line up on a phone and sit evenly spaced on a desktop.
 - A long option in the Auctions and Tokens filters stays inside its pill.
 - The Filter panel on the app page opens fully on screen on a phone.
+- On Covered calls, a stock's symbol stays on one line on a phone, with its price on the next line when both do not fit, and each contract address shows in full under its label.
+- With text enlarged on a phone, Covered calls stays as wide as the screen: a long time in the receipt wraps onto the next line.
 
 ## 3 December 2026: Token details
 

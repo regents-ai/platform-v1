@@ -32,7 +32,7 @@
 .covered-calls__tabs .covered-calls__deadline { align-self: center; margin-inline-start: auto; font-size: .8125rem; }
 .covered-calls__tabs .covered-calls__deadline + .covered-calls__mine { margin-inline-start: 0; }
 /* The reference price says it is one, and how old, beside the figure. */
-.covered-calls__reference { display: flex; align-items: baseline; gap: var(--space-1); }
+.covered-calls__reference { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: var(--space-1); margin-inline-start: auto; }
 .covered-calls__reference > small { color: var(--color-fg-muted); font-size: .8125rem; }
 /* The best live price under the premium keeps its line whether there is one or not. */
 .covered-calls__live { min-block-size: 1.25rem; }
@@ -49,7 +49,8 @@
 /* One column the width of the panel, so a field never grows past it to fit its input or pills. */
 .covered-calls__fields, .covered-calls__result, .covered-calls__fields > form { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-3); min-width: 0; }
 .covered-calls__result { align-self: stretch; padding-inline-start: var(--space-5, 2rem); border-inline-start: 1px solid var(--hairline); }
-.covered-calls__market { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); min-block-size: 2rem; }
+/* A stock's symbol stays whole: where it and its price do not fit one line, the price takes the next. */
+.covered-calls__market { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); min-block-size: 2rem; }
 .covered-calls__spot { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
 /* The price line under the stock: its last 30 days, with the strike (on Buy the break-even too)
    drawn flat across them and each figure in a margin at the line's end that the line never enters.
@@ -118,6 +119,8 @@
 .covered-calls__local, .covered-calls__utc { white-space: nowrap; }
 .covered-calls__utc { display: none; color: var(--color-fg-muted); font-size: .8125rem; }
 .covered-calls__local[data-local] + .covered-calls__utc { display: inline; }
+/* In the receipt a time breaks only where its row is narrower than the time itself. */
+.covered-calls__lines :is(.covered-calls__local, .covered-calls__utc) { white-space: normal; }
 .covered-calls__outcomes > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-2); padding-block: var(--space-2); border-bottom: 1px solid var(--hairline); }
 .covered-calls__outcomes strong { font-size: .9375rem; font-weight: var(--font-weight-medium); }
 .covered-calls__outcomes span { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
@@ -154,6 +157,13 @@
 .covered-calls__facts dt { color: var(--color-fg-muted); }
 .covered-calls__facts dd { margin: 0; font-variant-numeric: tabular-nums; }
 .covered-calls__contract dd { min-width: 0; overflow-wrap: anywhere; }
+/* The contract's facts: a label beside its value, or above it where the section is too narrow
+   to show an address in full beside its label, as on a phone or with text enlarged. */
+.covered-calls__section:has(> .covered-calls__contract) { container-type: inline-size; }
+@container (max-width: 20rem) {
+  .covered-calls__contract { grid-template-columns: minmax(0, 1fr); }
+  .covered-calls__contract dd + dt { margin-top: var(--space-1); }
+}
 
 /* The panel works as the token page's Stake and Claim do: the form, and the review that opens
    over it (`.token-swap__stack`, `.token-swap__review`), share one cell. */

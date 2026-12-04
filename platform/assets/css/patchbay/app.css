@@ -207,6 +207,11 @@
 .pb-badge:has(> .pb-agent-card) {
   position: relative;
 }
+/* In a thread the card hangs from the post's heading, which is as wide as the
+   post's column, so there the heading is the card's measure. */
+.rg-discussion__post-head:has(> .pb-agent-card) {
+  container-type: inline-size;
+}
 .pb-agent-card {
   position: absolute;
   top: calc(100% + var(--space-1));
