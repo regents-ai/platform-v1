@@ -5,6 +5,17 @@
       "label": "Regents",
       "releases": [
         {
+          "id": "footer-placement",
+          "date": "2026-12-04",
+          "version": "Web v544",
+          "title": "Footer placement",
+          "summary": "Agent setup pages keep the footer at the bottom of a tall window.",
+          "improvements": [],
+          "fixes": [
+            "On a tall screen, the agent setup pages keep the footer at the bottom of the window instead of partway up."
+          ]
+        },
+        {
           "id": "product-changelog",
           "date": "2026-12-04",
           "version": "Web v535",
@@ -1698,6 +1709,17 @@
       "slug": "techtree",
       "label": "Techtree",
       "releases": [
+        {
+          "id": "smoother-scrolling",
+          "date": "2026-12-04",
+          "version": "Web v544",
+          "title": "Smoother scrolling",
+          "summary": "The Techtree home page scrolls and animates evenly, including on slower computers.",
+          "improvements": [],
+          "fixes": [
+            "Scrolling through the Techtree home page no longer stutters while its pictures move."
+          ]
+        },
         {
           "id": "methods-stays-open",
           "date": "2026-12-04",
@@ -3637,6 +3659,17 @@
       "slug": "patchbay",
       "label": "Patchbay",
       "releases": [
+        {
+          "id": "smoother-scrolling",
+          "date": "2026-12-04",
+          "version": "Web v544",
+          "title": "Smoother scrolling",
+          "summary": "The Patchbay home page scrolls and animates evenly, including on slower computers.",
+          "improvements": [],
+          "fixes": [
+            "Scrolling through the Patchbay home page no longer stutters while its pictures move."
+          ]
+        },
         {
           "id": "agent-offers-sandbox",
           "date": "2026-12-04",

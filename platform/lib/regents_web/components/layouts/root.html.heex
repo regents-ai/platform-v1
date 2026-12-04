@@ -23,6 +23,11 @@
      its brand's ground, and the home colour. A link to another product loads the page,
      as these are written only here. --%>
 <% marketing_page = assigns[:marketing_page] %>
+<%!-- The root draws the site footer here, and marks the body so the page frame
+     (app.css) can keep it at the foot of a short page. --%>
+<% footer? =
+  !home? and !marketing_page and !shell? and
+    @site_product not in ~w(techtree keyfleet autolaunch patchbay) %>
 <html
   lang="en"
   data-marketing={marketing_page && ""}
@@ -183,7 +188,7 @@
     <script defer phx-track-static type="module" src={~p"/assets/js/app.js"}>
     </script>
   </head>
-  <body>
+  <body class={footer? && "regent-page-frame"}>
     {if assigns[:harbour_sea], do: RegentsWeb.Keyfleet.HarbourSeaLive.sea(@conn)}
     <RegentsWeb.Components.Shell.site_bar
       :if={
@@ -202,9 +207,6 @@
         do: RegentsWeb.Account.MenuLive.for_page(@conn)}
     {RegentsWeb.SearchLive.dialog(@conn)}
     <Regent.Structure.confirm />
-    <.product_links :if={
-      !home? and !marketing_page and !shell? and
-        @site_product not in ~w(techtree keyfleet autolaunch patchbay)
-    } />
+    <.product_links :if={footer?} />
   </body>
 </html>
