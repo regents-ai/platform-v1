@@ -229,12 +229,29 @@ defmodule RegentsWeb.PublicDocuments do
 
   def document("/autolaunch") do
     %{markdown: about} = AutolaunchDocuments.document("/autolaunch/about")
-    %{title: "Autolaunch", markdown: about}
+
+    actions = "[Browse stocks](/autolaunch/stocks) · [Browse auctions](/autolaunch/auctions)"
+
+    actions =
+      if Regents.Autolaunch.Earn.Catalog.enabled?(),
+        do: actions <> " · [Compare yield](/autolaunch/earn)",
+        else: actions
+
+    %{
+      title: "Autolaunch",
+      markdown:
+        String.replace(about, "# About Autolaunch", "# Autolaunch\n\n#{actions}", global: false)
+    }
   end
 
   def document("/patchbay") do
     %{markdown: about} = PatchbayDocuments.document("/patchbay/about")
-    %{title: "Patchbay", markdown: about}
+    actions = "[Find a fix](/patchbay/known-fixes) · [Check an API endpoint](/patchbay/validate)"
+
+    %{
+      title: "Patchbay",
+      markdown: String.replace(about, "# About", "# Patchbay\n\n#{actions}", global: false)
+    }
   end
 
   def document("/techtree/" <> _rest = path), do: TechtreeDocuments.document(path)

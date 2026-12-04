@@ -1,17 +1,17 @@
-Regents Mobile brings private AI chat, paired agents, and a Base USDC wallet to iPhone. The beta runs on iOS 18 or later and requires a TestFlight invitation. [View the iPhone source on GitHub](https://github.com/regents-ai/ios).
+## Install the beta
+
+1. Get [TestFlight from Apple](https://apps.apple.com/app/testflight/id899247664).
+2. Open your invitation email on your iPhone and tap **View in TestFlight**.
+3. Accept the invitation and tap **Install**. For updates, open TestFlight and tap **Update** next to Regents.
 
 ## First steps
 
-- **Chat privately.** Run Inkling offline on a supported iPhone. Optional cloud chat uses Venice or Boundless.
-- **Check on your agents.** See the agents paired to your account and review their payment requests after signing in.
-- **Use the wallet.** Review your Base USDC balance and transfers on the phone. You review and sign any payment yourself.
-
-## Install the beta
-
-1. Install [TestFlight from Apple](https://apps.apple.com/app/testflight/id899247664) on your iPhone.
-2. Open your invitation email on that phone, tap **View in TestFlight**, and accept the invitation.
-3. Tap **Install**. For later builds, open TestFlight, choose Regents, and tap **Update** when available.
+- Start a private chat. Run Inkling offline or choose Venice or Boundless for cloud chat.
+- [Set up an agent](/start) to see it in the app. You can review its payment requests there.
+- Check your Base USDC balance and transfers. You review and sign every payment yourself.
 
 ## Offline chat
 
-Inkling 2 Mini needs an iPhone with at least 8 GB of memory, such as iPhone 16 Pro. The download is 9.45 GB. Allow 13 GB of free storage for the first install. Open **Control Deck** in Regents to download the model and start a local chat.
+Inkling 2 Mini requires an iPhone with at least 8 GB of memory and 13 GB of free storage. Open **Control Deck** in Regents to download the model before going offline.
+
+[View the iPhone source on GitHub](https://github.com/regents-ai/ios).

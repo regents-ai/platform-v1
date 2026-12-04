@@ -13,7 +13,9 @@ defmodule RegentsWeb.Techtree.PublicPagesHTML do
 
   alias RegentsWeb.Components.AgentReturnKit
   alias RegentsWeb.Techtree.AgentGuides
+  alias RegentsWeb.Techtree.Components.BookCall
   alias RegentsWeb.Techtree.Layouts
+  alias RegentsWeb.Techtree.PublicDocuments
 
   @pages %{
     "/techtree/about" => "about",
@@ -38,13 +40,13 @@ defmodule RegentsWeb.Techtree.PublicPagesHTML do
       do: %{title: unquote(title), lede: unquote(lede), body_html: unquote(body_html)}
   end
 
+  def page("/techtree/pricing"), do: page_from_markdown(PublicDocuments.pricing())
+
   # An agent's page names this site's own address, so it is rendered when asked for.
   def page("/techtree/agents" <> _rest = path) do
     case AgentGuides.document(path) do
       %{markdown: markdown} ->
-        ["# " <> title, lede, body] = String.split(markdown, "\n\n", parts: 3)
-        {body_html, _contents} = RegentBlog.markdown(body)
-        %{title: title, lede: lede, body_html: body_html}
+        page_from_markdown(markdown)
 
       nil ->
         raise RegentsWeb.NotFoundError
@@ -52,6 +54,12 @@ defmodule RegentsWeb.Techtree.PublicPagesHTML do
   end
 
   def page(_path), do: raise(RegentsWeb.NotFoundError)
+
+  defp page_from_markdown(markdown) do
+    ["# " <> title, lede, body] = String.split(markdown, "\n\n", parts: 3)
+    {body_html, _contents} = RegentBlog.markdown(body)
+    %{title: title, lede: lede, body_html: body_html}
+  end
 
   attr :page, :map, required: true
 
@@ -67,6 +75,35 @@ defmodule RegentsWeb.Techtree.PublicPagesHTML do
       <article class="public-document rg-blog__prose">
         {raw(@page.body_html)}
       </article>
+    </Layouts.page>
+    """
+  end
+
+  attr :page, :map, required: true
+
+  # The pricing text comes from Techtree’s published offers.
+  # sobelow_skip ["XSS.Raw"]
+  def pricing(assigns) do
+    ~H"""
+    <Layouts.page wide flush>
+      <.opening
+        eyebrow="Techtree"
+        title="Pricing"
+        line={@page.lede}
+        shape={8}
+        icon="receipt"
+        book_call={false}
+      >
+        <:actions>
+          <BookCall.book_call />
+          <a href="mailto:build@regents.sh" class="rg-button rg-button--secondary">Email us</a>
+        </:actions>
+      </.opening>
+      <section class="mk-section">
+        <article class="public-document rg-blog__prose">
+          {raw(@page.body_html)}
+        </article>
+      </section>
     </Layouts.page>
     """
   end

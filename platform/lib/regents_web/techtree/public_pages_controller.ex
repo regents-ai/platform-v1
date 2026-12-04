@@ -1,6 +1,6 @@
 defmodule RegentsWeb.Techtree.PublicPagesController do
   @moduledoc """
-  About, the agents' pages under `/techtree/agents` and Security's sample report,
+  About, pricing, the agents' pages under `/techtree/agents` and Security's sample report,
   committed Markdown documents, as pages in Techtree's frame. Their header shows
   the account the session pipeline found, as the live pages' does
   (`RegentsWeb.Live.Session`). Also the Techtree skill at `/techtree/skill.md`
@@ -29,6 +29,7 @@ defmodule RegentsWeb.Techtree.PublicPagesController do
   end
 
   defp template("/techtree/about"), do: :about
+  defp template("/techtree/pricing"), do: :pricing
   defp template("/techtree/agents" <> _rest), do: :agent
   defp template(_path), do: :show
 

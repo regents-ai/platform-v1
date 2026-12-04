@@ -33,6 +33,7 @@ defmodule RegentsWeb.Techtree.SiteMenu do
   @spec links() :: [link()]
   def links,
     do: [
+      link("Pricing", ~p"/techtree/pricing"),
       link("Results", ~p"/techtree/results"),
       link("Orders", ~p"/techtree/account/orders"),
       link("Projects", ~p"/techtree/account/projects"),
@@ -52,6 +53,7 @@ defmodule RegentsWeb.Techtree.SiteMenu do
         )
       ),
       column("site", "Site", [
+        link("Pricing", ~p"/techtree/pricing"),
         link("Results", ~p"/techtree/results"),
         link("Building on Prime Intellect", ~p"/techtree/building-on-primeintellect"),
         link("Building on NVIDIA", ~p"/techtree/building-on-nvidia"),

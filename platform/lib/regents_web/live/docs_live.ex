@@ -70,6 +70,8 @@ defmodule RegentsWeb.DocsLive do
   attr :docs, :map, required: true
 
   def page(assigns) do
+    assigns = assign(assigns, :iphone_beta?, assigns.docs.page.path == "/docs/iphone")
+
     ~H"""
     <div
       id={@docs.dom_id}
@@ -77,7 +79,7 @@ defmodule RegentsWeb.DocsLive do
       data-docs-product={@docs.product.id}
       phx-hook="Docs"
     >
-      <div class="docs-bar">
+      <div :if={!@iphone_beta?} class="docs-bar">
         <header class="docs-top">
           <span class="docs-ask">
             <Regent.Primitives.button
@@ -118,19 +120,18 @@ defmodule RegentsWeb.DocsLive do
           <h1 class="docs-title">{@docs.heading}</h1>
           <p class="docs-lede">{@docs.description}</p>
 
-          <div class="docs-actions">
-            <Regent.Primitives.copy_button id="docs-copy" text={@docs.markdown} variant="quiet">
-              Copy for LLM
-            </Regent.Primitives.copy_button>
+          <div :if={@iphone_beta?} class="docs-actions">
             <a
-              href={@docs.markdown_path}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="rg-button rg-button--quiet"
-              data-docs-markdown
+              id="iphone-testflight"
+              href="https://apps.apple.com/app/testflight/id899247664"
+              class="rg-button rg-button--primary"
             >
-              <span class="rg-button__label">View as Markdown</span>
+              <span class="rg-button__label">Get TestFlight</span>
             </a>
+          </div>
+
+          <div :if={!@iphone_beta?} class="docs-actions">
+            <.guide_tools docs={@docs} />
             <a
               :if={@docs.product.id in ~w(keyfleet patchbay techtree autolaunch)}
               href={@docs.product.product_url}
@@ -171,7 +172,7 @@ defmodule RegentsWeb.DocsLive do
           </nav>
 
           <details
-            :if={@docs.toc != []}
+            :if={!@iphone_beta? && @docs.toc != []}
             id="docs-toc-phone"
             class="docs-toc-phone"
             phx-mounted={JS.ignore_attributes(["open"])}
@@ -181,6 +182,15 @@ defmodule RegentsWeb.DocsLive do
           </details>
 
           <div class="docs-prose">{@docs.html}</div>
+
+          <Regent.Primitives.disclosure
+            :if={@iphone_beta?}
+            id="iphone-guide-tools"
+            summary="Guide tools"
+            phx-mounted={JS.ignore_attributes(["open"])}
+          >
+            <.guide_tools docs={@docs} />
+          </Regent.Primitives.disclosure>
 
           <nav :if={@docs.previous || @docs.next} class="docs-pager" aria-label="More docs">
             <.link :if={@docs.previous} class="docs-pager__previous" navigate={@docs.previous.path}>
@@ -194,12 +204,35 @@ defmodule RegentsWeb.DocsLive do
           </nav>
         </article>
 
-        <aside :if={@docs.toc != []} class="docs-toc" aria-labelledby="docs-toc-title">
+        <aside
+          :if={!@iphone_beta? && @docs.toc != []}
+          class="docs-toc"
+          aria-labelledby="docs-toc-title"
+        >
           <p id="docs-toc-title" class="docs-toc__title">On this page</p>
           <.toc id="docs-toc-spy" toc={@docs.toc} spy />
         </aside>
       </div>
     </div>
+    """
+  end
+
+  attr :docs, :map, required: true
+
+  defp guide_tools(assigns) do
+    ~H"""
+    <Regent.Primitives.copy_button id="docs-copy" text={@docs.markdown} variant="quiet">
+      Copy for LLM
+    </Regent.Primitives.copy_button>
+    <a
+      href={@docs.markdown_path}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="rg-button rg-button--quiet"
+      data-docs-markdown
+    >
+      <span class="rg-button__label">View as Markdown</span>
+    </a>
     """
   end
 

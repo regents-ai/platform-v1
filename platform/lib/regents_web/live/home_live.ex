@@ -1,30 +1,46 @@
 defmodule RegentsWeb.HomeLive do
   @moduledoc """
-  Regents Labs marketing homepage (`/`): Stripe-style solid inverse top bar,
-  full-viewport dark Datascape vgpu island hero (cursor-navigable infinite canvas
-  that reveals the center hero area on first click and morphs clicked shapes into
-  new random shapes on subsequent clicks), Products, Agents with the WebMCP
-  modal dialog, `$REGENT`, Reading, closing band, and huge `Regents` footer.
+  Regents Labs homepage with public starting points, product links, and agent tools.
   """
 
   use RegentsWeb, :live_view
 
   alias Phoenix.LiveView.JS
   alias RegentsWeb.Account.AgentStart
-  alias RegentsWeb.Components.{AgentTools, Marketing, ValueCards}
+  alias RegentsWeb.Components.{Marketing, ValueCards}
   alias RegentsWeb.Live.Session
   alias RegentsWeb.{PublicDocuments, RegentOpsLive, RouteCatalog}
-  alias RegentsWeb.Stake.TokenLinks
 
   @mission "Run private AI on your Mac, give your agents a shared workspace, or find a fix for an agent tool."
-  @mission_note "Personal agents upgrade here."
+  @mission_note "Personal agents upgrade here"
+
+  @product_headlines %{
+    "Cloak" => "Private AI for your Mac.",
+    "Keyfleet" => "Give your agents a shared workspace.",
+    "Patchbay" => "Find fixes for agent tools.",
+    "Techtree" => "Test and improve your agents.",
+    "Autolaunch" => "Explore and launch onchain offerings.",
+    "Protocol" => "Stake $REGENT on Base.",
+    "SIWA" => "Sign in with an agent key."
+  }
+
+  @reading_links [
+    {"Daily Research", "/paper-pro-daily"},
+    {"AI & Sci-Fi", "/literature"},
+    {"About", "/about"}
+  ]
 
   @doc "A public text representation saying what the page says, in the page's order."
   def agent_markdown do
     products =
-      Enum.map_join(RegentOpsLive.products(), "\n\n", fn product ->
-        "### #{product.name}\n\n#{product.headline} #{product.line}\n\n" <>
+      Enum.map_join(home_products(), "\n\n", fn product ->
+        "### #{product.name}\n\n#{product.headline}\n\n" <>
           "[#{product.action}](#{PublicDocuments.url(product.href)})"
+      end)
+
+    reading =
+      Enum.map_join(@reading_links, "\n", fn {label, href} ->
+        "- [#{label}](#{PublicDocuments.url(href)})"
       end)
 
     """
@@ -39,31 +55,29 @@ defmodule RegentsWeb.HomeLive do
 
     #{@mission}
 
-    ## Try Regents
+    [Try without signing in](#try-regents) · [Connect an Agent](#{PublicDocuments.url("/start")}) · [Agent Tools](#{PublicDocuments.url("/llms.txt")})
 
-    Start without a Regents account.
+    ## Try Regents
 
     #{AgentStart.public_starts_markdown()}
 
     [Explore the product map](#{PublicDocuments.url("/app")})
 
-    [Start / Connect your agent](#{PublicDocuments.url("/start")}) · [Manage paired agents](#{PublicDocuments.url("/account/agents")}) · [Agent guides](#{PublicDocuments.url("/agents")})
-
-    [Agent Tools](#{PublicDocuments.url("/llms.txt")})
-
-    ## Agent prompt
-
-    #{agent_prompt()}
-
     ## Products
 
     #{products}
 
-    ## $REGENT
+    ## Agents
 
-    #{TokenLinks.address()}
+    [Setup steps](#{PublicDocuments.url("/agents.md")}) · [Site summary](#{PublicDocuments.url("/llms.txt")}) · [Developer docs](#{PublicDocuments.url("/docs")})
 
-    [Buy on Uniswap](#{TokenLinks.buy()}) · [View Chart](#{TokenLinks.chart()})
+    ### Agent prompt
+
+    #{agent_prompt()}
+
+    ## Reading
+
+    #{reading}
 
     ## Public resources
 
@@ -81,6 +95,9 @@ defmodule RegentsWeb.HomeLive do
     - Articles RSS: #{PublicDocuments.url("/articles/feed.xml")}
     - Paper Pro Daily RSS: #{PublicDocuments.url("/paper-pro-daily/feed.xml")}
     - Pricing: #{PublicDocuments.url("/pricing.md")}
+    - Agent guides: #{PublicDocuments.url("/agents")}
+    - Manage paired agents: #{PublicDocuments.url("/account/agents")}
+    - Stake REGENT and redeem Animata: [Stake](#{PublicDocuments.url("/stake")}) · [Redeem](#{PublicDocuments.url("/redeem")})
     - Machine-readable site guide: #{PublicDocuments.url("/llms.txt")}
     - Sitemap: #{PublicDocuments.url("/sitemap.xml")}
 
@@ -88,7 +105,16 @@ defmodule RegentsWeb.HomeLive do
     """
   end
 
-  defp mission, do: @mission
+  defp home_products do
+    Enum.map(RegentOpsLive.products(), fn product ->
+      %{
+        product
+        | headline: Map.get(@product_headlines, product.name, product.headline),
+          line: nil,
+          post_math: nil
+      }
+    end)
+  end
 
   @doc "The words a person copies from the panel and pastes to their agent to get started."
   def agent_prompt do
@@ -99,17 +125,7 @@ defmodule RegentsWeb.HomeLive do
 
   @impl true
   def mount(_params, session, socket) do
-    tools = AgentTools.tools()
-
-    preview_tools =
-      tools
-      |> Enum.take(4)
-      |> Enum.with_index(1)
-      |> Enum.map(fn {tool, idx} ->
-        Map.put(tool, :index, String.pad_leading(Integer.to_string(idx), 2, "0"))
-      end)
-
-    {primary_products, secondary_products} = Enum.split(RegentOpsLive.products(), 4)
+    {primary_products, secondary_products} = Enum.split(home_products(), 4)
 
     {:ok,
      socket
@@ -117,12 +133,11 @@ defmodule RegentsWeb.HomeLive do
      |> assign(account_control: Session.account_control(session))
      |> assign(
        agent_prompt: agent_prompt(),
-       tool_count: length(tools),
-       preview_tools: preview_tools,
+       mission: @mission,
+       mission_note: @mission_note,
+       reading_links: @reading_links,
        primary_products: primary_products,
-       secondary_products: secondary_products,
-       buy_url: TokenLinks.buy(),
-       chart_url: TokenLinks.chart()
+       secondary_products: secondary_products
      )
      |> assign(PublicDocuments.page("/"))}
   end
@@ -198,20 +213,10 @@ defmodule RegentsWeb.HomeLive do
               loading="lazy"
             />
           </div>
-          <p class="hero__announcement">
-            <span class="hero__announcement-date">
-              <time datetime="2026-11-25">Nov 25th</time> release
-            </span>
-            <span>
-              A simple macOS app for local AI and private cloud AI, inspired by Vitalik’s
-              “paranoid mode” for LLMs. <a href="/cloak">Test out Cloak</a>.
-            </span>
-          </p>
           <div class="hero__words">
-            <p class="hero__label label">Regents Labs</p>
-            <h1 class="hero__title" id="hero-title">Personal agents upgrade here</h1>
+            <h1 class="hero__title" id="hero-title">{@mission_note}</h1>
             <p class="hero__sentence">
-              {mission()}
+              {@mission}
             </p>
             <div class="hero__actions actions">
               <Marketing.cta_button label="Try without signing in" href="#try-regents" />
@@ -248,7 +253,6 @@ defmodule RegentsWeb.HomeLive do
           <section class="section" id="try-regents" aria-labelledby="try-regents-title">
             <div class="shead">
               <h2 class="shead__title" id="try-regents-title">Try Regents</h2>
-              <p class="shead__lede">Start without a Regents account.</p>
             </div>
             <ul class="steps">
               <li :for={{label, path, detail} <- AgentStart.public_starts()} class="step">
@@ -285,7 +289,17 @@ defmodule RegentsWeb.HomeLive do
             <div class="split">
               <div class="shead">
                 <h2 class="shead__title" id="agents-title">Agents</h2>
-                <p class="shead__lede">Give your agent one of these.</p>
+                <div class="actions" id="agent-tools">
+                  <button
+                    class="btn btn--secondary"
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-controls="tools"
+                    data-window-open
+                  >
+                    Agent Tools
+                  </button>
+                </div>
                 <div class="shead__links">
                   <a class="go" href="/agents.md">
                     Setup steps <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
@@ -315,94 +329,6 @@ defmodule RegentsWeb.HomeLive do
                 <p class="prompt__text" id="agent-prompt">{@agent_prompt}</p>
               </div>
             </div>
-
-            <div class="subhead" id="agent-tools">
-              <h3 class="subhead__title">Agent Tools</h3>
-              <p class="label muted">{@tool_count} WebMCP Tools</p>
-            </div>
-            <ol class="steps">
-              <li :for={tool <- @preview_tools} class="step">
-                <span class="step__index">{tool.index}</span>
-                <h4 class="step__title">{tool.title}</h4>
-                <p class="step__line"><code>{tool.name}</code></p>
-              </li>
-            </ol>
-            <div class="actions actions--after">
-              <button
-                class="btn btn--secondary"
-                type="button"
-                aria-haspopup="dialog"
-                aria-controls="tools"
-                data-window-open
-              >
-                Agent Tools
-              </button>
-            </div>
-          </section>
-
-          <section class="section" id="regent" aria-labelledby="regent-title">
-            <div class="shead">
-              <p class="eyebrow">REGENT staking · Base</p>
-              <h2 class="shead__title" id="regent-title">$REGENT</h2>
-              <p class="shead__lede">
-                Stake REGENT to get a slice of all revenue from any Regents Labs product.
-              </p>
-            </div>
-            <div class="split">
-              <div>
-                <p class="label muted">Payouts</p>
-                <ol class="lines">
-                  <li>
-                    <span class="lines__index">01</span>
-                    <p>
-                      Each USDC payment is split as it arrives. You earn the payment × your staked REGENT ÷ 100 billion.
-                    </p>
-                  </li>
-                  <li>
-                    <span class="lines__index">02</span>
-                    <p>The business keeps the share of REGENT that isn't staked.</p>
-                  </li>
-                  <li>
-                    <span class="lines__index">03</span>
-                    <p>
-                      Revenue comes from every Regents Labs product: Keyfleet, Autolaunch, Patchbay and Techtree. The 80 USDC from each Animata redemption goes to the staking contract too.
-                    </p>
-                  </li>
-                  <li>
-                    <span class="lines__index">04</span>
-                    <p>Claim USDC at any time. There is no lock-up.</p>
-                  </li>
-                </ol>
-              </div>
-              <div class="stack">
-                <div class="tallies">
-                  <div class="tally">
-                    <span class="label muted">Total</span>
-                    <span class="tally__figure">100 billion REGENT</span>
-                  </div>
-                </div>
-                <div class="actions">
-                  <Marketing.cta_button label="Stake REGENT" href="/stake" />
-                  <a class="btn btn--secondary" href="/redeem">
-                    Redeem Animata
-                    <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">
-                      <path class="btn__shaft" d="M3 8h10" />
-                      <path class="btn__head" d="m7 4 4 4-4 4" />
-                    </svg>
-                  </a>
-                </div>
-                <div class="shead__links">
-                  <a class="go" href={@buy_url} target="_blank" rel="noopener noreferrer">
-                    Buy $REGENT<span class="visually-hidden">, opens in a new tab</span>
-                    <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg>
-                  </a>
-                  <a class="go" href={@chart_url} target="_blank" rel="noopener noreferrer">
-                    View Chart<span class="visually-hidden">, opens in a new tab</span>
-                    <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg>
-                  </a>
-                </div>
-              </div>
-            </div>
           </section>
 
           <section class="section" id="reading" aria-labelledby="reading-title">
@@ -410,47 +336,13 @@ defmodule RegentsWeb.HomeLive do
               <h2 class="shead__title" id="reading-title">Reading</h2>
             </div>
             <ul class="plates">
-              <li class="card-slot">
-                <a class="plate" href="/paper-pro-daily">
-                  <span class="plate__index">01</span>
-                  <span class="plate__name">Daily Research</span>
-                  <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
-                </a>
-              </li>
-              <li class="card-slot">
-                <a class="plate" href="/literature">
-                  <span class="plate__index">02</span>
-                  <span class="plate__name">AI &amp; SCIFI</span>
-                  <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
-                </a>
-              </li>
-              <li class="card-slot">
-                <a class="plate" href="/about">
-                  <span class="plate__index">03</span>
-                  <span class="plate__name">About</span>
+              <li :for={{label, href} <- @reading_links} class="card-slot">
+                <a class="plate" href={href}>
+                  <span class="plate__name">{label}</span>
                   <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
                 </a>
               </li>
             </ul>
-          </section>
-
-          <section class="band" aria-labelledby="band-title">
-            <h2 class="band__line" id="band-title">Regents Labs</h2>
-            <p class="band__sentence">
-              We build platforms for persistent agents. All revenue is converted to USDC and split with $REGENT stakers.
-            </p>
-            <div class="actions">
-              <Marketing.cta_button label="Try Regents" href="#try-regents" />
-              <button
-                class="btn btn--secondary"
-                type="button"
-                aria-haspopup="dialog"
-                aria-controls="tools"
-                data-window-open
-              >
-                Agent Tools
-              </button>
-            </div>
           </section>
 
           <Marketing.footer current="regents" huge="Regents" />

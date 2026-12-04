@@ -17,7 +17,7 @@ defmodule RegentsWeb.Techtree.ServiceLive do
   its limits and the library it is built on.
 
   Every page ends on Contact: booking a call (`RegentsWeb.Techtree.Components.BookCall`)
-  and an email.
+  and an email. Evals, Environments and Models use those two options.
   """
 
   use RegentsWeb, :live_view
@@ -33,6 +33,9 @@ defmodule RegentsWeb.Techtree.ServiceLive do
 
   @quoted "Contact us for a managed project quote."
   @tools_line "Open-source libraries and hosted services for your project, each named with its maker."
+  @skills_pilot_price "Free to request. If you go ahead, you pay up to 149 USDC. " <>
+                        "You get 129 USDC back if the report shows no verified improvement. " <>
+                        "If we can’t deliver a valid report, you get a full refund."
 
   @impl true
   def mount(_params, session, socket) do
@@ -45,6 +48,7 @@ defmodule RegentsWeb.Techtree.ServiceLive do
        service: service,
        mailto: mailto(service),
        quoted: @quoted,
+       skills_pilot_price: @skills_pilot_price,
        tools_line: @tools_line,
        comparisons: Comparisons.list(),
        status_line: Services.status_line(),
@@ -67,20 +71,15 @@ defmodule RegentsWeb.Techtree.ServiceLive do
   defp factory_offer(:skills), do: Order.pilot_terms()
 
   defp factory_offer(lane) do
-    standard = offer_price(lane, "standard")
+    standard = Services.factory_price(lane)
 
     price =
       if lane == :models,
         do:
-          "#{standard} for the standard tier or #{offer_price(lane, "moe")} for the large MoE tier",
+          "#{standard} for the standard tier or #{Services.factory_price(lane, "moe")} for the large MoE tier",
         else: standard
 
     "Factory price #{price}. Your invoice shows the maximum charge and the refund for a diagnostic result before you pay."
-  end
-
-  defp offer_price(lane, tier) do
-    cents = Order.lane_terms(lane, tier).price_cents
-    "$" <> RegentFormat.add_delimiters(Integer.to_string(div(cents, 100)))
   end
 
   # The published comparisons a tool did a part in: as the scorer, the check
@@ -211,14 +210,17 @@ defmodule RegentsWeb.Techtree.ServiceLive do
 
     [
       "# #{service.name}\n\n#{service.promise}",
-      service[:more],
-      "## Pricing\n\n#{factory_offer(id)}\n\n#{request_link(id)}.",
-      if(id != :skills, do: "## Managed service\n\n#{@quoted}"),
+      if(id == :skills, do: request_link(:skills) <> ". A call is optional."),
+      if(id == :skills, do: @skills_pilot_price),
+      if(id != :skills, do: "## Pricing\n\n#{factory_offer(id)}\n\n#{request_link(id)}."),
+      if(id != :skills, do: @quoted),
       "## Deliverables\n\n#{list(service.receive)}",
       fit_markdown(service[:fit]),
       "## Methods\n\n#{Services.status_line()}\n\n#{steps_markdown(service.steps)}",
+      service[:more],
       comparisons_markdown(service[:comparisons]),
       "## Tools\n\n#{@tools_line}\n\n#{tools_markdown(service.tools)}",
+      if(id == :skills, do: "## Pilot terms\n\n#{factory_offer(:skills)}"),
       "## Managed service terms\n\n#{list(Services.terms())}",
       notes_markdown(service.notes),
       "## Contact\n\n#{service.call} #{BookCall.markdown(mailto(service))}"
@@ -537,7 +539,9 @@ defmodule RegentsWeb.Techtree.ServiceLive do
           </a>
         </:actions>
         <div class="mk-opening__price" data-entrance-part>
-          <p>{factory_offer(@service.id)}</p>
+          <p>
+            {if @service.id == :skills, do: @skills_pilot_price, else: factory_offer(@service.id)}
+          </p>
           <p :if={@service.id != :skills}>{@quoted}</p>
         </div>
       </.opening>
@@ -591,7 +595,7 @@ defmodule RegentsWeb.Techtree.ServiceLive do
         </ul>
       </section>
 
-      <section id="process" class="mk-section" aria-label="Methods">
+      <section id="process" class="mk-section" aria-label="Methods and terms">
         <Regent.Primitives.disclosure id="service-methods" summary="Methods">
           <p :if={@service[:more]}>{@service.more}</p>
           <p>{@status_line}</p>
@@ -635,6 +639,13 @@ defmodule RegentsWeb.Techtree.ServiceLive do
               <li :for={note <- @service.notes}><.words words={note} /></li>
             </ul>
           </section>
+        </Regent.Primitives.disclosure>
+        <Regent.Primitives.disclosure
+          :if={@service.id == :skills}
+          id="pilot-terms"
+          summary="Full pilot terms"
+        >
+          <p>{factory_offer(:skills)}</p>
         </Regent.Primitives.disclosure>
       </section>
 
@@ -766,14 +777,14 @@ defmodule RegentsWeb.Techtree.ServiceLive do
           <BookCall.book_call />
           <a class="rg-button rg-button--secondary" href={@mailto}>Email build@regents.sh</a>
         </div>
-        <.live_component
-          :if={!Regents.read_only?() and @service.id not in [:evals, :environments, :models]}
-          module={Enquiry}
-          id={"service-enquiry-#{@service.id}"}
-          service={@service.id}
-          client_key={@client_key}
-        />
       </div>
+      <.live_component
+        :if={!Regents.read_only?() && !Services.contact_only?(@service.id)}
+        module={Enquiry}
+        id={"service-enquiry-#{@service.id}"}
+        service={@service.id}
+        client_key={@client_key}
+      />
     </section>
     """
   end

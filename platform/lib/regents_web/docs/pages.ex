@@ -41,7 +41,7 @@ defmodule RegentsWeb.Docs.Pages do
              key: "iphone",
              name: "iPhone beta",
              description:
-               "Explore private chat, paired agents, and the Base wallet on iPhone. Install through an invitation to the TestFlight beta.",
+               "Private chat, paired agents, and a USDC wallet on iPhone. Requires iOS 18 or later and a TestFlight invitation.",
              source: {:regents_file, "iphone"}
            },
            %{

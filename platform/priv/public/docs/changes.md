@@ -1,5 +1,7 @@
 ## 2026-12-04
 
+- The [homepage]({{origin}}/) puts things you can try without signing in first and removes the staking overview. [Patchbay]({{origin}}/patchbay) leads with finding a fix, and the [iPhone beta guide]({{origin}}/docs/iphone) leads with TestFlight.
+- [Techtree]({{origin}}/techtree) makes services and [pricing]({{origin}}/techtree/pricing) easy to find. The Skills pilot has a short summary of payment and refunds. Evals, Environments and Models direct you to book a call or email.
 - [Start]({{origin}}/start) opens with agent pairing and shows setup for the agent you choose. [Account]({{origin}}/account) puts posts, orders, portfolio, and product activity ahead of profile editing.
 - [Keyfleet Personal]({{origin}}/keyfleet/personal) leads with your free private workspaces and fleet creation. [Activation]({{origin}}/keyfleet/activate) shows your next step for the selected fleet, with check-in setup available when needed.
 - The homepage and [Cloak install guide]({{origin}}/cloak/install) link directly to the Mac download and show which Macs can run Cloak.

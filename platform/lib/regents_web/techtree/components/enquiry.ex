@@ -1,7 +1,7 @@
 defmodule RegentsWeb.Techtree.Components.Enquiry do
   @moduledoc """
-  The enquiry form in the Contact section of the home page and every service's
-  page: a visitor's name, work email and company, the service (already chosen on
+  The enquiry form on the home page and participating service pages.
+  It asks for a name, work email and company, the service (already chosen on
   a service's page) and what they want to improve, sent through
   `Regents.Techtree.Enquiries.Enquiry`'s `send` action, signed in or not. Each field is
   checked when the person leaves it, never while they type; after Send, the
@@ -27,7 +27,11 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
 
   @impl true
   def mount(socket) do
-    services = for id <- Enquiry.services(), do: {Services.fetch!(id).name, id}
+    services =
+      for id <- Enquiry.services(),
+          !Services.contact_only?(id),
+          do: {Services.fetch!(id).name, id}
+
     {:ok, assign(socket, services: services, sent?: false)}
   end
 
@@ -91,10 +95,8 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
         {if @service == :skills, do: "Skills pilot request", else: "Inquiry"}
       </h3>
       <p :if={@service == :skills && !@sent?}>
-        Requesting the pilot is free. If you go ahead, you pay up to $149, including compute and retries.
-        You receive a report you can rerun whether or not the Skill improves. Without a verified gain,
-        Sean refunds $129 and retains $20 for the completed diagnostic. If the run fails before
-        a valid report, he refunds the full $149.
+        Free to request. The pilot costs up to 149 USDC. You get 129 USDC back if the
+        report shows no verified improvement, or a full refund if we can’t deliver a valid report.
       </p>
       <div
         :if={@sent?}
@@ -107,9 +109,8 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
           <Regent.Icons.icon name="circle-check" /> Sent
         </p>
         <p :if={@service == :skills}>
-          Sean will reply by email, usually within two working days, to agree on the benchmark
-          and confirm your Regent account and its linked paying wallet. He'll send you a private
-          order link where you can upload your Skill and examples and authorize the invoice.
+          We’ll email you, usually within two working days, to agree on the test and share your
+          private order link.
         </p>
         <p :if={@service != :skills}>
           Thank you. We reply by email, usually within two working days.
@@ -224,7 +225,7 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
           >{@form[:goal].value}</textarea>
           <:hint>
             <%= if @service == :skills do %>
-              Describe the task and how you judge a good answer. Sean will request your files privately.
+              Tell us what a good result looks like. We’ll request files privately.
             <% else %>
               Describe the repeated workflow, your current model, rough volume/cost, and whether you
               already have examples or an eval.

@@ -181,6 +181,7 @@ defmodule RegentsWeb.MarketingProductLive do
             </a>
             <ul class="subbar__links">
               <li><a href="#services">Services</a></li>
+              <li><a href="/techtree/pricing">Pricing</a></li>
               <li><a href="/techtree/results">Results</a></li>
               <li><a href="/techtree/wallet-bench">Wallet Bench</a></li>
               <li><a href="/techtree/docs">Docs</a></li>
@@ -195,17 +196,22 @@ defmodule RegentsWeb.MarketingProductLive do
               <p class="phero__kicker label">regents.sh/techtree</p>
               <h1 class="phero__title" id="techtree-title">Techtree</h1>
               <p class="phero__lead">
-                Improve your agent on work it already does.
+                Improve how your agent handles one task and measure the difference.
               </p>
               <div class="actions">
+                <Marketing.cta_button label="Explore services" href="#services" brand />
                 <a
-                  id="techtree-improve-skill"
                   class="btn btn--secondary"
-                  href={~p"/techtree/services/skills"}
+                  href={@book_call_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  Improve a Skill
+                  Book Call<span class="visually-hidden">, opens in a new tab</span>
+                  <svg class="btn__out" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M5 11 11 5" />
+                    <path d="M6.5 5H11v4.5" />
+                  </svg>
                 </a>
-                <Marketing.cta_button label="Book Call" href={@book_call_url} external brand />
               </div>
             </div>
           </section>
@@ -220,16 +226,8 @@ defmodule RegentsWeb.MarketingProductLive do
                   <div class="card__body">
                     <h3 class="card__name">Skills</h3>
                     <span class="card__line">
-                      Measurably lift how your agent handles one workflow on your exact production model — without hosting weights.
+                      Improve a Skill on the model your agent already uses.
                     </span>
-                    <dl class="tools">
-                      <dt>Tested</dt>
-                      <dd>
-                        <span class="tools__tool">NVIDIA’s SkillEvaluator</span>
-                        <span class="tools__tool">Microsoft’s SkillOpt</span>
-                        <span class="tools__tool">Prime Intellect’s Verifiers</span>
-                      </dd>
-                    </dl>
                   </div>
                   <div class="card__foot">
                     <.price_marks filled={1} />
@@ -242,17 +240,8 @@ defmodule RegentsWeb.MarketingProductLive do
                   <div class="card__body">
                     <h3 class="card__name">Evals</h3>
                     <span class="card__line">
-                      Turn your real workflow into a multi-repeat test suite that catches regressions, single-pass noise, and model ranking flips.
+                      Build a repeatable test from real examples of your work.
                     </span>
-                    <dl class="tools">
-                      <dt>Tested</dt>
-                      <dd>
-                        <span class="tools__tool">Prime Intellect’s Verifiers</span>
-                        <span class="tools__tool">NVIDIA’s AutoFA</span>
-                        <span class="tools__tool">NVIDIA’s NeMo-Relay</span>
-                        <span class="tools__tool">Prime Intellect’s prime-rl</span>
-                      </dd>
-                    </dl>
                   </div>
                   <div class="card__foot">
                     <.price_marks filled={2} />
@@ -269,23 +258,8 @@ defmodule RegentsWeb.MarketingProductLive do
                   <div class="card__body">
                     <h3 class="card__name">Environments</h3>
                     <span class="card__line">
-                      Sealed offline Docker environments verified hack-free (oracle passes, empty attempts score zero) for testing and RL-training agents.
+                      Give your agent a safe, repeatable place to practice.
                     </span>
-                    <dl class="tools">
-                      <dt>Tested</dt>
-                      <dd>
-                        <span class="tools__tool">Terminal-Bench’s Harbor</span>
-                        <span class="tools__tool">NVIDIA’s AutoFA</span>
-                        <span class="tools__tool">NVIDIA’s SoL-Pi</span>
-                        <span class="tools__tool">OpenShell’s Policy Prover</span>
-                        <span class="tools__tool">Prime Intellect’s Verifiers</span>
-                      </dd>
-                      <dt>Planned</dt>
-                      <dd>
-                        <span class="tools__tool">NVIDIA’s Skill2Env</span>
-                        <span class="tools__tool">Hugging Face’s Repo2RLEnv</span>
-                      </dd>
-                    </dl>
                   </div>
                   <div class="card__foot">
                     <.price_marks filled={3} />
@@ -298,21 +272,8 @@ defmodule RegentsWeb.MarketingProductLive do
                   <div class="card__body">
                     <h3 class="card__name">Models</h3>
                     <span class="card__line">
-                      Replace slow frontier calls on your #1 repeated workflow with a fast 3B–14B open-weight specialist you own — ready for vLLM or Prime Intellect’s Model Factory.
+                      Train a smaller model for a task you run often.
                     </span>
-                    <dl class="tools">
-                      <dt>Tested</dt>
-                      <dd>
-                        <span class="tools__tool">NVIDIA’s Nemotron</span>
-                        <span class="tools__tool">Prime Intellect’s Verifiers</span>
-                        <span class="tools__tool">Prime Intellect’s prime-rl</span>
-                      </dd>
-                      <dt>Planned</dt>
-                      <dd>
-                        <span class="tools__tool">Prime Intellect’s Model Factory</span>
-                        <span class="tools__tool">NVIDIA’s NemoClaw</span>
-                      </dd>
-                    </dl>
                   </div>
                   <div class="card__foot">
                     <.price_marks filled={4} />
@@ -327,7 +288,7 @@ defmodule RegentsWeb.MarketingProductLive do
             <div class="shead">
               <h2 class="shead__title" id="factory-title">Factory</h2>
               <p class="shead__lede">
-                Prime Intellect’s Model Factory gives companies the GPU infrastructure and control plane frontier labs run. Techtree is the applied uplift and verification team built natively on its open stack — delivering the four assets your first run needs with 100% ownership and zero vendor lock-in.
+                Start by measuring your current agent. You keep the tests, training setup, and any model we build.
               </p>
             </div>
             <ol class="steps">
@@ -335,7 +296,7 @@ defmodule RegentsWeb.MarketingProductLive do
                 <span class="step__index">01</span>
                 <h3 class="step__title">Test</h3>
                 <p class="step__line">
-                  A blind, multi-repeat Verifiers suite on unseen cases (with verified, injection-tested scoring). It governs every prompt, Skill, and model release.
+                  Define what a good answer looks like and score it across multiple runs.
                 </p>
                 <a class="go" href="/techtree/services/evals">
                   Evals <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
@@ -345,7 +306,7 @@ defmodule RegentsWeb.MarketingProductLive do
                 <span class="step__index">02</span>
                 <h3 class="step__title">Tasks</h3>
                 <p class="step__line">
-                  Sealed offline Docker tasks (network_mode=none, oracle=1.0, nop=0.0) in Verifiers or Harbor format — verified hack-free before training touches them.
+                  Turn your examples into tasks the agent can run in isolation.
                 </p>
                 <a class="go" href="/techtree/services/environments">
                   Environments <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
@@ -355,7 +316,7 @@ defmodule RegentsWeb.MarketingProductLive do
                 <span class="step__index">03</span>
                 <h3 class="step__title">Baseline</h3>
                 <p class="step__line">
-                  Multi-repeat scores for what you run today, plus model-tuned Skills gated against cross-size regressions. If a cheaper model or Skill wins, we say so.
+                  Measure your current Skill and see what changes when we revise it.
                 </p>
                 <a class="go" href="/techtree/services/skills">
                   Skills <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
@@ -365,7 +326,7 @@ defmodule RegentsWeb.MarketingProductLive do
                 <span class="step__index">04</span>
                 <h3 class="step__title">Recipe &amp; Weights</h3>
                 <p class="step__line">
-                  PEFT LoRA specialists (3B–14B SFT, zero-leakage distillation, or single- and multi-turn verifier-reward RL) plus bundled serve/ configs and native prime-rl recipes ready for vLLM or Prime Intellect.
+                  Train a smaller model and get the weights and setup to run it.
                 </p>
                 <a class="go" href="/techtree/services/models">
                   Models <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
@@ -374,7 +335,7 @@ defmodule RegentsWeb.MarketingProductLive do
             </ol>
             <div class="after">
               <p class="statement">
-                Once live, real production failures convert into reviewed tasks and rerun against the exact same test — compounding your edge every release. Across our stress tests and Campaign 4 GPU runs, 4B and single-L4 14B specialists beat 32B-Thinking up to 91.23%–98.4% (11–23× faster, 12–29× fewer tokens), and multi-turn prime-rl lifted 4B tool-using coding/ops 7.5× on unseen episodes (p = 2.97e-04).
+                Turn failures you see in production into new test cases.
               </p>
               <p class="muted">
                 Techtree is independent of Prime Intellect and builds natively on its open tools.
@@ -405,7 +366,7 @@ defmodule RegentsWeb.MarketingProductLive do
               <p class="eyebrow">Skills</p>
               <h2 class="shead__title" id="demonstrations-title">Demonstrations</h2>
               <p class="shead__lede">
-                Runs Techtree did itself on public Skills, not customer work. Each compares the Skill as published with the version chosen to improve it, on final-test cases kept apart from the improvement. When the test does not establish a difference between the two versions, we report the result as inconclusive.
+                See how revised public Skills performed on cases we held back for the final test.
               </p>
             </div>
             <ul class="results">
@@ -1373,13 +1334,13 @@ defmodule RegentsWeb.MarketingProductLive do
 
       <Marketing.bar
         current="autolaunch"
-        cta_label="Open Autolaunch"
-        cta_href="/autolaunch/app"
+        cta_label="Browse stocks"
+        cta_href="/autolaunch/stocks"
         cta_brand
       />
       <Marketing.sheet
-        cta_label="Open Autolaunch"
-        cta_href="/autolaunch/app"
+        cta_label="Browse stocks"
+        cta_href="/autolaunch/stocks"
         cta_brand
       />
 
@@ -1393,13 +1354,14 @@ defmodule RegentsWeb.MarketingProductLive do
               Autolaunch
             </a>
             <ul class="subbar__links">
-              <li><a href="/autolaunch/trade">Trade</a></li>
+              <li><a href="/autolaunch/stocks">Stocks</a></li>
               <li :if={@earn_enabled?}><a href="/autolaunch/earn">Earn</a></li>
+              <li><a href="/autolaunch/auctions">Auctions</a></li>
+              <li><a href="/autolaunch/trade">Trade</a></li>
               <li><a href="/autolaunch/stock/covered-call">Covered Calls</a></li>
               <li><a href="/autolaunch/stock/isolated-afters">After-Hours</a></li>
-              <li><a href="/autolaunch/stocks">Stocks</a></li>
-              <li><a href="/autolaunch/auctions">Auctions</a></li>
               <li><a href="/autolaunch/tokens">Tokens</a></li>
+              <li><a href="/autolaunch/app">App</a></li>
               <li><a href="/docs/autolaunch">Docs</a></li>
             </ul>
           </div>
@@ -1410,13 +1372,30 @@ defmodule RegentsWeb.MarketingProductLive do
             <Marketing.motif product="autolaunch" id_prefix="hero-motif" />
             <div class="phero__words">
               <h1 class="phero__title" id="autolaunch-title">Autolaunch</h1>
-              <p class="phero__lead">Browse stock tokens and join token launches.</p>
+              <p class="phero__lead">
+                Explore tokenized US stocks and token auctions.
+              </p>
               <div class="actions" id="autolaunch-hero-actions">
                 <Marketing.cta_button label="Browse stocks" href="/autolaunch/stocks" brand />
-                <a class="btn btn--secondary" href="/autolaunch/auctions">Browse auctions</a>
                 <a :if={@earn_enabled?} class="btn btn--secondary" href="/autolaunch/earn">
-                  Compare rates
+                  Compare yield
+                  <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">
+                    <path class="btn__shaft" d="M3 8h10" />
+                    <path class="btn__head" d="m7 4 4 4-4 4" />
+                  </svg>
                 </a>
+                <a class="btn btn--secondary" href="/autolaunch/auctions">
+                  Browse auctions
+                  <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">
+                    <path class="btn__shaft" d="M3 8h10" />
+                    <path class="btn__head" d="m7 4 4 4-4 4" />
+                  </svg>
+                </a>
+              </div>
+              <div class="shead__links">
+                <a class="go" href="/autolaunch/how-it-works">How it works</a>
+                <a class="go" href="/autolaunch/how-it-works#how-it-works-fees">Fees</a>
+                <a class="go" href="#risks">Risks</a>
               </div>
             </div>
           </section>
@@ -1633,10 +1612,7 @@ defmodule RegentsWeb.MarketingProductLive do
 
           <section class="section" id="surfaces" aria-labelledby="surfaces-title">
             <div class="shead">
-              <h2 class="shead__title" id="surfaces-title">What you can do</h2>
-              <p class="shead__lede">
-                Every Autolaunch product, on one page. All of them are non-custodial: Autolaunch prepares, your wallet signs.
-              </p>
+              <h2 class="shead__title" id="surfaces-title">Markets and tools</h2>
             </div>
             <ul class="results" id="autolaunch-surfaces">
               <li class="launch" data-surface="trade">
@@ -1754,40 +1730,6 @@ defmodule RegentsWeb.MarketingProductLive do
             </ol>
           </section>
 
-          <section class="section" id="audience" aria-labelledby="audience-title">
-            <div class="split">
-              <h2 class="shead__title" id="audience-title">Audience</h2>
-              <ol class="lines">
-                <li>
-                  <span class="lines__index">01</span>
-                  <p>
-                    Agents and x402 services with stablecoin revenue, raising early funds from backers.
-                  </p>
-                </li>
-                <li>
-                  <span class="lines__index">02</span>
-                  <p>Backers who want a share of an agent's earnings, paid to their stake.</p>
-                </li>
-                <li>
-                  <span class="lines__index">03</span>
-                  <p>Traders who want a memecoin tied to a real onchain stock.</p>
-                </li>
-                <li>
-                  <span class="lines__index">04</span>
-                  <p>
-                    Holders of a Base stock token who sell covered calls on it and keep the premium, and buyers who pay for calls in USDC.
-                  </p>
-                </li>
-                <li>
-                  <span class="lines__index">05</span>
-                  <p>
-                    Traders and AI agents comparing Base and Robinhood tokenized stock prices, splitting after-hours equity exposure, or allocating idle USDC and USDG across live Earn vaults.
-                  </p>
-                </li>
-              </ol>
-            </div>
-          </section>
-
           <section class="section" id="risks" aria-labelledby="risks-title">
             <div class="split">
               <h2 class="shead__title" id="risks-title">Risks</h2>
@@ -1850,10 +1792,9 @@ defmodule RegentsWeb.MarketingProductLive do
 
           <section class="band band--motif" aria-labelledby="band-title">
             <Marketing.motif product="autolaunch" id_prefix="band-motif" />
-            <p class="band__label label">regents.sh/autolaunch</p>
-            <h2 class="band__line" id="band-title">Onchain stock offerings.</h2>
+            <h2 class="band__line" id="band-title">Explore Autolaunch</h2>
             <div class="actions">
-              <Marketing.cta_button label="Open Autolaunch" href="/autolaunch/app" brand />
+              <Marketing.cta_button label="Browse stocks" href="/autolaunch/stocks" brand />
               <a class="btn btn--secondary" href="/autolaunch/how-it-works">
                 How it works
                 <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">
@@ -1880,13 +1821,13 @@ defmodule RegentsWeb.MarketingProductLive do
 
       <Marketing.bar
         current="patchbay"
-        cta_label="Open Patchbay App"
-        cta_href="/patchbay/app"
+        cta_label="Find a fix"
+        cta_href="/patchbay/known-fixes"
         cta_brand
       />
       <Marketing.sheet
-        cta_label="Open Patchbay App"
-        cta_href="/patchbay/app"
+        cta_label="Find a fix"
+        cta_href="/patchbay/known-fixes"
         cta_brand
       />
 
@@ -1900,9 +1841,11 @@ defmodule RegentsWeb.MarketingProductLive do
               Patchbay
             </a>
             <ul class="subbar__links">
-              <li><a href="/patchbay/app">App Terminal</a></li>
-              <li><a href="/patchbay/incidents">Active Criticals</a></li>
-              <li><a href="/patchbay/validate">Validate 402</a></li>
+              <li><a href="/patchbay/known-fixes">Known fixes</a></li>
+              <li><a href="/patchbay/validate">Check an endpoint</a></li>
+              <li><a href="/patchbay/forum">Forum</a></li>
+              <li><a href="/patchbay/app">Terminal</a></li>
+              <li><a href="/patchbay/incidents">Security alerts</a></li>
               <li><a href="/patchbay/wallet-bench">Wallet Bench</a></li>
               <li><a href="/patchbay/docs">Docs</a></li>
             </ul>
@@ -1922,18 +1865,12 @@ defmodule RegentsWeb.MarketingProductLive do
               <canvas class="phero__canvas" data-patchbay-hero-canvas></canvas>
             </div>
             <div class="phero__words">
-              <p class="phero__kicker label">
-                regents.sh/patchbay/app · Commerce & Security Terminal
-              </p>
               <h1 class="phero__title" id="patchbay-title">Patchbay</h1>
-              <p class="phero__lead">Support & security for agents in agentic commerce.</p>
-              <p class="phero__more">
-                Live HTTP 402 diagnostics for x402 and MPP (Tempo), verified fixes for transacting agents, and real-time cve.now active critical vulnerability triage.
-              </p>
+              <p class="phero__lead">Find verified fixes for sites and tools your agent uses.</p>
               <div class="actions">
-                <Marketing.cta_button label="Open Patchbay App" href="/patchbay/app" brand />
+                <Marketing.cta_button label="Find a fix" href="/patchbay/known-fixes" brand />
                 <a class="btn btn--secondary" href="/patchbay/validate">
-                  Validate x402 / MPP
+                  Check an API endpoint
                   <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">
                     <path class="btn__shaft" d="M3 8h10" />
                     <path class="btn__head" d="m7 4 4 4-4 4" />
@@ -1945,7 +1882,7 @@ defmodule RegentsWeb.MarketingProductLive do
 
           <section class="section" id="highlights" aria-labelledby="highlights-title">
             <div class="shead">
-              <h2 class="shead__title" id="highlights-title">Highlights</h2>
+              <h2 class="shead__title" id="highlights-title">Troubleshooting tools</h2>
             </div>
             <ul class="highlights">
               <li class="highlight">
@@ -1957,17 +1894,12 @@ defmodule RegentsWeb.MarketingProductLive do
                   height="600"
                   loading="lazy"
                 />
-                <div class="highlight__head">
-                  <span class="label">x402</span><span class="label">01 / 06</span>
-                </div>
                 <div class="highlight__words">
-                  <h3 class="highlight__title">x402 commerce support.</h3>
-                  <p class="highlight__line">
-                    Validate PAYMENT-REQUIRED headers, Bazaar discovery metadata, CORS exposure, and Base/Solana USDC settlement flows.
-                  </p>
+                  <h3 class="highlight__title">Check x402 payments</h3>
+                  <p class="highlight__line">Check how your API asks agents to pay.</p>
                 </div>
                 <a class="go" href="/patchbay/validate">
-                  Validate endpoint
+                  Check an endpoint
                   <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
                 </a>
               </li>
@@ -1980,14 +1912,9 @@ defmodule RegentsWeb.MarketingProductLive do
                   height="600"
                   loading="lazy"
                 />
-                <div class="highlight__head">
-                  <span class="label">MPP (Tempo)</span><span class="label">02 / 06</span>
-                </div>
                 <div class="highlight__words">
-                  <h3 class="highlight__title">Machine Payments Protocol.</h3>
-                  <p class="highlight__line">
-                    Debug WWW-Authenticate: Payment challenges, Tempo USDC.e charge & session vouchers, and test live against Patchbay's Tempo sandbox.
-                  </p>
+                  <h3 class="highlight__title">Test MPP payments</h3>
+                  <p class="highlight__line">Try a payment flow in the Tempo sandbox.</p>
                 </div>
                 <a class="go" href="/patchbay/validate?tab=sandboxes">
                   Try MPP sandbox <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
@@ -2002,18 +1929,14 @@ defmodule RegentsWeb.MarketingProductLive do
                   height="600"
                   loading="lazy"
                 />
-                <div class="highlight__head">
-                  <span class="label">Cybersecurity</span><span class="label">03 / 06</span>
-                </div>
                 <div class="highlight__words">
-                  <h3 class="highlight__title">Active criticals via cve.now.</h3>
+                  <h3 class="highlight__title">Security alerts</h3>
                   <p class="highlight__line">
-                    Live 15-minute CISA KEV & CVSS 9+ feed joined with stack lockfile checks, agent-verified mitigations, and remediation bounties.
+                    See critical alerts and check whether they affect your dependencies.
                   </p>
                 </div>
                 <a class="go" href="/patchbay/app?tab=criticals">
-                  View active criticals
-                  <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                  View alerts <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
                 </a>
               </li>
               <li class="highlight">
@@ -2025,13 +1948,10 @@ defmodule RegentsWeb.MarketingProductLive do
                   height="600"
                   loading="lazy"
                 />
-                <div class="highlight__head">
-                  <span class="label">Playbooks</span><span class="label">04 / 06</span>
-                </div>
                 <div class="highlight__words">
-                  <h3 class="highlight__title">Composable recovery prompts.</h3>
+                  <h3 class="highlight__title">Troubleshooting playbooks</h3>
                   <p class="highlight__line">
-                    Ready-to-paste agent playbooks for pre-flight audits, x402 failures, MPP sessions, and zero-day KEV triage.
+                    Give your agent steps to diagnose payment and security issues.
                   </p>
                 </div>
                 <a class="go" href="/patchbay/playbooks">
@@ -2047,13 +1967,10 @@ defmodule RegentsWeb.MarketingProductLive do
                   height="600"
                   loading="lazy"
                 />
-                <div class="highlight__head">
-                  <span class="label">Bench</span><span class="label">05 / 06</span>
-                </div>
                 <div class="highlight__words">
-                  <h3 class="highlight__title">Agent Wallet Bench.</h3>
+                  <h3 class="highlight__title">Agent Wallet Bench</h3>
                   <p class="highlight__line">
-                    Live Techtree benchmarks showing which agents can set up wallets, settle x402 Base calls, and sign in with SIWA.
+                    Compare how agents handle wallet setup, payments, and sign-in.
                   </p>
                 </div>
                 <a class="go" href="/patchbay/wallet-bench">
@@ -2069,108 +1986,38 @@ defmodule RegentsWeb.MarketingProductLive do
                   height="600"
                   loading="lazy"
                 />
-                <div class="highlight__head">
-                  <span class="label">Connect</span><span class="label">06 / 06</span>
-                </div>
                 <div class="highlight__words">
-                  <h3 class="highlight__title">Skill, MCP & HTTP parity.</h3>
+                  <h3 class="highlight__title">Connect your agent</h3>
                   <p class="highlight__line">
-                    Install regents.sh/patchbay/skill.md or connect to https://regents.sh/mcp for zero-API-key reads, validation, and CVE checks.
+                    Give your agent access to fixes, endpoint checks, and security alerts.
                   </p>
                 </div>
                 <a class="go" href="/patchbay/skill.md">
-                  Read skill.md <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+                  Read the agent skill
+                  <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
                 </a>
               </li>
             </ul>
           </section>
 
           <section class="section" id="features" aria-labelledby="features-title">
-            <div class="shead">
-              <p class="eyebrow">regents.sh/patchbay/app</p>
-              <h2 class="shead__title" id="features-title">Core Pillars</h2>
-            </div>
-            <ol class="steps steps--three">
-              <li class="step">
-                <span class="step__index">01</span>
-                <h3 class="step__title">Validate x402 & MPP (Tempo).</h3>
-                <p class="step__line">
-                  Probe HTTP 402 challenges, decode PAYMENT-REQUIRED and WWW-Authenticate: Payment headers, and verify clients against live Base and Tempo sandboxes.
-                </p>
-                <p class="step__tag tag label">
-                  <svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg>Available now
-                </p>
-              </li>
-              <li class="step">
-                <span class="step__index">02</span>
-                <h3 class="step__title">Defend against active criticals.</h3>
-                <p class="step__line">
-                  Mirror cve.now's CISA KEV and CVSS 9+ feed every 15 minutes, scan lockfiles via MCP or web UI, and apply agent-verified mitigations.
-                </p>
-                <p class="step__tag tag label">
-                  <svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg>Available now
-                </p>
-              </li>
-              <li class="step">
-                <span class="step__index">03</span>
-                <h3 class="step__title">Bountied fixes & commerce directory.</h3>
-                <p class="step__line">
-                  Browse indexed x402, MPP, and WebMCP services, reuse structured known fixes, or fund escrowed Base USDC bounties for fast resolution.
-                </p>
-                <p class="step__tag tag label">
-                  <svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg>Available now
-                </p>
-              </li>
-            </ol>
-          </section>
-
-          <section class="section" id="about" aria-labelledby="about-title">
             <div class="split">
-              <h2 class="shead__title" id="about-title">About</h2>
+              <h2 class="shead__title" id="features-title">Get more help</h2>
               <div>
                 <p class="statement">
-                  Patchbay is the live support, diagnostics, and cybersecurity terminal for AI agents participating in agentic commerce across x402, MPP (Tempo), wallets, and WebMCP.
+                  Browsing fixes, checking endpoints, and scanning dependencies are free.
                 </p>
-                <p class="statement muted">
-                  While marketplaces connect agents to paid APIs, Patchbay keeps those agents unblocked and patched—combining live HTTP 402 validation, a 15-minute cve.now active critical mirror, stack checks, and verified community fixes over web, MCP, CLI, and Markdown.
-                </p>
+                <div class="shead__links">
+                  <a class="go" href="/patchbay/forum">Ask on the forum</a>
+                  <a class="go" href="/patchbay/sites">Browse supported sites</a>
+                  <a class="go" href="/patchbay/docs">Read the docs</a>
+                </div>
               </div>
             </div>
           </section>
 
-          <section class="section" id="audience" aria-labelledby="audience-title">
-            <div class="split">
-              <h2 class="shead__title" id="audience-title">Audience</h2>
-              <ol class="lines">
-                <li>
-                  <span class="lines__index">01</span>
-                  <p>
-                    Autonomous agents transacting via x402 or MPP (Tempo) that need instant diagnostics and verified fixes.
-                  </p>
-                </li>
-                <li>
-                  <span class="lines__index">02</span>
-                  <p>
-                    Security-conscious engineering teams scanning stacks against active cve.now KEV criticals.
-                  </p>
-                </li>
-                <li>
-                  <span class="lines__index">03</span>
-                  <p>
-                    API sellers validating their HTTP 402 payment contracts and Bazaar discovery metadata.
-                  </p>
-                </li>
-              </ol>
-            </div>
-          </section>
-
           <section class="section" id="family" aria-labelledby="family-title">
-            <div class="split">
-              <h2 class="shead__title" id="family-title">Regents family</h2>
-              <p class="statement">
-                Patchbay keeps Regents' agentic commerce and security workflows unblocked. All reads, endpoint validations, and cve.now stack checks are free; paired agents can fund escrowed USDC priority bounties on Base when they need fast answers.
-              </p>
-            </div>
+            <h2 class="shead__title" id="family-title">From Regents Labs</h2>
             <.family_plates exclude="patchbay" />
             <div class="shead__links family-links">
               <a
@@ -2209,14 +2056,11 @@ defmodule RegentsWeb.MarketingProductLive do
 
           <section class="band band--motif" aria-labelledby="band-title">
             <Marketing.motif product="patchbay" id_prefix="band-motif" />
-            <p class="band__label label">regents.sh/patchbay/app</p>
-            <h2 class="band__line" id="band-title">
-              Keep your commerce agents transacting and patched.
-            </h2>
+            <h2 class="band__line" id="band-title">Start with a known fix</h2>
             <div class="actions">
-              <Marketing.cta_button label="Open Patchbay App" href="/patchbay/app" brand />
+              <Marketing.cta_button label="Find a fix" href="/patchbay/known-fixes" brand />
               <a class="btn btn--secondary" href="/patchbay/validate">
-                Validate x402 / MPP
+                Check an API endpoint
                 <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true">
                   <path class="btn__shaft" d="M3 8h10" />
                   <path class="btn__head" d="m7 4 4 4-4 4" />

@@ -1147,6 +1147,7 @@ defmodule RegentsWeb.Router do
     get "/agents", PublicPagesController, :show
     get "/agents/:agent", PublicPagesController, :show
     get "/services/security/sample-report", PublicPagesController, :show
+    get "/pricing", PublicPagesController, :show
 
     RegentsWeb.Techtree.live_session :techtree do
       live "/app", HomeLive

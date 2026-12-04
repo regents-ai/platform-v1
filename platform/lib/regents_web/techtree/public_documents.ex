@@ -18,7 +18,9 @@ defmodule RegentsWeb.Techtree.PublicDocuments do
   """
 
   alias RegentsWeb.Techtree.AgentGuides
+  alias RegentsWeb.Techtree.Components.BookCall
   alias RegentsWeb.Techtree.DocsGuides
+  alias RegentsWeb.Techtree.Services
 
   @directory Application.app_dir(:regents, "priv/techtree/public/docs")
   for slug <- DocsGuides.slugs(), do: @external_resource(Path.join(@directory, slug <> ".md"))
@@ -72,6 +74,11 @@ defmodule RegentsWeb.Techtree.PublicDocuments do
 
   @doc "The page at `path` as `%{title: text, markdown: text}`, or nil for every other address."
   @spec document(String.t()) :: %{title: String.t(), markdown: String.t()} | nil
+  def document("/techtree/pricing") do
+    source = pricing()
+    %{title: title(source), markdown: source <> @trailer}
+  end
+
   def document("/techtree/agents" <> _rest = path) do
     case AgentGuides.document(path) do
       %{} = document -> %{document | markdown: document.markdown <> @trailer}
@@ -90,7 +97,37 @@ defmodule RegentsWeb.Techtree.PublicDocuments do
 
   @doc "Every address `document/1` answers."
   @spec paths() :: [String.t()]
-  def paths, do: Map.keys(@paths) ++ AgentGuides.paths()
+  def paths, do: ["/techtree/pricing" | Map.keys(@paths)] ++ AgentGuides.paths()
+
+  @doc "Free tools, published pilot prices, and how to start a managed project."
+  def pricing do
+    """
+    # Techtree pricing
+
+    Run evaluations with your own model account, or hire Techtree to build and verify an improvement.
+
+    ## Run it yourself
+
+    The local tools, public Skills, catalog and published results are free. You pay your model provider for any model usage. [Run Techtree locally](/techtree/docs/run-locally).
+
+    ## Skills pilot
+
+    It’s free to request a pilot. The maximum charge is #{Services.factory_price(:skills)} paid in USDC, including compute, retries and transaction fees. A completed diagnostic without an accepted improvement costs $20. If the run fails before a valid report, you receive a full refund. [Request the Skills pilot](/techtree/services/skills).
+
+    ## Managed projects
+
+    Book a call or email to agree on the work. Published prices are paid in USDC. Your invoice sets the maximum charge and the refund terms before you pay.
+
+    | Service | Published pilot price |
+    | --- | --- |
+    | [Evals](/techtree/services/evals#contact) | #{Services.factory_price(:evals)} |
+    | [Environments](/techtree/services/environments#contact) | #{Services.factory_price(:environments)} |
+    | [Models](/techtree/services/models#contact) | #{Services.factory_price(:models)} standard or #{Services.factory_price(:models, "moe")} for the large MoE tier |
+    | [Forecasting](/techtree/services/forecasting#contact) | #{Services.factory_price(:forecasting)} |
+
+    #{BookCall.markdown("mailto:build@regents.sh")}
+    """
+  end
 
   @doc "The words on what Techtree charges, as the agent documents say them."
   @spec payment() :: String.t()
@@ -124,6 +161,7 @@ defmodule RegentsWeb.Techtree.PublicDocuments do
     ## Public pages (Markdown via `Accept: text/markdown`)
 
     - [Techtree Home](#{origin}/techtree) and [Techtree App](#{origin}/techtree/app)
+    - [Techtree Pricing](#{origin}/techtree/pricing)
     - [Published Results](#{origin}/techtree/results)
     - [Agent Wallet Bench](#{origin}/techtree/wallet-bench) ([Markdown](#{origin}/techtree/wallet-bench.md), [JSON](#{origin}/techtree/wallet-bench.json))
     - [Skill Comparisons](#{origin}/techtree/train.json)

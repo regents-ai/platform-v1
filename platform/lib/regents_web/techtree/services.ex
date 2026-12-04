@@ -278,11 +278,10 @@ defmodule RegentsWeb.Techtree.Services do
         name: "Skills",
         icon: "wand-sparkles",
         line: "Model-tuned Skills, gated against regressions",
-        promise:
-          "Measurably lift how your agent handles one workflow on your exact production model — without hosting weights.",
+        promise: "Improve a Skill on the model your agent already uses.",
         price: 1,
         call:
-          "Bring your Skill, target model, and 20–60 examples of good and bad work. We’ll lock the pass bar and compute cap before anything runs.",
+          "Tell us what you want your Skill to do better. We’ll agree on the test before we start.",
         steps: [
           step(
             "Intake",
@@ -329,7 +328,7 @@ defmodule RegentsWeb.Techtree.Services do
         ],
         receive: [
           "The original Skill and the revised one.",
-          "A portable agentskills.io bundle (skill-card.md, evals.json, BENCHMARK.md) with fail-closed Hybrid Post-Quantum detached manifest signatures (ED25519 + NIST FIPS 205 SLH-DSA-SHA2-128f).",
+          "A signed Skill bundle you can use with compatible agents.",
           "A report covering cost, new errors, and uncertainty in the results.",
           "The exact setup it ran on.",
           "One command that reruns it."
@@ -898,6 +897,16 @@ defmodule RegentsWeb.Techtree.Services do
   @doc "A ladder or specialist service by its id."
   @spec fetch!(atom()) :: service() | security() | swarm_verify() | forecasting()
   def fetch!(id), do: (all() ++ others()) |> Map.new(&{&1.id, &1}) |> Map.fetch!(id)
+
+  @doc "Public enquiries for these services start with a call or an email."
+  @spec contact_only?(atom()) :: boolean()
+  def contact_only?(id), do: id in [:evals, :environments, :models]
+
+  @doc "The customer-facing invoice maximum for a Factory lane and tier."
+  def factory_price(id, tier \\ "standard") do
+    cents = Regents.Techtree.Factory.Order.lane_terms(id, tier).price_cents
+    "$" <> RegentFormat.add_delimiters(Integer.to_string(div(cents, 100)))
+  end
 
   @doc "A service's page, by its id."
   @spec path(atom()) :: String.t()

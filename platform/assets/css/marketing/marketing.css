@@ -204,6 +204,13 @@
     margin: 16px 0 0;
   }
 
+  #marketing-home #products .value-card :is(.value-card__place, .value-card__line) {
+    display: none;
+  }
+  #marketing-home #products .value-card__words {
+    grid-template-rows: auto 1fr auto;
+  }
+
   .home-products-grid .value-cards {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -231,6 +238,10 @@
   .home-ecosystem-grid .value-card__headline {
     min-height: 0;
     font-size: 1.25rem;
+  }
+
+  #marketing-home #agent-tools {
+    scroll-margin-block-start: calc(var(--bar-h) + var(--space-2));
   }
 
   .steps {
@@ -325,6 +336,9 @@
     inline-size: 2rem;
     block-size: 2rem;
     border-radius: var(--radius-sm);
+  }
+  #marketing-home #reading .plate {
+    grid-template-columns: 1fr auto;
   }
   .plate__name {
     font-size: 1.375rem;

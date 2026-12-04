@@ -157,9 +157,9 @@ defmodule RegentsWeb.Techtree.HomeLive do
     """
     # Techtree
 
-    #{@title}
+    Improve how your agent handles one task and measure the difference.
 
-    #{@promise} #{BookCall.markdown(@mailto)}
+    [Explore services](/techtree#services) · [See pricing](/techtree/pricing)
 
     ## Services
 
@@ -198,6 +198,7 @@ defmodule RegentsWeb.Techtree.HomeLive do
 
     ## Pages
 
+    - [Pricing](/techtree/pricing): free local tools, the Skills pilot, and managed projects.
     - [Results](/techtree/results): published Results and comparisons, each with how to check it.
     - [Docs](/techtree/docs): run Techtree locally, check a Result and publish one.
     - [About](/techtree/about), [Changelog](/techtree/changelog), [Privacy](/privacy) and [Terms](/terms)
@@ -260,6 +261,9 @@ defmodule RegentsWeb.Techtree.HomeLive do
           <div class="mk-hero__actions" data-entrance-part>
             <BookCall.book_call />
             <a href="#services" class="rg-button rg-button--secondary">Services</a>
+            <.link navigate={~p"/techtree/pricing"} class="rg-button rg-button--secondary">
+              Pricing
+            </.link>
           </div>
         </div>
       </section>
