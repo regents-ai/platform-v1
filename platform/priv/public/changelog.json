@@ -670,6 +670,19 @@
       "label": "Cloak",
       "releases": [
         {
+          "id": "mac-0-6-11",
+          "date": "2026-12-04",
+          "version": "Mac 0.6.11 Beta",
+          "title": "Cloud request details and offline read-aloud",
+          "summary": "Inspect a cloud request while the reply is pending and choose a voice for offline read-aloud.",
+          "improvements": [
+            "Read replies aloud faster. Download the optional 169 MB Supertonic 3 English voice in Settings → General → Preferences → Local Voice, then use it offline."
+          ],
+          "fixes": [
+            "The eye stays clickable while the provider is replying. The send arrow disappears during the request."
+          ]
+        },
+        {
           "id": "mac-0-6-10",
           "date": "2026-12-04",
           "version": "Mac 0.6.10 Beta",
