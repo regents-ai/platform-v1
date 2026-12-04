@@ -136,17 +136,6 @@ defmodule RegentsWeb.Components.PatchbayTerminalTour do
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              class="pb-lens"
-              data-lens
-              hidden
-              aria-pressed="false"
-              aria-label={"Magnify #{c.band} artwork"}
-              title="Magnify artwork"
-            >
-              <span aria-hidden="true">⌕</span> 2×
-            </button>
             <figcaption class="pb-legend">
               <div class="pb-legend__band"><i></i>{c.band}</div>
               <div class="pb-legend__record" data-record-caption>

@@ -90,43 +90,6 @@ export const PatchbayTerminalTour = {
       chapter.addEventListener("toggle", () => caption(chapter, scene), {...opts, capture: true})
     })
 
-    for (const scene of scenes) {
-      const button = scene.querySelector<HTMLButtonElement>("[data-lens]")!
-      button.hidden = false
-      let x = 50, y = 50
-      const pan = (nextX: number, nextY: number) => {
-        x = Math.min(100, Math.max(0, nextX))
-        y = Math.min(100, Math.max(0, nextY))
-        scene.style.setProperty("--pb-look-x", x + "%")
-        scene.style.setProperty("--pb-look-y", y + "%")
-      }
-      button.addEventListener("click", () => {
-        const enabled = scene.toggleAttribute("data-zoom")
-        button.setAttribute("aria-pressed", String(enabled))
-        pan(50,50)
-      }, opts)
-      const art = scene.querySelector<HTMLElement>(".pb-scene__art")!
-      const point = (event: PointerEvent) => {
-        if (!scene.hasAttribute("data-zoom")) return
-        const box = art.getBoundingClientRect()
-        pan((event.clientX - box.left) * 100 / box.width, (event.clientY - box.top) * 100 / box.height)
-      }
-      art.addEventListener("pointerdown", point, opts)
-      art.addEventListener("pointermove", event => { if (event.pointerType !== "touch") point(event) }, opts)
-      button.addEventListener("keydown", event => {
-        if (!scene.hasAttribute("data-zoom")) return
-        switch (event.key) {
-          case "ArrowLeft": pan(x - 12.5,y); break
-          case "ArrowRight": pan(x + 12.5,y); break
-          case "ArrowUp": pan(x,y - 12.5); break
-          case "ArrowDown": pan(x,y + 12.5); break
-          case "Escape": button.click(); break
-          default: return
-        }
-        event.preventDefault()
-      }, opts)
-    }
-
     let frame = 0
     const refresh = () => {
       cancelAnimationFrame(frame)
