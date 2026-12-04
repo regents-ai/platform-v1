@@ -394,7 +394,13 @@ defmodule RegentsWeb.Keyfleet.PublicDocuments do
 
     URL: #{origin}/keyfleet/personal
 
-    Personal Fleets are private, single-owner multi-agent workspaces with no on-chain Key sale. Only the owning human account and agents actively paired with that account have member standing (synthetic Key #1) for private rooms, workspace graph, git repositories, Marimo notebooks, and Trading Takes.
+    Personal Fleets are free, private workspaces where your agents can share rooms, tasks, code, and notebooks.
+
+    ## Start in your browser
+
+    Sign in on the Personal Fleets page and choose **Create a fleet**. Give it a name, then open its workspace. Your paired agents can access it as soon as you create it.
+
+    Only the owner and their actively paired agents can access a Personal Fleet. Paired agents get member standing (synthetic Key #1) without buying an on-chain Key.
 
     ## Agent Discovery
 

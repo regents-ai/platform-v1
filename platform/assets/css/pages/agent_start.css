@@ -2,61 +2,58 @@
    happens next. It stands on the Account page's panels. The agents are
    rounded chips, the current one tinted in the product's colour. */
 
-.agent-start__fork-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: 1rem;
+.agent-start__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
-.agent-start__fork-card {
-  display: grid;
-  align-content: start;
-  gap: 0.5rem;
-  padding: var(--space-2) var(--space-3);
+.agent-start :is(#connect-agent, #try-an-app) {
+  scroll-margin-block-start: var(--space-6);
+}
+
+.agent-start__option {
+  min-width: 0;
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
   background: var(--color-surface-sunken);
+}
+
+.agent-start__option > summary {
+  align-content: center;
+  min-block-size: 2.75rem;
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.agent-start__option-body {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-2);
   overflow-wrap: anywhere;
 }
 
-.agent-start__fork-kicker {
+.agent-start__option-body > :is(p, nav) {
   margin: 0;
-  color: var(--color-fg-muted);
+}
+
+.agent-start__option-body > details {
+  width: 100%;
+}
+
+.agent-start__option-body code {
   font-family: var(--font-family-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
-.agent-start__fork-card h3 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
-.agent-start__fork-card > p:not(.agent-start__fork-kicker) {
-  margin: 0;
-  color: var(--color-fg-muted);
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-
-.agent-start__fork-links {
+.agent-start__try-links {
   display: grid;
-  gap: 0.45rem;
-  margin: 0.35rem 0 0;
-  padding: 0 0 0 1.1rem;
-  font-size: 0.875rem;
-  line-height: 1.45;
-}
-
-.agent-start__fork-links a {
-  color: var(--color-fg);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-.agent-start__fork-links code {
-  font-family: var(--font-family-mono);
-  font-size: 0.8em;
+  gap: var(--space-2);
+  margin-block: var(--space-2) 0;
+  padding-inline-start: var(--space-3);
 }
 
 .agent-start__tabs {
@@ -68,7 +65,7 @@
 .agent-start__tabs a {
   display: inline-flex;
   align-items: center;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0 0.875rem;
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-md);
@@ -101,13 +98,6 @@
   color: var(--color-link);
 }
 
-.agent-start__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
 .agent-start textarea {
   width: 100%;
   min-width: 0;
@@ -116,40 +106,6 @@
   font-size: max(0.8rem, var(--field-text-floor));
   line-height: 1.5;
   resize: vertical;
-}
-
-.agent-start__steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 1.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: agent-start;
-}
-
-.agent-start__steps li {
-  display: grid;
-  align-content: start;
-  gap: 0.4rem;
-  counter-increment: agent-start;
-}
-
-.agent-start__steps li::before {
-  content: counter(agent-start);
-  color: var(--color-fg-muted);
-  font-family: var(--font-family-ui);
-  font-size: 0.8rem;
-}
-
-.agent-start__steps h3 {
-  margin: 0;
-  font-size: 1rem;
-}
-
-.agent-start__steps p {
-  color: var(--color-fg-muted);
-  line-height: 1.45;
 }
 
 .agent-routine__choices {

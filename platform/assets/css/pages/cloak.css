@@ -2583,6 +2583,11 @@
   text-wrap: pretty;
 }
 
+.cloak-install-command {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 var(--space-3) var(--space-3);
+}
+
 /* ---- Verify your download (/cloak/install) ---- */
 
 .cloak-verify {

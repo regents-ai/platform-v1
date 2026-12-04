@@ -457,22 +457,21 @@ defmodule RegentsWeb.Cloak do
     }
   ]
 
-  # The install page, at `/cloak/install`: what to do with the app's file once a
-  # person has it. Each step: its one-word title and its sentence.
+  # Shared wording for the Mac install page and its Markdown answer.
   @install_path "/cloak/install"
   @install_heading "Install Regents Cloak"
+  @install_intro "Chat with AI on your Mac, even offline."
   @brew_command "brew install --cask regents-ai/tap/regents-cloak"
   @install_steps [
-    {"Download",
-     "Install via Homebrew (`brew install --cask regents-ai/tap/regents-cloak`, which also links the `cloak` CLI onto PATH) or download the signed ~26 MB %{dmg_filename} from /cloak/download/mac or GitHub Releases (optional MLX and Sealed Linux VM runtime packs download on demand, verified against notarized SHA-256 pins)."},
-    {"Drag", "Open %{dmg_filename} and drag Cloak into Applications."},
-    {"Open", "Launch Regents Cloak from Applications. Builds are signed and notarized by Apple."},
-    {"Choose",
-     "Pick an Allowed connections Security Profile (Local Mac only, zkAPI only, or Cloud allowed) and start with Local AI (10.21 GB MLX or 8.4–9.1 GB Ora vision GGUF on 16 GB+ Macs, or an existing local server) or NEAR AI Gateway (0 GB download on 8 GB+ Macs). Tor modes download the 5.69 GB Qwen 3.5 9B rewriter."},
-    {"Start",
-     "Local AI, direct NEAR AI Gateway, direct Venice HTTPS and the Local ($0) CloakDoor route work with Tor off. Press Start in the menu bar for Tor, zkAPI, the Pi agent or a connected app whose route requires Tor."},
-    {"Pin an app",
-     "Open Settings → Connected Apps and click Pin beside a connected app. Open the Cloak menu to switch private cloud on or off for that app. Choose a provider there the first time if prompted."}
+    {"Drag", "Open the download and drag Cloak to Applications."},
+    {"Open", "Open Cloak from Applications."},
+    {"Chat", "Open Chat from the Cloak menu. Choose Local AI to chat offline."}
+  ]
+  @install_options [
+    "Homebrew also installs the cloak command. The signed disk image is about 26 MB. Optional MLX and Sealed Linux VM runtime packs download on demand and are verified against the notarized SHA-256 pins.",
+    "Choose Local Mac only, zkAPI only, or Cloud allowed in Settings. Local AI can use an existing local server, or download an MLX model (10.21 GB) or Ora vision model (8.4–9.1 GB) on a Mac with at least 16 GB of memory. NEAR AI Gateway works on Macs with at least 8 GB of memory and requires no model download. Tor modes download a 5.69 GB rewriter.",
+    "Local AI, direct NEAR AI Gateway, direct Venice HTTPS, and the Local CloakDoor route work with Tor off. Press Start in the menu bar for Tor, zkAPI, the Pi agent, or connected apps that require Tor.",
+    "To pin an app, go to Settings → Connected Apps and click Pin. Use Cloak's menu to switch private cloud on or off for that app and select a provider if prompted."
   ]
   @updates "Signed Sparkle updates are available on demand or automatically when enabled in Settings."
 
@@ -847,15 +846,10 @@ defmodule RegentsWeb.Cloak do
   def agent_docs, do: @agent_docs
   def install_path, do: @install_path
   def install_heading, do: @install_heading
+  def install_intro, do: @install_intro
+  def install_steps, do: @install_steps
+  def install_options, do: @install_options
   def brew_command, do: @brew_command
-
-  def install_steps, do: install_steps(latest_release())
-
-  def install_steps(%{dmg_filename: dmg}) do
-    Enum.map(@install_steps, fn {title, sentence} ->
-      {title, String.replace(sentence, "%{dmg_filename}", dmg)}
-    end)
-  end
 
   def updates, do: @updates
   def release_checksums, do: latest_release()
@@ -1185,10 +1179,11 @@ defmodule RegentsWeb.Cloak do
     dl_url = download_url(checksums)
 
     steps =
-      checksums
-      |> install_steps()
+      install_steps()
       |> Enum.with_index(1)
       |> Enum.map_join("\n", fn {{title, sentence}, n} -> "#{n}. **#{title}.** #{sentence}" end)
+
+    options = Enum.join(install_options(), "\n\n")
 
     extra_lines =
       Enum.map(checksums.extra_hashes, fn {label, value} -> "- **#{label}:** `#{value}`" end)
@@ -1210,15 +1205,23 @@ defmodule RegentsWeb.Cloak do
     """
     # #{@install_heading}
 
-    Regents Cloak is Regents Labs' free, open-source (MIT) macOS menu bar app for private local AI and optional TEE/Tor/zkAPI cloud inference on Apple silicon. #{facts(checksums)}
+    #{@install_intro}
 
-    - Homebrew Cask: `#{@brew_command}`
-    - [Download #{checksums.dmg_filename}](#{dl_url})
-    - [Release #{checksums.tag}](#{checksums.release_url})
-    - [SHA256SUMS.txt (#{checksums.tag})](#{checksums.sums_url})
-    - [View source](#{@source_url})
+    #{facts(checksums)}
+
+    [Download for Mac](#{RegentsWeb.PublicDocuments.url(@download_page_path)})
+
+    ## Get started
 
     #{steps}
+
+    ## Homebrew and advanced setup
+
+    ```sh
+    #{@brew_command}
+    ```
+
+    #{options}
 
     ## Verify your download
 

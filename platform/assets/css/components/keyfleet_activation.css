@@ -626,6 +626,14 @@
     overflow-wrap: anywhere;
   }
 
+  /* Personal Fleet details keep their contents spaced when opened. */
+  .kf-personal__disclosure > .rg-disclosure-body,
+  .kf-personal__detail-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
   /* Personal Fleets and Trading Fleets. */
   .kf-personal__row {
     align-items: flex-start;

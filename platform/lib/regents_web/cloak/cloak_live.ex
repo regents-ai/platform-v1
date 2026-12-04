@@ -6,9 +6,9 @@ defmodule RegentsWeb.Cloak.CloakLive do
   Connected Apps showcase, agent reference notes, and the details/feedback
   section.
 
-  `install/1` is `/cloak/install`: the steps that follow a download, beside two
-  pictures from the app, the window the download opens and the menu. It offers
-  no file.
+  `install/1` is `/cloak/install`: start the Mac download, then see how to
+  install the app and open a chat. Advanced setup and release verification
+  follow the installation steps.
   """
   use RegentsWeb, :html
 
@@ -1166,7 +1166,7 @@ defmodule RegentsWeb.Cloak.CloakLive do
 
     assigns =
       assign(assigns,
-        steps: Enum.with_index(Cloak.install_steps(checksums), 1),
+        steps: Enum.with_index(Cloak.install_steps(), 1),
         checksums: checksums,
         facts: Cloak.facts(checksums)
       )
@@ -1187,36 +1187,22 @@ defmodule RegentsWeb.Cloak.CloakLive do
         <h1 id="cloak-install-heading" class="cloak-hero__small" tabindex="-1">
           {Cloak.install_heading()}
         </h1>
-        <p class="cloak-hero__subtitle">
-          Regents Cloak is Regents Labs’ free, open-source (MIT) macOS menu bar app for offline
-          Local AI and optional TEE, Tor, and zkAPI cloud inference on Apple silicon.
-        </p>
-        <div class="cloak-hero__actions">
-          <.link navigate={~p"/cloak"} class="rg-button rg-button--quiet">
-            <span class="rg-button__label">Back to Cloak</span>
-          </.link>
-        </div>
-        <div class="cloak-closing__pill-row">
-          <span class="cloak-closing__or">Homebrew</span>
-          <span class="cloak-cmd-pill">
-            <code id="cloak-install-brew-code"><span class="cloak-tok-cmd">brew</span>{" install --cask regents-ai/tap/regents-cloak"}</code>
-            <button
-              id="cloak-install-copy-brew"
-              type="button"
-              class="cloak-copy-icon"
-              phx-hook="CopyCommand"
-              data-copy={Cloak.brew_command()}
-              data-copy-target="cloak-install-brew-code"
-              aria-label="Copy Homebrew install command"
-            >
-              Copy
-            </button>
-          </span>
-        </div>
+        <p class="cloak-hero__subtitle">{Cloak.install_intro()}</p>
         <p class="cloak-hero__facts">{@facts}</p>
+        <div class="cloak-hero__actions">
+          <.link
+            id="cloak-install-download"
+            class="cloak-button cloak-button--main"
+            navigate={~p"/cloak/download/mac"}
+          >
+            <.apple_mark />
+            <span>Download for Mac</span>
+          </.link>
+          <a href="#verify" class="cloak-button">Verify your download</a>
+        </div>
       </header>
 
-      <section class="cloak-show cloak-show--steps" aria-label="Steps">
+      <section class="cloak-show cloak-show--steps" aria-label="Get started">
         <ol class="cloak-modes">
           <li :for={{{title, sentence}, n} <- @steps}>
             <span class="cloak-badge" aria-hidden="true">{n}</span>
@@ -1245,9 +1231,37 @@ defmodule RegentsWeb.Cloak.CloakLive do
         </div>
       </section>
 
-      <section id="verify" class="cloak-verify" aria-labelledby="cloak-verify-heading">
+      <div class="cloak-agent-docs">
+        <details
+          id="cloak-install-options"
+          class="cloak-agent-doc"
+          phx-mounted={JS.ignore_attributes(["open"])}
+        >
+          <summary>Homebrew and advanced setup</summary>
+          <div class="cloak-verify__cmd cloak-install-command">
+            <div class="cloak-verify__cmd-head">
+              <span class="cloak-verify__cmd-label">Install with Homebrew</span>
+              <button
+                id="cloak-install-copy-brew"
+                type="button"
+                class="cloak-copy-icon"
+                phx-hook="CopyCommand"
+                data-copy={Cloak.brew_command()}
+                data-copy-target="cloak-install-brew-code"
+                aria-label="Copy Homebrew install command"
+              >
+                Copy
+              </button>
+            </div>
+            <pre><code id="cloak-install-brew-code">{Cloak.brew_command()}</code></pre>
+          </div>
+          <p :for={option <- Cloak.install_options()}>{option}</p>
+        </details>
+      </div>
+
+      <section id="verify" class="cloak-verify" aria-labelledby="verify-your-download">
         <div class="cloak-verify__head">
-          <h2 id="cloak-verify-heading">Verify your download</h2>
+          <h2 id="verify-your-download">Verify your download</h2>
           <p>
             Compare checksums across this page,
             <a href={@checksums.release_url} target="_blank" rel="noopener noreferrer">

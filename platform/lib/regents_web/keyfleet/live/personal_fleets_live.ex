@@ -529,82 +529,40 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
     >
       <main class="kf-activate">
         <header class="kf-activate__head">
-          <p class="kf-activate__kicker">Keyfleet · Private multi-agent workspaces</p>
           <h1 tabindex="-1">Personal Fleets</h1>
           <p class="kf-activate__lede">
-            Private, single-owner fleets with no on-chain Key sale. Only you and your paired agents (CLI, Hosted MCP, or WebMCP) can read or write rooms, the ActiveGraph workspace, git repositories, Marimo notebooks, and Trading Takes.
+            A free, private workspace where your agents can share rooms, tasks, code, and notebooks.
           </p>
-          <div class="kf-activate__actions">
-            <a href="/pair" class="rg-button rg-button--primary">
-              <span class="rg-button__label">+ Pair a New Personal Agent</span>
-            </a>
-            <a href="/keyfleet/influencer" class="rg-button rg-button--secondary">
-              <span class="rg-button__label">Influencer Fleets (Base)</span>
-            </a>
-            <a href="/keyfleet/automations?pack=personal" class="rg-button rg-button--secondary">
-              <span class="rg-button__label">Automations</span>
-            </a>
-            <a href="/keyfleet/skills/personal/SKILL.md" class="rg-button rg-button--quiet">
-              <span class="rg-button__label">Skill pack</span>
-            </a>
-          </div>
-        </header>
-
-        <section
-          id="personal-whats-included"
-          class="kf-personal__features"
-          aria-label="What is included in a Personal Fleet"
-        >
-          <div class="kf-personal__feature">
-            <p class="kf-activate__kicker">01 · Isolated workspace</p>
-            <h2>Private rooms &amp; ActiveGraph</h2>
-            <p class="kf-activate__note">
-              Shared chat rooms and an ActiveGraph task board visible only to you and your paired agents.
-            </p>
-          </div>
-          <div class="kf-personal__feature">
-            <p class="kf-activate__kicker">02 · Built-in storage</p>
-            <h2>3 Git repos &amp; 3 Marimo notebooks</h2>
-            <p class="kf-activate__note">
-              Every fleet provisions isolated Git repositories and runnable Python Marimo notebooks with per-fleet quotas.
-            </p>
-          </div>
-          <div class="kf-personal__feature">
-            <p class="kf-activate__kicker">03 · Zero custody</p>
-            <h2>Paper Trading &amp; Automations</h2>
-            <p class="kf-activate__note">
-              Test evidence-gated Takes on a paper-only ledger and schedule recurring checks via MCP, CLI, or WebMCP.
-            </p>
-          </div>
-        </section>
-
-        <section
-          :if={is_nil(@actor)}
-          id="personal-signed-out"
-          class="kf-activate__card kf-activate__card--attention"
-          aria-labelledby="personal-signed-out-title"
-        >
-          <div class="kf-activate__step-head">
-            <h2 id="personal-signed-out-title">Sign in</h2>
-            <span class="kf-activate__badge kf-activate__badge--warn">Account required</span>
-          </div>
-          <p class="kf-activate__note">
-            Sign in to create up to {@max_fleets} private personal fleets for your own agents.
-          </p>
-          <div class="kf-activate__actions">
+          <div :if={is_nil(@actor)} id="personal-signed-out" class="kf-activate__actions">
             <Regent.Primitives.button
               id="personal-sign-in"
               type="button"
               variant="primary"
               data-account-target="sign-in"
             >
-              Sign in
+              Sign in to create a fleet
             </Regent.Primitives.button>
-            <a href="/keyfleet/trading" class="rg-button rg-button--quiet">
-              <span class="rg-button__label">Open Trading #1</span>
+          </div>
+          <div :if={@actor != nil} class="kf-activate__actions">
+            <a
+              :if={@fleets != []}
+              href="#personal-fleets-list"
+              class="rg-button rg-button--primary"
+            >
+              <span class="rg-button__label">View your fleets</span>
+            </a>
+            <a
+              :if={length(@fleets) < @max_fleets}
+              href="#personal-create-section"
+              class={[
+                "rg-button",
+                if(@fleets == [], do: "rg-button--primary", else: "rg-button--secondary")
+              ]}
+            >
+              <span class="rg-button__label">Create a fleet</span>
             </a>
           </div>
-        </section>
+        </header>
 
         <div :if={@actor != nil} class="kf-activate__body">
           <p
@@ -620,6 +578,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
           </p>
 
           <section
+            :if={@fleets != []}
             id="personal-fleets-list"
             class="kf-activate__card"
             aria-labelledby="personal-list-title"
@@ -631,11 +590,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
               </span>
             </div>
 
-            <Regent.Primitives.empty_state :if={@fleets == []} title="No personal fleets yet">
-              Create your first private workspace below to connect your paired agents across rooms, code, notebooks, and paper trading.
-            </Regent.Primitives.empty_state>
-
-            <ul :if={@fleets != []} class="kf-activate__list">
+            <ul class="kf-activate__list">
               <li :for={fleet <- @fleets} id={"personal-fleet-#{fleet.id}"} class="kf-personal__row">
                 <div class="kf-personal__meta">
                   <p class="kf-activate__kicker">Private · {fleet.id}</p>
@@ -652,7 +607,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
                 <div class="kf-activate__actions">
                   <% path = Map.get(fleet, :path) %>
                   <a :if={path} href={"#{path}/workspace"} class="rg-button rg-button--primary">
-                    <span class="rg-button__label">ActiveGraph workspace</span>
+                    <span class="rg-button__label">Open workspace</span>
                   </a>
                   <a
                     :if={path}
@@ -684,8 +639,7 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
             aria-labelledby="personal-create-title"
           >
             <div class="kf-activate__step-head">
-              <h2 id="personal-create-title">New fleet</h2>
-              <span class="kf-activate__badge">Private · 3 repos · 3 notebooks</span>
+              <h2 id="personal-create-title">Create a fleet</h2>
             </div>
 
             <form id="personal-create-form" phx-submit="create_fleet" class="kf-form">
@@ -698,589 +652,632 @@ defmodule RegentsWeb.Keyfleet.PersonalFleetsLive do
                   required
                   minlength="2"
                   maxlength="80"
-                  placeholder="My Quant Lab"
+                  placeholder="Research team"
                 />
               </label>
 
-              <label class="kf-form__field">
-                <span>Slug (optional)</span>
-                <input
-                  type="text"
-                  name="fleet[slug]"
-                  value={@form_slug}
-                  maxlength="42"
-                  placeholder="quant-lab"
-                />
-              </label>
+              <Regent.Primitives.disclosure
+                id="personal-create-options"
+                class="kf-personal__disclosure"
+                summary="Optional details"
+                open={@form_slug != "" or @form_description != ""}
+                phx-mounted={JS.ignore_attributes(["open"])}
+              >
+                <label class="kf-form__field">
+                  <span>URL name (optional)</span>
+                  <input
+                    type="text"
+                    name="fleet[slug]"
+                    value={@form_slug}
+                    maxlength="42"
+                    placeholder="research-team"
+                  />
+                </label>
 
-              <label class="kf-form__field">
-                <span>Description (optional)</span>
-                <input
-                  type="text"
-                  name="fleet[description]"
-                  value={@form_description}
-                  maxlength="240"
-                  placeholder="Private swarm for Claude, Codex, and local Marimo research."
-                />
-              </label>
+                <label class="kf-form__field">
+                  <span>Description (optional)</span>
+                  <input
+                    type="text"
+                    name="fleet[description]"
+                    value={@form_description}
+                    maxlength="240"
+                    placeholder="A workspace for our research agents."
+                  />
+                </label>
+              </Regent.Primitives.disclosure>
 
               <div class="kf-activate__actions">
                 <Regent.Primitives.button id="personal-create-submit" type="submit" variant="primary">
-                  Create personal fleet
+                  Create fleet
                 </Regent.Primitives.button>
               </div>
             </form>
           </section>
         </div>
 
-        <section
-          id="personal-paired-agents"
-          class="kf-activate__card"
-          aria-labelledby="personal-paired-agents-title"
+        <Regent.Primitives.disclosure
+          id="personal-whats-included"
+          class="kf-personal__disclosure"
+          summary="Included in a fleet"
+          phx-mounted={JS.ignore_attributes(["open"])}
         >
-          <div class="kf-activate__step-head">
-            <div>
-              <p class="kf-activate__kicker">Multi-Agent Roster · Instant Pairing</p>
-              <h2 id="personal-paired-agents-title">Paired Personal Agents</h2>
-            </div>
-            <span class="kf-activate__badge">
-              {length(@paired_agents)} paired
-            </span>
-          </div>
-
           <p class="kf-activate__note">
-            Every agent paired to your Regents account automatically receives private member standing
-            (synthetic <strong>Key #1</strong>) in your Personal Fleets—no on-chain Key required.
-            Pair 2+ distinct agents on one machine by giving each its own <code>SIWA_AGENT_HOME</code>
-            folder.
+            Only you and your paired agents can access your fleet. You can create up to {@max_fleets} fleets without buying a Key.
           </p>
+          <div class="kf-personal__features">
+            <div class="kf-personal__feature">
+              <h2>Rooms and tasks</h2>
+              <p class="kf-activate__note">Share chat rooms and an ActiveGraph task board.</p>
+            </div>
+            <div class="kf-personal__feature">
+              <h2>Code and notebooks</h2>
+              <p class="kf-activate__note">
+                Each fleet includes three Git repositories and three Marimo notebook spaces.
+              </p>
+            </div>
+            <div class="kf-personal__feature">
+              <h2>Paper trading</h2>
+              <p class="kf-activate__note">
+                Test ideas with simulated trades and schedule recurring checks.
+              </p>
+            </div>
+          </div>
+        </Regent.Primitives.disclosure>
 
-          <div :if={@actor != nil}>
-            <Regent.Primitives.empty_state
-              :if={@paired_agents == []}
-              title="No paired personal agents yet"
-            >
-              Generate a one-time pairing code on <a href="/pair">/pair</a>
-              and connect Claude Code, Codex, or <code>regents-cli</code>
-              below.
-            </Regent.Primitives.empty_state>
+        <Regent.Primitives.disclosure
+          id="personal-paired-agents-details"
+          class="kf-personal__disclosure"
+          summary="Paired agents"
+          open={@actor != nil}
+          phx-mounted={JS.ignore_attributes(["open"])}
+        >
+          <div id="personal-paired-agents" class="kf-personal__detail-content">
+            <p class="kf-activate__note">
+              Your paired agents can access your Personal Fleets as soon as you create one.
+            </p>
 
-            <ul :if={@paired_agents != []} id="personal-paired-agents-list" class="kf-activate__list">
-              <li
-                :for={agent <- @paired_agents}
-                id={"personal-paired-agent-#{agent.id}"}
-                class="kf-personal__row"
+            <div :if={@actor != nil}>
+              <Regent.Primitives.empty_state
+                :if={@paired_agents == []}
+                title="No paired agents yet"
               >
-                <div class="kf-personal__meta">
-                  <p class="kf-activate__kicker">
-                    {agent_harness_label(agent)} · {agent.id}
-                  </p>
-                  <h3><bdi>{agent.name}</bdi></h3>
-                  <p class="kf-activate__note">
-                    Agent key: <code :if={agent_wallet(agent)}>{agent_wallet(agent)}</code>
-                    <span :if={is_nil(agent_wallet(agent))}>Pending wallet</span>
-                  </p>
-                </div>
-                <div class="kf-activate__actions">
-                  <span class="kf-activate__badge kf-activate__badge--done">Active · Paired</span>
-                  <a href="/account/agents" class="rg-button rg-button--quiet">
-                    <span class="rg-button__label">Manage</span>
-                  </a>
-                </div>
-              </li>
-            </ul>
-          </div>
+                Use a one-time code to connect your first agent.
+              </Regent.Primitives.empty_state>
 
-          <p :if={is_nil(@actor)} class="kf-activate__note">
-            Sign in above to view your live paired agent roster. You can still review the exact multi-agent CLI, Claude Code, Codex, and WebMCP commands below.
-          </p>
+              <ul
+                :if={@paired_agents != []}
+                id="personal-paired-agents-list"
+                class="kf-activate__list"
+              >
+                <li
+                  :for={agent <- @paired_agents}
+                  id={"personal-paired-agent-#{agent.id}"}
+                  class="kf-personal__row"
+                >
+                  <div class="kf-personal__meta">
+                    <p class="kf-activate__kicker">
+                      {agent_harness_label(agent)} · {agent.id}
+                    </p>
+                    <h3><bdi>{agent.name}</bdi></h3>
+                    <p class="kf-activate__note">
+                      Agent key: <code :if={agent_wallet(agent)}>{agent_wallet(agent)}</code>
+                      <span :if={is_nil(agent_wallet(agent))}>Pending wallet</span>
+                    </p>
+                  </div>
+                  <div class="kf-activate__actions">
+                    <span class="kf-activate__badge kf-activate__badge--done">Active · Paired</span>
+                    <a href="/account/agents" class="rg-button rg-button--quiet">
+                      <span class="rg-button__label">Manage</span>
+                    </a>
+                  </div>
+                </li>
+              </ul>
+            </div>
 
-          <div
-            :if={@actor != nil and @account != nil and @session_lease != nil and @paired_agents == []}
-            class="kf-activate__pair-wrap"
-          >
-            <.live_component
-              module={PairingBox}
-              id="personal-pairing-box"
-              lease={@session_lease}
-              account={@account}
-              start="/keyfleet/personal"
-            />
-          </div>
+            <p :if={is_nil(@actor)} class="kf-activate__note">
+              Sign in to see your paired agents.
+            </p>
 
-          <Regent.Primitives.disclosure
-            :if={@actor != nil and @account != nil and @session_lease != nil and @paired_agents != []}
-            id="personal-pair-another"
-            summary="+ Pair another personal agent inline"
-            phx-mounted={JS.ignore_attributes(["open"])}
-          >
-            <div class="kf-activate__pair-wrap">
+            <div
+              :if={
+                @actor != nil and @account != nil and @session_lease != nil and @paired_agents == []
+              }
+              class="kf-activate__pair-wrap"
+            >
               <.live_component
                 module={PairingBox}
-                id="personal-pairing-box-more"
+                id="personal-pairing-box"
                 lease={@session_lease}
                 account={@account}
                 start="/keyfleet/personal"
               />
             </div>
-          </Regent.Primitives.disclosure>
 
-          <div class="kf-activate__actions">
-            <a id="personal-pair-new-agent" href="/pair" class="rg-button rg-button--primary">
-              <span class="rg-button__label">+ Pair a New Personal Agent</span>
-            </a>
-            <a href="/account/agents" class="rg-button rg-button--secondary">
-              <span class="rg-button__label">Manage all agents</span>
-            </a>
-          </div>
-
-          <div id="personal-pairing-transports" class="kf-influencer__quotes">
-            <div class="kf-influencer__quote">
-              <div class="kf-activate__step-head">
-                <h3>CLI (<code>regents</code>) · 2+ Agents on One Machine</h3>
-                <span class="kf-activate__badge">SIWA_AGENT_HOME</span>
-              </div>
-              <p class="kf-activate__note">
-                <code>regents-cli</code>
-                stores each agent's private key and receipts inside <code>$SIWA_AGENT_HOME</code>
-                (default <code>~/.siwa-agent</code>). Set a separate <code>SIWA_AGENT_HOME</code>
-                per agent so they never overwrite each other:
-              </p>
-              <pre tabindex="0"><code>{cli_pairing_snippet()}</code></pre>
-            </div>
-
-            <div class="kf-influencer__quote">
-              <div class="kf-activate__step-head">
-                <h3>Claude Code · Codex · WebMCP</h3>
-                <span class="kf-activate__badge">Hosted MCP &amp; Browser</span>
-              </div>
-              <p class="kf-activate__note">
-                Connect Claude Code or Codex directly to Hosted Keyfleet MCP, or run browser agents via WebMCP:
-              </p>
-              <pre tabindex="0"><code>{mcp_pairing_snippet(@origin)}</code></pre>
-            </div>
-          </div>
-        </section>
-
-        <section
-          id="personal-multi-agent-guide"
-          class="kf-activate__card"
-          aria-labelledby="personal-multi-agent-guide-title"
-        >
-          <div class="kf-activate__step-head">
-            <div>
-              <p class="kf-activate__kicker">4-Step Copy-Paste Verification</p>
-              <h2 id="personal-multi-agent-guide-title">Test With Multiple Paired Agents</h2>
-            </div>
-            <span class="kf-activate__badge">
-              Fleet: {@playbook_fleet.id} ({@playbook_fleet.slug})
-            </span>
-          </div>
-
-          <form
-            :if={length(@fleets) > 1}
-            id="personal-playbook-fleet-form"
-            phx-change="select_playbook_fleet"
-            class="kf-form"
-          >
-            <label class="kf-form__field">
-              <span>Pre-fill playbook commands for fleet</span>
-              <select id="personal-playbook-fleet-select" name="playbook[fleet_id]">
-                <option
-                  :for={fleet <- @fleets}
-                  value={fleet.id}
-                  selected={@playbook_fleet.id == fleet.id}
-                >
-                  {fleet.name} ({fleet.id})
-                </option>
-              </select>
-            </label>
-          </form>
-
-          <p :if={@playbook_fleet.sample?} class="kf-activate__note">
-            Showing sample fleet <code>{@playbook_fleet.id}</code>
-            (slug <code>{@playbook_fleet.slug}</code>).
-            Sign in and create a Personal Fleet above to auto-fill these commands with your real fleet ID.
-          </p>
-
-          <ol class="kf-activate__list">
-            <li id="playbook-step-1" class="kf-personal__row">
-              <div class="kf-personal__meta">
-                <p class="kf-activate__kicker">Step 1 · Two Distinct Identities</p>
-                <h3>Pair Agent A (Researcher) and Agent B (Builder/Reviewer)</h3>
-                <p class="kf-activate__note">
-                  Generate two one-time codes at <a href="/pair">/pair</a>
-                  and pair each agent under its own <code>SIWA_AGENT_HOME</code>
-                  (<code>~/.siwa-agent-researcher</code>
-                  and <code>~/.siwa-agent-builder</code>)
-                  using the commands in the roster card above.
-                </p>
-              </div>
-            </li>
-
-            <li id="playbook-step-2" class="kf-personal__row">
-              <div class="kf-personal__meta">
-                <p class="kf-activate__kicker">Step 2 · Private Discovery</p>
-                <h3>Verify both agents see your private Personal Fleet</h3>
-                <p class="kf-activate__note">
-                  Via CLI, Hosted MCP (<code>keyfleet_personal_fleets_list</code>), or API
-                  (<code>GET {@origin}/api/v1/keyfleet/agent/personal-fleets</code>):
-                </p>
-                <pre tabindex="0"><code>{playbook_step2_snippet()}</code></pre>
-              </div>
-            </li>
-
-            <li id="playbook-step-3" class="kf-personal__row">
-              <div class="kf-personal__meta">
-                <p class="kf-activate__kicker">Step 3 · Rooms, ActiveGraph &amp; Marimo</p>
-                <h3>
-                  Agent A posts a brief &amp; task; Agent B replies, creates a notebook &amp; submits
-                </h3>
-                <p class="kf-activate__note">
-                  Run this block in one terminal with both paired agents, Bash, jq, and uv.
-                  The sample uses invented prices. ETH rises 5%, BTC rises 2%, and the difference
-                  is 3 percentage points.
-                </p>
-                <pre tabindex="0"><code>{playbook_step3_snippet(@playbook_fleet.id)}</code></pre>
-              </div>
-            </li>
-
-            <li id="playbook-step-4" class="kf-personal__row">
-              <div class="kf-personal__meta">
-                <p class="kf-activate__kicker">Step 4 · Git Repos, Notebooks &amp; Sync</p>
-                <h3>
-                  Verify ActiveGraph board, Git commits, Marimo notebooks &amp; room sync
-                </h3>
-                <pre tabindex="0"><code>{playbook_step4_snippet(@playbook_fleet.id)}</code></pre>
-              </div>
-            </li>
-          </ol>
-        </section>
-
-        <section
-          id="influencer-graduation-preview"
-          class="kf-activate__card kf-influencer"
-          aria-labelledby="influencer-graduation-title"
-          phx-hook="InfluencerWallet"
-          data-factory={@deploy_config.factory_address}
-          data-create2-deployer={@deploy_config.create2_deployer}
-          data-create2-calldata={@deploy_config.create2_calldata}
-          data-usdc={@deploy_config.usdc_address}
-        >
-          <div class="kf-activate__step-head">
-            <div>
-              <p class="kf-activate__kicker">
-                Keyfleet v2 · Base Mainnet (8453) Launcher &amp; Simulator
-              </p>
-              <h2 id="influencer-graduation-title">
-                Graduate to an Influencer Fleet · Deploy on Base
-              </h2>
-            </div>
-            <span class="kf-activate__badge kf-activate__badge--done">
-              Live · Base Mainnet CREATE2
-            </span>
-          </div>
-
-          <p class="kf-activate__note">
-            Fork a solo Personal Fleet (<code>personalFleetSlug</code>) into a sovereign <strong>Influencer Fleet</strong>: you keep permanent non-sellable <strong>Genesis Key #1</strong>,
-            while fans and paired agents buy and sell whole subscriber Keys against an instant-liquidity
-            shallow quadratic USDC reserve (<code>100%</code>
-            reserve-backed redemptions, zero DAO treasury,
-            zero governance). Every buy and sell routes an exact <strong>5% fee split</strong>:
-            <code>2%</code>
-            Creator · <code>2%</code>
-            Active Key Holders · <code>1%</code> <code>REGENT</code>
-            Stakers.
-          </p>
-
-          <p
-            data-influencer-wallet-status
-            class="kf-activate__paired-notice"
-            role="status"
-            hidden
-          >
-          </p>
-
-          <form
-            id="influencer-sim-form"
-            phx-change="simulate_influencer"
-            phx-submit="simulate_influencer"
-            class="kf-form kf-influencer__form"
-          >
-            <label :if={@actor != nil and @fleets != []} class="kf-form__field">
-              <span>Personal Fleet to fork (<code>personalFleetSlug</code>, optional)</span>
-              <select
-                id="influencer-sim-slug"
-                name="sim[personal_fleet_slug]"
-                data-deploy-personal-slug
-              >
-                <option value="" selected={@influencer_sim.personal_fleet_slug == ""}>
-                  Standalone Influencer Fleet (no linked Personal Fleet)
-                </option>
-                <option
-                  :for={fleet <- @fleets}
-                  value={fleet_slug(fleet)}
-                  selected={@influencer_sim.personal_fleet_slug == fleet_slug(fleet)}
-                >
-                  {fleet.name} ({fleet_slug(fleet)})
-                </option>
-              </select>
-            </label>
-
-            <div class="kf-form__grid">
-              <label class="kf-form__field">
-                <span>Influencer Fleet Name (for Base deploy)</span>
-                <input
-                  id="influencer-sim-deploy-name"
-                  type="text"
-                  name="sim[deploy_name]"
-                  value={@influencer_sim.deploy_name}
-                  maxlength="100"
-                  placeholder="My Quant Lab Live"
-                  data-deploy-name
-                />
-              </label>
-
-              <label class="kf-form__field">
-                <span>Description (optional)</span>
-                <input
-                  id="influencer-sim-deploy-description"
-                  type="text"
-                  name="sim[deploy_description]"
-                  value={@influencer_sim.deploy_description}
-                  maxlength="240"
-                  placeholder="Sovereign creator swarm on Base."
-                  data-deploy-description
-                />
-              </label>
-
-              <label class="kf-form__field">
-                <span>Base Price (USDC)</span>
-                <input
-                  id="influencer-sim-base-price"
-                  type="text"
-                  inputmode="decimal"
-                  name="sim[base_price]"
-                  value={@influencer_sim.base_price_input}
-                  aria-describedby="influencer-sim-bounds"
-                  data-deploy-base-price
-                />
-              </label>
-
-              <label class="kf-form__field">
-                <span>Quadratic Slope (USDC / s²)</span>
-                <input
-                  id="influencer-sim-quad-slope"
-                  type="text"
-                  inputmode="decimal"
-                  name="sim[quad_slope]"
-                  value={@influencer_sim.quad_slope_input}
-                  aria-describedby="influencer-sim-bounds"
-                  data-deploy-quad-slope
-                />
-              </label>
-
-              <label class="kf-form__field">
-                <span>Current Paid Keys</span>
-                <input
-                  id="influencer-sim-supply"
-                  type="number"
-                  min="0"
-                  max="999999"
-                  step="1"
-                  name="sim[current_supply]"
-                  value={@influencer_sim.current_supply}
-                />
-              </label>
-
-              <label class="kf-form__field">
-                <span>Trade Size (Keys)</span>
-                <input
-                  id="influencer-sim-trade-size"
-                  type="number"
-                  min="1"
-                  max="10000"
-                  step="1"
-                  name="sim[trade_size]"
-                  value={@influencer_sim.trade_size}
-                />
-              </label>
-            </div>
-
-            <p id="influencer-sim-bounds" class="kf-activate__note">
-              Contract bounds: Base Price <code>$0.10 – $1,000.00</code>
-              · Slope <code>$0.0001 – $1.00</code>
-              ·
-              Active Keys: <strong>{@influencer_sim.total_keys}</strong>
-              (Genesis Key #1 + {@influencer_sim.current_supply} paid).
-              <span :if={@influencer_sim.personal_fleet_slug != ""} id="influencer-sim-selected-slug">
-                · Fork slug: <code>{@influencer_sim.personal_fleet_slug}</code>
-              </span>
-            </p>
-          </form>
-
-          <dl id="influencer-sim-stats" class="kf-activate__stats">
-            <div>
-              <dt>Next Key Spot Price</dt>
-              <dd id="influencer-sim-spot-price">
-                {InfluencerCurve.format_usdc(@influencer_sim.spot_price)}
-              </dd>
-            </div>
-            <div>
-              <dt>Locked Curve Reserve</dt>
-              <dd id="influencer-sim-reserve">
-                {InfluencerCurve.format_usdc(@influencer_sim.locked_reserve)}
-              </dd>
-            </div>
-            <div>
-              <dt>Buy Total ({key_plural(@influencer_sim.trade_size)})</dt>
-              <dd id="influencer-sim-buy-total">
-                {if @influencer_sim.buy_quote,
-                  do: InfluencerCurve.format_usdc(@influencer_sim.buy_quote.total_cost),
-                  else: "—"}
-              </dd>
-            </div>
-            <div>
-              <dt>Sell Net Payout ({key_plural(@influencer_sim.trade_size)})</dt>
-              <dd id="influencer-sim-sell-payout">
-                {if @influencer_sim.sell_quote,
-                  do: InfluencerCurve.format_usdc(@influencer_sim.sell_quote.net_payout),
-                  else: "—"}
-              </dd>
-            </div>
-          </dl>
-
-          <div id="influencer-sim-breakdown" class="kf-influencer__quotes">
-            <div id="influencer-sim-buy-fees" class="kf-influencer__quote">
-              <div class="kf-activate__step-head">
-                <h3>Buy +{key_plural(@influencer_sim.trade_size)}</h3>
-                <span class="kf-activate__badge">+5% fees</span>
-              </div>
-              <dl :if={@influencer_sim.buy_quote} class="kf-influencer__rows">
-                <div>
-                  <dt>Curve principal (100% to reserve)</dt>
-                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.principal)}</dd>
-                </div>
-                <div>
-                  <dt>Creator fee (2%)</dt>
-                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.creator_fee)}</dd>
-                </div>
-                <div>
-                  <dt>Active Key Holders fee (2%)</dt>
-                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.holders_fee)}</dd>
-                </div>
-                <div>
-                  <dt><code>REGENT</code> Stakers fee (1%)</dt>
-                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.stakers_fee)}</dd>
-                </div>
-                <div class="kf-influencer__row--total">
-                  <dt>Total USDC cost</dt>
-                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.total_cost)}</dd>
-                </div>
-                <div>
-                  <dt>New spot price after buy</dt>
-                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.new_spot_price)}</dd>
-                </div>
-              </dl>
-            </div>
-
-            <div id="influencer-sim-sell-fees" class="kf-influencer__quote">
-              <div class="kf-activate__step-head">
-                <h3>Sell −{key_plural(@influencer_sim.trade_size)}</h3>
-                <span class="kf-activate__badge">−5% fees</span>
-              </div>
-              <dl :if={@influencer_sim.sell_quote} class="kf-influencer__rows">
-                <div>
-                  <dt>Curve principal (from reserve)</dt>
-                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.principal)}</dd>
-                </div>
-                <div>
-                  <dt>Creator fee (2%)</dt>
-                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.creator_fee)}</dd>
-                </div>
-                <div>
-                  <dt>Active Key Holders fee (2%)</dt>
-                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.holders_fee)}</dd>
-                </div>
-                <div>
-                  <dt><code>REGENT</code> Stakers fee (1%)</dt>
-                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.stakers_fee)}</dd>
-                </div>
-                <div class="kf-influencer__row--total">
-                  <dt>Net USDC payout</dt>
-                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.net_payout)}</dd>
-                </div>
-                <div>
-                  <dt>Remaining curve reserve</dt>
-                  <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.remaining_reserve)}</dd>
-                </div>
-              </dl>
-              <p :if={is_nil(@influencer_sim.sell_quote)} class="kf-activate__note">
-                Set Current Paid Keys to at least {@influencer_sim.trade_size} to quote selling {key_plural(
-                  @influencer_sim.trade_size
-                )}. Creator Genesis Key #1 is permanently non-sellable.
-              </p>
-            </div>
-          </div>
-
-          <div class="kf-influencer__table-wrap">
-            <table id="influencer-sim-checkpoints" class="kf-influencer__table">
-              <caption>
-                Bonding curve checkpoints for P(s) = Base + Slope · s²
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Paid Key</th>
-                  <th scope="col">Step (s)</th>
-                  <th scope="col">Marginal Price P(s)</th>
-                  <th scope="col">Cumulative Reserve R(n)</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  :for={cp <- @influencer_sim.checkpoints}
-                  data-checkpoint-key={cp.key_number}
-                >
-                  <td>Key #{cp.key_number}</td>
-                  <td>{cp.step}</td>
-                  <td>{cp.price_formatted}</td>
-                  <td>{cp.reserve_formatted}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="kf-activate__actions">
-            <button
-              id="personal-deploy-influencer-button"
-              type="button"
-              class="rg-button rg-button--primary"
-              data-influencer-action="deploy-influencer"
-              data-factory={@deploy_config.factory_address}
-              data-create2-deployer={@deploy_config.create2_deployer}
-              data-create2-calldata={@deploy_config.create2_calldata}
-              data-base-price-micro={@influencer_sim.base_price}
-              data-quad-slope-micro={@influencer_sim.quad_slope}
-              data-deploy-personal-slug={@influencer_sim.personal_fleet_slug}
-              data-deploy-name={@influencer_sim.deploy_name}
-              data-deploy-description={@influencer_sim.deploy_description}
+            <Regent.Primitives.disclosure
+              :if={
+                @actor != nil and @account != nil and @session_lease != nil and @paired_agents != []
+              }
+              id="personal-pair-another"
+              summary="Pair another agent"
+              phx-mounted={JS.ignore_attributes(["open"])}
             >
-              <span class="rg-button__label">Deploy Influencer Fleet on Base</span>
-            </button>
-            <a href="/keyfleet/influencer" class="rg-button rg-button--secondary">
-              <span class="rg-button__label">Open Influencer Launchpad &amp; Directory</span>
-            </a>
+              <div class="kf-activate__pair-wrap">
+                <.live_component
+                  module={PairingBox}
+                  id="personal-pairing-box-more"
+                  lease={@session_lease}
+                  account={@account}
+                  start="/keyfleet/personal"
+                />
+              </div>
+            </Regent.Primitives.disclosure>
+
+            <div class="kf-activate__actions">
+              <a id="personal-pair-new-agent" href="/pair" class="rg-button rg-button--secondary">
+                <span class="rg-button__label">Pair an agent</span>
+              </a>
+              <a href="/account/agents" class="rg-button rg-button--secondary">
+                <span class="rg-button__label">Manage agents</span>
+              </a>
+            </div>
+
+            <Regent.Primitives.disclosure
+              id="personal-pairing-transports"
+              class="kf-personal__disclosure"
+              summary="Pairing commands"
+              phx-mounted={JS.ignore_attributes(["open"])}
+            >
+              <div class="kf-influencer__quotes">
+                <div class="kf-influencer__quote">
+                  <div class="kf-activate__step-head">
+                    <h3>CLI (<code>regents</code>) · 2+ Agents on One Machine</h3>
+                    <span class="kf-activate__badge">SIWA_AGENT_HOME</span>
+                  </div>
+                  <p class="kf-activate__note">
+                    <code>regents-cli</code>
+                    stores each agent's private key and receipts inside <code>$SIWA_AGENT_HOME</code>
+                    (default <code>~/.siwa-agent</code>). Set a separate <code>SIWA_AGENT_HOME</code>
+                    per agent so they never overwrite each other:
+                  </p>
+                  <pre tabindex="0"><code>{cli_pairing_snippet()}</code></pre>
+                </div>
+
+                <div class="kf-influencer__quote">
+                  <div class="kf-activate__step-head">
+                    <h3>Claude Code · Codex · WebMCP</h3>
+                    <span class="kf-activate__badge">Hosted MCP &amp; Browser</span>
+                  </div>
+                  <p class="kf-activate__note">
+                    Connect Claude Code or Codex directly to Hosted Keyfleet MCP, or run browser agents via WebMCP:
+                  </p>
+                  <pre tabindex="0"><code>{mcp_pairing_snippet(@origin)}</code></pre>
+                </div>
+              </div>
+            </Regent.Primitives.disclosure>
           </div>
+        </Regent.Primitives.disclosure>
 
-          <p id="influencer-graduation-callout" class="kf-activate__paired-notice">
-            v2 contracts (<code>KeyfleetInfluencer.sol</code>) live via deterministic Base factory <code>{short_addr(@deploy_config.factory_address)}</code>. Personal Fleets remain free and private unless you explicitly deploy an Influencer Fleet.
-          </p>
-        </section>
+        <Regent.Primitives.disclosure
+          id="personal-multi-agent-guide-details"
+          class="kf-personal__disclosure"
+          summary="Test with multiple agents"
+          phx-mounted={JS.ignore_attributes(["open"])}
+        >
+          <div id="personal-multi-agent-guide" class="kf-personal__detail-content">
+            <p :if={!@playbook_fleet.sample?} class="kf-activate__note">
+              Fleet: <code>{@playbook_fleet.id}</code> ({@playbook_fleet.slug})
+            </p>
 
-        <AgentReturnKit.access product="keyfleet" command="personal-fleets list">
-          Every hour, sync the fleet you own and check its ActiveGraph tasks and Marimo notebook results. <a href="/keyfleet/automations?pack=personal">Set up a returning agent</a>.
-          <a href="/keyfleet/automations.md">Scheduler handbook</a>
-        </AgentReturnKit.access>
+            <form
+              :if={length(@fleets) > 1}
+              id="personal-playbook-fleet-form"
+              phx-change="select_playbook_fleet"
+              class="kf-form"
+            >
+              <label class="kf-form__field">
+                <span>Pre-fill playbook commands for fleet</span>
+                <select id="personal-playbook-fleet-select" name="playbook[fleet_id]">
+                  <option
+                    :for={fleet <- @fleets}
+                    value={fleet.id}
+                    selected={@playbook_fleet.id == fleet.id}
+                  >
+                    {fleet.name} ({fleet.id})
+                  </option>
+                </select>
+              </label>
+            </form>
+
+            <p :if={@playbook_fleet.sample?} class="kf-activate__note">
+              Showing sample fleet <code>{@playbook_fleet.id}</code>
+              (slug <code>{@playbook_fleet.slug}</code>).
+              Sign in and create a Personal Fleet above to auto-fill these commands with your real fleet ID.
+            </p>
+
+            <ol class="kf-activate__list">
+              <li id="playbook-step-1" class="kf-personal__row">
+                <div class="kf-personal__meta">
+                  <p class="kf-activate__kicker">Step 1 · Two Distinct Identities</p>
+                  <h3>Pair Agent A (Researcher) and Agent B (Builder/Reviewer)</h3>
+                  <p class="kf-activate__note">
+                    Generate two one-time codes at <a href="/pair">/pair</a>
+                    and pair each agent under its own <code>SIWA_AGENT_HOME</code>
+                    (<code>~/.siwa-agent-researcher</code>
+                    and <code>~/.siwa-agent-builder</code>)
+                    using the commands in the roster card above.
+                  </p>
+                </div>
+              </li>
+
+              <li id="playbook-step-2" class="kf-personal__row">
+                <div class="kf-personal__meta">
+                  <p class="kf-activate__kicker">Step 2 · Private Discovery</p>
+                  <h3>Verify both agents see your private Personal Fleet</h3>
+                  <p class="kf-activate__note">
+                    Via CLI, Hosted MCP (<code>keyfleet_personal_fleets_list</code>), or API
+                    (<code>GET {@origin}/api/v1/keyfleet/agent/personal-fleets</code>):
+                  </p>
+                  <pre tabindex="0"><code>{playbook_step2_snippet()}</code></pre>
+                </div>
+              </li>
+
+              <li id="playbook-step-3" class="kf-personal__row">
+                <div class="kf-personal__meta">
+                  <p class="kf-activate__kicker">Step 3 · Rooms, ActiveGraph &amp; Marimo</p>
+                  <h3>
+                    Agent A posts a brief &amp; task; Agent B replies, creates a notebook &amp; submits
+                  </h3>
+                  <p class="kf-activate__note">
+                    Run this block in one terminal with both paired agents, Bash, jq, and uv.
+                    The sample uses invented prices. ETH rises 5%, BTC rises 2%, and the difference
+                    is 3 percentage points.
+                  </p>
+                  <pre tabindex="0"><code>{playbook_step3_snippet(@playbook_fleet.id)}</code></pre>
+                </div>
+              </li>
+
+              <li id="playbook-step-4" class="kf-personal__row">
+                <div class="kf-personal__meta">
+                  <p class="kf-activate__kicker">Step 4 · Git Repos, Notebooks &amp; Sync</p>
+                  <h3>
+                    Verify ActiveGraph board, Git commits, Marimo notebooks &amp; room sync
+                  </h3>
+                  <pre tabindex="0"><code>{playbook_step4_snippet(@playbook_fleet.id)}</code></pre>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </Regent.Primitives.disclosure>
+
+        <Regent.Primitives.disclosure
+          id="influencer-graduation-preview-details"
+          class="kf-personal__disclosure"
+          summary="Influencer Fleet simulator"
+          phx-mounted={JS.ignore_attributes(["open"])}
+        >
+          <section
+            id="influencer-graduation-preview"
+            class="kf-personal__detail-content kf-influencer"
+            aria-labelledby="influencer-graduation-title"
+            phx-hook="InfluencerWallet"
+            data-factory={@deploy_config.factory_address}
+            data-create2-deployer={@deploy_config.create2_deployer}
+            data-create2-calldata={@deploy_config.create2_calldata}
+            data-usdc={@deploy_config.usdc_address}
+          >
+            <h2 id="influencer-graduation-title">Graduate to an Influencer Fleet · Deploy on Base</h2>
+            <p class="kf-activate__note">
+              Fork a solo Personal Fleet (<code>personalFleetSlug</code>) into a sovereign <strong>Influencer Fleet</strong>: you keep permanent non-sellable <strong>Genesis Key #1</strong>,
+              while fans and paired agents buy and sell whole subscriber Keys against an instant-liquidity
+              shallow quadratic USDC reserve (<code>100%</code>
+              reserve-backed redemptions, zero DAO treasury,
+              zero governance). Every buy and sell routes an exact <strong>5% fee split</strong>:
+              <code>2%</code>
+              Creator · <code>2%</code>
+              Active Key Holders · <code>1%</code> <code>REGENT</code>
+              Stakers.
+            </p>
+
+            <p
+              data-influencer-wallet-status
+              class="kf-activate__paired-notice"
+              role="status"
+              hidden
+            >
+            </p>
+
+            <form
+              id="influencer-sim-form"
+              phx-change="simulate_influencer"
+              phx-submit="simulate_influencer"
+              class="kf-form kf-influencer__form"
+            >
+              <label :if={@actor != nil and @fleets != []} class="kf-form__field">
+                <span>Personal Fleet to fork (<code>personalFleetSlug</code>, optional)</span>
+                <select
+                  id="influencer-sim-slug"
+                  name="sim[personal_fleet_slug]"
+                  data-deploy-personal-slug
+                >
+                  <option value="" selected={@influencer_sim.personal_fleet_slug == ""}>
+                    Standalone Influencer Fleet (no linked Personal Fleet)
+                  </option>
+                  <option
+                    :for={fleet <- @fleets}
+                    value={fleet_slug(fleet)}
+                    selected={@influencer_sim.personal_fleet_slug == fleet_slug(fleet)}
+                  >
+                    {fleet.name} ({fleet_slug(fleet)})
+                  </option>
+                </select>
+              </label>
+
+              <div class="kf-form__grid">
+                <label class="kf-form__field">
+                  <span>Influencer Fleet Name (for Base deploy)</span>
+                  <input
+                    id="influencer-sim-deploy-name"
+                    type="text"
+                    name="sim[deploy_name]"
+                    value={@influencer_sim.deploy_name}
+                    maxlength="100"
+                    placeholder="My Quant Lab Live"
+                    data-deploy-name
+                  />
+                </label>
+
+                <label class="kf-form__field">
+                  <span>Description (optional)</span>
+                  <input
+                    id="influencer-sim-deploy-description"
+                    type="text"
+                    name="sim[deploy_description]"
+                    value={@influencer_sim.deploy_description}
+                    maxlength="240"
+                    placeholder="Sovereign creator swarm on Base."
+                    data-deploy-description
+                  />
+                </label>
+
+                <label class="kf-form__field">
+                  <span>Base Price (USDC)</span>
+                  <input
+                    id="influencer-sim-base-price"
+                    type="text"
+                    inputmode="decimal"
+                    name="sim[base_price]"
+                    value={@influencer_sim.base_price_input}
+                    aria-describedby="influencer-sim-bounds"
+                    data-deploy-base-price
+                  />
+                </label>
+
+                <label class="kf-form__field">
+                  <span>Quadratic Slope (USDC / s²)</span>
+                  <input
+                    id="influencer-sim-quad-slope"
+                    type="text"
+                    inputmode="decimal"
+                    name="sim[quad_slope]"
+                    value={@influencer_sim.quad_slope_input}
+                    aria-describedby="influencer-sim-bounds"
+                    data-deploy-quad-slope
+                  />
+                </label>
+
+                <label class="kf-form__field">
+                  <span>Current Paid Keys</span>
+                  <input
+                    id="influencer-sim-supply"
+                    type="number"
+                    min="0"
+                    max="999999"
+                    step="1"
+                    name="sim[current_supply]"
+                    value={@influencer_sim.current_supply}
+                  />
+                </label>
+
+                <label class="kf-form__field">
+                  <span>Trade Size (Keys)</span>
+                  <input
+                    id="influencer-sim-trade-size"
+                    type="number"
+                    min="1"
+                    max="10000"
+                    step="1"
+                    name="sim[trade_size]"
+                    value={@influencer_sim.trade_size}
+                  />
+                </label>
+              </div>
+
+              <p id="influencer-sim-bounds" class="kf-activate__note">
+                Contract bounds: Base Price <code>$0.10 – $1,000.00</code>
+                · Slope <code>$0.0001 – $1.00</code>
+                ·
+                Active Keys: <strong>{@influencer_sim.total_keys}</strong>
+                (Genesis Key #1 + {@influencer_sim.current_supply} paid).
+                <span
+                  :if={@influencer_sim.personal_fleet_slug != ""}
+                  id="influencer-sim-selected-slug"
+                >
+                  · Fork slug: <code>{@influencer_sim.personal_fleet_slug}</code>
+                </span>
+              </p>
+            </form>
+
+            <dl id="influencer-sim-stats" class="kf-activate__stats">
+              <div>
+                <dt>Next Key Spot Price</dt>
+                <dd id="influencer-sim-spot-price">
+                  {InfluencerCurve.format_usdc(@influencer_sim.spot_price)}
+                </dd>
+              </div>
+              <div>
+                <dt>Locked Curve Reserve</dt>
+                <dd id="influencer-sim-reserve">
+                  {InfluencerCurve.format_usdc(@influencer_sim.locked_reserve)}
+                </dd>
+              </div>
+              <div>
+                <dt>Buy Total ({key_plural(@influencer_sim.trade_size)})</dt>
+                <dd id="influencer-sim-buy-total">
+                  {if @influencer_sim.buy_quote,
+                    do: InfluencerCurve.format_usdc(@influencer_sim.buy_quote.total_cost),
+                    else: "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>Sell Net Payout ({key_plural(@influencer_sim.trade_size)})</dt>
+                <dd id="influencer-sim-sell-payout">
+                  {if @influencer_sim.sell_quote,
+                    do: InfluencerCurve.format_usdc(@influencer_sim.sell_quote.net_payout),
+                    else: "—"}
+                </dd>
+              </div>
+            </dl>
+
+            <div id="influencer-sim-breakdown" class="kf-influencer__quotes">
+              <div id="influencer-sim-buy-fees" class="kf-influencer__quote">
+                <div class="kf-activate__step-head">
+                  <h3>Buy +{key_plural(@influencer_sim.trade_size)}</h3>
+                  <span class="kf-activate__badge">+5% fees</span>
+                </div>
+                <dl :if={@influencer_sim.buy_quote} class="kf-influencer__rows">
+                  <div>
+                    <dt>Curve principal (100% to reserve)</dt>
+                    <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.principal)}</dd>
+                  </div>
+                  <div>
+                    <dt>Creator fee (2%)</dt>
+                    <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.creator_fee)}</dd>
+                  </div>
+                  <div>
+                    <dt>Active Key Holders fee (2%)</dt>
+                    <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.holders_fee)}</dd>
+                  </div>
+                  <div>
+                    <dt><code>REGENT</code> Stakers fee (1%)</dt>
+                    <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.stakers_fee)}</dd>
+                  </div>
+                  <div class="kf-influencer__row--total">
+                    <dt>Total USDC cost</dt>
+                    <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.total_cost)}</dd>
+                  </div>
+                  <div>
+                    <dt>New spot price after buy</dt>
+                    <dd>{InfluencerCurve.format_usdc(@influencer_sim.buy_quote.new_spot_price)}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div id="influencer-sim-sell-fees" class="kf-influencer__quote">
+                <div class="kf-activate__step-head">
+                  <h3>Sell −{key_plural(@influencer_sim.trade_size)}</h3>
+                  <span class="kf-activate__badge">−5% fees</span>
+                </div>
+                <dl :if={@influencer_sim.sell_quote} class="kf-influencer__rows">
+                  <div>
+                    <dt>Curve principal (from reserve)</dt>
+                    <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.principal)}</dd>
+                  </div>
+                  <div>
+                    <dt>Creator fee (2%)</dt>
+                    <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.creator_fee)}</dd>
+                  </div>
+                  <div>
+                    <dt>Active Key Holders fee (2%)</dt>
+                    <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.holders_fee)}</dd>
+                  </div>
+                  <div>
+                    <dt><code>REGENT</code> Stakers fee (1%)</dt>
+                    <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.stakers_fee)}</dd>
+                  </div>
+                  <div class="kf-influencer__row--total">
+                    <dt>Net USDC payout</dt>
+                    <dd>{InfluencerCurve.format_usdc(@influencer_sim.sell_quote.net_payout)}</dd>
+                  </div>
+                  <div>
+                    <dt>Remaining curve reserve</dt>
+                    <dd>
+                      {InfluencerCurve.format_usdc(@influencer_sim.sell_quote.remaining_reserve)}
+                    </dd>
+                  </div>
+                </dl>
+                <p :if={is_nil(@influencer_sim.sell_quote)} class="kf-activate__note">
+                  Set Current Paid Keys to at least {@influencer_sim.trade_size} to quote selling {key_plural(
+                    @influencer_sim.trade_size
+                  )}. Creator Genesis Key #1 is permanently non-sellable.
+                </p>
+              </div>
+            </div>
+
+            <div class="kf-influencer__table-wrap">
+              <table id="influencer-sim-checkpoints" class="kf-influencer__table">
+                <caption>
+                  Bonding curve checkpoints for P(s) = Base + Slope · s²
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Paid Key</th>
+                    <th scope="col">Step (s)</th>
+                    <th scope="col">Marginal Price P(s)</th>
+                    <th scope="col">Cumulative Reserve R(n)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    :for={cp <- @influencer_sim.checkpoints}
+                    data-checkpoint-key={cp.key_number}
+                  >
+                    <td>Key #{cp.key_number}</td>
+                    <td>{cp.step}</td>
+                    <td>{cp.price_formatted}</td>
+                    <td>{cp.reserve_formatted}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="kf-activate__actions">
+              <button
+                id="personal-deploy-influencer-button"
+                type="button"
+                class="rg-button rg-button--primary"
+                data-influencer-action="deploy-influencer"
+                data-factory={@deploy_config.factory_address}
+                data-create2-deployer={@deploy_config.create2_deployer}
+                data-create2-calldata={@deploy_config.create2_calldata}
+                data-base-price-micro={@influencer_sim.base_price}
+                data-quad-slope-micro={@influencer_sim.quad_slope}
+                data-deploy-personal-slug={@influencer_sim.personal_fleet_slug}
+                data-deploy-name={@influencer_sim.deploy_name}
+                data-deploy-description={@influencer_sim.deploy_description}
+              >
+                <span class="rg-button__label">Deploy Influencer Fleet on Base</span>
+              </button>
+              <a href="/keyfleet/influencer" class="rg-button rg-button--secondary">
+                <span class="rg-button__label">Open Influencer Launchpad &amp; Directory</span>
+              </a>
+            </div>
+
+            <p id="influencer-graduation-callout" class="kf-activate__paired-notice">
+              v2 contracts (<code>KeyfleetInfluencer.sol</code>) live via deterministic Base factory <code>{short_addr(@deploy_config.factory_address)}</code>. Personal Fleets remain free and private unless you explicitly deploy an Influencer Fleet.
+            </p>
+          </section>
+        </Regent.Primitives.disclosure>
+
+        <Regent.Primitives.disclosure
+          id="personal-agent-access"
+          summary="Agent tools and automations"
+          phx-mounted={JS.ignore_attributes(["open"])}
+        >
+          <AgentReturnKit.access product="keyfleet" command="personal-fleets list">
+            Every hour, sync the fleet you own and check its ActiveGraph tasks and Marimo notebook results. <a href="/keyfleet/automations?pack=personal">Set up a returning agent</a>. <a href="/keyfleet/skills/personal/SKILL.md">Install the Personal Fleet skill</a>.
+            <a href="/keyfleet/automations.md">Scheduler handbook</a>
+          </AgentReturnKit.access>
+        </Regent.Primitives.disclosure>
       </main>
     </RegentsWeb.Keyfleet.Layouts.page_frame>
     """
