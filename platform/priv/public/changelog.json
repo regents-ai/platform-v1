@@ -1714,10 +1714,10 @@
           "date": "2026-12-04",
           "version": "Web v544",
           "title": "Smoother scrolling",
-          "summary": "The Techtree home page scrolls and animates evenly, including on slower computers.",
+          "summary": "Pages that animate as you scroll, such as Swarm Verify, are lighter on your computer.",
           "improvements": [],
           "fixes": [
-            "Scrolling through the Techtree home page no longer stutters while its pictures move."
+            "Scrolling Swarm Verify no longer makes your browser redraw the whole page each time something moves."
           ]
         },
         {
@@ -3664,10 +3664,10 @@
           "date": "2026-12-04",
           "version": "Web v544",
           "title": "Smoother scrolling",
-          "summary": "The Patchbay home page scrolls and animates evenly, including on slower computers.",
+          "summary": "The Patchbay home page is lighter on your computer as you scroll.",
           "improvements": [],
           "fixes": [
-            "Scrolling through the Patchbay home page no longer stutters while its pictures move."
+            "Scrolling the Patchbay home page no longer makes your browser redraw the whole page each time the tour moves."
           ]
         },
         {
