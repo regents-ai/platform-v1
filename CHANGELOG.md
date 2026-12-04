@@ -9293,3 +9293,11 @@ Serving image digest `sha256:91a8d47652889f159da2247b53c282522c6d81871a15b8e2141
 - The page comparison itself loaded the site. From 07:42 UTC it ran three workers, each with a page open in two tabs; Sentinel's 07:50 to 07:54 UTC notices (the processor allowance used up, reads of 5 to 8.6 s on four lists, `/paper-pro-daily` not answering within 10 s) line up with it and with no release, and they closed by 08:33 UTC. The last comparison stage was stopped at 08:26 UTC and finished one tab at a time. The rollout file's "Measuring" step and the workspace memory now say how to compare without that load.
 - Left as found, in the site's backlog: on a product board's closely set rows the parts of an address press 32 to 40px on a touch screen, the same under release 528.
 - WebKit walk not run on the Mac. Signed-in and staff pages were not measured.
+
+## 2026-12-04 — Regents release 530 live verification
+
+- Fly release 530 runs `524730ba27da0b294a6563ecef5ac7a03f04e08e` as `main-524730ba27da`. It began deploying at 10:23 a.m. EST. The rollback is release 529, `registry.fly.io/regents-sh-web:main-f2bdfa907106`.
+- Cloak Install leads with the Mac download. Keyfleet Personal leads with creating or opening a private fleet. Agent setup shows instructions for the tool a visitor chooses.
+- The repository checks and four focused tests passed. The release rehearsal used a throwaway PostgreSQL 17.12 database and reported no pending migrations.
+- The public mobile layouts passed locally at 320 px and 390 px with touch emulation. The primary actions were 44 px or larger with no horizontal overflow. The Codex prompt copied successfully and Keyfleet’s existing guide and simulator links opened their disclosures.
+- Production returned the new pages in both HTML and Markdown. The health check returned `ok` and the public capabilities reported the deployed commit. Sentinel recorded one connection error on the retiring machine during the switch, with no crash or page notice from the new release at readback.
