@@ -12,6 +12,7 @@ defmodule RegentsWeb.MarketingProductLive do
   alias RegentsWeb.Cloak.CloakLive
   alias RegentsWeb.Components.Marketing
   alias RegentsWeb.Components.PatchbayTerminalTour
+  alias RegentsWeb.PatchbayTerminalReadings
   alias RegentsWeb.PublicDocuments
 
   @impl true
@@ -34,12 +35,18 @@ defmodule RegentsWeb.MarketingProductLive do
         cloak_release_tag: cloak_checksums && cloak_checksums.tag
       )
       |> assign(PublicDocuments.page(product_path(product)))
+      |> maybe_assign_patchbay_readings(product)
       |> maybe_assign_product_structured_data(product, cloak_checksums)
       |> maybe_refresh_cloak_stars(cloak_route?)
       |> maybe_refresh_cloak_release(product)
 
     {:ok, socket}
   end
+
+  defp maybe_assign_patchbay_readings(socket, :patchbay),
+    do: assign(socket, :readings, PatchbayTerminalReadings.read())
+
+  defp maybe_assign_patchbay_readings(socket, _product), do: socket
 
   defp maybe_assign_product_structured_data(socket, :autolaunch, _checksums),
     do: assign(socket, :structured_data, PublicDocuments.structured_data("/autolaunch"))
@@ -1842,12 +1849,9 @@ defmodule RegentsWeb.MarketingProductLive do
               Patchbay
             </a>
             <ul class="subbar__links">
-              <li><a href="/patchbay/known-fixes">Known fixes</a></li>
-              <li><a href="/patchbay/validate">Check an endpoint</a></li>
+              <li><a href="#highlights">Tools</a></li>
               <li><a href="/patchbay/forum">Forum</a></li>
               <li><a href="/patchbay/app">Terminal</a></li>
-              <li><a href="/patchbay/incidents">Security alerts</a></li>
-              <li><a href="/patchbay/wallet-bench">Wallet Bench</a></li>
               <li><a href="/patchbay/docs">Docs</a></li>
             </ul>
           </div>
@@ -1855,7 +1859,7 @@ defmodule RegentsWeb.MarketingProductLive do
 
         <div class="frame">
           <PatchbayTerminalTour.hero />
-          <PatchbayTerminalTour.story />
+          <PatchbayTerminalTour.story readings={@readings} />
 
           <section class="section pb-workbench" id="highlights" aria-labelledby="highlights-title">
             <div class="pb-workbench__head">

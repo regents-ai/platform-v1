@@ -1,44 +1,38 @@
-/**
- * LiveView hook for the Patchbay marketing hero (`phero--patchbay-gpu`).
- *
- * Wraps the lazy-loaded vgpu 0.6 renderer in the shared `createCanvasIsland`
- * controller so reduced-motion fallback, WebGPU detection, DPR/pixel capping,
- * intersection/visibility pausing, Low Power strain holding, and device-loss
- * recovery stay uniform with the rest of regents.sh.
- */
+/** Scroll and pointer input steer the inspection light on the optical assembly. */
+import {animate, createScope, onScroll} from "animejs"
 import {createCanvasIsland, type CanvasIslandController} from "../canvas_island"
 import type {Hook} from "../hook_composition"
+import {still} from "../hooks/motion/shared"
 import type {PatchbayHeroRenderer} from "./hero/renderer"
-import type {PatchbayHeroPalette} from "./hero/shader"
 
 type PatchbayHeroHook = Hook & {
   el: HTMLElement
   island?: CanvasIslandController
-}
-
-const isLightTheme = (): boolean => {
-  const theme = document.documentElement.dataset.theme
-  if (theme === "light") return true
-  if (theme === "dark") return false
-  return window.matchMedia("(prefers-color-scheme: light)").matches
-}
-
-const readPalette = (root: HTMLElement): PatchbayHeroPalette => {
-  const style = getComputedStyle(root)
-  const read = (name: string) => style.getPropertyValue(name).trim()
-  return {
-    ground: read("--pb-hero-ground"),
-    depth: read("--pb-hero-depth"),
-    accent: read("--pb-hero-accent"),
-    sheen: read("--pb-hero-sheen"),
-    isLight: isLightTheme(),
-  }
+  cleanup?: () => void
 }
 
 export const PatchbayHero: Hook = {
   mounted(this: PatchbayHeroHook) {
     const root = this.el
 
+    const scope = createScope({root, mediaQueries: {reduced: "(prefers-reduced-motion: reduce)"}})
+    let travel = 0
+    let illuminate: (() => void) | undefined
+    scope.add(() => {
+      if (still(root)) return
+      const sweep = {position: 0}
+      animate(sweep, {
+        position: [0, 1], ease: "linear",
+        autoplay: onScroll({target: root, enter: "top top", leave: "bottom top", sync: true}),
+        onUpdate() {
+          travel = sweep.position
+          root.style.setProperty("--pb-travel", String(travel))
+          illuminate?.()
+        },
+      })
+      return () => root.style.removeProperty("--pb-travel")
+    })
+    this.cleanup = () => scope.revert()
     this.island = createCanvasIsland<PatchbayHeroRenderer>(
       root,
       {},
@@ -46,12 +40,13 @@ export const PatchbayHero: Hook = {
         canvasSelector: "[data-patchbay-hero-canvas]",
         readyFlag: "patchbayHeroReady",
         motionSensitive: true,
-        continuous: true,
+        continuous: false,
+        maxDevicePixelRatio: 1,
         browserLoad: async (canvas, size, onDeviceLost) => {
           const {createPatchbayHeroRenderer} = await import("./hero/renderer")
-          return createPatchbayHeroRenderer(canvas, size, onDeviceLost, readPalette(root))
+          return createPatchbayHeroRenderer(canvas, size, onDeviceLost)
         },
-        interact({canvas, renderer, nudge, onReady, onStrain}) {
+        interact({canvas, renderer, nudge, onReady}) {
           const events = new AbortController()
           const opts = {passive: true, signal: events.signal}
 
@@ -77,27 +72,15 @@ export const PatchbayHero: Hook = {
             opts,
           )
 
-          const repaint = () => {
-            renderer()?.paint(readPalette(root))
+          illuminate = () => {
+            renderer()?.scan(travel)
             nudge()
           }
-          onReady(repaint)
-          onStrain(strained => {
-            renderer()?.hold(strained)
-            if (!strained) nudge()
-          })
-
-          const themeObserver = new MutationObserver(repaint)
-          themeObserver.observe(document.documentElement, {
-            attributes: true,
-            attributeFilter: ["data-theme"],
-          })
-          const schemeQuery = window.matchMedia("(prefers-color-scheme: light)")
-          schemeQuery.addEventListener("change", repaint, {signal: events.signal})
+          onReady(illuminate)
 
           return () => {
+            illuminate = undefined
             events.abort()
-            themeObserver.disconnect()
           }
         },
       },
@@ -112,5 +95,6 @@ export const PatchbayHero: Hook = {
   },
   destroyed(this: PatchbayHeroHook) {
     this.island?.destroy()
+    this.cleanup?.()
   },
 }

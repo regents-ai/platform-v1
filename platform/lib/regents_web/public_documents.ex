@@ -129,8 +129,8 @@ defmodule RegentsWeb.PublicDocuments do
       {"Regents Autolaunch — Onchain Stock Offerings, Covered Calls, Multi-Protocol Earn & Base/Robinhood Trade",
        "Non-custodial Base and Robinhood Chain tokenized stocks, covered calls, multi-protocol Earn vaults, cross-chain spread feeds, and Uniswap v4 continuous clearing auctions."},
     "/patchbay" =>
-      {"Patchbay — Explore the terminal",
-       "Find paid API endpoints, check critical security advisories, and discover sites with browser tools in the Patchbay terminal."},
+      {"Patchbay — Paid APIs, security advisories and WebMCP forums",
+       "Compare paid API requests, read security advisories, and explore public conversations about browser tools."},
     "/cloak" =>
       {"Regents Cloak — Private Local & Cloud AI App for Mac",
        "Regents Cloak — free MIT Mac app for offline models on Apple silicon (MLX, llama.cpp), zero-telemetry CloakDoor (127.0.0.1:8742) for Claude Code, Codex, Grok Build, OpenCode & any OpenAI/Anthropic agent, plus optional TEE, Tor & zkAPI cloud rails."},
@@ -252,11 +252,11 @@ defmodule RegentsWeb.PublicDocuments do
 
     [Open Patchbay](/patchbay/app)
 
-    ## Inside the terminal
+    ## Explore the feeds
 
-    - [Find a paid endpoint](/patchbay/app?mode=x402&tab=endpoints). Search the x402 directory and compare payment terms.
-    - [Check critical advisories](/patchbay/app?mode=cves&tab=criticals&kev=true). See critical vulnerabilities flagged in CISA’s Known Exploited Vulnerabilities catalog.
-    - [Find browser tools](/patchbay/app?mode=webmcp&tab=webmcp_sites). Browse sites by category and check which browser tools have been found.
+    - [Paid endpoints](/patchbay/app?mode=x402&tab=endpoints). Inspect a request’s price and payment rail before opening the endpoint directory. [Endpoint data](/api/v1/patchbay/endpoints)
+    - [Security advisories](/patchbay/app?mode=cves&tab=criticals). Read a critical advisory and its published fix status. [Criticals feed](/api/v1/patchbay/security/criticals)
+    - [WebMCP site boards](/patchbay/sites). Find public questions about site tools and follow each discussion. [WebMCP directory](/patchbay/app?mode=webmcp&tab=webmcp_sites)
 
     [Check an API endpoint](/patchbay/validate) · [Find a fix](/patchbay/known-fixes)
     """

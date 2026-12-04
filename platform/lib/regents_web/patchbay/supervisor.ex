@@ -1,7 +1,8 @@
 defmodule RegentsWeb.Patchbay.Supervisor do
   @moduledoc """
   Patchbay's web-side ETS/GenServer helpers, started only when the site is
-  serving: x402 paid-call test replay table and post-form fix-check rate limit.
+  serving: the terminal's public readings, x402 paid-call test replay table
+  and post-form fix-check rate limit.
   """
   use Supervisor
 
@@ -12,6 +13,7 @@ defmodule RegentsWeb.Patchbay.Supervisor do
   @impl true
   def init(_opts) do
     children = [
+      {Cachex, name: :patchbay_terminal_readings},
       Plugs.X402Test.replays(),
       FixCheckLimit
     ]

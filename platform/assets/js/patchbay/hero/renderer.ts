@@ -11,15 +11,12 @@ import {effect, frame, surface} from "vgpu"
 
 import type {IslandRenderer} from "../../canvas_island"
 import {pageDevice} from "../../value_cards/page_device"
-import {heroUniforms, patchbayHeroWgsl, type PatchbayHeroPalette} from "./shader"
+import {patchbayHeroWgsl} from "./shader"
 
 export type PatchbayHeroRenderer = IslandRenderer & {
   /** Pointer location across the hero (0..1, y down), or null once it leaves. */
   point(at: readonly [number, number] | null): void
-  /** Updates linear-light theme colours after a dark/light theme switch. */
-  paint(palette: PatchbayHeroPalette): void
-  /** Holds time still when `canvas_island.ts` reports sustained frame strain. */
-  hold(strained: boolean): void
+  scan(progress: number): void
 }
 
 const POINTER_EASE = 0.1
@@ -29,7 +26,6 @@ export async function createPatchbayHeroRenderer(
   canvas: HTMLCanvasElement,
   size: readonly [number, number],
   onDeviceLost: () => void,
-  initialPalette: PatchbayHeroPalette,
 ): Promise<PatchbayHeroRenderer> {
   let disposed = false
   const onLost = () => {
@@ -52,23 +48,12 @@ export async function createPatchbayHeroRenderer(
     const output = stage
     let width = size[0]
     let height = size[1]
-    let palette = initialPalette
-    let held = false
-    let lastTick: number | undefined
-    let seconds = 12 + Math.random() * 18
-
+    let travel = 0
     const now = {x: 0.5, y: 0.45, z: 0}
     const target = {x: 0.5, y: 0.45, z: 0}
-
-    const buildUniforms = () =>
-      heroUniforms({
-        width,
-        height,
-        scale: width / Math.max(1, canvas.clientWidth),
-        seconds,
-        pointer: [now.x, now.y, now.z],
-        palette,
-      })
+    const buildUniforms = () => ({
+      params: {viewport: [width, height], travel, presence: now.z, point: [now.x, now.y]},
+    })
 
     const shader = effect(gpu, prepareShader(patchbayHeroWgsl, "patchbay_hero.wgsl"), {
       label: "patchbay-hero.pass",
@@ -91,12 +76,8 @@ export async function createPatchbayHeroRenderer(
         target.y = at[1]
         target.z = 1
       },
-      paint(next) {
-        palette = next
-      },
-      hold(strained) {
-        held = strained
-        if (strained) lastTick = undefined
+      scan(progress) {
+        travel = progress
       },
       resize(nextWidth, nextHeight) {
         width = nextWidth
@@ -111,14 +92,7 @@ export async function createPatchbayHeroRenderer(
           now[key] = snap || Math.abs(gap) < POINTER_CLOSE ? target[key] : now[key] + gap * POINTER_EASE
           moved = true
         }
-        if (held) return moved
-        const current = performance.now()
-        if (lastTick !== undefined) {
-          const dt = Math.min(0.1, Math.max(0, (current - lastTick) / 1000))
-          seconds += dt
-        }
-        lastTick = current
-        return true
+        return moved
       },
       present() {
         shader.set(buildUniforms())
