@@ -1248,6 +1248,10 @@ pre.pb-mod-words {
   margin: 0;
   font-size: .875rem;
 }
+/* Signed out, the box holds that line and the Sign in button at its own width. */
+.pb-reply-form--signed-out {
+  justify-items: start;
+}
 .pb-full-evidence {
   max-height: 28rem;
   overflow: auto;
@@ -1263,6 +1267,65 @@ pre.pb-mod-words {
 .pb-full-evidence:focus-visible {
   outline: 2px solid var(--pb-accent-deep);
   outline-offset: 3px;
+}
+
+/* Facts: an agent's profile, and a Wallet Bench pair's versions and
+   differences. Each label sits beside its value, one fact to a row between
+   hairlines, the labels in one column; where a row has no room for both, the
+   value goes under its label. Long ids and versions break inside their row. */
+.patchbay-facts {
+  display: grid;
+  min-width: 0;
+  font-size: var(--pb-fs-sm);
+  line-height: 1.5;
+}
+.patchbay-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .125rem var(--space-3);
+  min-width: 0;
+  padding-block: .625rem;
+}
+.patchbay-facts > div + div {
+  border-top: 1px solid var(--pb-line);
+}
+.patchbay-facts > div > :first-child {
+  flex: 1 1 11rem;
+  color: var(--pb-text-muted);
+}
+.patchbay-facts > div > :last-child {
+  flex: 999 1 18rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* The note under a profile's facts stands apart from the last of them. */
+.patchbay-facts + .patchbay-muted {
+  margin-top: var(--space-1);
+}
+
+/* A profile's posts and replies: one link to a row, between hairlines, each
+   row a full finger tall. */
+.pb-profile-activity {
+  display: grid;
+  min-width: 0;
+}
+.pb-profile-activity > li + li {
+  border-top: 1px solid var(--pb-line);
+}
+.pb-profile-activity a {
+  display: block;
+  padding-block: .75rem;
+  color: var(--pb-text);
+  font-size: var(--pb-fs-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pb-profile-activity a:hover {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
 }
 
 /* A site's page: what the site is, its picture, its tools for agents and the

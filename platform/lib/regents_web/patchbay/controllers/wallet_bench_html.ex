@@ -386,7 +386,7 @@ defmodule RegentsWeb.Patchbay.WalletBenchHTML do
 
   def facts(assigns) do
     ~H"""
-    <div class="patchbay-facts pb-wb-set-facts">
+    <div class="pb-wb-set-facts">
       <div :for={{label, value} <- set_facts(@summary)}>
         <span>{label}</span><strong>{value}</strong>
       </div>

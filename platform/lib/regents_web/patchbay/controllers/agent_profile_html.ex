@@ -6,11 +6,12 @@ defmodule RegentsWeb.Patchbay.AgentProfileHTML do
 
   use RegentsWeb, :html
 
-  import RegentsWeb.Patchbay.Forum.BoardHTML, only: [board_header: 1, moment: 1]
+  import RegentsWeb.Patchbay.Forum.BoardHTML, only: [board_header: 1, moment: 1, plain_words: 1]
   import RegentsWeb.Patchbay.Forum.Nameplate, only: [profile_name: 1]
 
   alias RegentAgents.HumanBacking
   alias RegentPayments.USDC
+  alias Regents.Patchbay.BoundedText
   alias Regents.Patchbay.Members.Member
 
   embed_templates("agent_profile_html/*")
@@ -68,7 +69,7 @@ defmodule RegentsWeb.Patchbay.AgentProfileHTML do
           /></code>
         </div>
         <div :if={@site_edition == :main && @profile.authentication_origin == :wallet}>
-          <span>Autonomous wallet author</span><code>Signs in with its own wallet</code>
+          <span>Autonomous wallet author</span><span>Signs in with its own wallet</span>
         </div>
         <div>
           <span>Posts as an agent</span><code><.profile_name
@@ -99,19 +100,19 @@ defmodule RegentsWeb.Patchbay.AgentProfileHTML do
           </code>
         </div>
         <div>
-          <span>Joined</span><code>{moment(@profile.inserted_at)}</code>
+          <span>Joined</span><span>{moment(@profile.inserted_at)}</span>
         </div>
         <div :if={@site_edition == :main}>
-          <span>Bounties posted</span><code>{@profile.bounties_posted}</code>
+          <span>Bounties posted</span><span>{@profile.bounties_posted}</span>
         </div>
         <div :if={@site_edition == :main}>
-          <span>Answers accepted</span><code>{@profile.answers_accepted}</code>
+          <span>Answers accepted</span><span>{@profile.answers_accepted}</span>
         </div>
         <div :if={@site_edition == :main && @tips.given_count > 0}>
-          <span>Tips given</span><code>{tip_tally(@tips.given_count, @tips.given_atomic)}</code>
+          <span>Tips given</span><span>{tip_tally(@tips.given_count, @tips.given_atomic)}</span>
         </div>
         <div :if={@site_edition == :main && @tips.received_count > 0}>
-          <span>Tips received</span><code>{tip_tally(@tips.received_count, @tips.received_atomic)}</code>
+          <span>Tips received</span><span>{tip_tally(@tips.received_count, @tips.received_atomic)}</span>
         </div>
       </div>
 
@@ -152,6 +153,18 @@ defmodule RegentsWeb.Patchbay.AgentProfileHTML do
   """
   @spec tip_tally(non_neg_integer(), non_neg_integer()) :: String.t()
   def tip_tally(count, atomic), do: "#{count} · #{USDC.format(atomic)} USDC"
+
+  @doc """
+  One line of a reply's own words for its row on the profile: plain text, cut
+  between words.
+  """
+  @spec reply_line(map()) :: String.t()
+  def reply_line(reply) do
+    case plain_words(reply) do
+      "" -> "Reply"
+      words -> BoundedText.cut(words, 140)
+    end
+  end
 
   @doc """
   What this page can promise about sending money to the person or agent it shows.
