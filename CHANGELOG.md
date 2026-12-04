@@ -9326,3 +9326,10 @@ Serving image digest `sha256:91a8d47652889f159da2247b53c282522c6d81871a15b8e2141
 - Fly began deploying `e49c87e827dbc875df5d802356c263bf87b70ac3` at 11:34 a.m. EST. The serving image is `registry.fly.io/regents-sh-web@sha256:ea23dbea0d3116b0a6c82e66fd73337c96686f69d45fac0b4aacb5f33c503e60`. The rollback is v533, `registry.fly.io/regents-sh-web@sha256:a3f6db8f58ed65d12ba70a1f0d6c8f1e385455d8f7777f6e5cec11d810192e73`.
 - All six repository checks passed, and the release rehearsal reported no pending migrations. The live health endpoint reported all six products healthy.
 - In signed-in checks at 390 × 844 and 1440 × 900, Connection options started closed, stayed open after an early press through a deliberately slowed load, updated the prompt when WebMCP was selected, and closed when asked. The signed-out page still showed its sign-in action.
+
+## 2026-12-04 — Regents release 535 live verification
+
+- The public changelog brings seven products together at `/changelog`. Its 22 entries contain 30 improvements and 15 fixes. Every product has a shareable tab and a Markdown edition.
+- Fly started v535 at 18:38 UTC from `283dea4983b1a92815ea44c774c0df6f05765259`. The serving image is `registry.fly.io/regents-sh-web@sha256:b20e8045f35135e73662d8329aeda2ba322413d8d00a5913b075ce22fb9495ca`. The rollback is v534, `registry.fly.io/regents-sh-web@sha256:ea23dbea0d3116b0a6c82e66fd73337c96686f69d45fac0b4aacb5f33c503e60`.
+- All six repository checks passed. The release rehearsal started against temporary PostgreSQL with no pending migrations. Production confirmed the expected commit, completed release, and healthy product checks.
+- A signed-out visitor opened all seven product tabs on the live site with a mouse at 1440 × 900 and with touch at 390 × 844 in headless Chromium. All 17 Improvements dropdowns and 10 Fixes dropdowns opened, displayed the expected notes and counts, and closed on each layout. Expand all, Collapse all, a direct release link, and selected-tab visibility passed. Mobile used emulation. WebKit was not run on the Mac.

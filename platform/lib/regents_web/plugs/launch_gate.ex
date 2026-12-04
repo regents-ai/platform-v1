@@ -47,7 +47,7 @@ defmodule RegentsWeb.Plugs.LaunchGate do
        do: true
 
   defp public_read?([collection, _entry])
-       when collection in ~w(articles blog paper-pro-daily agents),
+       when collection in ~w(articles blog paper-pro-daily agents changelog),
        do: true
 
   defp public_read?(["docs" | _]), do: true

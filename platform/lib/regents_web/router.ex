@@ -702,7 +702,8 @@ defmodule RegentsWeb.Router do
   scope "/", RegentsWeb do
     pipe_through :public_documents
 
-    get "/changelog", PublicPagesController, :show
+    get "/changelog", PublicPagesController, :changelog
+    get "/changelog/:product", PublicPagesController, :changelog
     get "/agents", PublicPagesController, :show
     get "/agents/:agent", PublicPagesController, :show
   end

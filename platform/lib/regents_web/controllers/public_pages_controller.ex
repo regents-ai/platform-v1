@@ -2,7 +2,7 @@ defmodule RegentsWeb.PublicPagesController do
   @moduledoc "Public documentation and discovery; no account or database reads."
   use RegentsWeb, :controller
   import RegentsWeb.PublicResponse, only: [markdown_twin: 3, send_cached: 3, send_cached: 4]
-  alias RegentsWeb.{AgentGuides, Docs, McpConnectors, PublicDocuments}
+  alias RegentsWeb.{AgentGuides, Changelog, Docs, McpConnectors, PublicDocuments}
 
   def show(conn, _params) do
     case PublicDocuments.document(conn.request_path) do
@@ -11,6 +11,26 @@ defmodule RegentsWeb.PublicPagesController do
 
       document ->
         render(conn, :show, [document: document] ++ PublicDocuments.page(conn.request_path))
+    end
+  end
+
+  def changelog(conn, _params) do
+    slug = Map.get(conn.path_params, "product", "regents")
+
+    case List.keyfind(Changelog.products(), slug, 0) do
+      {^slug, label} ->
+        if conn.request_path == Changelog.path(slug) do
+          render(conn, :changelog,
+            product: slug,
+            page_title: "#{label} changelog",
+            page_description: "Release notes, improvements, and fixes for #{label}."
+          )
+        else
+          conn |> put_status(:moved_permanently) |> redirect(to: Changelog.path(slug))
+        end
+
+      nil ->
+        raise RegentsWeb.NotFoundError
     end
   end
 
@@ -311,6 +331,13 @@ defmodule RegentsWeb.PublicPagesHTML do
   use RegentsWeb, :html
 
   alias RegentsWeb.Components.{AgentMessage, Shell}
+
+  def changelog(assigns) do
+    ~H"""
+    <Shell.site_bar product="regents" current_path={@conn.request_path} />
+    <RegentsWeb.ChangelogPage.page product={@product} />
+    """
+  end
 
   # The bar holds the theme switch only: these pages read no account.
   def show(assigns) do
