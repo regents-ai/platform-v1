@@ -523,7 +523,6 @@ defmodule RegentsWeb.Keyfleet.ActivateLive do
               <Regent.Primitives.disclosure
                 id="activate-connection-options"
                 summary="Connection options"
-                phx-mounted={JS.ignore_attributes(["open"])}
               >
                 <div class="kf-activate__body">
                   <div class="kf-activate__tabs" role="tablist" aria-label="Agent connection method">

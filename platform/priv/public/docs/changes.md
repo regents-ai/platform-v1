@@ -1,5 +1,6 @@
 ## 2026-12-04
 
+- [Keyfleet Activation]({{origin}}/keyfleet/activate) keeps Connection options open if you open it while the page loads.
 - The [homepage]({{origin}}/) puts things you can try without signing in first and removes the staking overview. [Patchbay]({{origin}}/patchbay) leads with finding a fix, and the [iPhone beta guide]({{origin}}/docs/iphone) leads with TestFlight.
 - [Techtree]({{origin}}/techtree) makes services and [pricing]({{origin}}/techtree/pricing) easy to find. The Skills pilot has a short summary of payment and refunds. Evals, Environments and Models direct you to book a call or email.
 - [Start]({{origin}}/start) opens with agent pairing and shows setup for the agent you choose. [Account]({{origin}}/account) puts posts, orders, portfolio, and product activity ahead of profile editing.

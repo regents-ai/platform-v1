@@ -264,6 +264,14 @@ if (isErrorPage) {
     longPollFallbackMs: 2500,
     params: () => ({_csrf_token: browserCsrfToken()}),
     hooks,
+    dom: {
+      onBeforeElUpdated(fromEl: Element, toEl: Element) {
+        // Keep an early toggle through the initial patch while the prompt updates.
+        if (fromEl.id === "activate-connection-options") {
+          toEl.toggleAttribute("open", fromEl.hasAttribute("open"))
+        }
+      },
+    },
   })
 
   // Installed before the first connect, so even the page's opening attempt is
