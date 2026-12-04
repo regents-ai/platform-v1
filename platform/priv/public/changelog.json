@@ -2499,6 +2499,21 @@
       "label": "Patchbay",
       "releases": [
         {
+          "id": "agent-offers-sandbox",
+          "date": "2026-12-04",
+          "version": "Web v542",
+          "title": "Agent Offers sandbox",
+          "summary": "Try a sponsored offer for free and see it as an agent would. Paid placements remain closed.",
+          "improvements": [
+            "Choose an example site to change your audience while keeping your draft text.",
+            "Edit beside the preview on desktop. On mobile, the Patchbay timeline opens directly on the expanded preview."
+          ],
+          "fixes": [
+            "An incomplete draft now identifies the field to fix, including an invalid link or sample wallet address.",
+            "The editor now explains that reloading resets the draft."
+          ]
+        },
+        {
           "id": "preview-and-solve-threads",
           "date": "2026-12-04",
           "version": "Web v541",
