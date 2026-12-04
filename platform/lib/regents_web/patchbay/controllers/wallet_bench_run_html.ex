@@ -4,7 +4,6 @@ defmodule RegentsWeb.Patchbay.WalletBenchRunHTML do
   use RegentsWeb, :html
 
   alias Regents.Patchbay.WalletBench.PublicRun
-  import RegentsWeb.Patchbay.Forum.BoardHTML, only: [moment: 1]
   import RegentsWeb.Patchbay.WalletBenchHTML, only: [dot_answer: 1, dot_mark: 1]
 
   attr(:report, :map, required: true)
@@ -57,6 +56,12 @@ defmodule RegentsWeb.Patchbay.WalletBenchRunHTML do
         <dl class="pb-wb-report-facts">
           <div>
             <dt>Time taken</dt><dd>{with_unit(step["seconds"], "seconds")}</dd>
+          </div>
+          <div>
+            <dt>Model cost</dt><dd>{usd(step["model_cost_usd"])}</dd>
+          </div>
+          <div>
+            <dt>Judge cost</dt><dd>{usd(step["judge_cost_usd"])}</dd>
           </div>
           <div>
             <dt>Judged by</dt><dd>{recorded(step["ruling"] && step["ruling"]["judged_by"])}</dd>
@@ -155,6 +160,12 @@ defmodule RegentsWeb.Patchbay.WalletBenchRunHTML do
           <div>
             <dt>Started</dt><dd>{utc(@report["started_at"])}</dd>
           </div>
+          <div>
+            <dt>Model cost</dt><dd>{usd(@report["model_cost_usd"])}</dd>
+          </div>
+          <div>
+            <dt>Judge cost</dt><dd>{usd(@report["judge_cost_usd"])}</dd>
+          </div>
         </dl>
         <p :if={@report["timeline"] == []}>No history was kept for this run.</p>
         <ol :if={@report["timeline"] != []} class="pb-wb-report-timeline">
@@ -193,15 +204,12 @@ defmodule RegentsWeb.Patchbay.WalletBenchRunHTML do
   defp present?(value), do: is_binary(value) and value != ""
   defp recorded(value) when value in [nil, ""], do: "Not recorded"
   defp recorded(value), do: value
+  defp usd(nil), do: "Not recorded"
+  defp usd(value), do: "$" <> value
   defp with_unit(nil, _unit), do: "Not recorded"
   defp with_unit(value, unit), do: "#{value} #{unit}"
-
-  defp utc(value) do
-    case RegentFormat.parse_datetime(value) do
-      nil -> "Not recorded"
-      at -> moment(at)
-    end
-  end
+  defp utc(nil), do: "Not recorded"
+  defp utc(value), do: value |> String.replace("T", " ") |> String.replace("Z", " UTC")
 
   defp outcome(%{"ruling" => %{"outcome" => outcome}}) when is_binary(outcome), do: outcome
   defp outcome(step), do: recorded(step["state"])

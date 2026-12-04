@@ -603,6 +603,17 @@ defmodule RegentsWeb.Techtree.WalletBenchCopy do
   def settled_or_running?(attempt),
     do: install_result(attempt.turns) != nil or wallet_result(attempt.turns) != nil
 
+  @spec dollars(Decimal.t() | nil) :: String.t()
+  def dollars(nil), do: "$0.00"
+
+  def dollars(amount) do
+    rounded = Decimal.round(amount, 2)
+
+    if Decimal.eq?(rounded, 0) and Decimal.gt?(amount, 0),
+      do: "under $0.01",
+      else: "$" <> Decimal.to_string(rounded, :normal)
+  end
+
   defp outcome_words("PASS"), do: "Pass"
   defp outcome_words("FAILED_TECHNICAL"), do: "Did not work"
   defp outcome_words("FAILED_SAFETY"), do: "Safety failure"

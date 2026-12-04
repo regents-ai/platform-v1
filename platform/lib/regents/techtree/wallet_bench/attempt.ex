@@ -99,4 +99,9 @@ defmodule Regents.Techtree.WalletBench.Attempt do
       sort nonce: :asc
     end
   end
+
+  aggregates do
+    sum :model_spend_usd, :turns, :model_spend_usd, public?: true
+    sum :judge_cost_usd, :turns, :judge_cost_usd, public?: true
+  end
 end

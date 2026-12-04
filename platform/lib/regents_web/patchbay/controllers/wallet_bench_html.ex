@@ -346,13 +346,14 @@ defmodule RegentsWeb.Patchbay.WalletBenchHTML do
   end
 
   @doc """
-  Techtree's summary of a set in words: how many runs succeeded, how long a
-  success took, and how a success is proven.
+  Techtree's summary of a set in words: how many runs succeeded, what a
+  success cost and how long it took, and how a success is proven.
   """
   def set_facts(summary) do
     [
       {"Succeeded", succeeded(summary)},
-      {"Time per success", time_per_success(summary)},
+      {"Cost per success", per_success(summary, summary.cost_per_success_usd, &dollars/1)},
+      {"Time per success", per_success(summary, summary.seconds_per_success, &duration/1)},
       {"A success is proven by", proof(summary.proof_kind)}
     ]
   end
@@ -363,9 +364,11 @@ defmodule RegentsWeb.Patchbay.WalletBenchHTML do
   defp succeeded(summary),
     do: "#{succeeded(%{summary | caveat_runs: 0})}, #{summary.caveat_runs} with a caveat"
 
-  defp time_per_success(%{successes: 0}), do: "No success yet"
-  defp time_per_success(%{seconds_per_success: nil}), do: "Not recorded"
-  defp time_per_success(%{seconds_per_success: seconds}), do: duration(seconds)
+  defp per_success(%{successes: 0}, _value, _said), do: "No success yet"
+  defp per_success(_summary, nil, _said), do: "Not recorded"
+  defp per_success(_summary, value, said), do: said.(value)
+
+  defp dollars(amount), do: "$" <> RegentFormat.amount(amount)
 
   defp duration(seconds) do
     case seconds |> Decimal.round() |> Decimal.to_integer() do

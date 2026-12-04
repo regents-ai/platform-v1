@@ -2,8 +2,9 @@ defmodule Regents.Patchbay.WalletBench.SetSummary do
   @moduledoc """
   One set as Techtree sums it up: the runs of one agent and wallet pair on one
   test that share every recorded version and setting. Techtree counts its runs
-  and successes, works out how long a success took, says how a success is
-  proven, and marks the one set per pair and test that is current.
+  and successes, works out what a success cost and how long it took, says how
+  a success is proven, and marks the one set per pair and test that is
+  current.
   """
 
   use Ash.Resource,
@@ -40,6 +41,7 @@ defmodule Regents.Patchbay.WalletBench.SetSummary do
     attribute(:successes, :integer, allow_nil?: false, public?: true)
     attribute(:caveat_runs, :integer, allow_nil?: false, public?: true)
     attribute(:proof_kind, :string, allow_nil?: false, public?: true)
+    attribute(:cost_per_success_usd, :decimal, public?: true)
     attribute(:seconds_per_success, :decimal, public?: true)
     attribute(:last_run_at, :utc_datetime_usec, allow_nil?: false, public?: true)
   end

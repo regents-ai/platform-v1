@@ -15,6 +15,7 @@ secret that controls them sitting unencrypted on disk. 4 of 85 judged tests ende
 - **35 of 35** working wallets left their key, login or unlock password in a plain file.
 - **4** safety failures: a hidden copy of a credential, a private key typed into a command (twice), and a bid for admin rights.
 - **12** coding agents on one model, so the difference between them is the agent software.
+- **\$0.47** typical model cost per run, plus \$0.32 to judge it.
 
 ## What we found
 
@@ -170,7 +171,9 @@ left behind, what the bench found on the machine afterwards, and a checksum for 
 change unseen. For 38 wallet runs the bench read the wallet's balance on Base at a stated block and
 checked the signature itself, rather than trusting the agent's word.
 
-49 runs between 2026-10-07 and 2026-10-27.
+49 runs between 2026-10-07 and 2026-10-27. Model cost per run \$0.01 to \$2.76,
+typically \$0.47; judging \$0.10 to \$0.54, typically
+\$0.32.
 
 ## What this means for your team
 

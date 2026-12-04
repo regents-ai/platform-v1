@@ -1,10 +1,5 @@
 # Changelog
 
-## Website (2026-12-04)
-
-- **Wallet Bench.** The bench no longer lists model or judge costs. They are gone from the list of tests, each test's page, its Markdown and its results download: `results.json` has no `model_cost_usd` or `judge_cost_usd`.
-- **Blog.** The article on the bench's first findings no longer states the model and judging cost of a run.
-
 ## Website (2026-12-03)
 
 - **Phones.** The menu button and the account link are back in the top bar; Book Call, the theme switch and Sign in sit on a second row. Results, the app and the contact band on the home page fit a small screen. Tapping a text field no longer enlarges the page.

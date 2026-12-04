@@ -87,7 +87,7 @@ defmodule RegentsWeb.Techtree.WalletBenchMD do
   defp list([]), do: "No test has a result yet."
 
   defp list(attempts) do
-    columns = ["Pairing", "Started (UTC)", "Status", "Install", "Wallet"]
+    columns = ["Pairing", "Started (UTC)", "Status", "Install", "Wallet", "Model cost"]
 
     body =
       Enum.map(attempts, fn attempt ->
@@ -96,7 +96,8 @@ defmodule RegentsWeb.Techtree.WalletBenchMD do
           Calendar.strftime(attempt.inserted_at, "%Y-%m-%d %H:%M"),
           Copy.status(attempt.state),
           attempt.turns |> Copy.install_result() |> Copy.outcome(),
-          wallet(attempt)
+          wallet(attempt),
+          Copy.dollars(attempt.model_spend_usd)
         ])
       end)
 

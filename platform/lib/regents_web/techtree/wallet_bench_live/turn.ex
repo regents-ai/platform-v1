@@ -1,7 +1,7 @@
 defmodule RegentsWeb.Techtree.WalletBenchLive.Turn do
   @moduledoc """
   One test of a wallet test attempt: its ruling with each check and its reason,
-  the bench's own checks, the time it took, the prompt it was sent and the
+  the bench's own checks, what it took and cost, the prompt it was sent and the
   files it recorded. The test's own page shows every test this way, and the
   grid's result window shows the tests of the column picked. The recorded files
   are served under `/techtree/wallet-bench/:id/evidence/:turn/:file`.
@@ -94,8 +94,12 @@ defmodule RegentsWeb.Techtree.WalletBenchLive.Turn do
         <dd :if={@turn.wall_seconds}>
           {@turn.wall_seconds} seconds of {Catalog.wall_cap(@turn.test)}
         </dd>
+        <dt :if={@turn.model_spend_usd}>Model cost</dt>
+        <dd :if={@turn.model_spend_usd}>{Copy.dollars(@turn.model_spend_usd)}</dd>
         <dt :if={scored?(@turn)}>Judged by</dt>
         <dd :if={scored?(@turn)}>{@turn.judgment["model"]}</dd>
+        <dt :if={@turn.judge_cost_usd}>Judge cost</dt>
+        <dd :if={@turn.judge_cost_usd}>{Copy.dollars(@turn.judge_cost_usd)}</dd>
       </dl>
 
       <details class="wallet-bench__files">

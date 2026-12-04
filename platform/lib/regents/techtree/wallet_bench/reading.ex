@@ -1,8 +1,8 @@
 defmodule Regents.Techtree.WalletBench.Reading do
   @moduledoc """
-  The Wallet Bench as last read: every attempt with its turns, newest first,
-  every extra note by version, and `read_at`, when the database was read (to
-  the second). The page (`/techtree/wallet-bench`), its Markdown
+  The Wallet Bench as last read: every attempt with its turns and model spend,
+  newest first, every extra note by version, and `read_at`, when the database
+  was read (to the second). The page (`/techtree/wallet-bench`), its Markdown
   and the scores feed all build from this one reading, so they always agree.
 
   A reading is kept on this machine for 30 seconds and shared by every caller,
@@ -35,7 +35,7 @@ defmodule Regents.Techtree.WalletBench.Reading do
   end
 
   defp read do
-    attempts = WalletBench.list_attempts!(load: [:turns])
+    attempts = WalletBench.list_attempts!(load: [:turns, :model_spend_usd])
     notes = WalletBench.list_version_notes!()
     %{attempts: attempts, notes: notes, read_at: DateTime.utc_now() |> DateTime.truncate(:second)}
   end

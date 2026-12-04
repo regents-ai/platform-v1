@@ -22,7 +22,7 @@ defmodule RegentsWeb.Techtree.WalletBenchLive.Show do
   import RegentsWeb.Techtree.WalletBenchLive.Turn, only: [turn: 1, verdict: 1]
   alias RegentsWeb.Techtree.WalletBenchLive.Turn
 
-  @load [:machine, :turns, :payments]
+  @load [:machine, :turns, :payments, :model_spend_usd, :judge_cost_usd]
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -189,6 +189,16 @@ defmodule RegentsWeb.Techtree.WalletBenchLive.Show do
               </tr>
             </tbody>
           </table>
+        </section>
+
+        <section class="wallet-bench__section" aria-labelledby="totals">
+          <h2 id="totals">Totals</h2>
+          <dl class="wallet-bench__facts">
+            <dt>Model cost</dt>
+            <dd>{Copy.dollars(@attempt.model_spend_usd)}</dd>
+            <dt>Judge cost</dt>
+            <dd>{Copy.dollars(@attempt.judge_cost_usd)}</dd>
+          </dl>
         </section>
 
         <section class="wallet-bench__section" aria-labelledby="history">

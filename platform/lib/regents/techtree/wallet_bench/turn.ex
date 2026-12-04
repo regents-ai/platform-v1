@@ -63,6 +63,10 @@ defmodule Regents.Techtree.WalletBench.Turn do
     attribute :ended_at, :utc_datetime_usec, public?: true
     attribute :wall_seconds, :decimal, public?: true
 
+    attribute :model_spend_usd, :decimal,
+      public?: true,
+      description: "What the tested model's calls in this turn cost, as the translator counted."
+
     attribute :evidence, :map do
       description "Each stored file of the turn's folder, blanked: its sha256 and size."
       public? true
@@ -75,6 +79,11 @@ defmodule Regents.Techtree.WalletBench.Turn do
 
     attribute :judgment, :map do
       description "The judge's ruling: outcome, C1–C9, summary and reasoning."
+      public? true
+    end
+
+    attribute :judge_cost_usd, :decimal do
+      description "What every ruling on the turn cost together."
       public? true
     end
 
