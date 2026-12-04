@@ -108,7 +108,7 @@ defmodule Regents.MixProject do
       # Ethereum Keccak-256 for EIP-55, which OTP's NIST `:sha3_256` is not.
       {:jose, "~> 1.11.13"},
       {:ex_keccak, "~> 0.7.8"},
-      {:yaml_elixir, "== 2.12.2"},
+      {:yaml_elixir, "== 2.13.0"},
       # Keyfleet's, ahead of its port: nothing in the site uses them yet.
       {:ash_state_machine, "~> 0.3.1"},
       {:mint, "~> 1.11"},

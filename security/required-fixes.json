@@ -26,6 +26,27 @@
   ],
   "fixes": [
     {
+      "id": "EEF-CVE-2026-140867",
+      "summary": "Ash before 3.39.1 skipped the read policies of the records an aggregate reads on several query paths, disclosing counts and values of hidden records; 3.39.1 fixes it.",
+      "kind": "hex",
+      "package": "ash",
+      "requirement": ">= 3.39.1"
+    },
+    {
+      "id": "EEF-CVE-2026-128360",
+      "summary": "ash_sql before 0.9.1 read an aggregate that was given a tenant in the enclosing query's tenant, leaking across tenants; 0.9.1 fixes it.",
+      "kind": "hex",
+      "package": "ash_sql",
+      "requirement": ">= 0.9.1"
+    },
+    {
+      "id": "EEF-CVE-2026-140436",
+      "summary": "yaml_elixir before 2.13.0 expanded YAML aliases exponentially in YamlElixir.Mapper, so a small document could exhaust memory; 2.13.0 fixes it.",
+      "kind": "hex",
+      "package": "yaml_elixir",
+      "requirement": ">= 2.13.0"
+    },
+    {
       "id": "EEF-CVE-2026-124283",
       "summary": "Ash before 3.38.1 allowed code execution and SQL injection via struct-wrapped values in a forged keyset pagination cursor (plus EEF-CVE-2026-120299 in Ash.Type.Keyword); 3.38.1 fixes both.",
       "kind": "hex",
