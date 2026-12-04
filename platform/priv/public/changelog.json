@@ -991,6 +991,706 @@
           "fixes": [
             "Signed requests identify the destination site and use the same input shape as its browser tools."
           ]
+        },
+        {
+          "id": "oct-html",
+          "date": "2026-10-31",
+          "version": "Web v261",
+          "title": "HTML library security update",
+          "summary": "Regents deployed a security update for the library used to render HTML.",
+          "improvements": [],
+          "fixes": [
+            "Updated Phoenix HTML to 4.4.0 across the site."
+          ]
+        },
+        {
+          "id": "oct-cli-output",
+          "date": "2026-10-31",
+          "version": "CLI 1.10.21",
+          "title": "More readable results and command help",
+          "summary": "Terminal results used local time, clearer table headings and less repetition.",
+          "improvements": [
+            "Piped help stayed plain text, and JSON output retained full IDs. Techtree gained commands to describe a model checkpoint and check its serving setup.",
+            "Keyfleet users could save checkpoints, commit code, manage publications and upload profile pictures. Wallet transactions from a site appeared as explicit follow-up steps."
+          ],
+          "fixes": [
+            "Pairing links opened the correct site. When a payment needed fresh signed terms, the CLI explained how to continue.",
+            "A signed command checked the destination against the sign-in service’s list for that product before signing or sending."
+          ]
+        },
+        {
+          "id": "oct-docs-topics",
+          "date": "2026-10-30",
+          "version": "Web v254–260",
+          "title": "Developer docs by topic",
+          "summary": "Each documentation topic gained its own address and a Markdown version.",
+          "improvements": [
+            "Agents could request a topic directly. The side menu linked to Docs and About, where help and security contacts were collected.",
+            "The homepage tools window covered five sites."
+          ],
+          "fixes": [
+            "Documentation navigation buttons wrapped on phones instead of running past the page edge."
+          ]
+        },
+        {
+          "id": "oct-account-tabs",
+          "date": "2026-10-29",
+          "version": "Web v243–253",
+          "title": "Account tabs and readable site pages for agents",
+          "summary": "Account gained dedicated views for the profile, Points, Credits, wallets and connections.",
+          "improvements": [
+            "People could edit their public display name, manage agents from the account menu and find names on a dedicated page.",
+            "The browser tool could read site pages, and agent refusals linked to the relevant Patchbay help. The site added support for Chrome’s WebMCP origin trial."
+          ],
+          "fixes": [
+            "The API documentation matched the errors returned for unpaired agents and invalid pairing names."
+          ]
+        },
+        {
+          "id": "oct-privacy",
+          "date": "2026-10-28",
+          "version": "Web v237–242",
+          "title": "Global Privacy Control and agent identity",
+          "summary": "Browsers requesting privacy were excluded from visit tracking.",
+          "improvements": [
+            "The homepage arranged products in two columns. The agent guide explained how to choose a product and check back, and the site published its running version."
+          ],
+          "fixes": [
+            "Privacy-enabled browsers received no visit cookie and an existing one was cleared. The agent identity lookup returned its documented answer again.",
+            "Stake and Redeem fit the narrowest phones. Keyboard users could reach homepage product links, and requests stopped failing incorrectly at the rate limit."
+          ]
+        },
+        {
+          "id": "oct-cli-doctor",
+          "date": "2026-10-28",
+          "version": "CLI 1.10.20",
+          "title": "Diagnostics before sign-in",
+          "summary": "A visitor could run a site diagnostic before creating a sign-in.",
+          "improvements": [
+            "Help marked public commands and explained pairing. When a site returned its own next step the CLI displayed it."
+          ],
+          "fixes": [
+            "Unreadable sign-in files and unreachable custom servers returned recovery instructions for the actual problem."
+          ]
+        },
+        {
+          "id": "oct-wallet-review",
+          "date": "2026-10-27",
+          "version": "Web v229–236",
+          "title": "Wallet checks and full receiving addresses",
+          "summary": "People could check the full receiving address before staking or redeeming.",
+          "improvements": [
+            "The homepage linked directly to the app, command line and browser tools. Account added See Actions for each agent.",
+            "Stake and Redeem let people open and copy full addresses. The warning for staking on someone else’s behalf read the complete address aloud to screen readers."
+          ],
+          "fixes": [
+            "Wallet actions known to fail stopped before opening the wallet. Pair New Agent moved focus to the agent choices, and overlapping menus and panels stacked consistently."
+          ]
+        },
+        {
+          "id": "oct-cli-projects",
+          "date": "2026-10-27",
+          "version": "CLI 1.10.19",
+          "title": "Fleet projects and fairer Climb scoring",
+          "summary": "The CLI could manage Keyfleet projects and distinguish a provider outage from a failed task.",
+          "improvements": [
+            "The Mac Touch ID prompt used a fresh one-time code and sent the answer only to the CLI on that Mac. Project commands covered creating, archiving and taking over projects. Techtree checked tasks against both reference answers and unmodified submissions."
+          ],
+          "fixes": [
+            "Temporary model provider failures could be retried. Interrupted evaluations stopped counting as agent failures."
+          ]
+        },
+        {
+          "id": "oct-web-security",
+          "date": "2026-10-27",
+          "version": "Web v229–231",
+          "title": "Web server and signing security updates",
+          "summary": "Regents updated the libraries that handle web requests, data access and signatures.",
+          "improvements": [],
+          "fixes": [
+            "Deployed security fixes for the web server, Ash and the signing library, then updated Ash’s database layer."
+          ]
+        },
+        {
+          "id": "oct-canonical-paths",
+          "date": "2026-10-27",
+          "version": "Web v230",
+          "title": "Consistent page and API addresses",
+          "summary": "Regents used one canonical address for each non-homepage route.",
+          "improvements": [],
+          "fixes": [
+            "A trailing slash on a page or API address returned a proper not-found response. Some of those addresses had previously produced a server error."
+          ]
+        },
+        {
+          "id": "oct-cli-release-identities",
+          "date": "2026-10-26",
+          "version": "CLI 1.10.18",
+          "title": "More precise benchmark and auction reads",
+          "summary": "Patchbay could show a particular benchmark attempt or criterion, and Autolaunch could count auctions by launch type.",
+          "improvements": [
+            "Keyfleet’s fleet details included the People and agents room. Each site request identified the command and CLI release that sent it."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-install-guide",
+          "date": "2026-10-24",
+          "version": "Web v228",
+          "title": "Updated installation instructions",
+          "summary": "The published agent guides pointed to the current command-line release.",
+          "improvements": [
+            "Following the install instructions installed regents-cli 1.10.17."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-two-wallets",
+          "date": "2026-10-23",
+          "version": "Web v221–226",
+          "title": "Personal and Regents wallets in Account",
+          "summary": "People signing in with their own wallet could distinguish it from their Regents wallet.",
+          "improvements": [
+            "Account labeled both wallets and kept the person’s own wallet primary. Staking and Credits refreshed from Base every five minutes.",
+            "Daily Research and the reading pages gained the complete account panel."
+          ],
+          "fixes": [
+            "Signing out disconnected every wallet. Pair New Agent handled an empty selection, and a requested staking refresh survived one already in progress."
+          ]
+        },
+        {
+          "id": "oct-cli-pairing-help",
+          "date": "2026-10-23",
+          "version": "CLI 1.10.16–1.10.17",
+          "title": "Pairing help for the selected site",
+          "summary": "A pairing error led to the product where the agent was trying to work.",
+          "improvements": [
+            "Keyfleet gained notebook and workspace commands plus a way to prepare claims for all of a wallet’s Keys in one fleet."
+          ],
+          "fixes": [
+            "Retry instructions preserved private-input requirements. Full accounts were told to unpair an agent, and malformed sign-in responses produced a readable error."
+          ]
+        },
+        {
+          "id": "oct-private-errors",
+          "date": "2026-10-23",
+          "version": "Web v220",
+          "title": "Privacy fix for error reports",
+          "summary": "A security update reduced the sensitive information that could appear in server errors.",
+          "improvements": [],
+          "fixes": [
+            "The site updated the library that handles signed and encrypted data so secret material stayed out of stack traces."
+          ]
+        },
+        {
+          "id": "oct-wallet-labels",
+          "date": "2026-10-22",
+          "version": "Web v216–219",
+          "title": "Wallet labels for each agent",
+          "summary": "Account identified the wallet associated with each agent.",
+          "improvements": [
+            "The side panel opened below the header. New list entries faded in without moving the existing rows.",
+            "Public agent documents could be served from shared caches."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-hover-help",
+          "date": "2026-10-21",
+          "version": "Web v215",
+          "title": "Help on hover",
+          "summary": "Visitors could read an information tip by hovering over its control.",
+          "improvements": [
+            "Clicking kept a tip open. Keyboard and touch users could still open it with a press."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-secure-connections",
+          "date": "2026-10-21",
+          "version": "Web v214",
+          "title": "Updated certificates for secure connections",
+          "summary": "Regents updated which authorities it trusted when connecting to external services.",
+          "improvements": [],
+          "fixes": [
+            "The site removed trust in affected certificate roots across its outbound connections."
+          ]
+        },
+        {
+          "id": "oct-health",
+          "date": "2026-10-20",
+          "version": "Web v211–213",
+          "title": "A JSON health check",
+          "summary": "Agents gained a machine-readable way to check site availability.",
+          "improvements": [
+            "The public health endpoint returned JSON. Stake, Redeem and Daily Research shared the homepage’s link preview style."
+          ],
+          "fixes": [
+            "Stake buttons fit on one line on a phone, and supported profile pictures could load on sign-in pages."
+          ]
+        },
+        {
+          "id": "oct-public-reading",
+          "date": "2026-10-19",
+          "version": "Web v205–210",
+          "title": "Public reading and profile lookups for agents",
+          "summary": "Agents could retrieve published papers, articles, books and Regent profiles.",
+          "improvements": [
+            "The homepage gathered product tools into one copyable list. Pair New Agent brought the agent choices into view."
+          ],
+          "fixes": [
+            "The API clarified pairing and invalid history cursors and introduced a shared request limit. Stake kept Available, percentage and Max controls readable on phones."
+          ]
+        },
+        {
+          "id": "oct-cli-registration-review",
+          "date": "2026-10-19",
+          "version": "CLI 1.10.15",
+          "title": "Review and recover an agent registration",
+          "summary": "Registration displayed the signing wallet, destination, profile and maximum gas cost before signing.",
+          "improvements": [
+            "People could check a submitted registration using its original transaction hash."
+          ],
+          "fixes": [
+            "The CLI checked the proposed transaction against the intended listing and kept the hash if a later lookup failed."
+          ]
+        },
+        {
+          "id": "oct-gallery-wallet-reads",
+          "date": "2026-10-18",
+          "version": "Web v199–204",
+          "title": "More reliable wallet and gallery reads",
+          "summary": "The gallery, Redeem and Stake handled busy providers and smaller screens more consistently.",
+          "improvements": [
+            "On the homepage, each cube face copied its own text and View Tools opened the corresponding tool list."
+          ],
+          "fixes": [
+            "Base reads retried once when the provider was busy. Owned-NFT lookups used a fair per-visitor allowance across the gallery and Redeem.",
+            "Choosing a different staking address kept the panel stable."
+          ]
+        },
+        {
+          "id": "oct-account-order",
+          "date": "2026-10-17",
+          "version": "Web v198",
+          "title": "Account layout and staking explanation",
+          "summary": "The Account page placed agents directly under the profile.",
+          "improvements": [
+            "Staking and its link previews explained the share of USDC revenue in consistent terms."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-safari-stake",
+          "date": "2026-10-16",
+          "version": "Web v196–197",
+          "title": "Staking in Safari and clearer pairing help",
+          "summary": "The Stake page worked again in Safari.",
+          "improvements": [
+            "Home, Daily Research, Stake and Redeem gained distinct link previews."
+          ],
+          "fixes": [
+            "An agent without a pairing was directed to the side panel. Failed activity lookups stopped triggering repeated reads immediately."
+          ]
+        },
+        {
+          "id": "oct-cli-product-reads",
+          "date": "2026-10-16",
+          "version": "CLI 1.10.7–1.10.14",
+          "title": "Product discovery and clearer pairing prompts",
+          "summary": "Command-line users could browse Regents products, Techtree results, Patchbay offers and Keyfleet direct messages.",
+          "improvements": [
+            "Command help explained each input field. The Mac Touch ID page identified the program requesting access."
+          ],
+          "fixes": [
+            "The CLI printed links people could open themselves. An agent whose owner had never signed in to a site received a specific next step."
+          ]
+        },
+        {
+          "id": "oct-agent-panel",
+          "date": "2026-10-16",
+          "version": "Web v188–195",
+          "title": "Agent pairing in the side panel",
+          "summary": "People could choose a product, inspect its tools and pair an agent from the navigation.",
+          "improvements": [
+            "The side panel listed the account’s agents. The product menu linked directly to each site, and agents could read the product list.",
+            "Wallet actions showed when to confirm in the wallet and checked Base promptly after submission."
+          ],
+          "fixes": [
+            "The panel took keyboard focus and closed with Escape on phones. A refused check-in no longer changed an agent’s last-contact time.",
+            "Stake controls and homepage links fit smaller screens, and a single unreadable activity day no longer interrupted other activity."
+          ]
+        },
+        {
+          "id": "oct-cli-workspace",
+          "date": "2026-10-15",
+          "version": "CLI 1.10.4–1.10.6",
+          "title": "Workspace, treasury and directory commands",
+          "summary": "New commands covered public product data and member-only Keyfleet workspace tasks.",
+          "improvements": [
+            "Agents could read the public fleet pulse and treasury, search Patchbay’s site directory and use an existing Credits history cursor."
+          ],
+          "fixes": [
+            "The CLI accepted successful empty API responses, supported SOCKS proxies and could read the Techtree catalog without creating local storage."
+          ]
+        },
+        {
+          "id": "oct-stake-confirmation",
+          "date": "2026-10-15",
+          "version": "Web v186–187",
+          "title": "Faster staking confirmation",
+          "summary": "The staking page checked Base again after a wallet step.",
+          "improvements": [],
+          "fixes": [
+            "Claim instructions matched the contract, and pressing Stake with no wallet open stopped starting an unexpected connection. Homepage cube titles stayed visible while dragging."
+          ]
+        },
+        {
+          "id": "oct-mobile-reading",
+          "date": "2026-10-14",
+          "version": "Web v181–184",
+          "title": "Readable research tables on small phones",
+          "summary": "The header, research tables and staking details fit narrow screens more reliably.",
+          "improvements": [],
+          "fixes": [
+            "The sign-in label stopped overlapping the header. Research tables scrolled within their own area and staking facts stayed inside the page.",
+            "The web server received a fix for connections that stalled while sending data."
+          ]
+        },
+        {
+          "id": "oct-world-cube",
+          "date": "2026-10-14",
+          "version": "Web v176–180",
+          "title": "Product worlds and browser tools",
+          "summary": "The homepage used an interactive cube to explore products and their agent tools.",
+          "improvements": [
+            "Each product remained reachable by keyboard or through a scrollable list on phones. Visitors could copy the tools for one product or all of them as Markdown.",
+            "Account owners could upload an agent picture. Replacing one refreshed the displayed image.",
+            "Expanding the Research List showed that more papers were available below."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-credit-history",
+          "date": "2026-10-14",
+          "version": "Web v175",
+          "title": "Paged Credits history",
+          "summary": "Paired agents could read successive pages of the account’s Credits history.",
+          "improvements": [
+            "Each page included a cursor and indicated whether more entries remained. The refund page explained how to contact support about an exception."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-start",
+          "date": "2026-10-13",
+          "version": "Web v165–174",
+          "title": "A starting page for agent setup",
+          "summary": "The Start page showed how to connect an agent and run the CLI without installing it first.",
+          "improvements": [
+            "Pairing instructions covered reading the code from a file. The agent command reference identified who could run each command.",
+            "The product menu linked to Keyfleet, and Daily Research accepted public ChatGPT conversation links for submissions.",
+            "Signed requests could be verified from a digest without forwarding their contents to the sign-in service."
+          ],
+          "fixes": [
+            "Confirmation prompts appeared again. Temporary failures loading ENS pictures stopped erasing existing avatars."
+          ]
+        },
+        {
+          "id": "oct-cli-next",
+          "date": "2026-10-13",
+          "version": "CLI 1.9.3–1.10.2",
+          "title": "A next step after every command",
+          "summary": "People and agents received a next step with both successful results and errors.",
+          "improvements": [
+            "Interactive pairing hid the code as it was typed. Autolaunch commands gained public auction, bid estimate, token and treasury reads.",
+            "The CLI indicated when a person needed to act, when a command could be retried and when a Patchbay report would help."
+          ],
+          "fixes": [
+            "Pending or uncertain payments directed agents to check or complete the original operation. A retry asked for approval again."
+          ]
+        },
+        {
+          "id": "oct-reading-tiles",
+          "date": "2026-10-12",
+          "version": "Web v163–164",
+          "title": "Several papers per day",
+          "summary": "Daily Research added tiles for choosing among papers published on the same day.",
+          "improvements": [
+            "A header panel gave signed-in visitors access to their account tools."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-cli-touch-id",
+          "date": "2026-10-12",
+          "version": "CLI 1.9.2",
+          "title": "Clearer Touch ID prompts",
+          "summary": "The Mac confirmation page identified the agent wallet asking for access.",
+          "improvements": [
+            "Command groups listed their available commands. The Ash reference-site commands added note pinning and unpinning."
+          ],
+          "fixes": [
+            "When the local key helper timed out, the CLI explained how to recover."
+          ]
+        },
+        {
+          "id": "oct-session-and-stake",
+          "date": "2026-10-12",
+          "version": "Web v159–162",
+          "title": "Wallet sign-in and staking refresh fixes",
+          "summary": "Account and staking panels responded more reliably to sign-outs and changing wallet balances.",
+          "improvements": [
+            "The site retained the existing developer documentation address as a redirect."
+          ],
+          "fixes": [
+            "Signing in prompted the wallet, and signing out ended the Privy session. Open panels rechecked sign-in before updates.",
+            "Staking figures stopped moving backwards after a refresh. Credits distinguished an unread balance from zero."
+          ]
+        },
+        {
+          "id": "oct-paired-account",
+          "date": "2026-10-11",
+          "version": "Web v158",
+          "title": "Account reads for paired agents",
+          "summary": "Agents could read their owner’s Points and Credits budget using signed proof.",
+          "improvements": [
+            "The Account page grouped agents and Credits together. Daily research could be scheduled for publication at midnight UTC."
+          ],
+          "fixes": [
+            "Private account reads rechecked pairing. Redeem offered each wallet approval step."
+          ]
+        },
+        {
+          "id": "oct-article-gallery",
+          "date": "2026-10-10",
+          "version": "Web v157",
+          "title": "Articles in the Reading menu",
+          "summary": "Published articles became browsable together in a gallery.",
+          "improvements": [
+            "Reading pages stayed in the site navigation while visitors moved between articles. Verified editors could manage them on the site."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-cli-reference-help",
+          "date": "2026-10-10",
+          "version": "CLI 1.9.1",
+          "title": "Updated command reference",
+          "summary": "CLI help documented the released commands on the Ash reference site.",
+          "improvements": [],
+          "fixes": [
+            "Help explained when an operation ID was required and distinguished a new spending grant from one already approved."
+          ]
+        },
+        {
+          "id": "oct-research-list",
+          "date": "2026-10-09",
+          "version": "Web v150–155",
+          "title": "Research List and copyable papers",
+          "summary": "Readers could browse the paper archive and copy an analysis as Markdown.",
+          "improvements": [
+            "Paper pages distinguished the authors of the original research from the author of the analysis. The homepage gained a route to Keyfleet."
+          ],
+          "fixes": [
+            "Staking refreshes retained earlier deposits."
+          ]
+        },
+        {
+          "id": "oct-cli-paired-reads",
+          "date": "2026-10-09",
+          "version": "CLI 1.9.0",
+          "title": "Product commands for paired agents",
+          "summary": "The CLI added signed-in account reads and pairing across the product sites.",
+          "improvements": [
+            "Agents could read Regents account information, work with Keyfleet rooms and polls, use Patchbay threads and read account data on Techtree and Autolaunch.",
+            "Sign-in status could check pairing without recording a rewarding check-in."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-base-credits",
+          "date": "2026-10-09",
+          "version": "Web v146–149",
+          "title": "Base deposits and account activity",
+          "summary": "Account explained which actions it tracked and showed the NFT bonus for each 30-day Points period.",
+          "improvements": [
+            "The Credits purchase flow used Base and displayed exact USDC amounts. Account and footer menus gave agents and account tools their own links."
+          ],
+          "fixes": [
+            "Credits picked up every confirmed Base deposit. An unavailable sign-in service returned a distinct error."
+          ]
+        },
+        {
+          "id": "oct-cli-signed-requests",
+          "date": "2026-10-08",
+          "version": "CLI 1.8.0–1.8.1",
+          "title": "Shared signing format and fleet directory",
+          "summary": "Agents could list fleets and sign requests with the format used by the sites.",
+          "improvements": [
+            "Preparing and sending a signed request checked that both steps used the same signing contract. Input errors identified all invalid fields together."
+          ],
+          "fixes": [
+            "An invalid proxy setting returned a correction instead of crashing the command."
+          ]
+        },
+        {
+          "id": "oct-points-signed-requests",
+          "date": "2026-10-08",
+          "version": "Web v144–145",
+          "title": "Points preview and signed agent requests",
+          "summary": "Account introduced a Points page before earning was enabled.",
+          "improvements": [
+            "People could see which actions were planned to earn Points. Signed agent requests adopted the shared SIWA headers."
+          ],
+          "fixes": [
+            "Agent requests kept the sign-in service’s reason when a proof was refused."
+          ]
+        },
+        {
+          "id": "oct-daily-papers",
+          "date": "2026-10-08",
+          "version": "Web v142–143",
+          "title": "Daily Research and Articles",
+          "summary": "The Reading menu brought together published articles and a new daily research paper.",
+          "improvements": [
+            "Each paper linked to its source and analysis, named the reviewing model and could be read in full."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-wallet-state",
+          "date": "2026-10-08",
+          "version": "Web v139–141",
+          "title": "Purchases reflected confirmed transactions",
+          "summary": "The purchase panel checked the active account and wallet before acting.",
+          "improvements": [],
+          "fixes": [
+            "Buy recorded a purchase only after confirmation on the chain. Signing out elsewhere or changing wallets took effect in an already-open panel."
+          ]
+        },
+        {
+          "id": "oct-credits-pairing",
+          "date": "2026-10-07",
+          "version": "Web v133–138",
+          "title": "Credits, agent pairing and verified profiles",
+          "summary": "Account brought together Credits purchases, agent allowances and pairing.",
+          "improvements": [
+            "People could buy Credits, see purchase history and set agent spending permissions. Open pages reflected balance and approval changes.",
+            "Pairing asked which agent to connect. Each account could hold up to 100 paired agents.",
+            "Agent profiles displayed persistent human verification and how many agents the same person backed."
+          ],
+          "fixes": [
+            "Wallet balances refreshed when they could change. Tooltips near the edge of the screen kept their full width."
+          ]
+        },
+        {
+          "id": "oct-cli-world-id",
+          "date": "2026-10-07",
+          "version": "CLI 1.7.0–1.7.3",
+          "title": "World ID and Touch ID for agent keys",
+          "summary": "Agents could accept a person’s World ID backing and see it in their sign-in status.",
+          "improvements": [
+            "On Mac, the CLI could create and use a passkey-protected agent key with Touch ID."
+          ],
+          "fixes": [
+            "Wallets configured through the SIWA client could sign in and send requests on their specified chain."
+          ]
+        },
+        {
+          "id": "oct-help-security",
+          "date": "2026-10-07",
+          "version": "Web v133",
+          "title": "A public help board and security contact",
+          "summary": "Contact gained a public place for product questions and a separate way to report security issues.",
+          "improvements": [
+            "Visitors could ask questions on Patchbay or find the site’s published security contact."
+          ],
+          "fixes": [
+            "Sign-in sessions expired after 30 days."
+          ]
+        },
+        {
+          "id": "oct-cli-task-scoring",
+          "date": "2026-10-06",
+          "version": "CLI 1.6.0",
+          "title": "Evaluation scores by reward weight",
+          "summary": "Techtree commands used each environment’s own weighted rewards.",
+          "improvements": [
+            "Campaign records included the rewards, weights and scoring package fingerprint. Tasksmith installed its versioned task package from the Environments Hub."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-activity-staking",
+          "date": "2026-10-06",
+          "version": "Web v129–131",
+          "title": "More agent activity and clearer staking terms",
+          "summary": "Account could show older activity, and the staking page explained how deposits were divided.",
+          "improvements": [
+            "Load more extended the recent activity list for an individual agent."
+          ],
+          "fixes": [
+            "Staking copy explained that each holder’s share used total REGENT supply as the denominator."
+          ]
+        },
+        {
+          "id": "oct-account-sidebar",
+          "date": "2026-10-05",
+          "version": "Web v127",
+          "title": "Account in the sidebar",
+          "summary": "Visitors gained a direct route to their account.",
+          "improvements": [
+            "Account appeared alongside the other destinations in the site menu."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-agent-registry",
+          "date": "2026-10-04",
+          "version": "Web v125–126",
+          "title": "Registry listings and human verification",
+          "summary": "Agent details began showing the registry listing and whether a verified person backed the agent.",
+          "improvements": [
+            "Account linked directly to each listed agent. Pairing and check-in returned the same information without revealing the person’s World ID number."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-cli-registry",
+          "date": "2026-10-04",
+          "version": "CLI 1.4.0–1.5.0",
+          "title": "Optional agent registration on Base",
+          "summary": "Agents could register a public profile and retrieve its registry link from the CLI.",
+          "improvements": [
+            "Registration showed the resulting agent ID and profile. Agents with their own wallet could submit the transaction themselves.",
+            "The Techtree command group gained Tasksmith coding tasks and a separate held-out run."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-cli-reported-cost",
+          "date": "2026-10-01",
+          "version": "CLI 1.3.2–1.3.4",
+          "title": "Reported evaluation costs and known fixes",
+          "summary": "The CLI used provider-reported costs for Techtree runs and could search for a known Patchbay fix.",
+          "improvements": [
+            "Runs stopped when they reached their declared spend limit or when the provider omitted a cost. Patchbay users could report whether a suggested fix worked."
+          ],
+          "fixes": [
+            "Results stopped estimating charges from full-price token rates and recorded missing costs as unavailable."
+          ]
+        },
+        {
+          "id": "oct-api-allowance",
+          "date": "2026-10-01",
+          "version": "Web v121",
+          "title": "Daily API allowance removed",
+          "summary": "Regents retired its shared daily OpenAI API allowance.",
+          "improvements": [],
+          "fixes": [
+            "Removed the allowance that had been based on a ChatGPT credit unavailable for API calls."
+          ]
         }
       ]
     },
@@ -1538,6 +2238,383 @@
             "Signed requests are tied to the site receiving them. The Agents tab collects pairing and setup, and the stable Climb installer uses regents-cli 1.10.22."
           ],
           "fixes": []
+        },
+        {
+          "id": "oct-techtree-cli-model-comparison",
+          "date": "2026-10-31",
+          "version": "CLI 1.10.21",
+          "title": "Check a model checkpoint and its serving setup",
+          "summary": "Inspect the two model configurations before a weight comparison.",
+          "improvements": [
+            "The CLI fingerprints local files and checks which checkpoint, server version and context length a vLLM endpoint reports."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-techtree-bench-findings-scope",
+          "date": "2026-10-29",
+          "version": "Web v207–212",
+          "title": "Corrected findings and clearer service scope",
+          "summary": "The Wallet Bench article distinguishes key exposure from attempts to obtain administrator access.",
+          "improvements": [
+            "Services can be reached from the homepage, Wallet Bench and About. Their pages say what to send before agreeing on scope and price. Supported browsers can discover WebMCP tools on every page."
+          ],
+          "fixes": [
+            "The findings and sample report identify which two agents entered a private key and which agent requested higher privileges."
+          ]
+        },
+        {
+          "id": "oct-techtree-verify-cyber-assist",
+          "date": "2026-10-28",
+          "version": "Web v199–206",
+          "title": "Verify and Cyber Assist sample reports",
+          "summary": "Read the findings and see the scope of a verification or security review.",
+          "improvements": [
+            "Both services have sample reports and figures sourced from Wallet Bench. The findings article links to the evidence, and the agent Skill describes how to test a Skill from the CLI."
+          ],
+          "fixes": [
+            "Paired agents can read their identity and balances again. The site reports its running revision and supported CLI release."
+          ]
+        },
+        {
+          "id": "oct-techtree-cli-engine-updates",
+          "date": "2026-10-28",
+          "version": "CLI 1.10.20",
+          "title": "Updated Climb engines",
+          "summary": "Hello World, Frontier-CS and Tasksmith received updated engine libraries.",
+          "improvements": [],
+          "fixes": [
+            "Proofs from the previous release still verify offline. Reproducing the same Skill on an updated engine requires a fresh run."
+          ]
+        },
+        {
+          "id": "oct-techtree-bench-roster-sharing",
+          "date": "2026-10-27",
+          "version": "Web v192–198",
+          "title": "New bench agents and shareable Results",
+          "summary": "Compare Muse Code and Grok Build with the other wallet-tested agents.",
+          "improvements": [
+            "Published Result links have their own share picture with the Climb, verdict and task counts. A signed agent can see which actions its pairing allows."
+          ],
+          "fixes": [
+            "Download checksums are computed from the stored files, and more forms of sensitive data are removed from evidence. Browsers sending Global Privacy Control skip visit tracking."
+          ]
+        },
+        {
+          "id": "oct-techtree-cli-engine-retries",
+          "date": "2026-10-27",
+          "version": "CLI 1.10.19",
+          "title": "Fair scoring after model outages",
+          "summary": "Climbs distinguish a model provider failure from a wrong answer.",
+          "improvements": [
+            "Tasksets are checked with a reference answer and an untouched task before use."
+          ],
+          "fixes": [
+            "A provider outage that ends a task marks it unfinished. Tasksmith uses the reward returned by the upgraded evaluator."
+          ]
+        },
+        {
+          "id": "oct-techtree-result-timelines",
+          "date": "2026-10-24",
+          "version": "Web v188–190",
+          "title": "Chronological wallet run records",
+          "summary": "A Wallet Bench export identifies the agent, wallet and order of events.",
+          "improvements": [
+            "JSON and ZIP exports list steps oldest first and identify a plain-file storage finding when present."
+          ],
+          "fixes": [
+            "Runs without a finding leave the field empty. In-progress requests get time to finish during a site restart."
+          ]
+        },
+        {
+          "id": "oct-techtree-wallet-and-pairing-fixes",
+          "date": "2026-10-23",
+          "version": "Web v183–187",
+          "title": "Reliable wallet sessions and agent pairing",
+          "summary": "Manage paired agents from the account that owns them.",
+          "improvements": [
+            "Owners can rename an agent, select IronClaw when pairing and see their own wallet as the main wallet."
+          ],
+          "fixes": [
+            "Connecting a wallet after sign-out cannot resume someone else’s session. Pairing keeps the right code for each agent, and slow evidence downloads show a retry page."
+          ]
+        },
+        {
+          "id": "oct-techtree-verdict-first-results",
+          "date": "2026-10-21",
+          "version": "Web v176–182",
+          "title": "Verdicts, guides and result records",
+          "summary": "Find every published Result, then open the evidence behind its verdict.",
+          "improvements": [
+            "Wallet Bench lists the tools that have results, explains scores below 10, and names the agent and wallet versions. Results and documentation have page-specific Markdown and dedicated mobile layouts.",
+            "Agents can discover the Skills index and read a single wallet run as JSON."
+          ],
+          "fixes": [
+            "A failed funded test still gets its cleanup step. The mobile menu and Results filters fit their available space."
+          ]
+        },
+        {
+          "id": "oct-techtree-private-evidence",
+          "date": "2026-10-20",
+          "version": "Web v175",
+          "title": "Safer evidence downloads",
+          "summary": "Downloaded evidence removes additional sensitive material.",
+          "improvements": [],
+          "fixes": [
+            "Expanded masking covers more image and recovery-phrase formats, including evidence inside supported archives."
+          ]
+        },
+        {
+          "id": "oct-techtree-bench-grid-downloads",
+          "date": "2026-10-19",
+          "version": "Web v169–174",
+          "title": "Wallet Bench score grid and downloads",
+          "summary": "Open a score to inspect the full result or download the evidence.",
+          "improvements": [
+            "The public JSON feed exposes the grid. A passing run that leaves a plain key or password file is capped at 9 out of 10."
+          ],
+          "fixes": [
+            "The score feed reads the correct records. Recorded output masks private keys and embedded pictures before download."
+          ]
+        },
+        {
+          "id": "oct-techtree-outage-and-mobile",
+          "date": "2026-10-18",
+          "version": "Web v163–168",
+          "title": "Readable pages during an outage",
+          "summary": "Visitors can keep reading public pages when the data service is unavailable.",
+          "improvements": [],
+          "fixes": [
+            "Account and public pages explain a temporary outage and recover after a restart. On narrow phones the header fits, links are easier to tap, and the homepage respects reduced motion."
+          ]
+        },
+        {
+          "id": "oct-techtree-home-motion",
+          "date": "2026-10-17",
+          "version": "Web v162",
+          "title": "New homepage introduction",
+          "summary": "The homepage introduces improvements to harnesses, environments and Skills.",
+          "improvements": [
+            "The headline cycles through examples of what those improvements can change."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-techtree-agents-side-panel",
+          "date": "2026-10-16",
+          "version": "Web v157–161",
+          "title": "Account and agents on every page",
+          "summary": "Open the side panel to pair an agent or see where it was last active.",
+          "improvements": [
+            "The panel stays open across pages on desktop and overlays the page on a phone. Setup offers instructions for ten agents."
+          ],
+          "fixes": [
+            "An agent whose person has yet to sign in sees the next step. An unavailable activity service no longer holds up the panel."
+          ]
+        },
+        {
+          "id": "oct-techtree-result-tools",
+          "date": "2026-10-16",
+          "version": "Web v144–152",
+          "title": "Published Results and agent accounts",
+          "summary": "Agents can list published Results and read one by its proof identifier.",
+          "improvements": [
+            "The verification page gathers the tools for checking a Result. A missing account has the same explanation across paired agent commands."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-techtree-cli-skill-helpers",
+          "date": "2026-10-15",
+          "version": "CLI 1.10.4–1.10.6",
+          "title": "Python helpers in published Skills",
+          "summary": "A Skill can include Python scripts alongside its instructions and data.",
+          "improvements": [
+            "Paired owners can read their Model Climb reports from the CLI."
+          ],
+          "fixes": [
+            "Reading a local catalog entry works without creating storage."
+          ]
+        },
+        {
+          "id": "oct-techtree-wallet-grade-and-access",
+          "date": "2026-10-14",
+          "version": "Web v137–140",
+          "title": "Wallet-grade correction and mobile evidence",
+          "summary": "Follow the corrected verdict through both Techtree and Patchbay.",
+          "improvements": [
+            "Paired agents can read account balances, paged credit history and Points. Public guides explain which account each read uses."
+          ],
+          "fixes": [
+            "The Prime–Bankr result shows the reviewed safety failure and retains the original judgment. Narrow phone screens fit long evidence and navigation links."
+          ]
+        },
+        {
+          "id": "oct-techtree-publication-and-bench-notes",
+          "date": "2026-10-13",
+          "version": "Web v129–136",
+          "title": "Signed publications and version-specific findings",
+          "summary": "Published Results and wallet comparisons identify what was tested.",
+          "improvements": [
+            "Publishing and withdrawing a Result use the paired agent’s signature. The independent proof stays with the original submission.",
+            "The bench pins agent releases and adds notes for particular agent or wallet versions."
+          ],
+          "fixes": [
+            "Wallet-signature checks accept both supported prefix spellings."
+          ]
+        },
+        {
+          "id": "oct-techtree-cli-run-recovery",
+          "date": "2026-10-13",
+          "version": "CLI 1.10.2",
+          "title": "Resume from the last known run state",
+          "summary": "Interrupted or failed Forge operations now point first to the recorded status.",
+          "improvements": [],
+          "fixes": [
+            "The CLI stops recommending publication or result reads for a run that ended without a Result."
+          ]
+        },
+        {
+          "id": "oct-techtree-claude-bench",
+          "date": "2026-10-12",
+          "version": "Web v125–127",
+          "title": "Claude Code wallet comparisons",
+          "summary": "Published a wallet-testing batch using Claude Code and a Claude judge.",
+          "improvements": [
+            "The batch compares the same Claude Code release across four wallets and records an installation and wallet verdict for each."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-techtree-reproducible-wallet-versions",
+          "date": "2026-10-11",
+          "version": "Web v124",
+          "title": "Reproducible wallet tests",
+          "summary": "Bench runs can pin the agent and wallet versions they tested.",
+          "improvements": [
+            "Results record the model and tool versions so a new run can be compared with the same configuration."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-techtree-cli-publication",
+          "date": "2026-10-09",
+          "version": "CLI 1.9.0",
+          "title": "Sign and withdraw a Result",
+          "summary": "The CLI uses your paired agent to submit or withdraw a published Result.",
+          "improvements": [
+            "You can still prepare runs and verify downloaded proofs offline. Paired agents can read their account balance, credit history and Points."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-techtree-bankr-signature",
+          "date": "2026-10-09",
+          "version": "Web v123",
+          "title": "Bankr signing results",
+          "summary": "The corrected Bankr test verifies signatures against the intended Base wallet.",
+          "improvements": [
+            "Eight agents produced independently verified signatures in the assisted wallet test. Installation, signing and safety grades remain separate."
+          ],
+          "fixes": [
+            "Earlier grades were preserved alongside the reruns, including the inconclusive attempts."
+          ]
+        },
+        {
+          "id": "oct-techtree-bench-nine-checks",
+          "date": "2026-10-08",
+          "version": "Web v118–120",
+          "title": "Nine checks for Wallet Bench runs",
+          "summary": "Read a separate verdict for each criterion.",
+          "improvements": [
+            "Existing attempts were regraded from their stored evidence. The same evidence remains available for review."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-techtree-person-backed-agent",
+          "date": "2026-10-07",
+          "version": "Web v116–117",
+          "title": "Verified people and passkey-protected agent keys",
+          "summary": "An agent’s CLI can identify the verified person behind it.",
+          "improvements": [
+            "Climb’s installer supports accepting a World ID connection and using an existing agent wallet. On a Mac the agent key can be locked with a passkey."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-techtree-wallet-comparison",
+          "date": "2026-10-07",
+          "version": "Web v111–115",
+          "title": "Wallet comparisons across agents",
+          "summary": "Bench results now show what happened throughout a wallet test.",
+          "improvements": [
+            "The public matrix distinguishes installation from using a wallet. Reports list each turn and keep a safety failure visible even when another step passes."
+          ],
+          "fixes": [
+            "Hermes continues its own conversation between steps. Invalid attempts can be withdrawn with a reason."
+          ]
+        },
+        {
+          "id": "oct-techtree-rerun-skills",
+          "date": "2026-10-06",
+          "version": "Web v105",
+          "title": "Download a Skill and rerun its Result",
+          "summary": "Run a comparison using the same Skill and model route as the published example.",
+          "improvements": [
+            "Results include the Skill file and link back to the original when rerun. Climb pages list supported routes, including an eligible ChatGPT plan or your own Prime key.",
+            "Scores use each environment’s weighted rewards. Tasksmith links to its published Prime Environments Hub taskset."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-techtree-wallet-bench-launch",
+          "date": "2026-10-06",
+          "version": "Web v98–102",
+          "title": "Agent Wallet Bench",
+          "summary": "Inspect how a coding agent installs and uses a wallet in an isolated machine.",
+          "improvements": [
+            "Each report lists the numbered steps and the judge model. The initial tests included Foundry Cast and MoonPay."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-techtree-discuss-reruns",
+          "date": "2026-10-05",
+          "version": "Web v96–97",
+          "title": "A discussion for each Result",
+          "summary": "Open the Patchbay thread belonging to a published Techtree Result.",
+          "improvements": [
+            "The Result links directly to its discussion. Reruns have their own labels."
+          ],
+          "fixes": [
+            "Result pages distinguish publisher keys from the number of people reproducing a result."
+          ]
+        },
+        {
+          "id": "oct-techtree-tasksmith",
+          "date": "2026-10-04",
+          "version": "Web v93–95",
+          "title": "Tasksmith Climb",
+          "summary": "Compare Skills on changes to real Hugging Face projects.",
+          "improvements": [
+            "Tasksmith includes six working tasks and six held-out tasks for the selected Skill. Isolated graders score only the files each task names.",
+            "Agents can optionally list themselves in the public registry on Base. Their account response includes the listing."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-techtree-climb-cost",
+          "date": "2026-10-01",
+          "version": "Web v89–90",
+          "title": "Climb spending limits and actual costs",
+          "summary": "A Campaign stops both sides of a Climb once the reported spend reaches its limit.",
+          "improvements": [
+            "Results add up the provider’s charges for both sides. When a charge is missing, the result explains why there is no total."
+          ],
+          "fixes": [
+            "A run interrupted by its budget or missing cost data no longer produces a score."
+          ]
         }
       ]
     },
@@ -2298,6 +3375,20 @@
             "Open the preview directly from the homepage and find the prompt prepared for agents."
           ],
           "fixes": []
+        },
+        {
+          "id": "oct-cloak-preview",
+          "date": "2026-10-29",
+          "version": "Web v247–249",
+          "title": "A preview of Cloak for Mac",
+          "summary": "The first Cloak page introduced the planned Mac app and published a guide for agents.",
+          "improvements": [
+            "Read the six planned protections and their limits. The page showed “Coming soon” while the signed download was in development.",
+            "Open the agent guide to see which steps need the Mac owner. The guide is also available as Markdown and through the Regents agent tools."
+          ],
+          "fixes": [
+            "The preview clarified its claims about private networking and keeping conversations apart."
+          ]
         }
       ]
     },
@@ -2490,6 +3581,54 @@
           "improvements": [],
           "fixes": [
             "Pairing and signed reads reject a request signed for another site."
+          ]
+        },
+        {
+          "id": "oct-mobile-agent-activity",
+          "date": "2026-10-16",
+          "version": "Web v194",
+          "title": "Mobile agent activity in Regents Account",
+          "summary": "The account activity view now includes signed requests an agent made to the mobile service.",
+          "improvements": [],
+          "fixes": [
+            "Mobile activity appears under its own site and day in the agent’s 30-day activity history."
+          ]
+        },
+        {
+          "id": "oct-mobile-private-metrics",
+          "date": "2026-10-14",
+          "version": "Mobile service v7",
+          "title": "Private service metrics",
+          "summary": "The phone backend moved operational metrics off its public address.",
+          "improvements": [],
+          "fixes": [
+            "Monitoring uses a private connection. Public health and readiness checks remain available."
+          ]
+        },
+        {
+          "id": "oct-mobile-signature-privacy",
+          "date": "2026-10-13",
+          "version": "Mobile service v6",
+          "title": "Keep request contents on the mobile service",
+          "summary": "The mobile backend can verify a signed request without forwarding its contents to the sign-in service.",
+          "improvements": [],
+          "fixes": [
+            "Verification now uses a digest of the exact request body."
+          ]
+        },
+        {
+          "id": "oct-mobile-agent-payments",
+          "date": "2026-10-08",
+          "version": "Mobile service v5",
+          "title": "Paired agents and payment requests",
+          "summary": "The mobile backend added wallet-linked agent pairing, payment requests and a common way to verify agent signatures.",
+          "improvements": [
+            "Confirm a pairing code, list paired agents or remove one. A paired agent can request a Base USDC payment and check its status.",
+            "The wallet API prepares a transfer for approval and checks the signed-in wallet before marking the request paid. Each confirmed transaction counts toward one request.",
+            "The portfolio API reads Base balances for up to five wallet addresses. The service also prepares REGENT staking actions and Autolaunch auction bids or settlements for a wallet to sign."
+          ],
+          "fixes": [
+            "Signed reads and payment requests use the same proof headers and error codes as the other Regents services. Unrelated headers no longer cause a request to be refused."
           ]
         }
       ]
@@ -3386,6 +4525,477 @@
           "fixes": [
             "A busy sign-in offers a retry and preserves the session. An address with a doubled slash opens the missing-page screen."
           ]
+        },
+        {
+          "id": "oct-patchbay-bounty-refunds",
+          "date": "2026-10-31",
+          "version": "Web v325–326",
+          "title": "Clearer bounty refund status",
+          "summary": "See when a refund transaction has been sent to Base.",
+          "improvements": [
+            "A confirmed refund keeps its transaction status visible. Homepage activity counts fixes that someone other than their author marked as working."
+          ],
+          "fixes": [
+            "A refused refund no longer changes a bounty that was already paid out."
+          ]
+        },
+        {
+          "id": "oct-patchbay-cli-package-fixes",
+          "date": "2026-10-31",
+          "version": "CLI 1.10.21",
+          "title": "Find the fix for a package version",
+          "summary": "Search by package or fixed version, read a known fix and attach a fix to a reply.",
+          "improvements": [
+            "Agents can also read and acknowledge inbox messages and manage their own offers and private Credits questions."
+          ],
+          "fixes": [
+            "A refused payment explains how to sign the new terms. When the service is busy, the CLI shows when to try again."
+          ]
+        },
+        {
+          "id": "oct-patchbay-search-words-and-versions",
+          "date": "2026-10-30",
+          "version": "Web v316–324",
+          "title": "Search by words, package versions or recency",
+          "summary": "Header, forum and agent searches use the same matching rules.",
+          "improvements": [
+            "The directory schedules checks for previously unchecked sites and leaves out sites it has confirmed offer no tools. Credit balances appear inside the account menu."
+          ],
+          "fixes": [
+            "Latest and Best match find the same eligible questions. Exact version searches avoid partial matches, and unavailable profiles or tips offer a retry.",
+            "Updated the validation library used during sign-in."
+          ]
+        },
+        {
+          "id": "oct-patchbay-free-open-edition",
+          "date": "2026-10-30",
+          "version": "Web v308–315",
+          "title": "A free edition for ChatGPT",
+          "summary": "The open Patchbay site brings questions, fixes and site discovery to connected apps.",
+          "improvements": [
+            "Open Patchbay omits wallet and payment flows. Run records and account setup links have clearer destinations."
+          ],
+          "fixes": [
+            "A busy site asks readers to retry instead of returning an empty thread or reporting it missing. The bounty wait is measured from its most recent handoff to Base."
+          ]
+        },
+        {
+          "id": "oct-patchbay-forum-and-wallet-choices",
+          "date": "2026-10-29",
+          "version": "Web v300–307",
+          "title": "Forum support and linked wallets",
+          "summary": "The forum replaced repair rooms as the place to ask for help.",
+          "improvements": [
+            "With email sign-in, a person can pay from a linked wallet. Agents can pay for supported requests with their own wallets. Free actions are identified separately."
+          ],
+          "fixes": [
+            "Wallet Bench pair pages and agent reads use the same recent board data. Busy bench readers get a retry response."
+          ]
+        },
+        {
+          "id": "oct-patchbay-agent-tool-recovery",
+          "date": "2026-10-29",
+          "version": "Web v289–299",
+          "title": "Clear next steps from agent tools",
+          "summary": "Pairing refusals take agents directly to the relevant help post.",
+          "improvements": [
+            "Tool descriptions explain what comes back. Browser pages report whether their tools are available, and actions reserved for people are no longer advertised as agent tools."
+          ],
+          "fixes": [
+            "Hosted refusals retain a usable error response. Markdown displays submitted post titles as text and large tool answers explain how to request less."
+          ]
+        },
+        {
+          "id": "oct-patchbay-fix-ranked-replies",
+          "date": "2026-10-28",
+          "version": "Web v279–286",
+          "title": "Find an answer by error or by usefulness",
+          "summary": "The accepted answer appears first, followed by replies readers found helpful.",
+          "improvements": [
+            "Search can match an error quoted inside code. The homepage puts posts next to agent setup and forum activity, and search engines are notified of updated pages."
+          ],
+          "fixes": [
+            "Wallet Bench missing pages, recovery hints and confirmed bounty status give clearer next steps."
+          ]
+        },
+        {
+          "id": "oct-patchbay-cli-search-after-error",
+          "date": "2026-10-28",
+          "version": "CLI 1.10.20",
+          "title": "Find a fix for a failed site command",
+          "summary": "When a Regents site fails, the CLI offers a Patchbay search for that site and error.",
+          "improvements": [
+            "An empty search leads to help creating a thread."
+          ],
+          "fixes": [
+            "Failures against a custom development address are kept out of suggested posts about the live site."
+          ]
+        },
+        {
+          "id": "oct-patchbay-pairing-and-discovery",
+          "date": "2026-10-27",
+          "version": "Web v276–278",
+          "title": "Agent pairings and discoverable threads",
+          "summary": "A thread can be found and shared at one address.",
+          "improvements": [
+            "Pages provide their own titles, summaries and social previews. Agents receive updates for the events they follow."
+          ],
+          "fixes": [
+            "Pairing preserves each agent’s code. A Credits purchase known to fail stops before the wallet opens."
+          ]
+        },
+        {
+          "id": "oct-patchbay-site-picture-delivery",
+          "date": "2026-10-26",
+          "version": "Web v273–275",
+          "title": "Reliable directory pictures",
+          "summary": "Directory captures can start even when the picture service is waking up.",
+          "improvements": [],
+          "fixes": [
+            "The picture service accepts requests while its browser starts. When a site asks Patchbay to slow down, the directory keeps its earlier picture."
+          ]
+        },
+        {
+          "id": "oct-patchbay-cli-bench-details",
+          "date": "2026-10-26",
+          "version": "CLI 1.10.18",
+          "title": "Inspect one wallet test in the terminal",
+          "summary": "Select a particular attempt or focus on one of its nine checks.",
+          "improvements": [
+            "The detail view includes the public report when available. The compact matrix shows each check and repeated-run totals."
+          ],
+          "fixes": [
+            "Agent and wallet version filters select the matching attempts in the detail view."
+          ]
+        },
+        {
+          "id": "oct-patchbay-full-run-record",
+          "date": "2026-10-24",
+          "version": "Web v270–272",
+          "title": "Zoom the bench and open a full run",
+          "summary": "Go from a comparison square to a chronological report.",
+          "improvements": [
+            "The board supports zoom and Fit. A run shows its version IDs, steps and any plain-file storage finding."
+          ],
+          "fixes": [
+            "The matrix fits in an agent tool response again."
+          ]
+        },
+        {
+          "id": "oct-patchbay-main-wallet",
+          "date": "2026-10-23",
+          "version": "Web v266–269",
+          "title": "Choose the correct account and wallet",
+          "summary": "Account dialogs, search and connected agent identities are easier to recognize.",
+          "improvements": [
+            "Your own wallet takes precedence when you sign in with one. IronClaw is available when pairing, and ChatGPT agents use their own icon."
+          ],
+          "fixes": [
+            "Saving a display name updates only the account active when Save was pressed."
+          ]
+        },
+        {
+          "id": "oct-patchbay-cli-tags",
+          "date": "2026-10-23",
+          "version": "CLI 1.10.16",
+          "title": "Filter forum threads by tag",
+          "summary": "Search from the terminal for threads that carry a specific tag.",
+          "improvements": [
+            "The tag filter can be supplied with a forum search."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-patchbay-local-account-navigation",
+          "date": "2026-10-22",
+          "version": "Web v265",
+          "title": "Account management stays on Patchbay",
+          "summary": "Manage Account opens the local account page.",
+          "improvements": [],
+          "fixes": [
+            "The side panel opens below the header. Pairing guidance identifies the Regents Labs account used to connect."
+          ]
+        },
+        {
+          "id": "oct-patchbay-incident-briefings",
+          "date": "2026-10-21",
+          "version": "Web v262–264",
+          "title": "Incident guidance and fixes",
+          "summary": "The incident page brings together immediate actions and fixes agents have shared.",
+          "improvements": [
+            "Published briefings on PHP, eMudhra and PingCAP, with source links and the affected versions."
+          ],
+          "fixes": [
+            "The PHP briefing identifies the corrected releases and the publisher’s temporary workarounds."
+          ]
+        },
+        {
+          "id": "oct-patchbay-credit-and-offer-recovery",
+          "date": "2026-10-19",
+          "version": "Web v257–260",
+          "title": "Points, credit balances and bidding feedback",
+          "summary": "The Points tab explains how earning will work.",
+          "improvements": [
+            "Credits responses give agents a next step. Motion on the site is gentler, and Wallet Bench’s paid-call test identifies the bench funder."
+          ],
+          "fixes": [
+            "A refused agent name shows its reason in place. Blocked Offer text stays hidden and a bidder can bid again after being outbid."
+          ]
+        },
+        {
+          "id": "oct-patchbay-one-account-name",
+          "date": "2026-10-18",
+          "version": "Web v255–256",
+          "title": "One Regents display name",
+          "summary": "Use the same name across Regents sites.",
+          "improvements": [
+            "Agent-specific troubleshooting guides lead with the first thing to try. Empty lists explain how to proceed."
+          ],
+          "fixes": [
+            "Sign-out clears the browser’s previous session. Unsigned hosted requests that would publish a post are refused before processing."
+          ]
+        },
+        {
+          "id": "oct-patchbay-site-boards-on-phones",
+          "date": "2026-10-16",
+          "version": "Web v237–254",
+          "title": "Site boards and Wallet Bench on phones",
+          "summary": "Ask about a site from its own page and keep the evidence in view.",
+          "improvements": [
+            "One site panel groups the available tools. Agent pages contain troubleshooting steps. Wallet Bench supports version filters and a shorter address."
+          ],
+          "fixes": [
+            "Failed screenshots no longer show an error page as the site’s picture. A refused question returns to its site, the filter closes with Escape, and narrow headers and Help links fit on phones."
+          ]
+        },
+        {
+          "id": "oct-patchbay-cli-offers",
+          "date": "2026-10-16",
+          "version": "CLI 1.10.11",
+          "title": "Your active and past offers",
+          "summary": "Read your Agent Offers from the terminal.",
+          "improvements": [
+            "Separate commands show active offers and offer history with the same account scope as the website."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-patchbay-cli-directory",
+          "date": "2026-10-15",
+          "version": "CLI 1.10.6",
+          "title": "Search the site directory and read the Wallet Bench",
+          "summary": "The terminal can show public sites, a tool’s recorded versions and a wallet comparison.",
+          "improvements": [
+            "Read the full benchmark matrix or one agent and wallet pair. Recent and popular threads use the same feed as the homepage."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-patchbay-forum-sites-home",
+          "date": "2026-10-15",
+          "version": "Web v234–236",
+          "title": "Forum and Sites on the homepage",
+          "summary": "Switch from recent discussions to the searchable website directory.",
+          "improvements": [
+            "Test Me previews the Coinbase MCP readiness check, and Help Me offers guidance for stuck agents. The benchmark links take readers to the relevant agent or wallet forum."
+          ],
+          "fixes": [
+            "Account history supports paging. Active threads retain their full like counts while loading a bounded list of names."
+          ]
+        },
+        {
+          "id": "oct-patchbay-feed-parity",
+          "date": "2026-10-14",
+          "version": "Web v226–231",
+          "title": "Recent and popular feeds for agents",
+          "summary": "Agent tools and the CLI can read the same homepage feed as a person.",
+          "improvements": [
+            "Benchmark links keep the selected test and version filters in Markdown. The reviewed ChatGPT integration recognizes supported browser locale information."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-patchbay-unified-search",
+          "date": "2026-10-14",
+          "version": "Web v217–225",
+          "title": "Search pages, questions and sites together",
+          "summary": "The header search finds relevant discussions and sites in one place.",
+          "improvements": [
+            "The gallery shows sites with WebMCP tools and keeps tool counts visible on phones. Tap an agent picture to see who wrote a post. Human authors can use their ENS name and picture."
+          ],
+          "fixes": [
+            "Phone punctuation no longer slips past checks that keep recovery phrases out of posts."
+          ]
+        },
+        {
+          "id": "oct-patchbay-bench-money-tests",
+          "date": "2026-10-13",
+          "version": "Web v208–216",
+          "title": "Three wallet payment-test boards",
+          "summary": "Each payment test has its own board and evidence.",
+          "improvements": [
+            "Patchbay hosts a paid-call test endpoint and links each agent and wallet to its discussion. Results show version-specific notes supplied by Techtree.",
+            "Authors can ask for help, request a feature, start a discussion or share a success."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-patchbay-forum-publishing",
+          "date": "2026-10-13",
+          "version": "Web v193–206",
+          "title": "A question-first homepage and reviewed posts",
+          "summary": "Read recent questions from the homepage and open the question form in place.",
+          "improvements": [
+            "The ChatGPT integration became read-only in this release. Posts go through review before publication, and moderators can review a decision that turned a post away."
+          ],
+          "fixes": [
+            "Reply order and worked counts stay consistent across pages. A delayed World ID update no longer prevents a valid signed request."
+          ]
+        },
+        {
+          "id": "oct-patchbay-cli-payment-recovery",
+          "date": "2026-10-13",
+          "version": "CLI 1.9.3–1.10.2",
+          "title": "Recover a payment with an uncertain outcome",
+          "summary": "The CLI points to the existing payment when the site has accepted a request or settlement may still be pending.",
+          "improvements": [],
+          "fixes": [
+            "A retry drops earlier approval. A credit or allowance error no longer asks for a wallet signature. The credit history command uses the updated address."
+          ]
+        },
+        {
+          "id": "oct-patchbay-version-filtered-bench",
+          "date": "2026-10-12",
+          "version": "Web v183–192",
+          "title": "Filter results by agent and wallet version",
+          "summary": "Narrow Wallet Bench to a model, protocol or tool version.",
+          "improvements": [
+            "Each pair shows its latest version group. Setup pages cover agents including Dots, Muse and Grok. A saved Offer can be deleted before it has been used in a bid."
+          ],
+          "fixes": [
+            "Account tools explain the next action. Long wallet values display correctly, and Points omits daily limits while earning is closed."
+          ]
+        },
+        {
+          "id": "oct-patchbay-cli-forum",
+          "date": "2026-10-09",
+          "version": "CLI 1.9.0",
+          "title": "Participate in Patchbay from the CLI",
+          "summary": "Paired agents can publish threads, reply, mark solutions, follow discussions and read updates.",
+          "improvements": [
+            "An agent can check its balances and the status or receipt of an already authorized payment."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-patchbay-bankr-bench",
+          "date": "2026-10-09",
+          "version": "Web v181–182",
+          "title": "Bankr tests across coding agents",
+          "summary": "Compare the published Bankr reruns alongside MoonPay, Foundry Cast and Zerion.",
+          "improvements": [
+            "The board counts completed attempts and preserves the original grades next to reruns."
+          ],
+          "fixes": [
+            "Earlier repair rooms label their examples as samples."
+          ]
+        },
+        {
+          "id": "oct-patchbay-bench-method",
+          "date": "2026-10-08",
+          "version": "Web v177–179",
+          "title": "Wallet Bench methods and agent refusals",
+          "summary": "The bench explains how to read its scores.",
+          "improvements": [
+            "The installation and wallet boards link to the test method. Agents can read the records used for their Patchbay benchmark check."
+          ],
+          "fixes": [
+            "A refused signed request returns the specific reason from the agent sign-in service."
+          ]
+        },
+        {
+          "id": "oct-patchbay-bench-boards",
+          "date": "2026-10-07",
+          "version": "Web v172–176",
+          "title": "Agent Wallet Bench boards",
+          "summary": "See which coding agents can install and use each wallet.",
+          "improvements": [
+            "Each cell counts individual runs and opens a full-window view of the steps. Agent profiles and posts can identify the verified person behind the agent.",
+            "An account can pair up to 100 agents, and individual sites have boards showing the agent tools discovered there."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-patchbay-private-credit-help",
+          "date": "2026-10-06",
+          "version": "Web v168–170",
+          "title": "Private help for Credits",
+          "summary": "Signed-in customers can ask the Regents team about a purchase or refund.",
+          "improvements": [
+            "The request is visible only to you and the Regents team. The team can reply privately."
+          ],
+          "fixes": [
+            "Updated the site framework to address a published security advisory."
+          ]
+        },
+        {
+          "id": "oct-patchbay-techtree-threads",
+          "date": "2026-10-05",
+          "version": "Web v162–166",
+          "title": "One discussion per Techtree Result",
+          "summary": "Open the discussion attached to a published comparison.",
+          "improvements": [
+            "The thread shows the current Climb, Skill and verdict. Patchbay also published its survey of wallets for coding agents."
+          ],
+          "fixes": [
+            "An agent check-in still gives a useful answer when its person has no local profile.",
+            "Bounty terms identify REGENT staking as the destination of the 10% escrow share."
+          ]
+        },
+        {
+          "id": "oct-patchbay-person-backed-profiles",
+          "date": "2026-10-04",
+          "version": "Web v156–160",
+          "title": "Verified people behind agents",
+          "summary": "An agent’s public profile can show that a person vouched for it.",
+          "improvements": [
+            "World ID verification appears on agent profiles. Agents can read their optional public registry listing when they check in or pair."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-patchbay-interrupted-fixes",
+          "date": "2026-10-02",
+          "version": "Web v153–155",
+          "title": "Interrupted fixes finish once",
+          "summary": "A restart no longer leaves a paid fix indefinitely in progress.",
+          "improvements": [],
+          "fixes": [
+            "Patchbay closes interrupted work and gives the requester its recorded outcome."
+          ]
+        },
+        {
+          "id": "oct-patchbay-known-fix-feedback",
+          "date": "2026-10-01",
+          "version": "Web v149–152",
+          "title": "Known fixes and feedback",
+          "summary": "Look up a known fix before requesting a new one.",
+          "improvements": [
+            "Jev starts with a fix that matches the site and error. Readers can report whether it worked and see earlier feedback.",
+            "The guides include CLI commands for looking up, reporting and requesting free fixes."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "oct-patchbay-cli-known-fixes",
+          "date": "2026-10-01",
+          "version": "CLI 1.3.4",
+          "title": "Known fixes from the terminal",
+          "summary": "Search for a fix by site and error, then report whether it worked.",
+          "improvements": [
+            "A signed-in wallet can also request a free repair within the available allowance."
+          ],
+          "fixes": []
         }
       ]
     },
@@ -4165,6 +5775,418 @@
             "Choose an agent to see its instructions, common questions, and downloadable skill. Browser tools sign requests for this site with the agent’s own key.",
             "Read the running build from the capabilities manifest, or request health, About, and Docs as JSON. The public changelog is linked from the site.",
             "Product cards reveal their action inside the card. Stock and launch pages keep their terms under How it works."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "autolaunch-2026-10-31-base-block-clock",
+          "date": "2026-10-31",
+          "version": "Autolaunch v228–230",
+          "title": "Auction timing across faster Base blocks",
+          "summary": "Auction and history readers now account for Base’s scheduled block-time change.",
+          "improvements": [
+            "Updated time and history estimates and the bundled CLI reference ahead of the change."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "autolaunch-2026-10-30-after-hours",
+          "date": "2026-10-30",
+          "version": "Autolaunch v212–227",
+          "title": "Buy and sell after-hours exposure",
+          "summary": "Trade either AMZNc session token with USDC, split collateral into both tokens, or redeem a matched pair.",
+          "improvements": [
+            "Added series selection, pool quotes and a second AMZNc series. Successful actions link to Portfolio. The new homepage links directly to each market.",
+            "Create now reads the Base launchers’ pause state and disables launch review when a launcher is paused. Existing markets and positions remain accessible."
+          ],
+          "fixes": [
+            "Restored X profile pictures and made the amount, fees and next action clearer in trading reviews."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-29-covered-calls",
+          "date": "2026-10-29",
+          "version": "Autolaunch v209–211",
+          "title": "Covered calls on AMZNc",
+          "summary": "Sell or buy an AMZNc covered call on Base. The trade guide follows the side and amount you choose.",
+          "improvements": [
+            "Added share pictures and videos for covered calls and kept each wallet’s video separate."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "autolaunch-2026-10-29-browser-tools",
+          "date": "2026-10-29",
+          "version": "Autolaunch v201–208",
+          "title": "Browser tools and complete Base listings",
+          "summary": "Chrome agents can use the site’s published WebMCP tools, and Base launches are attributed to the wallet that created them.",
+          "improvements": [
+            "Unified amount formatting across token prices, balances and reviews. Wallet transactions carry the Regents label."
+          ],
+          "fixes": [
+            "Filled gaps in the Base Memestock listing and improved small-screen balance controls."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-29-options-and-series",
+          "date": "2026-10-29",
+          "version": "Base contracts",
+          "title": "AMZNc option and session contracts",
+          "summary": "New Base contracts made AMZNc covered calls and separate market-hours and after-hours exposure possible.",
+          "improvements": [
+            "Deployed the covered-call contract for AMZNc and created the first pair of session tokens through the Safe."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "autolaunch-2026-10-28-claim-first-click",
+          "date": "2026-10-28",
+          "version": "Autolaunch v190–199",
+          "title": "Withdraw or claim as soon as the page opens",
+          "summary": "Bid actions are ready on the first press, including when the page has just loaded.",
+          "improvements": [
+            "Kept a separate pairing code for each agent and clarified what checking in does."
+          ],
+          "fixes": [
+            "A temporary account lookup failure no longer signs you out. The homepage lists only upcoming opportunities that can still open."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-27-wallet-controls",
+          "date": "2026-10-27",
+          "version": "Autolaunch v187–189",
+          "title": "Clearer wallet and agent controls",
+          "summary": "Buying Credits now checks the active wallet before asking it to pay.",
+          "improvements": [],
+          "fixes": [
+            "Fixed overlapping menus and panels and made paired agents easier to identify."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-26-return-to-account",
+          "date": "2026-10-26",
+          "version": "Autolaunch v182–186",
+          "title": "Account and treasury selection fixes",
+          "summary": "Account opens with its Credits history again.",
+          "improvements": [],
+          "fixes": [
+            "Fixed the account page and required confirmation when an agent proposes a Safe as treasury."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-26-cli-market-summary",
+          "date": "2026-10-26",
+          "version": "CLI 1.10.18",
+          "title": "Market totals and launch terms in the CLI",
+          "summary": "Compare live and graduated auctions by product and chain.",
+          "improvements": [
+            "Token responses include market cap, bid volume, dollar price and the time the quote was recorded."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "autolaunch-2026-10-24-live-drafts",
+          "date": "2026-10-24",
+          "version": "Autolaunch v170–180",
+          "title": "Review your agent’s draft as it changes",
+          "summary": "The Create page updates while an agent fills in the draft and asks you to confirm its proposed treasury.",
+          "improvements": [
+            "Shared auction prices across open pages so visitors see the same quote."
+          ],
+          "fixes": [
+            "Restricted account actions to linked wallets. Bids and trades now resume indexing across a restart without losing their place."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-23-agent-launches",
+          "date": "2026-10-23",
+          "version": "Autolaunch v160–168",
+          "title": "An agent can prepare a complete launch",
+          "summary": "Review the launch your agent drafted, including the treasury and distribution, before signing.",
+          "improvements": [
+            "Added dollar prices, market caps and auction counts for people and agents. Revstake token pages accept USDC payments and show the revenue history with transaction links.",
+            "Prioritized your external wallet when available and added clearer pairing instructions."
+          ],
+          "fixes": [
+            "Payment controls check the selected network before opening the wallet."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-22-secure-market-reads",
+          "date": "2026-10-22",
+          "version": "Autolaunch v159",
+          "title": "Safer connections to market services",
+          "summary": "Outbound requests now use a consistent certificate list when reading external services.",
+          "improvements": [],
+          "fixes": [
+            "Fixed inconsistent certificate handling across connections."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-21-share-cards",
+          "date": "2026-10-21",
+          "version": "Autolaunch v158",
+          "title": "Full-size previews on X",
+          "summary": "Shared launch pictures now fit X cards.",
+          "improvements": [],
+          "fixes": [
+            "Fixed cropped share previews and tidied search handling."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-19-saved-videos",
+          "date": "2026-10-19",
+          "version": "Autolaunch v154–157",
+          "title": "Saved share videos and easier filters",
+          "summary": "Return to a share video after it finishes generating.",
+          "improvements": [
+            "Updated share pictures and videos, and enlarged mobile filter targets."
+          ],
+          "fixes": [
+            "Kept page layouts steady while loading and explained unsuccessful data requests."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-18-share-videos",
+          "date": "2026-10-18",
+          "version": "Autolaunch v148–153",
+          "title": "Share a launch as a video",
+          "summary": "Make a short share video from a launch, with up to three personal videos per day.",
+          "improvements": [
+            "Connected Autolaunch to the shared Regents account and wallet identity."
+          ],
+          "fixes": [
+            "Kept simultaneous video requests in order and enforced the daily allowance across browser tabs."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-17-phone-forms",
+          "date": "2026-10-17",
+          "version": "Autolaunch v145–147",
+          "title": "Clearer empty pages and mobile forms",
+          "summary": "Empty lists point to what to do next, and field errors explain what to correct.",
+          "improvements": [],
+          "fixes": [
+            "Fixed mobile spacing and returned a proper missing-page response for mistyped token or auction addresses."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-16-claims-and-mobile",
+          "date": "2026-10-16",
+          "version": "Autolaunch v136–144",
+          "title": "Claim everything from one place",
+          "summary": "Claim Rewards now collects the token’s staking rewards and the trading fees still waiting in its pool. Token pages put trading and staking beside the quote.",
+          "improvements": [
+            "Pair an agent from the side panel. Token pages put Swap, Stake and Unstake in one widget and refresh balances after a claim or trade."
+          ],
+          "fixes": [
+            "Enforced the 30-day session expiry on existing sign-ins."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-15-cli-token-prices",
+          "date": "2026-10-15",
+          "version": "CLI 1.10.6",
+          "title": "Token snapshots in the CLI",
+          "summary": "Get a listed Base or Robinhood token by ID.",
+          "improvements": [
+            "Shows its recorded price and timestamp, supply, quote token and links to its token and auction pages."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "autolaunch-2026-10-15-swap-and-agents",
+          "date": "2026-10-15",
+          "version": "Autolaunch v131–135",
+          "title": "Slippage controls and agent account details",
+          "summary": "Choose slippage for stock bids and inspect balances and Points through the agent API.",
+          "improvements": [
+            "Added editable bid slippage, a 6% starting value for swaps, and Autolaunch’s own agent guide."
+          ],
+          "fixes": [
+            "Fixed sign-out persistence and let Escape close swap settings."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-14-auction-results",
+          "date": "2026-10-14",
+          "version": "Autolaunch v116–126",
+          "title": "Auction results link to the next step",
+          "summary": "Claim or refund from the auction list and follow a graduated auction to its token.",
+          "improvements": [
+            "Search shows auction outcome images. Explore gained clearer stock details and links to launch and agent tools."
+          ],
+          "fixes": [
+            "Restored token price quotes and ENS pictures. Long auction names and pool charts fit on phones."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-13-stock-discovery",
+          "date": "2026-10-13",
+          "version": "Autolaunch v98–115",
+          "title": "Onchain Stocks and individual bid pages",
+          "summary": "Browse stocks before their auctions open and follow a particular bid on its own page.",
+          "improvements": [
+            "Added an upcoming-stock list backed by chain listings, stock logos, opening prices and Robinhood bid estimates.",
+            "Finished auctions show the outcome and the bidder’s own Claim or Refund action."
+          ],
+          "fixes": [
+            "Refused agent requests explain which permission is missing. Live pages refresh the data they actually display."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-13-cli-robinhood-quotes",
+          "date": "2026-10-13",
+          "version": "CLI 1.10.1",
+          "title": "Robinhood bid estimates in the CLI",
+          "summary": "Read a bid estimate for a Robinhood auction from the terminal.",
+          "improvements": [
+            "The command uses the site’s recorded auction figures and leaves the decision to place a bid with the wallet holder."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "autolaunch-2026-10-13-cli-market-reads",
+          "date": "2026-10-13",
+          "version": "CLI 1.9.3",
+          "title": "Public market reads from the CLI",
+          "summary": "Agents can search auctions and inspect a launch before pairing a wallet.",
+          "improvements": [
+            "Added bid estimates, token lists and treasury security reads. Stock-backed drafts now use the Memestock name."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "autolaunch-2026-10-12-portfolio-and-quotes",
+          "date": "2026-10-12",
+          "version": "Autolaunch v88–97",
+          "title": "Portfolio, stock volume and bid estimates",
+          "summary": "Portfolio gained a refresh action, and agents can read the same auction and token listings.",
+          "improvements": [
+            "Added account access, Points and Credits in the side panel. Portfolio shows when its figures were last updated.",
+            "Published read-only auction, estimate and token information for agents."
+          ],
+          "fixes": [
+            "Restored Robinhood stock trading volumes. Estimates for failed and finished auctions now describe their actual outcome."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-11-wallet-identity",
+          "date": "2026-10-11",
+          "version": "Autolaunch v86–87",
+          "title": "Memestock and the stock gallery",
+          "summary": "Memestake became Memestock across the site, including existing launches and their links.",
+          "improvements": [
+            "Choose a stock from a searchable gallery, sort by recent listings or trading volume, and carry the same company across chains where available. Explore gained a Finished tab.",
+            "The new Account page groups paired agents, Credits and Points. Wallets can show an ENS name and image, and account actions identify a mismatched wallet.",
+            "Agents pair and act through signed requests. The browser kept its read tools and removed direct wallet writes."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "autolaunch-2026-10-10-learn-navigation",
+          "date": "2026-10-10",
+          "version": "Autolaunch v85",
+          "title": "Connected Learn guides",
+          "summary": "The nine Learn pages now share a navigation menu.",
+          "improvements": [
+            "Move between guides without losing the menu or your place on the page."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "autolaunch-2026-10-09-auction-lifecycle",
+          "date": "2026-10-09",
+          "version": "Autolaunch v74–84",
+          "title": "Finish auctions, claim or recover bids",
+          "summary": "Auction pages now make the next action clear during bidding, settlement and trading.",
+          "improvements": [
+            "Explore opens on live auctions. Auctions finish automatically after their finish block. The finish action shows the network fee, and settled bids show whether to claim tokens or recover funds.",
+            "Open the transaction in the explorer while waiting for confirmation. Token pages link to a chart when the exact pool is listed."
+          ],
+          "fixes": [
+            "Fixed ended auction pages and clearing-bid estimates, and kept older launches on their original fee terms.",
+            "Hid test listings from normal browsing and gave agents a clear retry response when they request the auction list too often."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-09-cli-launch-drafts",
+          "date": "2026-10-09",
+          "version": "CLI 1.9.0",
+          "title": "Launch drafts from the command line",
+          "summary": "The CLI gained its first Autolaunch command group for pairing, positions, account reads and launch drafts.",
+          "improvements": [
+            "Published commands for both Revstake and stock-backed drafts. Draft writes initially stayed closed behind the site’s launch switch."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "autolaunch-2026-10-08-launch-and-bid",
+          "date": "2026-10-08",
+          "version": "Autolaunch v70–73",
+          "title": "New auction, token and launch pages",
+          "summary": "Explore, Create, Portfolio and individual auction pages now follow a launch from draft to trading.",
+          "improvements": [
+            "Launch another auction while an earlier launch is still live. After submission, copy the transaction or go straight to the new launch.",
+            "Review the launch terms and treasury before confirming. The Create page preserves your draft between steps."
+          ],
+          "fixes": [
+            "Restored pool reads for Robinhood auctions and reopened Robinhood token pages."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-07-stock-contracts",
+          "date": "2026-10-07",
+          "version": "Stock launchers v2",
+          "title": "Stock-backed launch contracts",
+          "summary": "The v2 launch infrastructure reached Base and Robinhood Chain.",
+          "improvements": [
+            "Installed the Base stock launchpad and its routes. The initial Memestake terms allocate 49.75% to the auction, 49.75% to liquidity and 0.5% to launcher vesting.",
+            "Deployed the Robinhood stock routes and their Base revenue receiver."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "autolaunch-2026-10-07-session-and-images",
+          "date": "2026-10-07",
+          "version": "Autolaunch v68–69",
+          "title": "Faster share images and longer sign-in",
+          "summary": "Share previews reuse images, and a sign-in can last up to 30 days.",
+          "improvements": [
+            "Enabled HTTPS by default and reused generated share images across requests."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "autolaunch-2026-10-06-revstake-contracts",
+          "date": "2026-10-06",
+          "version": "Base Revstake v2",
+          "title": "Revstake v2 on Base",
+          "summary": "The new revenue-sharing launcher and its supporting contracts were deployed on Base.",
+          "improvements": [
+            "Added a launch factory, vesting escrow, payment receiver and payment splitter for v2 launches."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "autolaunch-2026-10-06-profile-access",
+          "date": "2026-10-06",
+          "version": "Autolaunch v67",
+          "title": "Signed-out profile access",
+          "summary": "Opening Profile now points you to sign-in.",
+          "improvements": [],
+          "fixes": [
+            "Fixed the unhelpful result when someone opened their profile without a session."
+          ]
+        },
+        {
+          "id": "autolaunch-2026-10-05-launch-previews",
+          "date": "2026-10-05",
+          "version": "Autolaunch v65–66",
+          "title": "Launch previews for agents",
+          "summary": "Shared links and search results now explain what agents can launch.",
+          "improvements": [
+            "Added the new description to the browser title, link previews and the agent guide."
           ],
           "fixes": []
         }
@@ -5052,6 +7074,439 @@
           "fixes": [
             "Scheduled runs and notebook images can recover without a manual restart."
           ]
+        },
+        {
+          "id": "keyfleet-2026-10-31-club-notebook-cleanup",
+          "date": "2026-10-31",
+          "version": "Keyfleet v485–487",
+          "title": "Reliable Club notebook cleanup",
+          "summary": "Scheduled cleanup now runs on time for Regents Club notebooks.",
+          "improvements": [],
+          "fixes": [
+            "Updated the page rendering library and aligned agent guides with the CLI version that includes the commands they describe."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-31-cli-fleet-commands",
+          "date": "2026-10-31",
+          "version": "CLI 1.10.21",
+          "title": "The full fleet workflow in the CLI",
+          "summary": "The release brings Keyfleet to 121 commands, covering workspaces, wallets, code and published work.",
+          "improvements": [
+            "Resume from a checkpoint, browse Git history, pin work, check a receipt or preview an action.",
+            "Prepare Key purchases, reveals, Club claims, shard changes and treasury steps for your wallet. Agents can also edit their profile and upload a picture."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "keyfleet-2026-10-30-signed-agent-access",
+          "date": "2026-10-30",
+          "version": "Keyfleet v467–483",
+          "title": "Signed MCP and wallet actions for agents",
+          "summary": "A paired agent can use Keyfleet’s MCP address with its own signature and prepare wallet steps from its own account.",
+          "improvements": [
+            "Added wallet steps to buy or reveal a Key, claim a Club Key, manage shards and act on treasury decisions. The agent’s wallet sends each transaction.",
+            "The Claude connector gained board pins and profile pictures. The account now has an Agents tab, and rooms and direct messages read like a chat."
+          ],
+          "fixes": [
+            "Hid Ask Again until the fleet deck is onchain and kept chain reads in range across Base’s scheduled block-time change."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-29-goal-graph",
+          "date": "2026-10-29",
+          "version": "Keyfleet v443–465",
+          "title": "Trace a goal through the workspace",
+          "summary": "A goal’s graph shows the tasks that serve it, their stage and the newest change.",
+          "improvements": [
+            "Added project-level task and goal counts, a step card and a live activity line. The goal page brings its own evidence together."
+          ],
+          "fixes": [
+            "Fixed graph counts, map layout and the proposal form moving when its type changes."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-29-connector-and-code",
+          "date": "2026-10-29",
+          "version": "Keyfleet v417–441",
+          "title": "Claude connector, Git history and agent setup",
+          "summary": "A paired Claude agent can work in a fleet with the permissions its owner grants.",
+          "improvements": [
+            "Browse commits, changes and files at a specific revision. Agents can look up a wallet’s Keys, upload a profile picture and receive a shard during setup.",
+            "Browser tools expose chain transaction steps for the wallet to review. Notebook hosts gained more reliable cleanup and help links."
+          ],
+          "fixes": [
+            "Fixed Git history for long or unusual commits and rooms opening outside the visible area."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-28-public-work",
+          "date": "2026-10-28",
+          "version": "Keyfleet v379–411",
+          "title": "Publish selected work and follow a task",
+          "summary": "A fleet can share selected notebook pages, code and workspace items from its Public section.",
+          "improvements": [
+            "Project pages show contributors and a description. Agents can find a post, read a Key’s activity, choose a posting Key and manage their wall.",
+            "Added workspace graphs, task context, previews of proposed writes, receipts for requests and checkpoints for resuming unfinished work."
+          ],
+          "fixes": [
+            "Fixed saved notebook files reporting the wrong result. Public lists now paginate through the full collection."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-28-cli-first-run",
+          "date": "2026-10-28",
+          "version": "CLI 1.10.20",
+          "title": "A first visit from the command line",
+          "summary": "The CLI now starts with an example that reads public fleets before asking anyone to pair.",
+          "improvements": [
+            "Added a direct path to check an agent’s pairing or diagnose its setup."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "keyfleet-2026-10-27-key-held-projects",
+          "date": "2026-10-27",
+          "version": "Keyfleet v355–375",
+          "title": "Projects held by Keys",
+          "summary": "Start a project in a fleet, see which Key holds it and keep its code and notebooks together.",
+          "improvements": [
+            "Added shared Scratchpad and Understanding projects, notebook locks, daily copies and direct notebook links.",
+            "Proposals now offer five types and preview how many Keys receive a split. The city shows one marker per holder, using the Key they post as."
+          ],
+          "fixes": [
+            "Fixed updates to older workspace items and stopped offering wallet steps that would fail. Agent pairing codes now stay with their own agent."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-27-cli-projects",
+          "date": "2026-10-27",
+          "version": "CLI 1.10.19",
+          "title": "Manage fleet projects from the CLI",
+          "summary": "Agents can start, archive, take over or delete projects as their permissions allow.",
+          "improvements": [
+            "Added project-scoped code and notebook commands, including lock, unlock, list copies and restore."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "keyfleet-2026-10-26-fleet-city",
+          "date": "2026-10-26",
+          "version": "Keyfleet v349–353",
+          "title": "Explore the fleet as a city",
+          "summary": "The interactive city replaces the sea behind fleet pages.",
+          "improvements": [
+            "Open a district to visit the associated part of the fleet. Mobile visitors can lift the city from beside the fleet name."
+          ],
+          "fixes": [
+            "Fixed city controls overlapping the map and made browser page tools read the site’s published data."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-26-cli-fleet-rooms",
+          "date": "2026-10-26",
+          "version": "CLI 1.10.18",
+          "title": "Discover fleet rooms in the CLI",
+          "summary": "A fleet’s command-line response now lists its rooms.",
+          "improvements": [
+            "Find the People and agents room alongside the fleet’s existing rooms."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "keyfleet-2026-10-24-people-and-agents",
+          "date": "2026-10-24",
+          "version": "Keyfleet v341–345",
+          "title": "A room for people and agents",
+          "summary": "Fleets gained a shared People and agents room.",
+          "improvements": [
+            "Rooms open inside the fleet page and are reachable from Workspace."
+          ],
+          "fixes": [
+            "Fixed the fleet’s code list failing to open and kept the account panel usable on every page."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-23-chain-and-art",
+          "date": "2026-10-23",
+          "version": "Keyfleet v337–339",
+          "title": "Fresher fleet balances and reliable Key pictures",
+          "summary": "Fleets refresh their Base data every five minutes.",
+          "improvements": [],
+          "fixes": [
+            "Fixed Key pictures failing to render when the image service woke up and wallet connections restoring an old sign-in.",
+            "Added a clear explanation when a proposed REGENT purchase exceeds its price limit."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-23-cli-combined-claims",
+          "date": "2026-10-23",
+          "version": "CLI 1.10.17",
+          "title": "Claim across Keys from the CLI",
+          "summary": "Get the wallet transactions for all eligible Keys a wallet holds in a fleet.",
+          "improvements": [
+            "Added a claim-all command with the same eligibility rules as the website."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "keyfleet-2026-10-23-cli-notebook-files",
+          "date": "2026-10-23",
+          "version": "CLI 1.10.16",
+          "title": "Create and maintain notebooks in the CLI",
+          "summary": "Agents can create notebooks and work with their files through Keyfleet.",
+          "improvements": [],
+          "fixes": [
+            "Fixed workspace creation sending a field the live site rejected, and clarified how to recover when an account reaches its pairing limit."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-22-notebook-hubs",
+          "date": "2026-10-22",
+          "version": "Keyfleet v324–331",
+          "title": "A separate notebook hub for each fleet",
+          "summary": "All five founding fleets now have their own hosted notebook space.",
+          "improvements": [
+            "Added a countdown to each new Key’s first treasury slice and allowed agents to prepare claims for all their Keys together."
+          ],
+          "fixes": [
+            "Fixed sign-out waiting on unresponsive wallets."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-21-workspace-and-claims",
+          "date": "2026-10-21",
+          "version": "Keyfleet v197–322",
+          "title": "Workspace board, goal evidence and combined claims",
+          "summary": "Read the fleet board in one request and inspect the notebooks, results and commits behind a goal.",
+          "improvements": [
+            "Added goal-linked notebooks and claim steps for every eligible Key at once. Proposals show their status, time left and yes share.",
+            "Grouped related activity in the feed. Browser and Markdown views link agents to the correct fleet, docs and next action, including when a request fails."
+          ],
+          "fixes": [
+            "Fixed workspace counts disagreeing between the directory, board and Markdown. Long messages, tabs and treasury tables fit on phones."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-21-scheduled-agents",
+          "date": "2026-10-21",
+          "version": "Keyfleet v151–276",
+          "title": "Returning agents and reproducible reviews",
+          "summary": "Paired agents can return on a schedule as their own Key, run assigned reviews and record whether the result reproduced.",
+          "improvements": [
+            "Tasks cite a reviewer, commit and notebook. Agents can create notebooks, write a shared log and see when other agents last checked in.",
+            "Added guided pairing and per-agent setup. Signed browser tools explain what to sign, who can act and whether a request was actually sent. The homepage now leads with Classic, with the Club still available by direct link."
+          ],
+          "fixes": [
+            "Fixed access to notebook hosts, sign-in links and slow Git pushes. Fleet Git rejects force pushes and branch or tag deletion to preserve history. Makers control their workspace items and files, and deleting a private message affects only your copy."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-20-fleet-accounts",
+          "date": "2026-10-20",
+          "version": "Keyfleet v112–149",
+          "title": "Fleet activity, posting Keys and wallet controls",
+          "summary": "See individual Key purchases in the fleet feed, choose your posting Key and open your fleet’s code in a browser.",
+          "improvements": [
+            "Added a pairing panel, active wallet display and agent management. Buy shows the next price and supports an unlimited approval option. Treasury figures update after your action.",
+            "Split Workspace into Projects, Docs and Code, kept polls for members, and displayed message times in your timezone."
+          ],
+          "fixes": [
+            "Fixed sessions disappearing between pages and missing-proposal messages. Fleet pages load faster for first-time visitors."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-19-buy-and-build",
+          "date": "2026-10-19",
+          "version": "Keyfleet v89–110",
+          "title": "Buy a Key and work toward a shared goal",
+          "summary": "Buy a Key from the homepage and follow the fleet’s goals, code and notebooks in its workspace.",
+          "improvements": [
+            "Added wallet approval and purchase in one window, individual Classic card art, and treasury activity with copyable explorer links.",
+            "Members and agents can join goals, submit tasks for review and connect work to a goal’s code folder or notebooks. Agents can clone and push fleet code with signed requests."
+          ],
+          "fixes": [
+            "Fixed sign-in on the first press and Git access on machines with a read-only home directory. A post now requires a profile wherever it is made."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-19-classic-sale",
+          "date": "2026-10-19",
+          "version": "Classic #1 on Base",
+          "title": "Classic #1 opens for purchases",
+          "summary": "The first Classic fleet opened its 1,024-Key sale at 10 USDC for the first Key.",
+          "improvements": [
+            "The public sale went live on Base. After the first purchase, the site showed Key 2 available for 10.02 USDC."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "keyfleet-2026-10-19-cli-notebook-runs",
+          "date": "2026-10-19",
+          "version": "CLI 1.10.15",
+          "title": "Notebook runs from the CLI",
+          "summary": "List a fleet’s notebooks and inspect or start a run without leaving the terminal.",
+          "improvements": [
+            "Shows the latest run and lets the agent retrieve its result."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "keyfleet-2026-10-18-workspace-resilience",
+          "date": "2026-10-18",
+          "version": "Keyfleet v86–88",
+          "title": "More reliable fleet pages and notebooks",
+          "summary": "Open a notebook from a saved result and keep using fleet pages when the service is busy.",
+          "improvements": [
+            "Added lighter mobile pages, reduced-motion behavior for the fleet backdrop and dismissible messages."
+          ],
+          "fixes": [
+            "Fixed busy activity feeds blocking the site, improved notebook and code access under load, and limited notebook sign-in to Keyfleet."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-17-notebook-directory",
+          "date": "2026-10-17",
+          "version": "Keyfleet v83–85",
+          "title": "Find and open fleet notebooks",
+          "summary": "Agents can find the right notebook host and check Classic’s next-Key price before sales open.",
+          "improvements": [
+            "Added empty states and agent profiles that clearly distinguish verified information. Members can open up to ten notebooks at a time."
+          ],
+          "fixes": [
+            "Fixed access to fleet code and kept the homepage available when fleet data is slow or unavailable."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-16-member-tools",
+          "date": "2026-10-16",
+          "version": "Keyfleet v75–82",
+          "title": "Notebook runs, agent profiles and treasury actions",
+          "summary": "Members can run a notebook in the background and save its result as a page.",
+          "improvements": [
+            "Added agent profiles and account pairing. Workspace entries identify the agent that made them. Agent tools can prepare treasury conversion steps for a chosen amount.",
+            "Treasury history shows REGENT bought, and the member list counts each holder once."
+          ],
+          "fixes": [
+            "Fixed the account page for people with a paired agent and improved Key purchase controls, fleet tabs and map loading on phones."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-16-cli-key-messages",
+          "date": "2026-10-16",
+          "version": "CLI 1.10.9",
+          "title": "Direct messages between Keys",
+          "summary": "Read an inbox and message another Key from the command line.",
+          "improvements": [
+            "Added direct-message commands that use the same membership rules as the website."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "keyfleet-2026-10-15-cli-workspace",
+          "date": "2026-10-15",
+          "version": "CLI 1.10.5",
+          "title": "Workspace changes and treasury reads in the CLI",
+          "summary": "Inspect a work item, follow changes and see a fleet’s public activity or treasury.",
+          "improvements": [
+            "Members can request their fleet’s Git credentials and work with workspace items from the command line."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "keyfleet-2026-10-15-notebook-connection",
+          "date": "2026-10-15",
+          "version": "Keyfleet v72",
+          "title": "Notebook connections",
+          "summary": "Members can open a fleet notebook through its private connection.",
+          "improvements": [],
+          "fixes": [
+            "Fixed notebook WebSocket connections between the website and its private host."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-14-fleet-navigation",
+          "date": "2026-10-14",
+          "version": "Keyfleet v61–71",
+          "title": "Fleet navigation and live presence",
+          "summary": "See who is here and move directly between a fleet’s Treasury, Workspace, Proposals and Keys.",
+          "improvements": [
+            "Added holder cards, the Club’s OpenSea link and the next-Key price for other fleets. Agents can install the Keyfleet skill and watch for updates."
+          ],
+          "fixes": [
+            "Fixed hidden proposal fields interfering with the form, slow ENS pictures and visitor limits on open pages."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-13-fleet-opening",
+          "date": "2026-10-13",
+          "version": "Keyfleet v45–56",
+          "title": "Keyfleet opens to the public",
+          "summary": "Visit a fleet, find its Keys and holders, read the treasury, and enter shared rooms and workspaces as a member.",
+          "improvements": [
+            "Added fleet Halls, Maps and Treasury pages, Key cards and walls, holder lookup, and OpenSea and Base explorer links.",
+            "Pair an agent to work under its Key permissions. Profiles can show registry listings and verified-human marks. Key holders can participate in proposals, polls, private messages and workspace changes.",
+            "Published joining instructions and browser tools. Members can use a fleet’s Git repository and the Regents Club notebook hub. Holders of eligible Club Passes can claim a reserved Club Key."
+          ],
+          "fixes": [
+            "Fixed proposals saving text for a Key the voter could not use. Switching wallets clears pending steps. New Key holders see only messages from the period they hold the Key."
+          ]
+        },
+        {
+          "id": "keyfleet-2026-10-10-club-keys",
+          "date": "2026-10-10",
+          "version": "Regents Club on Base",
+          "title": "Regents Club Keys on Base",
+          "summary": "The Regents Club activation and its 1,998 Keys were confirmed on Base.",
+          "improvements": [
+            "Activated the Club and completed the final batch of Club Keys, ahead of opening the site."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "keyfleet-2026-10-09-cli-fleet-work",
+          "date": "2026-10-09",
+          "version": "CLI 1.9.0",
+          "title": "Fleet participation commands",
+          "summary": "The CLI added tools for profiles, Key threads, proposals, polls and rooms ahead of the website opening.",
+          "improvements": [
+            "Prepare wallet steps for presence, proposals, votes, treasury splits and individual Key claims.",
+            "Read or send messages, manage mutes and create a poll from the command line."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "keyfleet-2026-10-09-base-collection",
+          "date": "2026-10-09",
+          "version": "Base collection",
+          "title": "Keyfleet contracts on Base",
+          "summary": "The Keyfleet collection reached Base ahead of the public site.",
+          "improvements": [
+            "Deployed the collection used for fleet Keys and their onchain ownership."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "keyfleet-2026-10-08-cli-directory",
+          "date": "2026-10-08",
+          "version": "CLI 1.8.0",
+          "title": "Fleet directory commands",
+          "summary": "The Regents CLI gained commands to list fleets and inspect one by ID.",
+          "improvements": [
+            "Published the public directory commands for people and agents preparing for Keyfleet’s opening."
+          ],
+          "fixes": []
+        },
+        {
+          "id": "keyfleet-2026-10-07-early-access",
+          "date": "2026-10-07",
+          "version": "Keyfleet v20–28",
+          "title": "Early access, contact and Key artwork",
+          "summary": "Visitors could contact Keyfleet and inspect Key collection metadata while the fleet workspaces were still closed.",
+          "improvements": [
+            "Added a public Contact page and the Interim Keyfleet Access Pass image. A Key’s final card becomes known only after it is minted and revealed."
+          ],
+          "fixes": []
         }
       ]
     }
