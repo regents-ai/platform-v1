@@ -11,7 +11,7 @@ defmodule Regents.Techtree.Factory.Order.DeliverPackage do
   use Ash.Resource.Change
 
   alias Regents.Account.Actors.System, as: SystemActor
-  alias Regents.Techtree.Factory.Order
+  alias Regents.Techtree.Factory.{Order, SkillsPromo}
   alias Regents.Techtree.Projects
   alias Regents.Techtree.Projects.Package
 
@@ -82,21 +82,27 @@ defmodule Regents.Techtree.Factory.Order.DeliverPackage do
 
   defp record_pilot_amount(changeset, order, project) do
     if Order.pilot?(order) do
-      diagnostic = order.diagnostic_fee_cents || 2000
-
-      refund =
-        if Regents.Techtree.Factory.Offer.accepted?(order.lane, project.verdict),
-          do: 0,
-          else: order.accepted_max_cents - diagnostic
+      price = final_price(changeset, order, project.verdict)
 
       changeset
-      |> Ash.Changeset.force_change_attribute(
-        :amount_due_cents,
-        order.accepted_max_cents - refund
-      )
-      |> Ash.Changeset.force_change_attribute(:refund_cents, refund)
+      |> Ash.Changeset.force_change_attribute(:amount_due_cents, price)
+      |> Ash.Changeset.force_change_attribute(:refund_cents, order.accepted_max_cents - price)
     else
       changeset
+    end
+  end
+
+  defp final_price(changeset, order, verdict) do
+    cond do
+      Order.skills_promo?(order) ->
+        cost = Ash.Changeset.get_argument(changeset, :actual_cost_cents)
+        SkillsPromo.final_price(order, verdict, cost)
+
+      Regents.Techtree.Factory.Offer.accepted?(order.lane, verdict) ->
+        order.accepted_max_cents
+
+      true ->
+        order.diagnostic_fee_cents || 2000
     end
   end
 

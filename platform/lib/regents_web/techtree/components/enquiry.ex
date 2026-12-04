@@ -47,7 +47,6 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
 
   @impl true
   def handle_event("validate", %{"enquiry" => params}, socket) do
-    params = service_params(socket.assigns.service, params)
     {:noreply, assign(socket, :form, AshPhoenix.Form.validate(socket.assigns.form, params))}
   end
 
@@ -58,8 +57,6 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
     do: {:noreply, assign(socket, :sent?, true)}
 
   def handle_event("send", %{"enquiry" => params}, socket) do
-    params = service_params(socket.assigns.service, params)
-
     case AshPhoenix.Form.submit(socket.assigns.form, params: params) do
       {:ok, _enquiry} ->
         {:noreply, assign(socket, :sent?, true)}
@@ -71,9 +68,6 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
          |> push_event("enquiry-refused", %{id: "#{socket.assigns.id}-form"})}
     end
   end
-
-  defp service_params(:skills, params), do: Map.put(params, "service", "skills")
-  defp service_params(_service, params), do: params
 
   defp new_form(assigns) do
     Enquiries.form_to_send_enquiry(
@@ -91,13 +85,7 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
   def render(assigns) do
     ~H"""
     <section id={@id} class="mk-enquiry" aria-labelledby={"#{@id}-title"}>
-      <h3 id={"#{@id}-title"} class="mk-enquiry__title">
-        {if @service == :skills, do: "Skills pilot request", else: "Inquiry"}
-      </h3>
-      <p :if={@service == :skills && !@sent?}>
-        Free to request. The pilot costs up to 149 USDC. You get 129 USDC back if the
-        report shows no verified improvement, or a full refund if we can’t deliver a valid report.
-      </p>
+      <h3 id={"#{@id}-title"} class="mk-enquiry__title">Inquiry</h3>
       <div
         :if={@sent?}
         id={"#{@id}-sent"}
@@ -108,13 +96,7 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
         <p class="mk-enquiry__done">
           <Regent.Icons.icon name="circle-check" /> Sent
         </p>
-        <p :if={@service == :skills}>
-          We’ll email you, usually within two working days, to agree on the test and share your
-          private order link.
-        </p>
-        <p :if={@service != :skills}>
-          Thank you. We reply by email, usually within two working days.
-        </p>
+        <p>Thank you. We reply by email, usually within two working days.</p>
         <p class="mk-enquiry__more">
           To add anything, write to <a href="mailto:build@regents.sh">build@regents.sh</a>.
         </p>
@@ -151,7 +133,7 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
         <Primitives.field
           :let={field}
           id={"#{@id}-email"}
-          label={if @service == :skills, do: "Email", else: "Work email"}
+          label="Work email"
           errors={FormErrors.messages(@form[:email])}
         >
           <input
@@ -171,7 +153,7 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
         <Primitives.field
           :let={field}
           id={"#{@id}-company"}
-          label={if @service == :skills, do: "Company or project", else: "Company"}
+          label="Company"
           errors={FormErrors.messages(@form[:company])}
         >
           <input
@@ -186,10 +168,8 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
             aria-describedby={field.described_by}
           />
         </Primitives.field>
-        <input :if={@service == :skills} type="hidden" name={@form[:service].name} value="skills" />
         <Primitives.field
           :let={field}
-          :if={@service != :skills}
           id={"#{@id}-service"}
           label="Service"
           errors={FormErrors.messages(@form[:service])}
@@ -209,7 +189,7 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
         <Primitives.field
           :let={field}
           id={"#{@id}-goal"}
-          label={if @service == :skills, do: "What should your Skill do better?", else: "Goal"}
+          label="Goal"
           class="mk-enquiry__wide"
           errors={FormErrors.messages(@form[:goal])}
         >
@@ -224,12 +204,8 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
             aria-describedby={field.described_by}
           >{@form[:goal].value}</textarea>
           <:hint>
-            <%= if @service == :skills do %>
-              Tell us what a good result looks like. We’ll request files privately.
-            <% else %>
-              Describe the repeated workflow, your current model, rough volume/cost, and whether you
-              already have examples or an eval.
-            <% end %>
+            Describe the repeated workflow, your current model, rough volume/cost, and whether you
+            already have examples or an eval.
           </:hint>
         </Primitives.field>
         <div hidden>
@@ -244,7 +220,7 @@ defmodule RegentsWeb.Techtree.Components.Enquiry do
           {refusal}
         </Primitives.notice>
         <Primitives.button type="submit" class="mk-enquiry__send" phx-disable-with="Sending…">
-          {if @service == :skills, do: "Send pilot request", else: "Send"}
+          Send
         </Primitives.button>
       </.form>
     </section>

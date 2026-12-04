@@ -1,7 +1,9 @@
 defmodule RegentsWeb.Techtree.ServiceLive do
   @moduledoc """
   One service's page, from its entry in `RegentsWeb.Techtree.Services`: Skills, Evals,
-  Environments and Models under `/techtree/services/<service>`, each with its process
+  Environments and Models under `/techtree/services/<service>`. Skills opens with
+  the at-cost upload and published comparisons, then the same sections as the
+  others under its own card terms. The services show their process
   as numbered steps (a step that runs something carries its status, Tested or
   Planned, beside its name, and one line says what the two words mean), what
   the customer receives, the open-source tools for the project grouped by
@@ -17,15 +19,18 @@ defmodule RegentsWeb.Techtree.ServiceLive do
   its limits and the library it is built on.
 
   Every page ends on Contact: booking a call (`RegentsWeb.Techtree.Components.BookCall`)
-  and an email. Evals, Environments and Models use those two options.
+  and an email. Skills, Evals, Environments and Models use those two options.
   """
 
   use RegentsWeb, :live_view
 
-  alias RegentsWeb.Techtree.Layouts
+  alias Regent.Primitives
+  alias RegentsWeb.Account.Identity
+  alias RegentsWeb.Techtree.{Layouts, Outage}
 
   import RegentsWeb.Techtree.Components.Marketing, only: [field: 1, opening: 1]
 
+  alias Regents.Techtree.Factory
   alias Regents.Techtree.Factory.Order
   alias Regents.Techtree.Train.Comparisons
   alias RegentsWeb.Techtree.Components.{BookCall, Enquiry, SwarmVerifyPlayground}
@@ -33,42 +38,109 @@ defmodule RegentsWeb.Techtree.ServiceLive do
 
   @quoted "Contact us for a managed project quote."
   @tools_line "Open-source libraries and hosted services for your project, each named with its maker."
-  @skills_pilot_price "Free to request. If you go ahead, you pay up to 149 USDC. " <>
-                        "You get 129 USDC back if the report shows no verified improvement. " <>
-                        "If we can’t deliver a valid report, you get a full refund."
+  @skills_title "Improve a Skill"
+  @skills_line "We test your Skill, try improvements, and send you a report you can rerun."
+  @skills_promo "For this promotion, you pay only our cost."
+  @skills_upload "Upload your Skill and test cases in one .tar.gz file, up to 5 MB."
+  @skills_quote "See your maximum price before paying by card through Stripe."
+  @skills_outcome "If the test shows no improvement, we recommend keeping your original Skill. You still get the test and the report."
 
   @impl true
   def mount(_params, session, socket) do
     service = Services.fetch!(socket.assigns.live_action)
 
-    {:ok,
-     assign(socket,
-       page_title: service.name,
-       client_key: session["client_tag"],
-       service: service,
-       mailto: mailto(service),
-       quoted: @quoted,
-       skills_pilot_price: @skills_pilot_price,
-       tools_line: @tools_line,
-       comparisons: Comparisons.list(),
-       status_line: Services.status_line(),
-       terms: Services.terms()
-     )}
+    socket =
+      assign(socket,
+        page_title: service.name,
+        client_key: session["client_tag"],
+        service: service,
+        mailto: mailto(service),
+        quoted: @quoted,
+        tools_line: @tools_line,
+        comparisons: Comparisons.list(),
+        status_line: Services.status_line(),
+        terms: Services.terms()
+      )
+
+    socket =
+      if service.id == :skills do
+        socket
+        |> assign(
+          page_title: @skills_title,
+          skills_title: @skills_title,
+          skills_line: @skills_line,
+          skills_promo: @skills_promo,
+          skills_upload: @skills_upload,
+          skills_quote: @skills_quote,
+          skills_outcome: @skills_outcome,
+          terms: skills_terms(),
+          skills_request_id: Ecto.UUID.generate(),
+          skills_upload_error: nil
+        )
+        |> allow_upload(:skills_materials,
+          accept: [".gz"],
+          max_entries: 1,
+          max_file_size: 5_242_880
+        )
+      else
+        socket
+      end
+
+    {:ok, socket}
   end
 
-  defp request_anchor(:skills) do
-    if Regents.read_only?(), do: "#contact", else: "#service-enquiry-skills"
+  @impl true
+  def handle_event("skills_upload_change", _, %{assigns: %{live_action: :skills}} = socket),
+    do: {:noreply, assign(socket, :skills_upload_error, nil)}
+
+  def handle_event(
+        "skills_upload_remove",
+        %{"ref" => ref},
+        %{assigns: %{live_action: :skills}} = socket
+      ),
+      do: {:noreply, cancel_upload(socket, :skills_materials, ref)}
+
+  def handle_event("submit_skills_materials", _, %{assigns: %{live_action: :skills}} = socket) do
+    with false <- Regents.read_only?(),
+         actor when not is_nil(actor) <- Identity.human_actor(socket),
+         {[entry], []} <- uploaded_entries(socket, :skills_materials),
+         {:ok, {:ok, order}} <-
+           Outage.read(fn ->
+             consume_uploaded_entry(socket, entry, &open_skills_promo(&1, socket, actor))
+           end) do
+      {:noreply, push_navigate(socket, to: ~p"/techtree/account/orders/#{order.id}")}
+    else
+      {:ok, {:error, error}} ->
+        message = Order.format_error(error, "Check the archive and try again.")
+        {:noreply, assign(socket, :skills_upload_error, message)}
+
+      :database_down ->
+        {:noreply, assign(socket, :skills_upload_error, "Upload unavailable. Try again shortly.")}
+
+      _ ->
+        {:noreply,
+         assign(socket, :skills_upload_error, "Sign in and choose a .tar.gz file to upload.")}
+    end
   end
 
-  defp request_label(:skills), do: "Request the $149 Skills pilot"
+  def handle_event(_event, _params, socket), do: {:noreply, socket}
 
-  defp request_link(:skills),
-    do: "[#{request_label(:skills)}](/techtree/services/skills#{request_anchor(:skills)})"
+  # LiveView supplies this temporary path after enforcing the upload limit.
+  # sobelow_skip ["Traversal.FileModule"]
+  defp open_skills_promo(%{path: path}, socket, actor) do
+    result =
+      with {:ok, bytes} <- File.read(path) do
+        Factory.open_skills_promo(
+          %{request_id: socket.assigns.skills_request_id, material_archive: bytes},
+          actor: actor
+        )
+      end
+
+    {:ok, result}
+  end
 
   defp request_link(id),
     do: "[Contact us](/techtree/services/#{id}#contact)"
-
-  defp factory_offer(:skills), do: Order.pilot_terms()
 
   defp factory_offer(lane) do
     standard = Services.factory_price(lane)
@@ -95,6 +167,31 @@ defmodule RegentsWeb.Techtree.ServiceLive do
 
   @doc "A service's page as Markdown: the same words, with the call and the email."
   @spec markdown(atom()) :: String.t()
+  def markdown(:skills) do
+    comparisons =
+      Enum.map_join(Comparisons.list(), "\n", fn comparison ->
+        "- [#{comparison.skill.name}](#{comparison_path(comparison)}). #{comparison_summary(comparison)}"
+      end)
+
+    head = """
+    # #{@skills_title}
+
+    #{@skills_line} #{@skills_promo}
+
+    ## Your Skill
+
+    #{@skills_upload} #{@skills_quote} #{@skills_outcome}
+
+    [Upload a Skill](/techtree/services/skills#service-enquiry-skills)
+
+    ## Past experiments
+
+    #{comparisons}
+    """
+
+    head <> "\n" <> body_markdown(Services.fetch!(:skills), "Terms", skills_terms())
+  end
+
   def markdown(:forecasting) do
     service = Services.forecasting()
 
@@ -208,20 +305,34 @@ defmodule RegentsWeb.Techtree.ServiceLive do
   def markdown(id) do
     service = Services.fetch!(id)
 
+    """
+    # #{service.name}
+
+    #{service.promise}
+
+    ## Pricing
+
+    #{factory_offer(id)}
+
+    #{request_link(id)}.
+
+    #{@quoted}
+
+    #{body_markdown(service, "Managed service terms", Services.terms())}\
+    """
+  end
+
+  # Everything under a service's opening: what the customer receives, where it
+  # fits, how the work runs, the tools, the terms and the contact.
+  defp body_markdown(service, terms_title, terms) do
     [
-      "# #{service.name}\n\n#{service.promise}",
-      if(id == :skills, do: request_link(:skills) <> ". A call is optional."),
-      if(id == :skills, do: @skills_pilot_price),
-      if(id != :skills, do: "## Pricing\n\n#{factory_offer(id)}\n\n#{request_link(id)}."),
-      if(id != :skills, do: @quoted),
       "## Deliverables\n\n#{list(service.receive)}",
       fit_markdown(service[:fit]),
+      "## #{terms_title}\n\n#{list(terms)}",
       "## Methods\n\n#{Services.status_line()}\n\n#{steps_markdown(service.steps)}",
       service[:more],
       comparisons_markdown(service[:comparisons]),
       "## Tools\n\n#{@tools_line}\n\n#{tools_markdown(service.tools)}",
-      if(id == :skills, do: "## Pilot terms\n\n#{factory_offer(:skills)}"),
-      "## Managed service terms\n\n#{list(Services.terms())}",
       notes_markdown(service.notes),
       "## Contact\n\n#{service.call} #{BookCall.markdown(mailto(service))}"
     ]
@@ -229,6 +340,9 @@ defmodule RegentsWeb.Techtree.ServiceLive do
     |> Enum.join("\n\n")
     |> Kernel.<>("\n")
   end
+
+  # The card promotion's terms, the result a customer may get, and who owns the work.
+  defp skills_terms, do: [Factory.skills_promo_terms(), @skills_outcome, Services.ownership()]
 
   defp steps_markdown(steps) do
     steps
@@ -306,10 +420,6 @@ defmodule RegentsWeb.Techtree.ServiceLive do
 
   defp mailto(service),
     do: "mailto:build@regents.sh?" <> URI.encode_query([subject: service.name], :rfc3986)
-
-  # The playground runs entirely in the browser.
-  @impl true
-  def handle_event(_event, _params, socket), do: {:noreply, socket}
 
   @impl true
   def render(%{live_action: :forecasting} = assigns) do
@@ -505,6 +615,134 @@ defmodule RegentsWeb.Techtree.ServiceLive do
     """
   end
 
+  def render(%{live_action: :skills} = assigns) do
+    assigns = assign(assigns, signed_in?: Identity.authenticated?(assigns.access_context))
+
+    ~H"""
+    <Layouts.page wide flush>
+      <.opening
+        eyebrow="Techtree"
+        title={@skills_title}
+        line={@skills_line}
+        more={@skills_promo}
+        service="skills"
+        icon={@service.icon}
+        rise={false}
+        book_call={false}
+      >
+        <:actions>
+          <a class="rg-button rg-button--primary" href="#service-enquiry-skills">Upload a Skill</a>
+          <a class="rg-button rg-button--secondary" href="#skill-experiments">See results</a>
+        </:actions>
+      </.opening>
+
+      <section
+        id="service-enquiry-skills"
+        class="mk-section skills-promo"
+        aria-labelledby="skills-upload-title"
+      >
+        <header class="mk-section__head">
+          <h2 id="skills-upload-title">Your Skill</h2>
+          <p>{@skills_quote}</p>
+          <p>{@skills_outcome}</p>
+        </header>
+
+        <div :if={Regents.read_only?()} class="skills-promo__upload">
+          <p>Uploads are temporarily unavailable.</p>
+        </div>
+
+        <div :if={!Regents.read_only?() and !@signed_in?} class="skills-promo__upload">
+          <p>{@skills_upload}</p>
+          <Primitives.button type="button" data-account-target="sign-in">Sign in to upload</Primitives.button>
+        </div>
+
+        <form
+          :if={!Regents.read_only?() and @signed_in?}
+          id="skills-promo-upload"
+          class="skills-promo__upload"
+          phx-change="skills_upload_change"
+          phx-submit="submit_skills_materials"
+          phx-drop-target={@uploads.skills_materials.ref}
+        >
+          <label for={@uploads.skills_materials.ref} class="skills-promo__label">Skill and test cases</label>
+          <p id="skills-promo-upload-help">{@skills_upload}</p>
+          <.live_file_input
+            upload={@uploads.skills_materials}
+            aria-describedby="skills-promo-upload-help"
+          />
+          <p :for={error <- upload_errors(@uploads.skills_materials)} role="alert">
+            {skills_upload_message(error)}
+          </p>
+          <div :for={entry <- @uploads.skills_materials.entries} class="skills-promo__entry">
+            <p :for={error <- upload_errors(@uploads.skills_materials, entry)} role="alert">
+              {skills_upload_message(error)}
+            </p>
+            <Primitives.button
+              type="button"
+              variant="secondary"
+              phx-click="skills_upload_remove"
+              phx-value-ref={entry.ref}
+            >
+              Remove file
+            </Primitives.button>
+          </div>
+          <Primitives.notice :if={@skills_upload_error} tone="warning">
+            {@skills_upload_error}
+          </Primitives.notice>
+          <details>
+            <summary>Archive contents</summary>
+            <p>
+              Place <code>SKILL.md</code>
+              beside <code>cases/</code>. Include at least three JSON cases with <code>prompt</code>, <code>answer</code>, and
+              <code>wrong</code>
+              text.
+            </p>
+          </details>
+          <Primitives.button
+            type="submit"
+            disabled={@uploads.skills_materials.entries == []}
+            phx-disable-with="Uploading…"
+          >
+            Send files
+          </Primitives.button>
+        </form>
+      </section>
+
+      <section
+        id="skill-experiments"
+        class="mk-section skills-promo"
+        aria-labelledby="skill-experiments-title"
+      >
+        <header class="mk-section__head">
+          <h2 id="skill-experiments-title">Past experiments</h2>
+          <p>Original and revised Skills on the same held-out tests.</p>
+        </header>
+
+        <ul class="skills-promo__results">
+          <li :for={comparison <- @comparisons}>
+            <.link navigate={comparison_path(comparison)}>
+              <strong>{comparison.skill.name}</strong>
+              <span>{comparison_summary(comparison)}</span>
+              <Regent.Icons.icon name="arrow-up-right" />
+            </.link>
+          </li>
+        </ul>
+      </section>
+
+      <.body
+        service={@service}
+        terms_title="Terms"
+        terms={@terms}
+        status_line={@status_line}
+        tools_line={@tools_line}
+        comparisons={@comparisons}
+        mailto={@mailto}
+        client_key={@client_key}
+      />
+    </Layouts.page>
+    """
+  end
+
   def render(assigns) do
     ~H"""
     <Layouts.page wide flush>
@@ -517,21 +755,11 @@ defmodule RegentsWeb.Techtree.ServiceLive do
         book_call={false}
       >
         <:actions>
-          <a
-            :if={@service.id == :skills}
-            class="rg-button rg-button--primary"
-            href={request_anchor(:skills)}
-          >
-            {request_label(:skills)}
-          </a>
-          <BookCall.book_call variant={if @service.id == :skills, do: :secondary, else: :primary} />
+          <BookCall.book_call />
           <a
             class={[
               "rg-button",
-              if(@service.id != :skills and is_nil(BookCall.address()),
-                do: "rg-button--primary",
-                else: "rg-button--secondary"
-              )
+              if(is_nil(BookCall.address()), do: "rg-button--primary", else: "rg-button--secondary")
             ]}
             href={@mailto}
           >
@@ -539,118 +767,133 @@ defmodule RegentsWeb.Techtree.ServiceLive do
           </a>
         </:actions>
         <div class="mk-opening__price" data-entrance-part>
-          <p>
-            {if @service.id == :skills, do: @skills_pilot_price, else: factory_offer(@service.id)}
-          </p>
-          <p :if={@service.id != :skills}>{@quoted}</p>
+          <p>{factory_offer(@service.id)}</p>
+          <p>{@quoted}</p>
         </div>
       </.opening>
 
-      <section id="receive" class="mk-section mk-split" aria-labelledby="receive-title">
-        <header class="mk-section__head">
-          <h2 id="receive-title">Deliverables</h2>
-        </header>
-        <ul class="mk-status mk-status--prose mk-status--checks">
-          <li :for={item <- @service.receive}>
-            <Regent.Icons.icon name="check" class="mk-status__check" />
-            <span>{item}</span>
-          </li>
-        </ul>
-      </section>
-
-      <section
-        :if={@service[:fit]}
-        id="scope"
-        class="mk-section"
-        aria-labelledby="scope-title"
-      >
-        <header class="mk-section__head">
-          <h2 id="scope-title">Scope</h2>
-          <p>Where this service fits cleanly — and what we will tell you not to buy.</p>
-        </header>
-        <div class="mk-offer">
-          <section id="scope-best" aria-labelledby="scope-best-title">
-            <h3 id="scope-best-title">Best fit</h3>
-            <ul>
-              <li :for={item <- @service.fit.best}>{item}</li>
-            </ul>
-          </section>
-          <section id="scope-out" aria-labelledby="scope-out-title">
-            <h3 id="scope-out-title">Out of scope</h3>
-            <ul>
-              <li :for={item <- @service.fit.not_fit}>{item}</li>
-            </ul>
-          </section>
-        </div>
-      </section>
-
-      <section id="terms" class="mk-section mk-split" aria-labelledby="terms-title">
-        <header class="mk-section__head">
-          <h2 id="terms-title">
-            Managed service terms
-          </h2>
-        </header>
-        <ul class="mk-status mk-status--prose">
-          <li :for={term <- @terms}>{term}</li>
-        </ul>
-      </section>
-
-      <section id="process" class="mk-section" aria-label="Methods and terms">
-        <Regent.Primitives.disclosure id="service-methods" summary="Methods" phx-update="ignore">
-          <p :if={@service[:more]}>{@service.more}</p>
-          <p>{@status_line}</p>
-          <.steps steps={@service.steps} />
-
-          <section
-            :if={@service[:comparisons]}
-            id="comparisons"
-            class="mk-section"
-            aria-labelledby="comparisons-title"
-          >
-            <header class="mk-section__head">
-              <h2 id="comparisons-title">Comparisons</h2>
-              <p>{@service.comparisons.line}</p>
-            </header>
-            <div class="mk-offer">
-              <section
-                :for={item <- @service.comparisons.items}
-                id={"comparison-#{String.downcase(item.name)}"}
-                aria-labelledby={"comparison-#{String.downcase(item.name)}-title"}
-              >
-                <h3 id={"comparison-#{String.downcase(item.name)}-title"}>{item.name}</h3>
-                <p class="mk-offer__question">{item.question}</p>
-                <p>{item.answer}</p>
-              </section>
-            </div>
-          </section>
-
-          <.tools tools={@service.tools} line={@tools_line} comparisons={@comparisons} />
-
-          <section
-            :if={@service.notes != []}
-            id="notes"
-            class="mk-section mk-split"
-            aria-labelledby="notes-title"
-          >
-            <header class="mk-section__head">
-              <h2 id="notes-title">Notes</h2>
-            </header>
-            <ul class="mk-status mk-status--prose">
-              <li :for={note <- @service.notes}><.words words={note} /></li>
-            </ul>
-          </section>
-        </Regent.Primitives.disclosure>
-        <Regent.Primitives.disclosure
-          :if={@service.id == :skills}
-          id="pilot-terms"
-          summary="Full pilot terms"
-        >
-          <p>{factory_offer(:skills)}</p>
-        </Regent.Primitives.disclosure>
-      </section>
-
-      <.contact service={@service} mailto={@mailto} client_key={@client_key} />
+      <.body
+        service={@service}
+        terms_title="Managed service terms"
+        terms={@terms}
+        status_line={@status_line}
+        tools_line={@tools_line}
+        comparisons={@comparisons}
+        mailto={@mailto}
+        client_key={@client_key}
+      />
     </Layouts.page>
+    """
+  end
+
+  attr :service, :map, required: true
+  attr :terms_title, :string, required: true
+  attr :terms, :list, required: true
+  attr :status_line, :string, required: true
+  attr :tools_line, :string, required: true
+  attr :comparisons, :list, required: true
+  attr :mailto, :string, required: true
+  attr :client_key, :any, default: nil
+
+  # Everything under a service's opening: what the customer receives, where it
+  # fits, the terms, the methods and tools behind a disclosure, and the contact.
+  defp body(assigns) do
+    ~H"""
+    <section id="receive" class="mk-section mk-split" aria-labelledby="receive-title">
+      <header class="mk-section__head">
+        <h2 id="receive-title">Deliverables</h2>
+      </header>
+      <ul class="mk-status mk-status--prose mk-status--checks">
+        <li :for={item <- @service.receive}>
+          <Regent.Icons.icon name="check" class="mk-status__check" />
+          <span>{item}</span>
+        </li>
+      </ul>
+    </section>
+
+    <section
+      :if={@service[:fit]}
+      id="scope"
+      class="mk-section"
+      aria-labelledby="scope-title"
+    >
+      <header class="mk-section__head">
+        <h2 id="scope-title">Scope</h2>
+        <p>Where this service fits cleanly — and what we will tell you not to buy.</p>
+      </header>
+      <div class="mk-offer">
+        <section id="scope-best" aria-labelledby="scope-best-title">
+          <h3 id="scope-best-title">Best fit</h3>
+          <ul>
+            <li :for={item <- @service.fit.best}>{item}</li>
+          </ul>
+        </section>
+        <section id="scope-out" aria-labelledby="scope-out-title">
+          <h3 id="scope-out-title">Out of scope</h3>
+          <ul>
+            <li :for={item <- @service.fit.not_fit}>{item}</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section id="terms" class="mk-section mk-split" aria-labelledby="terms-title">
+      <header class="mk-section__head">
+        <h2 id="terms-title">{@terms_title}</h2>
+      </header>
+      <ul class="mk-status mk-status--prose">
+        <li :for={term <- @terms}>{term}</li>
+      </ul>
+    </section>
+
+    <section id="process" class="mk-section" aria-label="Methods">
+      <Regent.Primitives.disclosure id="service-methods" summary="Methods" phx-update="ignore">
+        <p :if={@service[:more]}>{@service.more}</p>
+        <p>{@status_line}</p>
+        <.steps steps={@service.steps} />
+
+        <section
+          :if={@service[:comparisons]}
+          id="comparisons"
+          class="mk-section"
+          aria-labelledby="comparisons-title"
+        >
+          <header class="mk-section__head">
+            <h2 id="comparisons-title">Comparisons</h2>
+            <p>{@service.comparisons.line}</p>
+          </header>
+          <div class="mk-offer">
+            <section
+              :for={item <- @service.comparisons.items}
+              id={"comparison-#{String.downcase(item.name)}"}
+              aria-labelledby={"comparison-#{String.downcase(item.name)}-title"}
+            >
+              <h3 id={"comparison-#{String.downcase(item.name)}-title"}>{item.name}</h3>
+              <p class="mk-offer__question">{item.question}</p>
+              <p>{item.answer}</p>
+            </section>
+          </div>
+        </section>
+
+        <.tools tools={@service.tools} line={@tools_line} comparisons={@comparisons} />
+
+        <section
+          :if={@service.notes != []}
+          id="notes"
+          class="mk-section mk-split"
+          aria-labelledby="notes-title"
+        >
+          <header class="mk-section__head">
+            <h2 id="notes-title">Notes</h2>
+          </header>
+          <ul class="mk-status mk-status--prose">
+            <li :for={note <- @service.notes}><.words words={note} /></li>
+          </ul>
+        </section>
+      </Regent.Primitives.disclosure>
+    </section>
+
+    <.contact service={@service} mailto={@mailto} client_key={@client_key} />
     """
   end
 
@@ -759,6 +1002,18 @@ defmodule RegentsWeb.Techtree.ServiceLive do
     </Regent.Primitives.status>
     """
   end
+
+  defp comparison_path(comparison), do: ~p"/techtree/train/#{comparison.slug}"
+
+  defp comparison_summary(%{final: final, verdict: verdict}) do
+    label = %{improved: "Improved", inconclusive: "Inconclusive", worse: "Regressed"}[verdict]
+
+    "#{final.original.solved}/#{final.original.attempts} → #{final.improved.solved}/#{final.improved.attempts} passed · #{label}"
+  end
+
+  defp skills_upload_message(:too_large), do: "Choose an archive up to 5 MB."
+  defp skills_upload_message(:too_many_files), do: "Choose one archive."
+  defp skills_upload_message(_), do: "Choose a .tar.gz archive."
 
   attr :service, :map, required: true
   attr :mailto, :string, required: true

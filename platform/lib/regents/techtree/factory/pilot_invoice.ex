@@ -46,7 +46,7 @@ defmodule Regents.Techtree.Factory.PilotInvoice do
   def details(%{state: :intake}), do: nil
 
   def details(order) do
-    if Order.pilot?(order) do
+    if Order.pilot?(order) and not Order.skills_promo?(order) do
       terms(
         order,
         :charge,
@@ -63,7 +63,7 @@ defmodule Regents.Techtree.Factory.PilotInvoice do
   defp charge_status(_), do: "awaiting_payment"
 
   def refund(%{refund_cents: cents} = order) when is_integer(cents) and cents > 0 do
-    if Order.pilot?(order) do
+    if Order.pilot?(order) and not Order.skills_promo?(order) do
       terms(
         order,
         :refund,

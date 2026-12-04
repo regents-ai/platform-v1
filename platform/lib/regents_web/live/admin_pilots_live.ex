@@ -159,6 +159,27 @@ defmodule RegentsWeb.AdminPilotsLive do
         "Invoice and material request marked sent."
       )
 
+  def handle_event("save_stripe_quote", %{"quote" => attrs}, socket) do
+    case dollars_to_cents(attrs["amount_dollars"]) do
+      {:ok, cents} ->
+        apply_action(
+          socket,
+          &Factory.quote_skills_promo(
+            &1,
+            %{
+              stripe_payment_link: String.trim(attrs["stripe_payment_link"] || ""),
+              amount_cents: cents
+            },
+            &2
+          ),
+          "Quote and card checkout are ready on the customer’s order."
+        )
+
+      :error ->
+        {:noreply, note(socket, :error, "Enter the quote in dollars and cents.")}
+    end
+  end
+
   def handle_event("verify_payment", %{"hash" => hash}, socket),
     do:
       apply_action(
@@ -166,6 +187,33 @@ defmodule RegentsWeb.AdminPilotsLive do
         &Factory.confirm_pilot_payment(&1.id, String.trim(hash), &2),
         "Payment receipt verified. Approval is a separate step."
       )
+
+  def handle_event("record_stripe_payment", %{"payment" => attrs}, socket) do
+    case dollars_to_cents(attrs["amount_dollars"]) do
+      {:ok, cents} ->
+        receipt = %{
+          receipt_reference: String.trim(attrs["receipt_reference"] || ""),
+          client_reference_id: String.trim(attrs["client_reference_id"] || ""),
+          amount_cents: cents,
+          currency: "usd"
+        }
+
+        notice =
+          if socket.assigns.order.state == :cancelled,
+            do: "Stripe receipt recorded. A full refund is due.",
+            else: "Stripe receipt recorded. Approve the payment before starting."
+
+        apply_action(
+          socket,
+          &Factory.confirm_skills_promo_payment(&1, receipt, &2),
+          notice
+        )
+
+      :error ->
+        {:noreply,
+         note(socket, :error, "Enter the paid amount from Stripe in dollars and cents.")}
+    end
+  end
 
   def handle_event("record_legacy_payment", %{"payment" => attrs}, socket) do
     attrs = Map.reject(attrs, &(&1 == {"receipt_paid_at", ""}))
@@ -205,18 +253,17 @@ defmodule RegentsWeb.AdminPilotsLive do
   end
 
   def handle_event("handoff", %{"handoff" => attrs}, socket) do
-    apply_action(
-      socket,
-      &Factory.handoff_pilot(
-        &1,
-        %{
-          handoff_explanation: attrs["explanation"],
-          include_trace: attrs["include_trace"] == "true"
-        },
-        &2
-      ),
-      "Results released to the customer's account."
-    )
+    case handoff_attrs(socket.assigns.order, attrs) do
+      {:ok, details} ->
+        apply_action(
+          socket,
+          &Factory.handoff_pilot(&1, details, &2),
+          "Results released to the customer's account."
+        )
+
+      :error ->
+        {:noreply, note(socket, :error, "Enter the actual cost in dollars and cents.")}
+    end
   end
 
   def handle_event("end_prepaid", _, socket),
@@ -234,6 +281,41 @@ defmodule RegentsWeb.AdminPilotsLive do
         &Factory.confirm_pilot_refund(&1.id, String.trim(hash), &2),
         "Refund receipt verified."
       )
+
+  def handle_event("record_stripe_refund", %{"refund" => attrs}, socket) do
+    case dollars_to_cents(attrs["amount_dollars"]) do
+      {:ok, cents} ->
+        receipt = %{
+          refund_reference: String.trim(attrs["refund_reference"] || ""),
+          amount_cents: cents
+        }
+
+        apply_action(
+          socket,
+          &Factory.confirm_skills_promo_refund(&1, receipt, &2),
+          "Stripe refund recorded."
+        )
+
+      :error ->
+        {:noreply,
+         note(socket, :error, "Enter the refunded amount from Stripe in dollars and cents.")}
+    end
+  end
+
+  defp handoff_attrs(order, attrs) do
+    details = %{
+      handoff_explanation: attrs["explanation"],
+      include_trace: attrs["include_trace"] == "true"
+    }
+
+    if Order.skills_promo?(order) do
+      with {:ok, cents} <- dollars_to_cents(attrs["actual_cost_dollars"]) do
+        {:ok, Map.merge(details, %{include_trace: false, actual_cost_cents: cents})}
+      end
+    else
+      {:ok, details}
+    end
+  end
 
   defp apply_action(socket, action, success),
     do:
@@ -265,6 +347,7 @@ defmodule RegentsWeb.AdminPilotsLive do
          {:ok, %Order{} = order} <- Factory.get_admin_pilot(uuid, actor: socket.assigns.admin) do
       assign(socket,
         order: order,
+        skills_promo?: Order.skills_promo?(order),
         lane: order.lane,
         model_tier: order.model_tier || "standard",
         attempt_notes: Factory.pilot_review_notes(order, actor: socket.assigns.admin),
@@ -292,6 +375,24 @@ defmodule RegentsWeb.AdminPilotsLive do
   end
 
   defp invoice_message(order) do
+    if Order.skills_promo?(order),
+      do: card_quote_message(order),
+      else: wallet_invoice_message(order)
+  end
+
+  defp card_quote_message(order) do
+    """
+    Hi #{order.customer_contact_name || "there"},
+
+    Your quote for “#{order.title}” is ready. The maximum charge is #{money(order.accepted_max_cents)}.
+    Sign in to Regents and open your order to pay by card through Stripe.
+
+    #{customer_order(order)}
+    """
+    |> String.trim()
+  end
+
+  defp wallet_invoice_message(order) do
     """
     Hi #{order.customer_contact_name || "there"},
 
@@ -324,9 +425,9 @@ defmodule RegentsWeb.AdminPilotsLive do
     |> String.trim()
   end
 
-  attr :lane, :atom, required: true
-  attr :model_tier, :string, required: true
-  attr :editable_lane, :boolean, default: true
+  attr(:lane, :atom, required: true)
+  attr(:model_tier, :string, required: true)
+  attr(:editable_lane, :boolean, default: true)
 
   defp quote_fields(assigns) do
     assigns =
@@ -440,6 +541,11 @@ defmodule RegentsWeb.AdminPilotsLive do
   defp upload_error(:too_many_files), do: "Choose a single archive."
   defp upload_error(_), do: "Choose a .tar.gz archive of up to 5 MB."
   defp stamp(%DateTime{} = dt), do: Calendar.strftime(dt, "%b %-d, %Y · %H:%M UTC")
+
+  defp order_status(%{state: :intake} = order) do
+    if Order.skills_promo?(order), do: "Needs card quote", else: state_name(order.state)
+  end
+
   defp order_status(%{state: :awaiting_payment, paid_at: nil}), do: "Awaiting payment"
 
   defp order_status(%{state: state, started_at: nil}) when state in [:awaiting_payment, :paid],

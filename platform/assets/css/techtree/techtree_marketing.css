@@ -50,6 +50,28 @@
   border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--color-surface);
 }
 .mk-opening__price > p { color: var(--color-fg-muted); font-size: .875rem; }
+
+.skills-promo__upload {
+  display: grid; justify-items: start; gap: var(--space-2);
+  max-width: 40rem; margin-top: var(--space-3); padding: var(--space-3);
+  border: 1px solid var(--hairline-strong); border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+}
+.skills-promo__upload p { margin: 0; color: var(--color-fg-muted); }
+.skills-promo__label { font-weight: 600; }
+.skills-promo__upload input[type="file"] { width: 100%; min-width: 0; font: inherit; }
+.skills-promo__upload summary { cursor: pointer; }
+.skills-promo__upload details > p { margin-top: var(--space-1); }
+.skills-promo__results { margin: var(--space-3) 0 0; padding: 0; list-style: none; }
+.skills-promo__results li { border-top: 1px solid var(--hairline); }
+.skills-promo__results a {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; color: var(--color-fg);
+  text-decoration: none;
+}
+.skills-promo__results a:hover strong { text-decoration: underline; }
+.skills-promo__results a > span { grid-column: 1; color: var(--color-fg-muted); }
+.skills-promo__results a > svg { grid-area: 1 / 2 / span 2; width: 1rem; height: 1rem; }
 /* A title that changes in place takes focus without a ring: it is where the
    reader is, not a control. */
 .mk-opening__title[tabindex]:focus { outline: none; }

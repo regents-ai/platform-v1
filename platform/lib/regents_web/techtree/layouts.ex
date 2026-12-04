@@ -99,7 +99,7 @@ defmodule RegentsWeb.Techtree.Layouts do
   @doc "The search description of the Techtree page at `path`."
   @spec description(String.t()) :: String.t()
   def description("/techtree/pricing"),
-    do: "Compare Techtree’s free local tools, Skills pilot and managed Factory projects."
+    do: "Compare Techtree’s free local tools, Skills promotion and managed Factory projects."
 
   def description("/techtree/results"),
     do: "Browse published Results: the same agent on the same tasks, with and without a Skill."

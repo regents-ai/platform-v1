@@ -1,5 +1,9 @@
 # Changelog
 
+## Website (2026-12-04)
+
+- **Skills promotion.** Upload your Skill and test cases, see your maximum price, then pay by card through Stripe. You receive a rerunnable report. Compare three past experiments on the Skills page.
+
 ## Website (2026-12-03)
 
 - **Phones.** The menu button and the account link are back in the top bar; Book Call, the theme switch and Sign in sit on a second row. Results, the app and the contact band on the home page fit a small screen. Tapping a text field no longer enlarges the page.

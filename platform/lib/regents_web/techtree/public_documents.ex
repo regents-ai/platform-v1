@@ -110,9 +110,9 @@ defmodule RegentsWeb.Techtree.PublicDocuments do
 
     The local tools, public Skills, catalog and published results are free. You pay your model provider for any model usage. [Run Techtree locally](/techtree/docs/run-locally).
 
-    ## Skills pilot
+    ## Skills promotion
 
-    It’s free to request a pilot. The maximum charge is #{Services.factory_price(:skills)} paid in USDC, including compute, retries and transaction fees. A completed diagnostic without an accepted improvement costs $20. If the run fails before a valid report, you receive a full refund. [Request the Skills pilot](/techtree/services/skills).
+    Upload your Skill and test cases, and see your maximum price before paying by card through Stripe. #{Regents.Techtree.Factory.skills_promo_terms()} [Upload a Skill](/techtree/services/skills#service-enquiry-skills).
 
     ## Managed projects
 

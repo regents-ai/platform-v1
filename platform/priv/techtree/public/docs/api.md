@@ -75,12 +75,14 @@ RateLimit: "default";r=119;t=42
 
 ### Factory invoices
 
-Request the Skills pilot from its service page. For Evals, Environments, or Models, book a call or email Techtree. Forecasting has its own service page. Paired agents can submit an intake directly. [Techtree pricing](/techtree/pricing) lists the published pilot prices. Techtree sends the invoice and materials request to the customer. Sign in to the account on the order to open the link.
+Upload a Skill on its service page to start the Skills promotion. For Evals, Environments, or Models, book a call or email Techtree. Forecasting has its own service page. Paired agents can submit an intake directly. [Techtree pricing](/techtree/pricing) lists the published pilot prices. Techtree sends the invoice and materials request to the customer. Sign in to the account on the order to open the link.
 
 Submit the base64-encoded archive with `POST /api/v1/techtree/account/orders/{id}/materials` or `techtree_orders_submit_materials`. Follow the materials request on the order. For Skills, include SKILL.md and at least three JSON cases in a .tar.gz of up to 5 MiB. Each case has exactly three text fields, `prompt`, `answer` and `wrong`. Prompts must be distinct, correct answers trimmed and incorrect answers distinct from the correct ones. A replacement before the run starts requires a fresh review. Approved materials can be processed using Google Colab.
 
 The order returns the exact wallet authorization in `invoice.typed_data`. Sign with the paying wallet and send the signature and its `validBefore` (as `valid_before`) to `POST /api/v1/techtree/account/orders/{id}/authorize-payment` or `techtree_orders_authorize_payment`. The operator relays the exact invoice amount on Base and covers the network fee. Techtree watches for the receipt. The hash can also be submitted to `POST /api/v1/techtree/account/orders/{id}/confirm-payment`. Sean confirms payment, checks the materials, and starts the run himself.
 
-For the $149 Skills pilot, at a starting score of 90% or higher, Sean delivers the rerunnable baseline. That outcome, no improvement, or an inconclusive comparison earns a 129 USDC refund. Failure before a valid report earns a full 149 USDC refund. For other lanes the invoice specifies the price and the fee retained for a valid diagnostic. Sean processes refunds manually to the original wallet.
+The [Skills promotion](/techtree/services/skills) starts with a private file upload on the website. The customer sees their maximum price in their order and pays by card on Stripe. Sean confirms payment and starts work. The card promotion uses the website order flow.
+
+For existing $149 USDC Skills pilot orders, at a starting score of 90% or higher, Sean delivers the rerunnable baseline. That outcome, no improvement, or an inconclusive comparison earns a 129 USDC refund. Failure before a valid report earns a full 149 USDC refund. For other USDC orders the invoice specifies the price and the fee retained for a valid diagnostic. Sean processes USDC refunds manually to the original wallet.
 
 The delivered order identifies the report, Sean’s explanation, and the trace download URL if Sean has shared one. A paired agent can retrieve that JSON attachment from `GET /api/v1/techtree/account/orders/{id}/trace`.

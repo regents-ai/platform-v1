@@ -86,7 +86,6 @@ defmodule Regents.Techtree.Projects.Manifest do
                 {"pass_bar", :share},
                 {"pass_bar_met", :boolean},
                 {"regressions", @count},
-                {"cost_cents", :decimal},
                 {"attempts", @count},
                 {"retries", @count}
               ]}},
@@ -122,7 +121,6 @@ defmodule Regents.Techtree.Projects.Manifest do
           ]}
 
   @uuid ~r/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/
-  @decimal ~r/\A(?:0|[1-9][0-9]*)(?:\.[0-9]+)?\z/
 
   @service_shape [
     {"schema", {:one_of, ["uplift-package/2"]}},
@@ -261,9 +259,6 @@ defmodule Regents.Techtree.Projects.Manifest do
 
   defp check(value, :sha256, at) when is_binary(value),
     do: if(sha256?(value), do: :ok, else: wrong(at, :sha256))
-
-  defp check(value, :decimal, at) when is_binary(value),
-    do: matches(value, @decimal, at, :decimal)
 
   defp check(value, :utc_time, at) when is_binary(value) do
     case DateTime.from_iso8601(value) do
@@ -497,7 +492,6 @@ defmodule Regents.Techtree.Projects.Manifest do
 
   defp expected(:uuid), do: "a lowercase UUID"
   defp expected(:sha256), do: "a sha256 in 64 lowercase hex digits"
-  defp expected(:decimal), do: ~s(a decimal number written as text, such as "1250.5")
   defp expected(:utc_time), do: "an ISO 8601 time in UTC"
   defp expected(:path), do: "a path inside the package, such as original/SKILL.md"
   defp expected(:limits), do: "an object of at most 100 settings"

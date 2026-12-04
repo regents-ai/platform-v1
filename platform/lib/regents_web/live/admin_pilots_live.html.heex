@@ -32,7 +32,9 @@
         <ul :if={@orders != []} class="pilot-desk__list">
           <li :for={order <- @orders}>
             <.link navigate={~p"/admin/techtree/pilots/#{order.id}"}>{order.title}</.link>
-            <span>{order_status(order)}{if order.paid_at && !order.payment_approved_at,
+            <span><span :if={Order.skills_promo?(order)}>Skills promo · </span>{order_status(
+              order
+            )}{if order.paid_at && !order.payment_approved_at,
               do: " · Payment needs review"}</span>
           </li>
         </ul>
@@ -94,7 +96,10 @@
       <%= if @order do %>
         <dl class="pilot-desk__facts">
           <div>
-            <dt>{state_name(@order.lane)} pilot</dt><dd>{order_status(@order)}</dd>
+            <dt>
+              {if @skills_promo?, do: "Skills promo", else: "#{state_name(@order.lane)} pilot"}
+            </dt>
+            <dd>{order_status(@order)}</dd>
           </div>
           <div>
             <dt>Customer price</dt><dd>{displayed_price(@order)}</dd>
@@ -125,7 +130,40 @@
           </details>
         </section>
         <section class="pilot-desk__section">
-          <h2>2. Invoice &amp; materials</h2>
+          <h2>{if @skills_promo?, do: "2. Card quote", else: "2. Invoice & materials"}</h2>
+          <form
+            :if={@skills_promo? && @order.state == :intake}
+            id="pilot-stripe-quote"
+            method="post"
+            phx-submit="save_stripe_quote"
+            class="pilot-desk__form"
+          >
+            <p>
+              <a href={~p"/admin/techtree/pilots/#{@order.id}/materials"} download>Review uploaded files</a>
+              before preparing the quote. In Stripe, create a fixed-price card link for one completed purchase.
+            </p>
+            <label>Maximum charge (USD)<input
+              name="quote[amount_dollars]"
+              type="number"
+              min="0.01"
+              step="0.01"
+              required
+            /></label>
+            <label>Stripe Payment Link<input
+              name="quote[stripe_payment_link]"
+              type="url"
+              placeholder="https://buy.stripe.com/…"
+              required
+            /></label>
+            <button class="rg-button rg-button--primary">Save card quote</button>
+          </form>
+          <p :if={@skills_promo? && @order.invoice_sent_at}>
+            Quote available since {stamp(@order.invoice_sent_at)}. Reference <code>{@order.id}</code>.
+            <a
+              :if={@order.state == :awaiting_payment && !@order.paid_at}
+              href={Order.stripe_checkout_url(@order)}
+            >Open Stripe checkout</a>
+          </p>
           <form
             :if={pending_request?(@order)}
             id="pilot-adopt"
@@ -144,10 +182,16 @@
             <p>{@order.quote_scope}</p>
             <p>Original payment reference · {@order.payment_reference}</p>
           </div>
-          <p :if={Order.pilot?(@order)}>{Order.pilot_terms(@order)}</p>
-          <p :if={@order.invoice_sent_at}>Marked sent {stamp(@order.invoice_sent_at)}.</p>
-          <details :if={Order.pilot?(@order)}>
-            <summary>Invoice and material request draft</summary>
+          <p :if={Order.pilot?(@order) && !@skills_promo?}>{Order.pilot_terms(@order)}</p>
+          <p :if={@order.invoice_sent_at && !@skills_promo?}>
+            Marked sent {stamp(@order.invoice_sent_at)}.
+          </p>
+          <details :if={Order.pilot?(@order) && (!@skills_promo? || @order.invoice_sent_at)}>
+            <summary>
+              {if @skills_promo?,
+                do: "Card quote draft",
+                else: "Invoice and material request draft"}
+            </summary>
             <div class="pilot-desk__draft">
               <p>{invoice_message(@order)}</p>
               <a
@@ -169,7 +213,7 @@
             </div>
           </details>
           <button
-            :if={@order.state == :intake && !@order.invoice_sent_at}
+            :if={!@skills_promo? && @order.state == :intake && !@order.invoice_sent_at}
             id="mark-pilot-sent"
             class="rg-button rg-button--primary"
             phx-click="invoice_sent"
@@ -181,8 +225,38 @@
           <div class="pilot-desk__review">
             <h3>Payment</h3>
             <p :if={@order.legacy_receipt_ref}>
-              Recorded settlement · {@order.legacy_receipt_ref}
+              {if @skills_promo?, do: "Stripe Checkout session", else: "Recorded settlement"} · {@order.legacy_receipt_ref}
             </p>
+            <form
+              :if={
+                @skills_promo? && @order.invoice_sent_at && !@order.paid_at &&
+                  @order.state in [:awaiting_payment, :cancelled]
+              }
+              id="pilot-stripe-payment"
+              method="post"
+              phx-submit="record_stripe_payment"
+              class="pilot-desk__form"
+            >
+              <p>
+                In Stripe, confirm Paid in USD and match the amount and order reference before recording.
+              </p>
+              <p :if={@order.state == :cancelled}>
+                Deactivate the link in Stripe. If the customer already paid, record the receipt to show the full refund due.
+              </p>
+              <label>Checkout session ID<input name="payment[receipt_reference]" required /></label>
+              <label>Order reference from Stripe<input
+                name="payment[client_reference_id]"
+                required
+              /></label>
+              <label>Paid amount (USD)<input
+                name="payment[amount_dollars]"
+                type="number"
+                min="0.01"
+                step="0.01"
+                required
+              /></label>
+              <button class="rg-button rg-button--secondary">Record Stripe payment</button>
+            </form>
             <form
               :if={legacy_quote?(@order) && @order.state == :quoted && !@order.paid_at}
               id="record-legacy-payment"
@@ -226,7 +300,10 @@
               · Submit this private file through the sponsored relay, then verify the transaction below.
             </p>
             <form
-              :if={@order.state == :awaiting_payment && @order.invoice_sent_at && !@order.paid_at}
+              :if={
+                !@skills_promo? && @order.state == :awaiting_payment && @order.invoice_sent_at &&
+                  !@order.paid_at
+              }
               id="pilot-verify-charge"
               phx-submit="verify_payment"
               method="post"
@@ -260,7 +337,7 @@
             <form
               :if={
                 (@order.invoice_sent_at || legacy_quote?(@order)) && review_open?(@order) &&
-                  !@order.materials_approved_at
+                  !@order.materials_approved_at && !@skills_promo?
               }
               method="post"
               phx-change="validate_upload"
@@ -377,7 +454,9 @@
                 id="pilot-stage-trace"
                 href={~p"/admin/techtree/pilots/#{@order.id}/trace"}
                 download
-              >Review customer-safe trace JSON</a>
+              >{if @skills_promo?,
+                do: "Review private run trace",
+                else: "Review customer-safe trace JSON"}</a>
             </p>
             <p :if={Map.get(@order, :trace_unavailable) == "complete_trace_exceeds_size_limit"}>
               The complete trace exceeded the file size limit and is unavailable.
@@ -400,7 +479,14 @@
               maxlength="8000"
               required
             ></textarea></label>
-            <label :if={@order.trace_sha256} class="pilot-desk__check"><input
+            <label :if={@skills_promo?}>Actual cost (USD)<input
+              name="handoff[actual_cost_dollars]"
+              type="number"
+              min="0"
+              step="0.01"
+              required
+            /></label>
+            <label :if={@order.trace_sha256 && !@skills_promo?} class="pilot-desk__check"><input
               type="checkbox"
               name="handoff[include_trace]"
               value="true"
@@ -446,16 +532,52 @@
             id="close-prepaid-pilot"
             phx-click="end_prepaid"
             class="rg-button rg-button--secondary"
-            data-confirm={"Close this pilot before work starts and mark the full #{money(quoted_price(@order))} refund due? You will still need to sign and relay the refund."}
+            data-confirm={
+              if @skills_promo?,
+                do:
+                  "Close this order before work starts and mark the full refund due? Issue the refund in Stripe.",
+                else:
+                  "Close this pilot before work starts and mark the full #{money(quoted_price(@order))} refund due? You will still need to sign and relay the refund."
+            }
           >
             Close pilot and mark {money(quoted_price(@order))} refund due
           </button>
-          <p :if={!@refund}>
+          <p :if={
+            !@refund &&
+              !(@skills_promo? && is_integer(@order.refund_cents) && @order.refund_cents > 0)
+          }>
             {if @order.delivered_at,
               do: "No refund due.",
               else: "Refund amount is determined by the final outcome."}
           </p>
-          <%= if @refund do %>
+          <div :if={@skills_promo? && is_integer(@order.refund_cents) && @order.refund_cents > 0}>
+            <p>
+              <strong>{money(@order.refund_cents)}</strong> to the original card through Stripe.
+            </p>
+            <p :if={@order.refunded_at}>Recorded {stamp(@order.refunded_at)}.</p>
+            <p :if={@order.stripe_refund_reference}>
+              Stripe refund <code>{@order.stripe_refund_reference}</code>.
+            </p>
+            <form
+              :if={!@order.refunded_at}
+              id="pilot-stripe-refund"
+              phx-submit="record_stripe_refund"
+              method="post"
+              class="pilot-desk__form"
+            >
+              <p>Issue the refund in Stripe, then record the completed refund here.</p>
+              <label>Stripe refund ID<input name="refund[refund_reference]" required /></label>
+              <label>Refunded amount (USD)<input
+                name="refund[amount_dollars]"
+                type="number"
+                min="0.01"
+                step="0.01"
+                required
+              /></label>
+              <button class="rg-button rg-button--secondary">Record Stripe refund</button>
+            </form>
+          </div>
+          <%= if @refund && !@skills_promo? do %>
             <p><strong>{money(@order.refund_cents)}</strong> to the original paying wallet.</p>
             <Primitives.address id="pilot-refund-recipient" address={@refund.to} />
             <p :if={@order.refunded_at}>Verified {stamp(@order.refunded_at)}.</p>

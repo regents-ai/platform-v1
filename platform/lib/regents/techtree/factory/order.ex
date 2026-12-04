@@ -24,7 +24,7 @@ defmodule Regents.Techtree.Factory.Order do
   alias Regents.Account.Accounts.HumanAccount
   alias Regents.Account.Actors.System, as: SystemActor
   alias Regents.Techtree.Factory.Order.{DeliverPackage, PrepareRequest}
-  alias Regents.Techtree.Factory.Runbook
+  alias Regents.Techtree.Factory.{Runbook, SkillsPromo}
   alias Regents.Techtree.Projects.Project
 
   defmodule Founder do
@@ -40,8 +40,10 @@ defmodule Regents.Techtree.Factory.Order do
 
   @pilot "skills-pilot-v2"
   @managed "skills-pilot-v3"
+  @skills_promo "skills-pilot-card-v1"
   @managed_offers ~w(skills-pilot-v3 evals-pilot-v3 environments-pilot-v3 models-pilot-v3 forecasting-pilot-v3)
-  @pilots [@pilot | @managed_offers]
+  @base_pilots [@pilot | @managed_offers]
+  @pilots [@skills_promo | @base_pilots]
   @lanes [:skills, :evals, :environments, :models, :forecasting]
   @legacy_states [
     :requested,
@@ -60,6 +62,7 @@ defmodule Regents.Techtree.Factory.Order do
     :enquiry_id,
     :trace_unavailable,
     :legacy_receipt_ref,
+    :stripe_refund_reference,
     :failure_accounting,
     :call_notes,
     :call_at,
@@ -167,6 +170,7 @@ defmodule Regents.Techtree.Factory.Order do
 
       transition(:adopt_pilot, from: [:requested, :checking], to: :intake)
       transition(:send_pilot_invoice, from: :intake, to: :awaiting_payment)
+      transition(:quote_skills_promo, from: :intake, to: :awaiting_payment)
       transition(:start_pilot, from: [:awaiting_payment, :paid], to: :paid)
       transition(:end_prepaid_pilot, from: [:awaiting_payment, :paid], to: :cancelled)
       transition(:stage_pilot, from: [:running, :awaiting_decision], to: :review)
@@ -224,6 +228,19 @@ defmodule Regents.Techtree.Factory.Order do
       change transition_state(:intake)
     end
 
+    create :request_skills_promo do
+      accept []
+      argument :request_id, :uuid, allow_nil?: false
+      argument :material_archive, :binary, allow_nil?: false, sensitive?: true
+      change set_attribute(:lane, :skills)
+      change set_attribute(:offer, @skills_promo)
+      change set_attribute(:title, "Improve a Skill")
+      change set_attribute(:success, "A verified improvement on held-out Skill examples.")
+      change set_attribute(:request_id, arg(:request_id))
+      change &SkillsPromo.prepare/2
+      change transition_state(:intake)
+    end
+
     update :adopt_pilot do
       accept []
       require_atomic? false
@@ -239,7 +256,10 @@ defmodule Regents.Techtree.Factory.Order do
     read :admin_pilot_detail do
       get? true
       filter expr(offer in ^@pilots or (is_nil(offer) and state in ^@legacy_states))
-      prepare build(select: @staff_fields ++ [:staged_report | @public_fields])
+
+      prepare build(
+                select: @staff_fields ++ [:staged_report, :stripe_payment_link | @public_fields]
+              )
     end
 
     read :admin_trace do
@@ -310,6 +330,40 @@ defmodule Regents.Techtree.Factory.Order do
 
       change transition_state(:awaiting_payment), always_atomic?: true
       change atomic_update(:invoice_sent_at, expr(now()))
+    end
+
+    update :quote_skills_promo do
+      accept []
+      require_atomic? false
+      argument :stripe_payment_link, :string, allow_nil?: false
+      argument :amount_cents, :integer, allow_nil?: false, constraints: [min: 1]
+      validate attribute_equals(:offer, @skills_promo)
+      change &SkillsPromo.quote/2
+      change transition_state(:awaiting_payment), always_atomic?: true
+      change atomic_update(:invoice_sent_at, expr(now()))
+    end
+
+    update :record_skills_promo_payment do
+      accept []
+      require_atomic? false
+      argument :receipt_reference, :string, allow_nil?: false
+      argument :client_reference_id, :uuid, allow_nil?: false
+      argument :currency, :string, allow_nil?: false
+      argument :amount_cents, :integer, allow_nil?: false
+      validate attribute_equals(:offer, @skills_promo)
+      validate absent(:paid_at)
+      change &SkillsPromo.record_payment/2
+    end
+
+    update :record_skills_promo_refund do
+      accept []
+      require_atomic? false
+      argument :refund_reference, :string, allow_nil?: false
+      argument :amount_cents, :integer, allow_nil?: false
+      validate attribute_equals(:offer, @skills_promo)
+      validate present(:paid_at)
+      validate absent(:refunded_at)
+      change &SkillsPromo.record_refund/2
     end
 
     update :save_pilot_materials do
@@ -445,6 +499,8 @@ defmodule Regents.Techtree.Factory.Order do
       argument :package_bytes, :binary, allow_nil?: false, sensitive?: true
       argument :expected_sha256, :string, allow_nil?: false
       argument :external_job_id, :string, allow_nil?: false
+      argument :actual_cost_cents, :integer, constraints: [min: 0]
+      validate &SkillsPromo.validate_handoff/2
       change transition_state(:delivered), always_atomic?: true
       change DeliverPackage
     end
@@ -455,11 +511,16 @@ defmodule Regents.Techtree.Factory.Order do
 
     read :own do
       primary? true
+      prepare build(select: [:stripe_payment_link | @public_fields])
+    end
+
+    read :own_skills_promo_request do
+      filter expr(offer == ^@skills_promo)
       prepare build(select: @public_fields)
     end
 
     read :refunds_due do
-      filter expr(offer in ^@pilots and refund_cents > 0 and is_nil(refunded_at))
+      filter expr(offer in ^@base_pilots and refund_cents > 0 and is_nil(refunded_at))
       prepare build(select: @public_fields, sort: [requested_at: :asc])
     end
 
@@ -518,7 +579,7 @@ defmodule Regents.Techtree.Factory.Order do
     update :authorize_payment do
       accept [:payment_authorization]
       require_attributes [:payment_authorization]
-      validate one_of(:offer, @pilots)
+      validate one_of(:offer, @base_pilots)
       validate attribute_equals(:state, :awaiting_payment)
       validate absent(:paid_at)
       change atomic_update(:payment_authorized_at, expr(now()))
@@ -588,7 +649,7 @@ defmodule Regents.Techtree.Factory.Order do
     update :record_pilot_receipt do
       accept [:payment_transaction_hash, :payment_log_index]
       require_attributes [:payment_transaction_hash, :payment_log_index]
-      validate one_of(:offer, @pilots)
+      validate one_of(:offer, @base_pilots)
       validate absent(:paid_at)
       validate attribute_equals(:state, :awaiting_payment)
       change atomic_update(:paid_at, expr(now()))
@@ -597,7 +658,7 @@ defmodule Regents.Techtree.Factory.Order do
     update :record_cancelled_payment do
       accept [:payment_transaction_hash, :payment_log_index]
       require_attributes [:payment_transaction_hash, :payment_log_index]
-      validate one_of(:offer, @pilots)
+      validate one_of(:offer, @base_pilots)
       validate attribute_equals(:state, :cancelled)
       validate absent(:paid_at)
       change atomic_update(:paid_at, expr(now()))
@@ -608,7 +669,7 @@ defmodule Regents.Techtree.Factory.Order do
     update :record_pilot_refund do
       accept [:refund_transaction_hash, :refund_log_index]
       require_attributes [:refund_transaction_hash, :refund_log_index]
-      validate one_of(:offer, @pilots)
+      validate one_of(:offer, @base_pilots)
       validate numericality(:refund_cents, greater_than: 0)
       validate present(:paid_at)
       validate absent(:refunded_at)
@@ -757,6 +818,9 @@ defmodule Regents.Techtree.Factory.Order do
              :admin_review_file,
              :log_pilot_call,
              :send_pilot_invoice,
+             :quote_skills_promo,
+             :record_skills_promo_payment,
+             :record_skills_promo_refund,
              :approve_pilot_payment,
              :approve_pilot_materials,
              :start_pilot,
@@ -773,7 +837,16 @@ defmodule Regents.Techtree.Factory.Order do
     end
 
     policy action([:mine, :own]) do
-      authorize_if expr(state != :intake)
+      authorize_if expr(state != :intake or offer == ^@skills_promo)
+    end
+
+    policy action(:request_skills_promo) do
+      authorize_if actor_attribute_equals(:role, :human)
+    end
+
+    policy action(:own_skills_promo_request) do
+      forbid_unless actor_attribute_equals(:role, :human)
+      authorize_if expr(human_account_id == ^actor(:human_account_id))
     end
 
     policy action(:request) do
@@ -814,6 +887,11 @@ defmodule Regents.Techtree.Factory.Order do
       authorize_if actor_attribute_equals(:role, :system)
     end
 
+    field_policy :stripe_payment_link do
+      authorize_if @founder
+      authorize_if expr(human_account_id == ^actor(:human_account_id) and ^actor(:role) == :human)
+    end
+
     field_policy :* do
       authorize_if always()
     end
@@ -832,6 +910,8 @@ defmodule Regents.Techtree.Factory.Order do
     attribute :project_name, :string, public?: true, constraints: [max_length: 63]
 
     attribute :legacy_receipt_ref, :string, constraints: [max_length: 240]
+    attribute :stripe_payment_link, :string, constraints: [max_length: 240]
+    attribute :stripe_refund_reference, :string, constraints: [max_length: 240]
     attribute :model_tier, :string
     attribute :diagnostic_fee_cents, :integer, constraints: [min: 0]
     attribute :commercial_terms, :string
@@ -918,6 +998,8 @@ defmodule Regents.Techtree.Factory.Order do
 
   identities do
     identity :unique_legacy_receipt, [:legacy_receipt_ref]
+    identity :unique_stripe_payment_link, [:stripe_payment_link]
+    identity :unique_stripe_refund_reference, [:stripe_refund_reference]
     identity :unique_pilot_enquiry, [:enquiry_id]
     identity :unique_pilot_request, [:human_account_id, :request_id]
     identity :unique_pilot_payment_log, [:payment_transaction_hash, :payment_log_index]
@@ -928,12 +1010,27 @@ defmodule Regents.Techtree.Factory.Order do
   @doc "The fixed Skills pilot terms the customer explicitly accepts."
   def pilot_offer, do: @pilot
   def managed_offer, do: @managed
-  def managed_pilot?(%{offer: offer}) when offer in @managed_offers, do: true
+  def managed_pilot?(%{offer: offer}) when offer in [@skills_promo | @managed_offers], do: true
   def managed_pilot?(_), do: false
   def pilot?(%{offer: offer}) when offer in @pilots, do: true
   def pilot?(_), do: false
-  def skills_pilot?(%{offer: offer}) when offer in [@pilot, @managed], do: true
+  def skills_pilot?(%{offer: offer}) when offer in [@pilot, @managed, @skills_promo], do: true
   def skills_pilot?(_), do: false
+
+  def skills_promo?(%{offer: @skills_promo}), do: true
+  def skills_promo?(_), do: false
+
+  def stripe_checkout_url(%{
+        offer: @skills_promo,
+        id: id,
+        state: :awaiting_payment,
+        paid_at: nil,
+        stripe_payment_link: link
+      })
+      when is_binary(link),
+      do: SkillsPromo.checkout_url(link, id)
+
+  def stripe_checkout_url(_), do: nil
   def pilot_cogs_max_cents, do: @cogs_max_cents
   def pilot_cogs_max_cents(%{cogs_limit_cents: cap}) when is_integer(cap), do: cap
 

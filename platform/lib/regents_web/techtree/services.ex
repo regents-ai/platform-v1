@@ -329,7 +329,7 @@ defmodule RegentsWeb.Techtree.Services do
         receive: [
           "The original Skill and the revised one.",
           "A signed Skill bundle you can use with compatible agents.",
-          "A report covering cost, new errors, and uncertainty in the results.",
+          "A report covering new errors and uncertainty in the results.",
           "The exact setup it ran on.",
           "One command that reruns it."
         ],
@@ -680,13 +680,19 @@ defmodule RegentsWeb.Techtree.Services do
   @spec terms() :: [String.t()]
   def terms do
     [
-      "You own 100% of every deliverable — Skills, Verifiers suites, Dockerfiles, PEFT weights, and prime-rl recipes — with zero vendor lock-in. Customer data is never used to train models for anyone else.",
+      ownership(),
       "Start small: you can begin with a scoped Gate 0 diagnostic (baseline + scorer check + cheaper-model qualification) before funding an environment build or model training.",
       "Model and compute usage is billed separately, under a cap we agree first.",
       "If you already have an eval or an environment, we reuse it. We quote separately for any evaluation or training environment we need to build.",
       "You pay for the scoped work and its verifiable evidence. If the result shows no improvement, you still receive it, with the exact reason."
     ]
   end
+
+  @doc "The term on who owns the work and its data, shared by every service."
+  @spec ownership() :: String.t()
+  def ownership,
+    do:
+      "You own 100% of every deliverable — Skills, Verifiers suites, Dockerfiles, PEFT weights, and prime-rl recipes — with zero vendor lock-in. Customer data is never used to train models for anyone else."
 
   @doc "Every tool the four services use, once each, in the order they first appear."
   @spec tools() :: [tool()]
@@ -898,9 +904,12 @@ defmodule RegentsWeb.Techtree.Services do
   @spec fetch!(atom()) :: service() | security() | swarm_verify() | forecasting()
   def fetch!(id), do: (all() ++ others()) |> Map.new(&{&1.id, &1}) |> Map.fetch!(id)
 
-  @doc "Public enquiries for these services start with a call or an email."
+  @doc """
+  Public enquiries for these services start with a call or an email. Skills
+  adds its own upload on its page.
+  """
   @spec contact_only?(atom()) :: boolean()
-  def contact_only?(id), do: id in [:evals, :environments, :models]
+  def contact_only?(id), do: id in [:skills, :evals, :environments, :models]
 
   @doc "The customer-facing invoice maximum for a Factory lane and tier."
   def factory_price(id, tier \\ "standard") do

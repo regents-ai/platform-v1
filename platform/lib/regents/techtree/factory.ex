@@ -10,9 +10,9 @@ defmodule Regents.Techtree.Factory do
 
   use Ash.Domain, otp_app: :regents
 
-  alias Regents.Account.Actors.Admin
+  alias Regents.Account.Actors.{Admin, Human}
   alias Regents.Account.Actors.System, as: SystemActor
-  alias Regents.Techtree.Factory.{Order, PilotAttemptNotes, PilotInvoice, PilotTrace}
+  alias Regents.Techtree.Factory.{Order, PilotAttemptNotes, PilotInvoice, PilotTrace, SkillsPromo}
   alias Regents.Techtree.Projects.Package
 
   resources do
@@ -20,6 +20,12 @@ defmodule Regents.Techtree.Factory do
       define :save_legacy_payment, action: :record_legacy_payment
       define :adopt_pilot, action: :adopt_pilot
       define :create_pilot, action: :open_pilot
+      define :create_skills_promo, action: :request_skills_promo
+
+      define :get_skills_promo_request,
+        action: :own_skills_promo_request,
+        get_by: [:request_id],
+        not_found_error?: false
 
       define :admin_pilot_by_key,
         action: :admin_pilots,
@@ -35,6 +41,9 @@ defmodule Regents.Techtree.Factory do
       define :get_admin_pilot, action: :admin_pilot_detail, get_by: [:id], not_found_error?: false
       define :log_pilot_call, action: :log_pilot_call
       define :record_pilot_invoice, action: :send_pilot_invoice
+      define :save_skills_promo_quote, action: :quote_skills_promo
+      define :record_skills_promo_payment, action: :record_skills_promo_payment
+      define :record_skills_promo_refund, action: :record_skills_promo_refund
       define :approve_pilot_payment, action: :approve_pilot_payment
       define :approve_material_digest, action: :approve_pilot_materials
       define :record_start, action: :start_pilot
@@ -86,6 +95,107 @@ defmodule Regents.Techtree.Factory do
       define :fail_order, action: :fail
     end
   end
+
+  @doc "The card promotion's terms, as each of its orders records them."
+  @spec skills_promo_terms() :: String.t()
+  defdelegate skills_promo_terms, to: SkillsPromo, as: :terms
+
+  def open_skills_promo(input, actor: %Human{human_account_id: owner_id} = actor) do
+    case Regents.Limits.spend(:techtree_enquiries, {:skills_promo, owner_id}) do
+      :ok ->
+        case create_skills_promo(input, actor: actor) do
+          {:error, _} = error -> replay_skills_promo_request(input, actor, error)
+          result -> result
+        end
+
+      :limited ->
+        replay_skills_promo_request(input, actor, {:error, "Too many uploads. Try again later."})
+    end
+  end
+
+  def open_skills_promo(_, _), do: {:error, "Sign in to submit your Skill."}
+
+  defp replay_skills_promo_request(input, actor, error) do
+    with id when is_binary(id) <- field(input, :request_id),
+         bytes when is_binary(bytes) and byte_size(bytes) <= 5_242_880 <-
+           field(input, :material_archive),
+         {:ok, %Order{} = order} <- get_skills_promo_request(id, actor: actor),
+         true <- order.material_sha256 == Regents.Techtree.Catalog.Digest.hash_bytes(bytes) do
+      {:ok, order}
+    else
+      _ -> error
+    end
+  end
+
+  def quote_skills_promo(order, attrs, opts) do
+    with_locked_skills_promo(order, opts, fn current, actor ->
+      if not is_nil(current.invoice_sent_at) and
+           current.accepted_max_cents == field(attrs, :amount_cents) and
+           SkillsPromo.checkout_url(current.stripe_payment_link, current.id) ==
+             SkillsPromo.checkout_url(field(attrs, :stripe_payment_link), current.id) do
+        {:ok, current}
+      else
+        save_skills_promo_quote(current, attrs, actor: actor)
+      end
+    end)
+  end
+
+  def confirm_skills_promo_payment(order, attrs, opts) do
+    result =
+      with_locked_skills_promo(order, opts, fn current, actor ->
+        receipt = field(attrs, :receipt_reference)
+
+        if not is_nil(current.paid_at) and current.legacy_receipt_ref == receipt and
+             SkillsPromo.receipt_matches?(
+               receipt,
+               field(attrs, :client_reference_id),
+               field(attrs, :amount_cents),
+               field(attrs, :currency),
+               current
+             ) do
+          {:ok, {:existing, current}}
+        else
+          with {:ok, updated} <- record_skills_promo_payment(current, attrs, actor: actor) do
+            {:ok, {:recorded, updated}}
+          end
+        end
+      end)
+
+    notify_verified(:charge, result)
+  end
+
+  def confirm_skills_promo_refund(order, attrs, opts) do
+    with_locked_skills_promo(order, opts, fn current, actor ->
+      reference = field(attrs, :refund_reference)
+
+      if not is_nil(current.refunded_at) and current.stripe_refund_reference == reference and
+           SkillsPromo.refund_matches?(reference, field(attrs, :amount_cents), current) do
+        {:ok, current}
+      else
+        record_skills_promo_refund(current, attrs, actor: actor)
+      end
+    end)
+  end
+
+  defp with_locked_skills_promo(%Order{id: id}, [actor: %Admin{} = actor], action) do
+    if Regents.pilot_founder?(actor) do
+      Ash.transact(Order, fn ->
+        with %Order{} <- Order.lock_for_update!(__MODULE__, id),
+             {:ok, %Order{} = current} <- get_admin_pilot(id, actor: actor),
+             true <- Order.skills_promo?(current) do
+          action.(current, actor)
+        else
+          _ -> {:error, "Skills promo order unavailable."}
+        end
+      end)
+    else
+      {:error, "Founder access required."}
+    end
+  end
+
+  defp with_locked_skills_promo(_, _, _), do: {:error, "Founder access required."}
+
+  defp field(attrs, name), do: Map.get(attrs, name, Map.get(attrs, Atom.to_string(name)))
 
   def open_pilot(input, opts) do
     case create_pilot(input, opts) do
@@ -364,6 +474,7 @@ defmodule Regents.Techtree.Factory do
       input = %{
         handoff_explanation: Map.get(attrs, :handoff_explanation, attrs["handoff_explanation"]),
         include_trace: Map.get(attrs, :include_trace, attrs["include_trace"]) || false,
+        actual_cost_cents: field(attrs, :actual_cost_cents),
         package_bytes: bytes,
         expected_sha256: order.staged_sha256,
         external_job_id: order.external_job_id

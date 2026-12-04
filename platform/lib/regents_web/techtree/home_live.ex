@@ -198,7 +198,7 @@ defmodule RegentsWeb.Techtree.HomeLive do
 
     ## Pages
 
-    - [Pricing](/techtree/pricing): free local tools, the Skills pilot, and managed projects.
+    - [Pricing](/techtree/pricing): free local tools, the Skills promotion, and managed projects.
     - [Results](/techtree/results): published Results and comparisons, each with how to check it.
     - [Docs](/techtree/docs): run Techtree locally, check a Result and publish one.
     - [About](/techtree/about), [Changelog](/techtree/changelog), [Privacy](/privacy) and [Terms](/terms)

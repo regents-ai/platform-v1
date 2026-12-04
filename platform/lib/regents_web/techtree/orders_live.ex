@@ -384,7 +384,9 @@ defmodule RegentsWeb.Techtree.OrdersLive do
           <span class="project-list__title">{order.title}</span>
           <span class="project-list__meta">
             {Services.fetch!(order.lane).name} · Requested <.day at={order.requested_at} />
-            <span :if={order.quote_amount}> · {format_quote(order.quote_amount)}</span>
+            <span :if={order.quote_amount && !Order.skills_promo?(order)}> · {format_quote(
+              order.quote_amount
+            )}</span>
           </span>
         </.link>
         <.order_state state={customer_state(order)} />
@@ -419,6 +421,7 @@ defmodule RegentsWeb.Techtree.OrdersLive do
 
   defp order_detail(assigns) do
     order = assigns.order
+    card_promo? = Order.skills_promo?(order)
     runbook = Runbook.to_bridge_map(order.runbook)
 
     cancellable? =
@@ -433,7 +436,9 @@ defmodule RegentsWeb.Techtree.OrdersLive do
     assigns =
       assign(assigns,
         pilot?: Order.pilot?(order),
-        invoice: PilotInvoice.details(order),
+        card_promo?: card_promo?,
+        card_checkout: Order.stripe_checkout_url(order),
+        invoice: if(card_promo?, do: nil, else: PilotInvoice.details(order)),
         refund: PilotInvoice.refund(order),
         runbook: runbook,
         cancellable?: cancellable?,
@@ -461,13 +466,21 @@ defmodule RegentsWeb.Techtree.OrdersLive do
         <h2 id="order-status-title">Status</h2>
         <.order_state state={customer_state(@order)} />
       </div>
-      <p>{state_line(customer_state(@order))}</p>
-      <p :if={@pilot?}>{Order.pilot_terms(@order)}</p>
-      <p :if={Order.pilot?(@order) and is_integer(@order.amount_due_cents)}>
+      <p>{order_state_line(@order, @card_promo?)}</p>
+      <p :if={@pilot? and !@card_promo?}>{Order.pilot_terms(@order)}</p>
+      <p :if={@pilot? and !@card_promo? and is_integer(@order.amount_due_cents)}>
         Final pilot cost: {format_cents(@order.amount_due_cents)}.
         <span :if={@refund}>Refund {if @order.refunded_at, do: "confirmed", else: "due"}: {format_cents(
           @order.refund_cents
         )} to the original paying wallet.</span>
+      </p>
+      <p :if={@card_promo? and @order.state == :delivered and is_integer(@order.amount_due_cents)}>
+        Final price {format_cents(@order.amount_due_cents)}.
+      </p>
+      <p :if={@card_promo? and is_integer(@order.refund_cents) and @order.refund_cents > 0}>
+        Refund {if @order.refunded_at, do: "confirmed", else: "due"} {format_cents(
+          @order.refund_cents
+        )} to your card.
       </p>
       <div :if={@order.delivered_project_id || @cancellable?} class="project-download__action">
         <.link
@@ -495,6 +508,32 @@ defmodule RegentsWeb.Techtree.OrdersLive do
           <dd><.day at={timestamp} /></dd>
         </div>
       </dl>
+    </section>
+
+    <section
+      :if={@card_promo? and @order.invoice_sent_at}
+      id="skills-card-invoice"
+      class="account-panel"
+      aria-labelledby="skills-card-invoice-title"
+    >
+      <h2 id="skills-card-invoice-title">Card payment</h2>
+      <p>Maximum charge <strong>{format_cents(@order.accepted_max_cents)} USD</strong></p>
+      <details>
+        <summary>Payment terms</summary>
+        <p>{Order.pilot_terms(@order)}</p>
+      </details>
+      <a
+        :if={
+          @card_checkout && @order.state == :awaiting_payment && !@order.paid_at &&
+            !Regents.read_only?()
+        }
+        id="skills-promo-stripe-checkout"
+        class="rg-button rg-button--primary"
+        href={@card_checkout}
+        rel="noopener noreferrer"
+      >
+        Pay by card <Regent.Icons.icon name="arrow-up-right" />
+      </a>
     </section>
 
     <section :if={@invoice} id="pilot-invoice" class="account-panel" aria-labelledby="invoice-heading">
@@ -545,7 +584,7 @@ defmodule RegentsWeb.Techtree.OrdersLive do
           <dt>Goal</dt>
           <dd class="project-goal">{@order.success}</dd>
         </div>
-        <div :if={@order.quote_amount}>
+        <div :if={@order.quote_amount && !@card_promo?}>
           <dt>Quoted amount</dt>
           <dd>{format_quote(@order.quote_amount)}</dd>
         </div>
@@ -570,7 +609,8 @@ defmodule RegentsWeb.Techtree.OrdersLive do
 
     <section
       :if={
-        @pilot? and @order.state in [:awaiting_payment, :paid] and is_nil(@order.started_at) and
+        @pilot? and !@card_promo? and @order.state in [:awaiting_payment, :paid] and
+          is_nil(@order.started_at) and
           not Regents.read_only?()
       }
       id="pilot-materials"
@@ -759,6 +799,14 @@ defmodule RegentsWeb.Techtree.OrdersLive do
   end
 
   defp customer_state(order), do: order.state
+
+  defp order_state_line(%{state: :intake}, true),
+    do: "We’re reviewing your files and preparing your price."
+
+  defp order_state_line(%{state: :awaiting_payment, paid_at: nil}, true),
+    do: "Your price is ready. Pay by card to go ahead."
+
+  defp order_state_line(order, _card_promo?), do: state_line(customer_state(order))
 
   defp state_line(:payment_received),
     do: "Sean reviews your payment and materials before starting work."
