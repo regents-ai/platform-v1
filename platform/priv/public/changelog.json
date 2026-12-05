@@ -5,6 +5,18 @@
       "label": "Regents",
       "releases": [
         {
+          "id": "homepage-actions",
+          "date": "2026-12-05",
+          "version": "Web v547",
+          "title": "Homepage actions",
+          "summary": "The homepage opens with two actions: Get started and Connect an Agent.",
+          "improvements": [
+            "The first button on the homepage and in the top bar now reads Get started.",
+            "Agent Tools opens from the Agents section of the homepage and from the menu."
+          ],
+          "fixes": []
+        },
+        {
           "id": "footer-placement",
           "date": "2026-12-04",
           "version": "Web v544",

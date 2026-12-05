@@ -15,7 +15,7 @@ general informational directory for the varied apps and products made by Regents
 
 ## Start here
 
-[Try Regents without signing in](https://regents.sh/#try-regents), [find public guides or connect an agent](https://regents.sh/start), or [read the invitation-only iPhone beta guide](https://regents.sh/docs/iphone).
+[Get started without an account](https://regents.sh/#get-started), [find public guides or connect an agent](https://regents.sh/start), or [read the invitation-only iPhone beta guide](https://regents.sh/docs/iphone).
 
 - **Explore the product:** visit [regents.sh](https://regents.sh). Product routes
   are enabled by deployment configuration; the homepage does not imply that every

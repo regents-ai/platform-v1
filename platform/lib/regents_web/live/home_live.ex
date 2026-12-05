@@ -55,9 +55,9 @@ defmodule RegentsWeb.HomeLive do
 
     #{@mission}
 
-    [Try without signing in](#try-regents) · [Connect an Agent](#{PublicDocuments.url("/start")}) · [Agent Tools](#{PublicDocuments.url("/llms.txt")})
+    [Get started](#get-started) · [Connect an Agent](#{PublicDocuments.url("/start")})
 
-    ## Try Regents
+    ## Get started
 
     #{AgentStart.public_starts_markdown()}
 
@@ -149,8 +149,8 @@ defmodule RegentsWeb.HomeLive do
       <Marketing.symbols />
       <a class="skip" href="#main">Skip to content</a>
 
-      <Marketing.bar current="regents" over_hero cta_label="Try Regents" cta_href="#try-regents" />
-      <Marketing.sheet cta_label="Try Regents" cta_href="#try-regents" />
+      <Marketing.bar current="regents" over_hero cta_label="Get started" cta_href="#get-started" />
+      <Marketing.sheet cta_label="Get started" cta_href="#get-started" />
 
       <main id="main">
         <section
@@ -219,22 +219,13 @@ defmodule RegentsWeb.HomeLive do
               {@mission}
             </p>
             <div class="hero__actions actions">
-              <Marketing.cta_button label="Try without signing in" href="#try-regents" />
+              <Marketing.cta_button label="Get started" href="#get-started" />
               <a class="btn btn--secondary" href="/start">Connect an Agent</a>
-              <button
-                class="btn btn--secondary"
-                type="button"
-                aria-haspopup="dialog"
-                aria-controls="tools"
-                data-window-open
-              >
-                Agent Tools
-              </button>
             </div>
           </div>
           <a
             id="hero-scroll-cue"
-            href="#try-regents"
+            href="#get-started"
             class="hero__scroll"
             aria-label="Scroll to first steps"
             phx-hook="HeroChevron"
@@ -250,9 +241,9 @@ defmodule RegentsWeb.HomeLive do
         </section>
 
         <div class="frame">
-          <section class="section" id="try-regents" aria-labelledby="try-regents-title">
+          <section class="section" id="get-started" aria-labelledby="get-started-title">
             <div class="shead">
-              <h2 class="shead__title" id="try-regents-title">Try Regents</h2>
+              <h2 class="shead__title" id="get-started-title">Get started</h2>
             </div>
             <ul class="steps">
               <li :for={{label, path, detail} <- AgentStart.public_starts()} class="step">
