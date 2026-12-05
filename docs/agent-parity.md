@@ -151,6 +151,14 @@ reads it yet. A page that comes to show one says only "paired with a person on
 | Read a public Regent profile | `/regents/:slug` | `regents_public_profile` | — | — | `profiles show` | no | R2, R3 |
 | List each Regent site's tools, SIWA help | agents only | `list_regents_webmcp_tools` and five more, `get_siwa_connection_help` | — | — | n/a (each site has its own commands) | no | R2, R3 |
 
+## Techtree
+
+| Action | Page | WebMCP | MCP | Connector | CLI | Protected | Gap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Start a Skills promotion order (upload) | `/techtree/services/skills` Your Skill (upload) | — | — | — | — | no | R17 |
+| Save an adoption plan | `/techtree/account/orders/:id` Adoption | — | — | — | — | no | R17 |
+| Report adoption | `/techtree/account/orders/:id` Adoption | — | — | — | — | no | R17 |
+
 ## Admin
 
 | Action | Page | WebMCP | MCP | Connector | CLI | Protected | Gap |
@@ -239,3 +247,11 @@ reads it yet. A page that comes to show one says only "paired with a person on
   for the site's admins. Protected (production data); after R1.
 - **R16. Saved errors are page-only.** `/admin/errors` is for the site's admins in a
   browser. An admin agent needs the same read. Protected (production data); after R1.
+- **R17. Techtree Skills orders are page-only.** Starting a Skills promotion order
+  (uploading the Skill on `/techtree/services/skills`), saving an adoption plan and
+  reporting adoption on `/techtree/account/orders/:id` run only in the browser with the
+  person's session; the `techtree_*` tools are read-only and no command reaches them.
+  Plan: signed routes on the same `Regents.Techtree.Factory` calls
+  (`open_skills_promo`, `plan_adoption`, `report_adoption`), matching WebMCP and hosted
+  `/mcp` tools, and `techtree orders` commands, open to the account's own agent after R1.
+  Not protected. Owner: Techtree lane.

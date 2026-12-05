@@ -184,7 +184,7 @@ defmodule RegentsWeb.Techtree.PublicDocuments do
     ## Paired-agent API (audience `regents`)
 
     - `POST #{origin}/api/v1/techtree/publications`: publish or withdraw a signed Result bundle
-    - `GET #{origin}/api/v1/techtree/account/projects`: list, inspect (`rerun_test`, `scoring`, `signal_contract`, `files`, Prompt Alignment), and download verified delivered projects
+    - `GET #{origin}/api/v1/techtree/account/projects`: list, inspect (`rerun_test`, `scoring`, `signal_contract`, `adoption`, `files`, Prompt Alignment), and download verified delivered projects
     - `GET/POST #{origin}/api/v1/techtree/account/orders`: request, inspect, and cancel Uplift Factory orders across all five lanes (`skills`, `evals`, `environments`, `models`, `forecasting`)
     - `POST/GET #{origin}/api/v1/techtree/model-climb/reports`: submit and read private Model Climb proofs
     """

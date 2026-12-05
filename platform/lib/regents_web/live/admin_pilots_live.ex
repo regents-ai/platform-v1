@@ -48,6 +48,7 @@ defmodule RegentsWeb.AdminPilotsLive do
          assign(socket,
            order: nil,
            orders: orders,
+           figures: figures(orders),
            enquiries: page.results,
            lane: if(enquiry, do: enquiry.service, else: :skills),
            selected_enquiry: enquiry
@@ -56,7 +57,7 @@ defmodule RegentsWeb.AdminPilotsLive do
       _ ->
         {:noreply,
          socket
-         |> assign(orders: [], enquiries: [], order: nil)
+         |> assign(orders: [], figures: [], enquiries: [], order: nil)
          |> note(:error, "The pilot desk could not be loaded. Refresh to try again.")}
     end
   end
@@ -148,6 +149,14 @@ defmodule RegentsWeb.AdminPilotsLive do
       socket,
       &Factory.log_pilot_call(&1, %{call_notes: notes}, &2),
       "Call notes saved."
+    )
+  end
+
+  def handle_event("record_handling", %{"handling_minutes" => minutes}, socket) do
+    apply_action(
+      socket,
+      &Factory.record_handling(&1, %{handling_minutes: minutes}, &2),
+      "Minutes saved."
     )
   end
 
@@ -357,6 +366,45 @@ defmodule RegentsWeb.AdminPilotsLive do
       _ -> assign(socket, order: nil)
     end
   end
+
+  # The desk's five figures, from the pilot orders it has loaded.
+  defp figures(orders) do
+    minutes = for %{handling_minutes: minutes} when is_integer(minutes) <- orders, do: minutes
+
+    paying =
+      for %{paid_at: %DateTime{}, human_account_id: id} when is_integer(id) <- orders, do: id
+
+    [
+      {"Requests", length(orders)},
+      {"Delivered", Enum.count(orders, &(&1.state == :delivered))},
+      {"Adopted", Enum.count(orders, &(&1.adoption_status in [:revised, :test]))},
+      {"Repeat",
+       paying |> Enum.frequencies() |> Enum.count(fn {_account, paid} -> paid >= 2 end)},
+      {"Minutes", if(minutes == [], do: "—", else: round(Enum.sum(minutes) / length(minutes)))}
+    ]
+  end
+
+  # The customer's adoption plan, then how it went once they report it.
+  defp adoption_answers(order) do
+    plan = [
+      {"Workflow", order.adoption_workflow},
+      {"Setup", order.adoption_setup},
+      {"Owner", order.adoption_owner},
+      {"Target", order.adoption_target}
+    ]
+
+    if order.adoption_reported_at,
+      do:
+        plan ++
+          [
+            {"Status", Keyword.fetch!(Order.adoption_statuses(), order.adoption_status)},
+            {"Next job", order.return_trigger}
+          ],
+      else: plan
+  end
+
+  defp minutes(1), do: "1 minute"
+  defp minutes(count), do: "#{count} minutes"
 
   defp note_outcome(nil, _), do: "No completed measurement was recorded."
 

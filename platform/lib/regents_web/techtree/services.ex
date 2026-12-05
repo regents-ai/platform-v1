@@ -331,7 +331,8 @@ defmodule RegentsWeb.Techtree.Services do
           "A signed Skill bundle you can use with compatible agents.",
           "A report covering new errors and uncertainty in the results.",
           "The exact setup it ran on.",
-          "One command that reruns it."
+          "One command that reruns it.",
+          "An adoption card."
         ],
         fit: %{
           best: [

@@ -57,8 +57,15 @@ defmodule Regents.Techtree.Factory.Order do
     :cancelled,
     :delivered
   ]
+  @closed_states [:delivered, :failed, :refused, :expired, :cancelled]
+  @adoption_statuses [
+    revised: "Using the revised Skill",
+    test: "Using the test only",
+    none: "Not using it"
+  ]
   @cogs_max_cents 1000
   @staff_fields [
+    :handling_minutes,
     :enquiry_id,
     :trace_unavailable,
     :legacy_receipt_ref,
@@ -102,6 +109,13 @@ defmodule Regents.Techtree.Factory.Order do
     :customer_company,
     :customer_contact_name,
     :customer_contact_email,
+    :adoption_workflow,
+    :adoption_setup,
+    :adoption_owner,
+    :adoption_target,
+    :adoption_status,
+    :return_trigger,
+    :adoption_reported_at,
     :agent_wallet,
     :runbook,
     :material_sha256,
@@ -364,6 +378,26 @@ defmodule Regents.Techtree.Factory.Order do
       validate present(:paid_at)
       validate absent(:refunded_at)
       change &SkillsPromo.record_refund/2
+    end
+
+    update :plan_adoption do
+      accept [:adoption_workflow, :adoption_setup, :adoption_owner, :adoption_target]
+      require_attributes [:adoption_workflow, :adoption_setup, :adoption_owner, :adoption_target]
+      validate attribute_equals(:lane, :skills), message: "This order is not a Skills order."
+      validate negate(one_of(:state, @closed_states)), message: "This order is closed."
+    end
+
+    update :report_adoption do
+      accept [:adoption_status, :return_trigger]
+      require_attributes [:adoption_status]
+      validate attribute_equals(:lane, :skills), message: "This order is not a Skills order."
+      validate attribute_equals(:state, :delivered), message: "This order is not delivered yet."
+      change atomic_update(:adoption_reported_at, expr(now()))
+    end
+
+    update :record_handling do
+      accept [:handling_minutes]
+      require_attributes [:handling_minutes]
     end
 
     update :save_pilot_materials do
@@ -825,7 +859,8 @@ defmodule Regents.Techtree.Factory.Order do
              :approve_pilot_materials,
              :start_pilot,
              :end_prepaid_pilot,
-             :release_pilot
+             :release_pilot,
+             :record_handling
            ]) do
       access_type :strict
       authorize_if @founder
@@ -845,6 +880,11 @@ defmodule Regents.Techtree.Factory.Order do
     end
 
     policy action(:own_skills_promo_request) do
+      forbid_unless actor_attribute_equals(:role, :human)
+      authorize_if expr(human_account_id == ^actor(:human_account_id))
+    end
+
+    policy action([:plan_adoption, :report_adoption]) do
       forbid_unless actor_attribute_equals(:role, :human)
       authorize_if expr(human_account_id == ^actor(:human_account_id))
     end
@@ -961,6 +1001,19 @@ defmodule Regents.Techtree.Factory.Order do
     attribute :customer_contact_email, :string, public?: true, constraints: [max_length: 320]
     attribute :agent_wallet, :string, public?: true, constraints: [max_length: 64]
 
+    attribute :adoption_workflow, :string, public?: true, constraints: [max_length: 500]
+    attribute :adoption_setup, :string, public?: true, constraints: [max_length: 500]
+    attribute :adoption_owner, :string, public?: true, constraints: [max_length: 200]
+    attribute :adoption_target, :string, public?: true, constraints: [max_length: 500]
+
+    attribute :adoption_status, :atom,
+      public?: true,
+      constraints: [one_of: Keyword.keys(@adoption_statuses)]
+
+    attribute :return_trigger, :string, public?: true, constraints: [max_length: 500]
+    attribute :adoption_reported_at, :utc_datetime_usec, public?: true
+    attribute :handling_minutes, :integer, constraints: [min: 0, max: 100_000]
+
     attribute :runbook, Runbook, allow_nil?: false, default: %{}, public?: true
 
     attribute :material_archive, :binary, select_by_default?: false, sensitive?: true
@@ -1019,6 +1072,12 @@ defmodule Regents.Techtree.Factory.Order do
 
   def skills_promo?(%{offer: @skills_promo}), do: true
   def skills_promo?(_), do: false
+
+  @doc "True once an order is delivered, failed, refused, expired or cancelled."
+  def closed?(%{state: state}), do: state in @closed_states
+
+  @doc "The customer's adoption answers, each with the words both pages show."
+  def adoption_statuses, do: @adoption_statuses
 
   def stripe_checkout_url(%{
         offer: @skills_promo,

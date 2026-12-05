@@ -43,7 +43,7 @@ defmodule RegentsWeb.Techtree.AgentTools.Account do
     end
 
     action :account_project, :map do
-      description "Read one delivered Techtree project with its structured manifest, rerun_test receipt, scoring, signal_contract, report, and package metadata."
+      description "Read one delivered Techtree project with its structured manifest, rerun_test receipt, scoring, signal_contract, adoption card, report, and package metadata."
 
       argument :id, :string, allow_nil?: false, constraints: [min_length: 36, max_length: 36]
 

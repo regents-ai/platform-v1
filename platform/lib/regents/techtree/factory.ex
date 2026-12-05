@@ -8,7 +8,7 @@ defmodule Regents.Techtree.Factory do
   directly.
   """
 
-  use Ash.Domain, otp_app: :regents
+  use Ash.Domain, otp_app: :regents, extensions: [AshPhoenix]
 
   alias Regents.Account.Actors.{Admin, Human}
   alias Regents.Account.Actors.System, as: SystemActor
@@ -65,6 +65,9 @@ defmodule Regents.Techtree.Factory do
       define :list_my_orders, action: :mine
       define :get_my_order, action: :own, get_by: [:id], not_found_error?: false
       define :cancel_order, action: :cancel
+      define :plan_adoption, action: :plan_adoption
+      define :report_adoption, action: :report_adoption
+      define :record_handling, action: :record_handling
 
       define :list_bridge_orders, action: :bridge_list
       define :get_bridge_order, action: :bridge_get, get_by: [:id], not_found_error?: false
@@ -141,27 +144,27 @@ defmodule Regents.Techtree.Factory do
   end
 
   def confirm_skills_promo_payment(order, attrs, opts) do
-    result =
-      with_locked_skills_promo(order, opts, fn current, actor ->
-        receipt = field(attrs, :receipt_reference)
-
-        if not is_nil(current.paid_at) and current.legacy_receipt_ref == receipt and
-             SkillsPromo.receipt_matches?(
-               receipt,
-               field(attrs, :client_reference_id),
-               field(attrs, :amount_cents),
-               field(attrs, :currency),
-               current
-             ) do
-          {:ok, {:existing, current}}
-        else
-          with {:ok, updated} <- record_skills_promo_payment(current, attrs, actor: actor) do
-            {:ok, {:recorded, updated}}
-          end
-        end
-      end)
-
+    result = with_locked_skills_promo(order, opts, &confirm_payment(&1, attrs, &2))
     notify_verified(:charge, result)
+  end
+
+  defp confirm_payment(current, attrs, actor) do
+    receipt = field(attrs, :receipt_reference)
+
+    if not is_nil(current.paid_at) and current.legacy_receipt_ref == receipt and
+         SkillsPromo.receipt_matches?(
+           receipt,
+           field(attrs, :client_reference_id),
+           field(attrs, :amount_cents),
+           field(attrs, :currency),
+           current
+         ) do
+      {:ok, {:existing, current}}
+    else
+      with {:ok, updated} <- record_skills_promo_payment(current, attrs, actor: actor) do
+        {:ok, {:recorded, updated}}
+      end
+    end
   end
 
   def confirm_skills_promo_refund(order, attrs, opts) do
@@ -178,22 +181,22 @@ defmodule Regents.Techtree.Factory do
   end
 
   defp with_locked_skills_promo(%Order{id: id}, [actor: %Admin{} = actor], action) do
-    if Regents.pilot_founder?(actor) do
-      Ash.transact(Order, fn ->
-        with %Order{} <- Order.lock_for_update!(__MODULE__, id),
-             {:ok, %Order{} = current} <- get_admin_pilot(id, actor: actor),
-             true <- Order.skills_promo?(current) do
-          action.(current, actor)
-        else
-          _ -> {:error, "Skills promo order unavailable."}
-        end
-      end)
-    else
-      {:error, "Founder access required."}
-    end
+    if Regents.pilot_founder?(actor),
+      do: Ash.transact(Order, fn -> locked_skills_promo(id, actor, action) end),
+      else: {:error, "Founder access required."}
   end
 
   defp with_locked_skills_promo(_, _, _), do: {:error, "Founder access required."}
+
+  defp locked_skills_promo(id, actor, action) do
+    with %Order{} <- Order.lock_for_update!(__MODULE__, id),
+         {:ok, %Order{} = current} <- get_admin_pilot(id, actor: actor),
+         true <- Order.skills_promo?(current) do
+      action.(current, actor)
+    else
+      _ -> {:error, "Skills promo order unavailable."}
+    end
+  end
 
   defp field(attrs, name), do: Map.get(attrs, name, Map.get(attrs, Atom.to_string(name)))
 

@@ -1722,6 +1722,23 @@
       "label": "Techtree",
       "releases": [
         {
+          "id": "skills-upload",
+          "date": "2026-12-05",
+          "version": "Web v549",
+          "title": "Skills upload",
+          "summary": "Upload a Skill, pay by card at our cost, and get an adoption card with the result.",
+          "improvements": [
+            "Upload a Skill and its test cases from the Skills page. Your order shows a maximum price, and you pay by card.",
+            "The Skills page says before you pay that the result may be to keep your original Skill.",
+            "Before the work starts, tell us on your order where the Skill runs, who installs it and the result that would make you adopt it.",
+            "Each Skills result now carries an adoption card: which version to use, how to install it, the tradeoffs, how to undo it and how to check it.",
+            "After delivery, tell us on your order whether you are using the result and the event that would bring you back."
+          ],
+          "fixes": [
+            "A delivered package no longer states a cost figure."
+          ]
+        },
+        {
           "id": "process-walkthrough",
           "date": "2026-12-04",
           "version": "Web v546",

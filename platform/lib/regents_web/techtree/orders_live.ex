@@ -23,9 +23,18 @@ defmodule RegentsWeb.Techtree.OrdersLive do
   alias Regents.Techtree.Factory
   alias Regents.Techtree.Factory.{Order, PilotInvoice, Runbook}
   alias RegentsWeb.Account.Identity
+  alias RegentsWeb.FormErrors
   alias RegentsWeb.Techtree.{Layouts, Outage, Services}
 
   @cancellable_states [:requested, :checking, :quoted, :accepted, :awaiting_payment]
+
+  # The adoption plan's fields: name, label, hint and longest answer.
+  @plan_fields [
+    {:adoption_workflow, "Workflow", "The recurring work this Skill does for your team.", 500},
+    {:adoption_setup, "Setup", "Agent, model, and how the Skill is loaded.", 500},
+    {:adoption_owner, "Owner", "The person who will install the result.", 200},
+    {:adoption_target, "Target", "The result that would make you adopt it.", 500}
+  ]
 
   @impl true
   def mount(_params, session, socket) do
@@ -41,7 +50,15 @@ defmodule RegentsWeb.Techtree.OrdersLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    socket = assign(socket, page_title: "Orders", orders: nil, order: nil, action_notice: nil)
+    socket =
+      assign(socket,
+        page_title: "Orders",
+        orders: nil,
+        order: nil,
+        action_notice: nil,
+        plan_form: nil,
+        report_form: nil
+      )
 
     case Identity.human_actor(socket) do
       nil -> {:noreply, socket}
@@ -53,11 +70,37 @@ defmodule RegentsWeb.Techtree.OrdersLive do
 
   defp load(socket, :show, actor, %{"id" => id}) do
     case order(socket, actor, id) do
-      nil -> raise RegentsWeb.NotFoundError, "no order of yours has that id"
-      :unreadable -> assign(socket, order: :unreadable)
-      order -> assign(socket, order: order, page_title: order.title)
+      nil ->
+        raise RegentsWeb.NotFoundError, "no order of yours has that id"
+
+      :unreadable ->
+        assign(socket, order: :unreadable)
+
+      order ->
+        socket
+        |> assign(order: order, page_title: order.title)
+        |> assign(adoption_forms(order, actor))
     end
   end
+
+  # A Skills order's plan stays open until the order closes, and its report opens
+  # once it is delivered. Neither shows on the read-only site.
+  defp adoption_forms(%Order{lane: :skills} = order, actor) do
+    writable? = not Regents.read_only?()
+
+    [
+      plan_form:
+        if(writable? and not Order.closed?(order),
+          do: order |> Factory.form_to_plan_adoption(actor: actor, as: "adoption") |> to_form()
+        ),
+      report_form:
+        if(writable? and order.state == :delivered,
+          do: order |> Factory.form_to_report_adoption(actor: actor, as: "report") |> to_form()
+        )
+    ]
+  end
+
+  defp adoption_forms(_order, _actor), do: [plan_form: nil, report_form: nil]
 
   defp orders(socket, actor) do
     with :ok <- admit(socket),
@@ -263,7 +306,70 @@ defmodule RegentsWeb.Techtree.OrdersLive do
   def handle_event("remove_material", %{"ref" => ref}, socket),
     do: {:noreply, cancel_upload(socket, :materials, ref)}
 
+  def handle_event(
+        "validate_adoption",
+        %{"adoption" => params},
+        %{assigns: %{plan_form: %Phoenix.HTML.Form{} = form}} = socket
+      ),
+      do: {:noreply, assign(socket, plan_form: AshPhoenix.Form.validate(form, params))}
+
+  def handle_event(
+        "validate_report",
+        %{"report" => params},
+        %{assigns: %{report_form: %Phoenix.HTML.Form{} = form}} = socket
+      ),
+      do: {:noreply, assign(socket, report_form: AshPhoenix.Form.validate(form, params))}
+
+  def handle_event(
+        "plan_adoption",
+        %{"adoption" => params},
+        %{assigns: %{plan_form: %Phoenix.HTML.Form{} = form}} = socket
+      ),
+      do: {:noreply, save_adoption(socket, :plan_form, form, params)}
+
+  def handle_event(
+        "report_adoption",
+        %{"report" => params},
+        %{assigns: %{report_form: %Phoenix.HTML.Form{} = form}} = socket
+      ),
+      do: {:noreply, save_adoption(socket, :report_form, form, params)}
+
   def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp save_adoption(socket, key, form, params) do
+    with actor when not is_nil(actor) <- Identity.human_actor(socket),
+         :ok <- admit(socket),
+         {:ok, result} <- Outage.read(fn -> AshPhoenix.Form.submit(form, params: params) end) do
+      case result do
+        {:ok, order} ->
+          socket
+          |> assign(order: order, action_notice: {"info", "Saved."})
+          |> assign(adoption_forms(order, actor))
+
+        {:error, form} ->
+          assign(socket, [{key, form}, action_notice: refusal(form, form_fields(key))])
+      end
+    else
+      nil ->
+        socket
+
+      _limited_or_down ->
+        assign(socket,
+          action_notice:
+            {"warning", "Your answer could not be saved right now. Try again in a moment."}
+        )
+    end
+  end
+
+  defp form_fields(:plan_form), do: Enum.map(@plan_fields, &elem(&1, 0))
+  defp form_fields(:report_form), do: [:adoption_status, :return_trigger]
+
+  # A refusal no field on the form shows, such as an order that closed meanwhile.
+  defp refusal(form, fields) do
+    if Enum.any?(fields, &(FormErrors.messages(form[&1]) != [])),
+      do: nil,
+      else: {"warning", "This answer could not be saved. Refresh the page and try again."}
+  end
 
   # consume_uploaded_entry supplies the server-created temporary path for this upload.
   # sobelow_skip ["Traversal.FileModule"]
@@ -339,6 +445,8 @@ defmodule RegentsWeb.Techtree.OrdersLive do
               order={@order}
               uploads={@uploads}
               action_notice={@action_notice}
+              plan_form={@plan_form}
+              report_form={@report_form}
             />
           </article>
         </div>
@@ -399,6 +507,8 @@ defmodule RegentsWeb.Techtree.OrdersLive do
   attr :action_notice, :any, default: nil
 
   attr :uploads, :map, required: true
+  attr :plan_form, Phoenix.HTML.Form, default: nil
+  attr :report_form, Phoenix.HTML.Form, default: nil
 
   defp show(assigns) do
     ~H"""
@@ -410,6 +520,8 @@ defmodule RegentsWeb.Techtree.OrdersLive do
       order={@order}
       uploads={@uploads}
       action_notice={@action_notice}
+      plan_form={@plan_form}
+      report_form={@report_form}
     />
     """
   end
@@ -418,6 +530,8 @@ defmodule RegentsWeb.Techtree.OrdersLive do
   attr :action_notice, :any, default: nil
 
   attr :uploads, :map, required: true
+  attr :plan_form, Phoenix.HTML.Form, default: nil
+  attr :report_form, Phoenix.HTML.Form, default: nil
 
   defp order_detail(assigns) do
     order = assigns.order
@@ -444,7 +558,16 @@ defmodule RegentsWeb.Techtree.OrdersLive do
         cancellable?: cancellable?,
         show_cli: show_cli,
         package_cli: package_cli,
-        milestones: milestones(order)
+        milestones: milestones(order),
+        plan_fields: @plan_fields,
+        plan_saved?:
+          order.lane == :skills and order.state == :delivered and
+            is_binary(order.adoption_workflow),
+        status_errors:
+          if(assigns.report_form,
+            do: FormErrors.messages(assigns.report_form[:adoption_status]),
+            else: []
+          )
       )
 
     ~H"""
@@ -605,6 +728,100 @@ defmodule RegentsWeb.Techtree.OrdersLive do
           <dd><code>{@order.external_job_id}</code></dd>
         </div>
       </dl>
+    </section>
+
+    <section
+      :if={@plan_form || @report_form || @plan_saved?}
+      id="order-adoption"
+      class="account-panel account-details"
+      aria-labelledby="order-adoption-title"
+    >
+      <h2 id="order-adoption-title">Adoption</h2>
+      <p :if={@plan_form}>Tell us how you will use the result, so the test matches your setup.</p>
+      <.form
+        :if={@plan_form}
+        for={@plan_form}
+        id="order-adoption-plan"
+        class="project-form"
+        novalidate
+        phx-change="validate_adoption"
+        phx-submit="plan_adoption"
+      >
+        <Primitives.field
+          :let={field}
+          :for={{name, label, hint, max} <- @plan_fields}
+          id={@plan_form[name].id}
+          label={label}
+          errors={FormErrors.messages(@plan_form[name])}
+        >
+          <input
+            id={field.id}
+            name={@plan_form[name].name}
+            value={@plan_form[name].value}
+            maxlength={max}
+            aria-required="true"
+            phx-debounce="blur"
+            aria-invalid={field.aria_invalid}
+            aria-describedby={field.described_by}
+          />
+          <:hint>{hint}</:hint>
+        </Primitives.field>
+        <Primitives.button type="submit" variant="secondary">Save</Primitives.button>
+      </.form>
+      <dl :if={@plan_saved?}>
+        <div :for={{name, label, _hint, _max} <- @plan_fields}>
+          <dt>{label}</dt>
+          <dd class="project-goal">{Map.fetch!(@order, name)}</dd>
+        </div>
+      </dl>
+      <.form
+        :if={@report_form}
+        for={@report_form}
+        id="order-adoption-report"
+        class="project-form"
+        novalidate
+        phx-change="validate_report"
+        phx-submit="report_adoption"
+      >
+        <fieldset
+          class="project-choices"
+          aria-describedby={if @status_errors != [], do: "order-adoption-status-errors"}
+        >
+          <legend>Status</legend>
+          <%!-- Sends the group even with nothing chosen, so its "required" line can show. --%>
+          <input type="hidden" name={@report_form[:adoption_status].name} value="" />
+          <label :for={{value, label} <- Order.adoption_statuses()}>
+            <input
+              type="radio"
+              name={@report_form[:adoption_status].name}
+              value={value}
+              checked={to_string(@report_form[:adoption_status].value) == Atom.to_string(value)}
+            />
+            {label}
+          </label>
+          <div id="order-adoption-status-errors" class="rg-field-errors" aria-live="polite">
+            <p :for={error <- @status_errors}>{error}</p>
+          </div>
+        </fieldset>
+        <Primitives.field
+          :let={field}
+          id={@report_form[:return_trigger].id}
+          label="Next job"
+          errors={FormErrors.messages(@report_form[:return_trigger])}
+        >
+          <input
+            id={field.id}
+            name={@report_form[:return_trigger].name}
+            value={@report_form[:return_trigger].value}
+            maxlength="500"
+            phx-debounce="blur"
+            aria-invalid={field.aria_invalid}
+            aria-describedby={field.described_by}
+          />
+          <:hint>An event that would bring you back, such as a model change or a new failure.</:hint>
+        </Primitives.field>
+        <Primitives.button type="submit" variant="secondary">Save</Primitives.button>
+      </.form>
     </section>
 
     <section

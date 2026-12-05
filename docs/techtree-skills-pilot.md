@@ -2,7 +2,7 @@
 
 Sean manages Skills, Evals, Environments, Models, and Forecasting orders in the [pilot desk](/admin/techtree/pilots). Only the signed-in founder can approve, start, release, or record a refund there. The desk uses the existing admin allowlist plus the single founder identity configured with `TECHTREE_PILOT_FOUNDER_PRIVY_ID`.
 
-Customers can select **Improve a Skill** on [Techtree](/techtree) or in the Cloak menu. Both open the [Skills service page](/techtree/services/skills), where customers can request the $149 pilot before signing in. Sean replies to agree on the benchmark and confirm the customer’s Regent account and linked paying wallet. In the pilot desk, use **Prepare order** beside that enquiry to carry its contact details and goal into the private order.
+Customers can select **Improve a Skill** on [Techtree](/techtree) or in the Cloak menu. Both open the [Skills service page](/techtree/services/skills), where a signed-in customer uploads a Skill to start the [card promotion](#skills-card-promotion). For the other services, use **Prepare order** beside an enquiry in the pilot desk to carry its contact details and goal into the private order.
 
 1. Open an intake for the customer’s Regent account, or select their existing request. Choose the lane, model tier if applicable, and record the agreed result. Record the call if one took place.
 2. Prepare the invoice and request for materials. Send the client the desk’s draft and their private order link, then record that it was sent. Their invoice specifies their paying wallet, the treasury on Base, the maximum charge and the refund terms. A customer can upload materials and authorize payment independently.
@@ -10,6 +10,30 @@ Customers can select **Improve a Skill** on [Techtree](/techtree) or in the Cloa
 4. Download the materials, check them against the invoice’s requirements, and approve the exact archive you reviewed. Replacing the archive before the run starts clears that approval.
 5. Start Uplift Factory from the order and choose a compute allowance up to the lane maximum below. The factory alternates two approaches and makes repeat attempts. After a gain, each approach gets two further attempts to improve on it when budget and available variants permit. The report states whether progress leveled off, all variants were tested, or the remaining budget ended the search. A Skills starting score of at least 90% produces a rerunnable baseline before any rewrite.
 6. Review the staged report, write an explanation, and choose whether to include the trace of steps, trials, measurements and compute costs. The desk shows when the complete trace exceeds its 2 MiB limit. Release the handoff to the customer’s account and send the prepared message and private link. The customer can rerun the delivered report for every completed outcome.
+
+## Skills card promotion
+
+The customer pays only our cost, up to a maximum they see before paying. The page tells them before purchase that the result may be to keep their original Skill.
+
+1. The customer signs in and uploads one `.tar.gz` (up to 5 MB) holding `SKILL.md` beside a `cases/` folder with at least three JSON cases. The order appears in the desk as **Skills promo**, in intake.
+2. Under **2. Card quote**, enter the maximum charge and paste a Stripe Payment Link made for this order: fixed price in USD, one completed purchase, total equal to the maximum including any tax. The customer’s order page then shows the maximum and **Pay by card**.
+3. When Stripe shows the Checkout session as paid, record its session ID, the order reference Stripe carried and the paid amount. The desk refuses an amount that differs from the quote. Recording the same receipt twice is safe.
+4. Approve the payment, download and approve the materials, then start Uplift Factory with a compute allowance no higher than the quote.
+5. Review the staged report, write the explanation and enter **Actual cost (USD)**. The final price is the actual cost or the quote, whichever is lower; the desk shows the refund due. Card orders have no shareable trace.
+6. Issue any refund in Stripe to the original card, then record the Stripe refund ID and amount. A valid diagnostic costs the customer at most $20. An order that cannot produce a valid report is refunded in full.
+
+If the customer cancels after a quote, deactivate the Stripe link. A payment that completed anyway is recorded the same way and shows as a full refund due; the order cannot start.
+
+## Adoption
+
+The riskiest outcome is a customer who likes the result and never uses it. Each Skills order collects the answers that show whether it was used.
+
+- **Before the work.** The customer’s order page asks for the Workflow the Skill serves, their Setup (agent, model, how the Skill is loaded), the Owner who will install the result, and the Target that would make them adopt it. Read these in the desk’s **Adoption** block before choosing cases and settings. A missing Owner is the main warning sign.
+- **With the result.** The delivered project page carries an adoption card: which version to use, what it was tested with, how to install it, what changed, tradeoffs, rollback and the check to rerun. Agents read the same card from the project answer.
+- **After delivery.** The order page asks for a Status (using the revised Skill, using the test only, or not using it) and **Next job**: the event that would bring them back, such as a model change or a new failure. Ask for these in the delivery message; the project page links to them.
+- **Handling.** Under **Handling** on any order, record your total minutes: intake, setup, review, packaging and support. Only the founder sees this.
+
+The desk’s list opens with five figures over the orders it holds: Requests, Delivered, Adopted (status is revised or test), Repeat (accounts with two or more paid orders) and Minutes (average handling per order that has it).
 
 ## Factory prices and compute ceilings
 

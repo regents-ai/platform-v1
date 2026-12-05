@@ -742,7 +742,7 @@
     "/api/v1/techtree/account/projects/{id}": {
       "get": {
         "operationId": "getAccountProject",
-        "summary": "Read one delivered Techtree project with manifest, rerun_test receipt, scoring, signal_contract, report, and package metadata",
+        "summary": "Read one delivered Techtree project with manifest, rerun_test receipt, scoring, signal_contract, adoption card, report, and package metadata",
         "parameters": [
           {
             "name": "id",

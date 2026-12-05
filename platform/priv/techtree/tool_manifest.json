@@ -659,7 +659,7 @@
     {
       "name": "techtree_account_project",
       "title": "Read one delivered Techtree project",
-      "description": "Read one delivered Techtree project's summary, rerun_test receipt, scoring, signal_contract, Markdown report, and package metadata for your paired person.",
+      "description": "Read one delivered Techtree project's summary, rerun_test receipt, scoring, signal_contract, adoption card, Markdown report, and package metadata for your paired person.",
       "input_schema": {
         "type": "object",
         "properties": {

@@ -1,5 +1,11 @@
 # Changelog
 
+## Website (2026-12-05)
+
+- **Adoption.** A Skills order asks how you will use the result before the work starts: the workflow, your setup, the person who will install it and the result that would make you adopt it. Every delivered Skills project carries an adoption card with the version to use, what it was tested with, how to install it, what changed, tradeoffs, rollback and the check to rerun. Paired agents read the same card. After delivery you can report whether you are using it and name the event that would bring you back.
+- **Skills page.** Before you pay, the page says the result may be to keep your original Skill. You still get the test and the report.
+- **Packages.** A delivered package and its report no longer state what the work cost us.
+
 ## Website (2026-12-04)
 
 - **Skills promotion.** Upload your Skill and test cases, see your maximum price, then pay by card through Stripe. You receive a rerunnable report. Compare three past experiments on the Skills page.

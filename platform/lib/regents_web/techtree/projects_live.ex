@@ -6,7 +6,9 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
   `/techtree/account/projects/:id`.
 
   A project's page says what the work found, in plain words: the verdict and
-  the success the customer agreed to; the original against the selected Skill
+  the success the customer agreed to; for a Skill, its adoption card
+  (`RegentsWeb.Techtree.AdoptionCard`), with a link to report the adoption on
+  the order that delivered it; the original against the selected Skill
   on the final test, as figures and as two bars measured against the pass
   bar; each case, with those that got worse marked; the candidates tried; how
   the work was set up; the report; and the package to download. Everything it
@@ -20,7 +22,9 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
   move between the list and a project, spends one of its address's
   `:techtree_project_reads` (`Regents.Limits`); past it, or when the database
   can't be read (`RegentsWeb.Techtree.Outage`), the page says the projects
-  couldn't be read.
+  couldn't be read. A Skills project's page also reads the person's orders,
+  within that same read, to find the order that delivered it; when they can't
+  be read the page shows the project without the adoption link.
   """
 
   use RegentsWeb, :live_view
@@ -30,12 +34,9 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
 
   alias Regent.Primitives
   alias Regents.Limits
-  alias Regents.Techtree.Projects
+  alias Regents.Techtree.{Factory, Projects}
   alias RegentsWeb.Account.Identity
-  alias RegentsWeb.Techtree.{Layouts, Outage, Services}
-
-  # A difference this unlikely to come from chance alone is beyond chance.
-  @beyond_chance 0.05
+  alias RegentsWeb.Techtree.{AdoptionCard, Layouts, Outage, Services}
 
   @impl true
   def mount(_params, session, socket) do
@@ -44,7 +45,8 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    socket = assign(socket, page_title: "Projects", projects: nil, project: nil)
+    socket =
+      assign(socket, page_title: "Projects", projects: nil, project: nil, adoption_order_id: nil)
 
     case Identity.human_actor(socket) do
       nil -> {:noreply, socket}
@@ -58,9 +60,18 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
   # was withdrawn, is the not-found page, as a project that never was.
   defp load(socket, :show, actor, %{"id" => id}) do
     case project(socket, actor, id) do
-      nil -> raise RegentsWeb.NotFoundError, "no project of yours has that id"
-      :unreadable -> assign(socket, project: :unreadable)
-      project -> assign(socket, project: project, page_title: project.title)
+      nil ->
+        raise RegentsWeb.NotFoundError, "no project of yours has that id"
+
+      :unreadable ->
+        assign(socket, project: :unreadable)
+
+      project ->
+        assign(socket,
+          project: project,
+          page_title: project.title,
+          adoption_order_id: adoption_order_id(project, actor)
+        )
     end
   end
 
@@ -84,6 +95,22 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
       _limited_or_down -> :unreadable
     end
   end
+
+  # The order that delivered a Skills project, where its adoption is reported.
+  defp adoption_order_id(%{line: :skills, id: project_id}, actor) do
+    case Outage.read(fn -> Factory.list_my_orders!(actor: actor) end) do
+      {:ok, orders} ->
+        Enum.find_value(orders, fn
+          %{delivered_project_id: ^project_id, id: id} -> id
+          _order -> nil
+        end)
+
+      :database_down ->
+        nil
+    end
+  end
+
+  defp adoption_order_id(_project, _actor), do: nil
 
   # The visit's own request is counted with the address's reads of the site.
   # Every read the open page makes after it spends one of the projects' own.
@@ -136,6 +163,7 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
             <.show
               :if={Identity.authenticated?(@access_context) and @live_action == :show}
               project={@project}
+              adoption_order_id={@adoption_order_id}
             />
           </article>
         </div>
@@ -191,16 +219,21 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
 
   attr :project, :any, required: true, doc: "the project, read for its owner, or :unreadable"
 
+  attr :adoption_order_id, :string,
+    required: true,
+    doc: "the order that delivered the project, or nil"
+
   defp show(assigns) do
     ~H"""
     <Primitives.notice :if={@project == :unreadable} tone="error">
       This project couldn’t be read. Refresh the page to try again.
     </Primitives.notice>
-    <.project :if={is_map(@project)} project={@project} />
+    <.project :if={is_map(@project)} project={@project} adoption_order_id={@adoption_order_id} />
     """
   end
 
   attr :project, :map, required: true
+  attr :adoption_order_id, :string, required: true
 
   # @report is the package's Markdown rendered with raw HTML left out and only
   # https addresses kept (report_html/1).
@@ -228,6 +261,7 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
         prompt_mode: prompt_mode(rerun_test),
         original: is_map(summary) && summary["original"],
         selected: is_map(summary) && summary["selected"],
+        adoption: AdoptionCard.rows(assigns.project),
         report: report_html(assigns.project.report_md)
       )
 
@@ -259,6 +293,30 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
           <dd class="project-goal">{@manifest["success"]}</dd>
         </div>
       </dl>
+    </section>
+
+    <section
+      :if={@adoption}
+      id="project-adoption"
+      class="account-panel account-details"
+      aria-labelledby="project-adoption-title"
+    >
+      <h2 id="project-adoption-title">Adoption</h2>
+      <dl>
+        <div :for={row <- @adoption}>
+          <dt>{row.term}</dt>
+          <dd>{row.text}</dd>
+        </div>
+      </dl>
+      <div :if={@adoption_order_id} class="project-download__action">
+        <a
+          id="project-adoption-report"
+          href={~p"/techtree/account/orders/#{@adoption_order_id}" <> "#order-adoption"}
+          class="rg-button rg-button--secondary"
+        >
+          <span class="rg-button__label">Report adoption</span>
+        </a>
+      </div>
     </section>
 
     <.model_panel :if={@project.line == :models and is_map(@rerun_test)} test={@rerun_test} />
@@ -1275,8 +1333,9 @@ defmodule RegentsWeb.Techtree.ProjectsLive do
   defp difference(difference), do: "−#{abs(difference)} solved"
 
   defp chance(nil), do: "Not measured"
-  defp chance(p_value) when p_value < @beyond_chance, do: "Beyond chance"
-  defp chance(_p_value), do: "Could be chance"
+
+  defp chance(p_value),
+    do: if(AdoptionCard.beyond_chance?(p_value), do: "Beyond chance", else: "Could be chance")
 
   defp worse(0), do: "No cases"
   defp worse(1), do: "1 case"

@@ -12,7 +12,14 @@ defmodule RegentsWeb.Techtree.AgentAccountController do
   use RegentsWeb, :controller
 
   alias Regents.Techtree.Projects
-  alias RegentsWeb.Techtree.{ExactResponse, Outage, ProjectPackageController, ProjectsLive}
+
+  alias RegentsWeb.Techtree.{
+    AdoptionCard,
+    ExactResponse,
+    Outage,
+    ProjectPackageController,
+    ProjectsLive
+  }
 
   # The person's projects, newest first.
   def projects(conn, _params) do
@@ -87,6 +94,7 @@ defmodule RegentsWeb.Techtree.AgentAccountController do
       cases: manifest["cases"],
       selection: manifest["selection"],
       setup: manifest["setup"],
+      adoption: AdoptionCard.rows(project),
       rerun_test: rerun_test,
       scoring: if(is_map(rerun_test), do: rerun_test["scoring"]),
       signal_contract: if(is_map(rerun_test), do: rerun_test["signal_contract"]),

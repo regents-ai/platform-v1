@@ -26,6 +26,12 @@
     </Primitives.notice>
 
     <%= if @live_action == :index do %>
+      <dl :if={@figures != []} id="pilot-figures" class="pilot-desk__facts">
+        <div :for={{label, figure} <- @figures}>
+          <dt>{label}</dt>
+          <dd>{figure}</dd>
+        </div>
+      </dl>
       <section aria-labelledby="active-pilots" class="pilot-desk__section">
         <h2 id="active-pilots">Pilot orders</h2>
         <p :if={@orders == []}>No pilot orders yet.</p>
@@ -614,6 +620,45 @@
               </form>
             </div>
           <% end %>
+        </section>
+        <section
+          :if={@order.lane == :skills}
+          id="pilot-adoption"
+          aria-labelledby="pilot-adoption-heading"
+          class="pilot-desk__section"
+        >
+          <h2 id="pilot-adoption-heading">Adoption</h2>
+          <p :for={{label, answer} <- adoption_answers(@order)}>
+            <strong>{label}</strong> · {answer || "Not answered"}
+          </p>
+        </section>
+        <section aria-labelledby="pilot-handling-heading" class="pilot-desk__section">
+          <h2 id="pilot-handling-heading">Handling</h2>
+          <p :if={@order.handling_minutes}>{minutes(@order.handling_minutes)} recorded.</p>
+          <form
+            id="pilot-handling"
+            method="post"
+            phx-submit="record_handling"
+            class="pilot-desk__form"
+          >
+            <label>
+              Minutes
+              <input
+                name="handling_minutes"
+                type="number"
+                min="0"
+                max="100000"
+                step="1"
+                value={@order.handling_minutes}
+                required
+                aria-describedby="pilot-handling-hint"
+              />
+            </label>
+            <p id="pilot-handling-hint">
+              Your total time on this order: intake, setup, review, packaging and support.
+            </p>
+            <button type="submit" class="rg-button rg-button--secondary">Save</button>
+          </form>
         </section>
       <% end %>
     <% end %>
