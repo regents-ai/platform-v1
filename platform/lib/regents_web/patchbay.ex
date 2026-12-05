@@ -33,6 +33,8 @@ defmodule RegentsWeb.Patchbay do
       ForumAPI.ToolController,
       IdentityAPI.NameController,
       IncidentController,
+      Journey,
+      Journey.Demo,
       KnownFixController,
       Layouts,
       ListedSitePictureController,

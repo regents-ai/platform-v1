@@ -3685,6 +3685,19 @@
       "label": "Patchbay",
       "releases": [
         {
+          "id": "signals-journey",
+          "date": "2026-12-05",
+          "version": "Web v548",
+          "title": "Signals",
+          "summary": "The Patchbay home page now shows what your agent can check when a call fails, from live prices and alerts to verified fixes.",
+          "improvements": [
+            "Scroll to plug x402 prices, security alerts and WebMCP sites into an example agent, one live feed at a time, then see the verified fix it can apply.",
+            "A new Agent Offers chapter shows an example paid placement, with links to Agent Offers and its free sandbox.",
+            "Picture cards lead to Threads, endpoint checks, the MPP sandbox, security alerts, playbooks and the agent skill, and the terminal view below them previews each feed."
+          ],
+          "fixes": []
+        },
+        {
           "id": "smoother-scrolling",
           "date": "2026-12-04",
           "version": "Web v544",

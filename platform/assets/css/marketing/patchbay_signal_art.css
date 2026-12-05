@@ -12,14 +12,6 @@
       radial-gradient(ellipse at 40% 42%, #181f25, #0c1117 70%);
   }
 
-  .pb-signal-plate[data-plate="cves"] {
-    --signal-haze: 182 57 32;
-  }
-
-  .pb-signal-plate[data-plate="webmcp"] {
-    --signal-haze: 36 130 164;
-  }
-
   .pb-signal-plate::before {
     content: "";
     position: absolute;
@@ -62,7 +54,7 @@
       );
     }
 
-    .pb-signal-plate__assembly, .pb-contacts {
+    .pb-signal-plate__assembly {
       --signal-shift: calc(var(--pb-travel, 0.5) - 0.5);
       transform:
         translate(calc(var(--signal-shift) * -3.5%), calc(var(--signal-shift) * 2%))

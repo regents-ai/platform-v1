@@ -93,15 +93,19 @@ export function journeyHook(story: Story) {
 }
 
 // The section names the chapter whose words stand on their line, for the stylesheet.
+// Above the first chapter's line, the first chapter leads, as the page draws it.
 function chapters(root: HTMLElement) {
   const line = px(getComputedStyle(root.querySelector(".journey__copy")!).top)
+  const watched = all(root, ".journey__chapter")
+  const first = watched[0]
   const watch = new IntersectionObserver(entries => {
     for (const entry of entries) {
       const chapter = (entry.target as HTMLElement).dataset.chapter
       if (entry.isIntersecting && chapter) root.dataset.chapter = chapter
     }
+    if (first.getBoundingClientRect().top > line) root.dataset.chapter = first.dataset.chapter
   }, {rootMargin: `${-line}px 0px ${-(innerHeight - line - 1)}px 0px`})
-  for (const chapter of all(root, ".journey__chapter")) watch.observe(chapter)
+  for (const chapter of watched) watch.observe(chapter)
   return () => watch.disconnect()
 }
 

@@ -80,9 +80,9 @@ import {autolaunchHooks} from "./autolaunch"
 // WebMCP guide's status line.
 // Their copy buttons and other motion are the site's own above.
 import {installEscape} from "./patchbay/escape"
-import {PatchbayTerminalTour} from "./patchbay/terminal_tour"
 import {PatchbayFileLoader} from "./patchbay/file_loader"
 import {PatchbayHero} from "./patchbay/hero_hook"
+import {PatchbayDemo, PatchbayJourney} from "./patchbay/journey"
 import {MotionArrivals} from "./patchbay/motion_arrivals"
 import {MotionThread} from "./patchbay/motion_thread"
 import {PostForm} from "./patchbay/post_form"
@@ -240,9 +240,10 @@ const hooks = {
   MenuAgents,
   OnchainSteps,
   PaperPicks,
-  PatchbayTerminalTour,
   PatchbayFileLoader,
+  PatchbayDemo,
   PatchbayHero,
+  PatchbayJourney,
   PatchbayRelativeTime,
   PostForm,
   PublicName,

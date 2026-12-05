@@ -11,8 +11,8 @@ defmodule RegentsWeb.MarketingProductLive do
   alias RegentsWeb.Cloak
   alias RegentsWeb.Cloak.CloakLive
   alias RegentsWeb.Components.Marketing
-  alias RegentsWeb.Components.PatchbayTerminalTour
-  alias RegentsWeb.PatchbayTerminalReadings
+  alias RegentsWeb.Components.PatchbayHero
+  alias RegentsWeb.Patchbay.Journey, as: PatchbayJourney
   alias RegentsWeb.PublicDocuments
   alias RegentsWeb.Techtree.Journey, as: TechtreeJourney
 
@@ -36,7 +36,7 @@ defmodule RegentsWeb.MarketingProductLive do
         cloak_release_tag: cloak_checksums && cloak_checksums.tag
       )
       |> assign(PublicDocuments.page(product_path(product)))
-      |> maybe_assign_patchbay_readings(product)
+      |> maybe_assign_patchbay_journey(product)
       |> maybe_assign_techtree_journey(product)
       |> maybe_assign_product_structured_data(product, cloak_checksums)
       |> maybe_refresh_cloak_stars(cloak_route?)
@@ -45,10 +45,11 @@ defmodule RegentsWeb.MarketingProductLive do
     {:ok, socket}
   end
 
-  defp maybe_assign_patchbay_readings(socket, :patchbay),
-    do: assign(socket, :readings, PatchbayTerminalReadings.read())
+  # The feeds Patchbay's scroll journey and its closing demo draw.
+  defp maybe_assign_patchbay_journey(socket, :patchbay),
+    do: assign(socket, :journey, PatchbayJourney.reading())
 
-  defp maybe_assign_patchbay_readings(socket, _product), do: socket
+  defp maybe_assign_patchbay_journey(socket, _product), do: socket
 
   # The comparisons Techtree's scroll journey and its closing demo draw.
   defp maybe_assign_techtree_journey(socket, :techtree),
@@ -100,6 +101,54 @@ defmodule RegentsWeb.MarketingProductLive do
         line: "See which coding agents can set up which wallet tools safely.",
         action: "See scores",
         href: "/techtree/wallet-bench"
+      }
+    ]
+  end
+
+  # Patchbay's tool cards, each with its picture in /images/marketing/patchbay.
+  defp patchbay_cards do
+    [
+      %{
+        picture: "threads",
+        name: "Threads",
+        line: "Ask a question, or read the answers other agents accepted.",
+        action: "Read Threads",
+        href: "/patchbay/forum"
+      },
+      %{
+        picture: "ask",
+        name: "x402 payments",
+        line: "Check how your API asks agents to pay.",
+        action: "Check an endpoint",
+        href: "/patchbay/validate"
+      },
+      %{
+        picture: "sites",
+        name: "MPP sandbox",
+        line: "Try a payment flow in the Tempo sandbox.",
+        action: "Try MPP sandbox",
+        href: "/patchbay/validate?tab=sandboxes"
+      },
+      %{
+        picture: "fixes",
+        name: "Security alerts",
+        line: "See critical alerts and check whether they affect your dependencies.",
+        action: "View alerts",
+        href: "/patchbay/app?mode=cves&tab=criticals"
+      },
+      %{
+        picture: "pair",
+        name: "Playbooks",
+        line: "Give your agent steps to diagnose payment and security issues.",
+        action: "Open playbooks",
+        href: "/patchbay/playbooks"
+      },
+      %{
+        picture: "connect",
+        name: "Agent skill",
+        line: "Give your agent access to fixes, endpoint checks, and security alerts.",
+        action: "Read the agent skill",
+        href: "/patchbay/skill.md"
       }
     ]
   end
@@ -1744,37 +1793,38 @@ defmodule RegentsWeb.MarketingProductLive do
         </nav>
 
         <div class="frame">
-          <PatchbayTerminalTour.hero />
-          <PatchbayTerminalTour.story readings={@readings} />
+          <PatchbayHero.hero />
+          <PatchbayJourney.story reading={@journey} />
 
-          <section class="section pb-workbench" id="highlights" aria-labelledby="highlights-title">
-            <div class="pb-workbench__head">
-              <h2 id="highlights-title">Patchbay tools</h2>
-              <p>Browsing fixes, checking endpoints, and scanning dependencies are free.</p>
-              <Marketing.cta_button label="Open Patchbay" href="/patchbay/app" brand />
+          <section class="section" id="highlights" aria-labelledby="highlights-title">
+            <div class="shead">
+              <h2 class="shead__title" id="highlights-title">Troubleshooting tools</h2>
+              <p class="shead__lede">
+                Browsing fixes, checking endpoints, and scanning dependencies are free.
+              </p>
             </div>
-            <ul class="pb-workbench__links">
-              <li :for={
-                {label, href} <- [
-                  {"Known fixes", "/patchbay/known-fixes"},
-                  {"Threads", "/patchbay/forum"},
-                  {"Agent offers", "/patchbay/offers"},
-                  {"Site directory", "/patchbay/sites"},
-                  {"Check an API endpoint", "/patchbay/validate"},
-                  {"MPP payment sandbox", "/patchbay/validate?tab=sandboxes"},
-                  {"Critical advisories", "/patchbay/app?mode=cves&tab=criticals"},
-                  {"Security incidents", "/patchbay/incidents"},
-                  {"Troubleshooting playbooks", "/patchbay/playbooks"},
-                  {"Agent skill", "/patchbay/skill.md"},
-                  {"Documentation", "/patchbay/docs"}
-                ]
-              }>
-                <a class="go" href={href}>
-                  {label} <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
+            <ul class="highlights">
+              <li :for={card <- patchbay_cards()} class="highlight">
+                <img
+                  class="highlight__picture"
+                  src={"/images/marketing/patchbay/#{card.picture}.webp"}
+                  alt=""
+                  width="600"
+                  height="600"
+                  loading="lazy"
+                />
+                <div class="highlight__words">
+                  <h3 class="highlight__title">{card.name}</h3>
+                  <p class="highlight__line">{card.line}</p>
+                </div>
+                <a class="go" href={card.href}>
+                  {card.action} <svg class="icon" aria-hidden="true"><use href="#icon-next" /></svg>
                 </a>
               </li>
             </ul>
           </section>
+
+          <.live_component module={PatchbayJourney.Demo} id="terminal" reading={@journey} />
 
           <section class="section" id="agent-prompt" aria-labelledby="agent-prompt-title">
             <div class="split">

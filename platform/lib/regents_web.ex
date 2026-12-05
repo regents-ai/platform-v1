@@ -39,10 +39,11 @@ defmodule RegentsWeb do
       ClientAddress,
       Components.AgentReturnKit,
       Components.AgentReturnLoop,
-      # The scroll journey's kit, drawn by a product's journey in its own web area.
+      # The scroll journey's kit and the marketing pieces a product's journey draws.
       Components.Journey,
       Components.KeyfleetActivationBanner,
       Components.Loading,
+      Components.Marketing,
       Components.PageHead,
       Components.PaidOfferBanner,
       Components.PostMath,
